@@ -16,6 +16,7 @@ class ModalVisit implements Arrayable
         protected ?array $headers = null,
         protected ?ModalConfig $config = null,
         protected ?QueryStringArrayFormat $queryStringArrayFormat = null,
+        protected array|false|null $progress = null,
     ) {
         //
     }
@@ -62,6 +63,21 @@ class ModalVisit implements Arrayable
     public function replace(?bool $replace = true): self
     {
         $this->replace = $replace;
+
+        return $this;
+    }
+
+    /**
+     * Configures the progress bar of the modal visit. It shows once the request
+     * takes longer than the delay, in milliseconds.
+     */
+    public function progress(bool $show = true, ?int $delay = null): self
+    {
+        $this->progress = match (true) {
+            ! $show => false,
+            $delay !== null => ['delay' => $delay],
+            default => null,
+        };
 
         return $this;
     }
@@ -123,6 +139,7 @@ class ModalVisit implements Arrayable
             'headers' => $this->headers,
             'config' => $this->config?->toArray(),
             'queryStringArrayFormat' => $this->queryStringArrayFormat?->value,
+            'progress' => $this->progress,
         ];
     }
 }

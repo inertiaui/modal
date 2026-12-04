@@ -27,7 +27,16 @@ class ModalVisitTest extends TestCase
             'headers' => null,
             'config' => null,
             'queryStringArrayFormat' => null,
+            'progress' => null,
         ], $visit->toArray());
+    }
+
+    #[Test]
+    public function it_can_configure_the_progress_bar()
+    {
+        $this->assertFalse(ModalVisit::new()->progress(false)->toArray()['progress']);
+        $this->assertSame(['delay' => 500], ModalVisit::new()->progress(delay: 500)->toArray()['progress']);
+        $this->assertNull(ModalVisit::new()->progress()->toArray()['progress']);
     }
 
     #[Test]
@@ -157,6 +166,7 @@ class ModalVisitTest extends TestCase
             'headers' => $headers,
             'config' => $config->toArray(),
             'queryStringArrayFormat' => QueryStringArrayFormat::Brackets->value,
+            'progress' => null,
         ], $visit->toArray());
     }
 }
