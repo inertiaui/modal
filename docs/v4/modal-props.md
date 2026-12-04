@@ -1,0 +1,101 @@
+# Modal Props
+
+Modals receive props like regular Inertia pages. Say you have a modal for editing a user:
+
+```php
+return Inertia::modal('Users/Edit', [
+    'roles' => Role::pluck('name', 'id'),
+    'user' => $user,
+]);
+```
+
+The modal component then receives these props:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+defineProps({ roles: Object, user: Object })
+</script>
+
+<template>
+    <Modal>
+        <h1>Edit User {{ user.name }}</h1>
+        <form>
+            <!-- ... -->
+        </form>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function Edit({ roles, user }) {
+    return (
+        <Modal>
+            <h1>Edit User {user.name}</h1>
+            <form>
+                {/* ... */}
+            </form>
+        </Modal>
+    )
+}
+```
+
+:::
+
+`Inertia::modal` accepts everything `Inertia::render` accepts, such as `Arrayable` props, a class that implements `ProvidesInertiaProperties`, and an enum as the component name. Shared data from your `HandleInertiaRequests` middleware reaches the modal as well.
+
+## Accessing Props Using `useModal`
+
+A child component of the modal may receive the props from the modal component, but it may also read them with the `useModal` function:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { useModal } from '@inertiaui/modal-vue'
+
+const { props } = useModal()
+</script>
+
+<template>
+    <p>User Status: {{ props.user.status }}</p>
+</template>
+```
+
+```jsx [React]
+import { useModal } from '@inertiaui/modal-react'
+
+export default function UserStatus() {
+    const { props } = useModal()
+
+    return (
+        <p>User Status: {props.user.status}</p>
+    )
+}
+```
+
+:::
+
+The `useModal` function works in every modal, including [local modals](/v4/local-modals), and in every component the modal renders. Besides `props`, the object it returns holds the modal's state and methods:
+
+<!-- TODO(adapter): confirm what useModal() returns, whether its values are reactive (Vue) or re-render (React), and what it returns outside a modal. -->
+
+| Property | Description |
+| --- | --- |
+| `id` | The modal's unique ID |
+| `props` | The modal's props |
+| `config` | The [configuration](/v4/configuration) of the modal |
+| `index` | The modal's position in the stack |
+| `isOpen` | Whether the modal is open |
+| `onTopOfStack` | Whether the modal is the top modal |
+| `close` | Function to [close](/v4/close-modal) the modal |
+| `onBeforeClose` | Function to register a [before-close callback](/v4/close-modal#before-close) |
+| `emit` | Function to [emit an event](/v4/event-bus) to the page that opened the modal |
+| `on` | Function to listen to an event |
+| `reload` | Function to [reload](/v4/reload-props) the modal's props |
+| `poll` | Function to [poll](/v4/reload-props#polling) the modal's props |
+| `getParentModal` | Function to get the modal beneath this one |
+| `getChildModal` | Function to get the modal on top of this one |
+
+The modal instance that [`visitModal`](/v4/basic-usage#the-modal-instance) resolves to has the same properties and methods.

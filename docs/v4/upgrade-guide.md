@@ -1,0 +1,263 @@
+# Upgrade Guide
+
+This guide covers upgrading from Inertia Modal 3.x to 4.x.
+
+Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `ModalLink`, `Modal`, `HeadlessModal`, `visitModal`, `useModal`, `Inertia::modal`, `baseRoute`, and `baseUrl` work as before. Most changes are about the app setup, the styling, and how modals behave on direct visits, in the browser history, and after form submissions.
+
+## Upgrading To 4.0 From 3.x
+
+#### High Impact Changes
+
+- [Updating Dependencies](#updating-dependencies)
+- [App Setup](#app-setup)
+- [Tailwind and Styling](#tailwind-and-styling)
+- [Closing Modals After Form Submissions](#closing-modals-after-form-submissions)
+
+#### Medium Impact Changes
+
+- [Default Widths and Animations](#default-widths-and-animations)
+- [Redirecting Back From a Modal](#redirecting-back-from-a-modal)
+- [Direct Visits to Modal URLs](#direct-visits-to-modal-urls)
+- [Programmatic Usage in React](#programmatic-usage-in-react)
+
+#### Low Impact Changes
+
+- [Panel and Padding Classes](#panel-and-padding-classes)
+- [The `appElement` Option](#the-appelement-option)
+- [Non-Modal Responses](#non-modal-responses)
+- [Modifier Clicks on `ModalLink`](#modifier-clicks-on-modallink)
+- [Reload Callbacks](#reload-callbacks)
+- [The `Modal` Class](#the-modal-class)
+- [Dusk Macros](#dusk-macros)
+
+### Updating Dependencies
+
+**Likelihood Of Impact: High**
+
+Inertia Modal 4.x has new minimum requirements:
+
+| Dependency | 3.x | 4.x |
+|------------|-----|-----|
+| PHP | 8.2+ | 8.2+ |
+| Laravel | 12+ | 12 or 13 |
+| Inertia Laravel | 3.0+ | 3.8+ |
+| `@inertiajs/vue3` | 3.0+ | 3.11+ |
+| `@inertiajs/react` | 3.0+ | 3.11+ |
+| Vue | 3.4+ | 3.4+ |
+| React | 19+ | 19+ |
+| Tailwind CSS | 4+, or 3.x with headless mode | 4.3+ |
+
+Update the Composer package:
+
+```bash
+composer require inertiaui/modal:^4.0.0
+```
+
+The Composer package ships the frontend packages, so a symlinked frontend package updates along with it. To update a frontend package you installed from npm instead, install the new version:
+
+::: code-group
+
+```bash [Vue]
+npm install @inertiaui/modal-vue@^4.0.0
+```
+
+```bash [React]
+npm install @inertiaui/modal-react@^4.0.0
+```
+
+:::
+
+### App Setup
+
+**Likelihood Of Impact: High**
+
+Inertia Modal now hooks into your app through the `withApp` option of `createInertiaApp`, with the new `withModal` function. The `renderApp`, `withInertiaModal`, and `ModalStackProvider` exports are gone, and `ModalRoot` no longer goes in a layout.
+
+<!-- TODO(adapter): list the other v3 exports the adapters dropped, such as setPageLayout, initFromPageProps, modalPropNames, useModalIndex, ModalInstance, and dialogUtils. -->
+
+In a Vue app, replace `withInertiaModal` with `withModal`:
+
+```js
+import { withInertiaModal } from '@inertiaui/modal-vue' // [!code --]
+import { withModal } from '@inertiaui/modal-vue' // [!code ++]
+
+createInertiaApp({
+    withApp(app) { // [!code --]
+        withInertiaModal(app) // [!code --]
+    }, // [!code --]
+    withApp: withModal, // [!code ++]
+})
+```
+
+In a React app, remove the `ModalStackProvider` and the layout that rendered `ModalRoot`:
+
+```jsx
+import { ModalRoot, ModalStackProvider } from '@inertiaui/modal-react' // [!code --]
+import { withModal } from '@inertiaui/modal-react' // [!code ++]
+
+function ModalLayout({ children }) { // [!code --]
+    return <>{children}<ModalRoot /></> // [!code --]
+} // [!code --]
+
+createInertiaApp({
+    withApp(app) { // [!code --]
+        return <ModalStackProvider>{app}</ModalStackProvider> // [!code --]
+    }, // [!code --]
+    layout: () => ModalLayout, // [!code --]
+    withApp: withModal, // [!code ++]
+})
+```
+
+Apps that call `renderApp` or render `ModalRoot` in their own `setup` function may switch to `withApp: withModal` as well. To keep the `setup` function, wrap the app in `ModalRoot` instead, as described in [Custom App Mounting](/v4/custom-app-mounting). See [Inertia.js Configuration](/v4/installation#inertia-js-configuration) to combine `withModal` with an existing `withApp` function.
+
+### Tailwind and Styling
+
+**Likelihood Of Impact: High**
+
+Inertia Modal 4.x requires Tailwind CSS 4.3 or later, and ships a theme that you import in your application CSS, after Tailwind itself. The theme tells Tailwind where to find the package's classes, so remove the `@source` line or the `content` path you added for 3.x:
+
+::: code-group
+
+```css [Vue]
+@import 'tailwindcss';
+@import '@inertiaui/modal-vue/theme.css';
+```
+
+```css [React]
+@import 'tailwindcss';
+@import '@inertiaui/modal-react/theme.css';
+```
+
+:::
+
+Modals and slideovers now look like the Dialog and Sheet of the Laravel starter kits, with a dark mode that follows your app's `dark` variant. Apps built on a starter kit should also import `shadcn.css`, so the modals use the kit's colors and radius.
+
+Styles you wrote for 3.x may need an update. The colors, radius, shadow, padding, and widths now come from `--*-iui-modal-*` tokens, which you may override in your CSS. To change the backdrop, set the `--color-iui-modal-backdrop` token instead of styling `dialog.im-dialog::backdrop`. See [Styling](/v4/styling) for the tokens and the class names you may target.
+
+<!-- TODO(adapter): confirm that the native dialog's ::backdrop uses --color-iui-modal-backdrop, and whether the im-* class names from 3.x remain. -->
+
+### Closing Modals After Form Submissions
+
+**Likelihood Of Impact: High**
+
+In 3.x, a form in a modal that redirected back to the page beneath the modals closed every modal. In 4.x, a visit that lands back on that page keeps the modals open, so a redirect with validation errors shows the errors in the modal. A visit to any other page still closes the modals.
+
+To close the modal after a successful submission, add `closeModal` to the redirect:
+
+```php
+return back(); // [!code --]
+return back()->closeModal(); // [!code ++]
+```
+
+The `closeModal` method closes the top modal. To close every modal, pass `all: true`:
+
+```php
+return back()->closeModal(all: true);
+```
+
+Nested modals no longer need Axios for their forms. A form in a nested modal may submit with Inertia's `useForm` or router, and `closeModal` closes only that modal. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more.
+
+### Default Widths and Animations
+
+**Likelihood Of Impact: Medium**
+
+The default `maxWidth` of modals changed from `2xl` to `lg`, and the default `maxWidth` of slideovers changed from `md` to `sm`. To keep the 3.x widths, set them in your app's configuration:
+
+```js
+putConfig('modal.maxWidth', '2xl')
+putConfig('slideover.maxWidth', 'md')
+```
+
+The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms, while its backdrop fades over 150 ms. A slideover slides in over 500 ms and out over 300 ms. Modals sit at a z-index of 50.
+
+<!-- TODO(adapter): confirm the durations, the 95% scale, and the z-index in the final Modal and Slideover markup. -->
+
+### Redirecting Back From a Modal
+
+**Likelihood Of Impact: Medium**
+
+Inertia Modal 3.x replaced Laravel's redirector so that `back()` returned to the page beneath the modals. Inertia Modal 4.x instead points the previous URL of requests made while modals are open to that page. Laravel's own `back()` and validation redirects then return there, without a custom redirector.
+
+As a result, the `back_from_modal` helper, the `InertiaUI\Modal\Redirector` class, and the `config/inertiaui-modal.php` configuration file with its `bind_extended_redirector` option are gone. Replace each call to the helper with `back()`, and remove its `use function InertiaUI\Modal\back_from_modal;` import:
+
+```php
+return back_from_modal(); // [!code --]
+return back(); // [!code ++]
+```
+
+You may delete `config/inertiaui-modal.php` from your app if you published it.
+
+### Direct Visits to Modal URLs
+
+**Likelihood Of Impact: Medium**
+
+On a direct visit to a modal URL, Inertia Modal 3.x rendered the base route on the server in a subrequest and sent both pages in one response. Inertia Modal 4.x returns the modal as a regular Inertia page. The browser renders it at once over a skeleton, then loads the base URL beneath it with a regular Inertia visit, so the base route runs in its own request with all of its middleware.
+
+The `Modal::beforeBaseRerender` and `Modal::excludeMiddlewareOnBaseUrl` methods were only needed for the subrequest, and are gone. Remove any calls to them from your service providers.
+
+The Referer header now counts as the base URL only on Inertia requests from the same origin. A direct visit, such as a refresh, a bookmark, or a link from another site, uses the URL from `baseRoute` or `baseUrl`. See [Direct Visits](/v4/base-route-url#direct-visits) to customize the skeleton.
+
+### Programmatic Usage in React
+
+**Likelihood Of Impact: Medium**
+
+The `useModalStack` hook no longer needs a `ModalStackProvider`. You may also import `visitModal` from the package directly, like in Vue:
+
+```jsx
+import { useModalStack } from '@inertiaui/modal-react' // [!code --]
+import { visitModal } from '@inertiaui/modal-react' // [!code ++]
+
+export default function UserIndex() {
+    const { visitModal } = useModalStack() // [!code --]
+
+    return <button onClick={() => visitModal('/users/create')}>Create User</button>
+}
+```
+
+<!-- TODO(adapter): confirm whether useModalStack() still returns visitModal, and what else it returns. -->
+
+### Panel and Padding Classes
+
+**Likelihood Of Impact: Low**
+
+The default `panelClasses` and `paddingClasses` now use the theme's token utilities, such as `bg-iui-modal-surface` and `p-iui-modal-padding`. A custom value still replaces the default, so it also replaces those token utilities. Include the ones you want to keep, or remove your custom value and [customize the tokens](/v4/styling#customizing-tokens) instead.
+
+<!-- TODO(adapter): confirm that paddingClasses and panelClasses remain, or document the part classes that replace them. -->
+
+### The `appElement` Option
+
+**Likelihood Of Impact: Low**
+
+The `appElement` configuration option is gone, as Inertia Modal now handles the page beneath the modal itself. Remove it from your `putConfig` call.
+
+<!-- TODO(adapter): describe how div mode (useNativeDialog: false) hides the page beneath from assistive technology. -->
+
+### Non-Modal Responses
+
+**Likelihood Of Impact: Low**
+
+A modal request may get a response that isn't a modal, such as the login page after the session expired. Inertia Modal 3.x opened that page as a modal. Inertia Modal 4.x renders it as a regular page instead, and the promise that `visitModal` returns rejects. Error responses go through Inertia's own error handling.
+
+### Modifier Clicks on `ModalLink`
+
+**Likelihood Of Impact: Low**
+
+Cmd-clicking or Ctrl-clicking a `ModalLink` now opens its URL in a new browser tab, like a regular link. The new tab loads the URL as a [direct visit](/v4/base-route-url#direct-visits), so the modal opens there over its base page.
+
+### Reload Callbacks
+
+**Likelihood Of Impact: Low**
+
+The `onSuccess` callback of a modal's `reload` method now receives the modal's props after the reload.
+
+### The `Modal` Class
+
+**Likelihood Of Impact: Low**
+
+`Inertia::modal` now accepts everything `Inertia::render` accepts, such as `Arrayable` props, a `ProvidesInertiaProperties` class, and an enum as the component name. As a result, the `getComponent` method of the `InertiaUI\Modal\Modal` class may return an enum, and the `getProps` method may return an `Arrayable` or `ProvidesInertiaProperties` instance. Code that only returns `Inertia::modal` from controllers needs no change.
+
+### Dusk Macros
+
+**Likelihood Of Impact: Low**
+
+The `InertiaUI\Modal\Testing\DuskModalMacros` class is gone. Remove your `Browser::mixin` call for it. To test that a route responds with a modal, you may use the new `assertModal` assertion, as described in [Testing](/v4/testing).

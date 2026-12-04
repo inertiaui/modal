@@ -1,0 +1,312 @@
+# Nested / Stacked Modals
+
+Inertia Modal supports opening modals from within other modals. There's nothing special you need to do: use the `ModalLink` component inside the `Modal` component, and the new modal opens on top of the current one:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <Modal>
+        <ModalLink href="/roles/create">
+            Add Role
+        </ModalLink>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function EditUser() {
+    return (
+        <Modal>
+            <ModalLink href="/roles/create">
+                Add Role
+            </ModalLink>
+        </Modal>
+    );
+}
+```
+
+:::
+
+Only the top modal handles the `Esc` key, outside clicks, and focus. Closing a modal also closes the modals stacked on top of it, starting with the top one.
+
+## Replacing a Modal
+
+To swap the top modal for a new one instead of stacking on it, such as for the steps of a wizard, you may add the `replace` prop to the `ModalLink` component. The top modal closes with the `replace` [close reason](/v4/close-modal#close-reasons), and the new modal opens in its place:
+
+<!-- TODO(adapter): confirm the replace prop on ModalLink, and that an unset prop leaves the server's replace() in charge instead of defaulting to false. -->
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <Modal>
+        <h1>Step 1</h1>
+
+        <ModalLink href="/onboarding/step-2" replace>
+            Next Step
+        </ModalLink>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function StepOne() {
+    return (
+        <Modal>
+            <h1>Step 1</h1>
+
+            <ModalLink href="/onboarding/step-2" replace>
+                Next Step
+            </ModalLink>
+        </Modal>
+    );
+}
+```
+
+:::
+
+The `visitModal` function accepts the same `replace` option:
+
+```js
+visitModal('/onboarding/step-2', { replace: true })
+```
+
+A `navigate` modal that replaces another `navigate` modal takes over its history entry, so the Back button skips the replaced modal.
+
+### Replacing From the Server
+
+The server may also decide that a modal replaces the one it's opened from, with the `replace` method:
+
+```php
+return Inertia::modal('Onboarding/StepTwo')
+    ->baseRoute('dashboard')
+    ->replace();
+```
+
+This also applies when a form in a modal redirects to a modal route. The modal the redirect lands on replaces the top modal instead of stacking on it. A `replace` option on the `ModalLink` or the `visitModal` call takes precedence over the server.
+
+## Communicating Between Modals
+
+The `Modal` slot props contain the `getParentModal` and `getChildModal` functions, which return the modal beneath and the modal on top of the current one. Both return `null` when there's no such modal. Here is an example of emitting an event to the parent modal from the child modal:
+
+<!-- TODO(adapter): confirm the getParentModal and getChildModal slot props, and that listeners on a <Modal> component receive events emitted on its modal instance. -->
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <Modal #default="{ getParentModal }">
+        <button type="button" @click="getParentModal().emit('message', 'Hello from child')">
+            Push message to parent
+        </button>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function CreateRole() {
+    return (
+        <Modal>
+            {({ getParentModal }) => (
+                <button type="button" onClick={() => getParentModal().emit('message', 'Hello from child')}>
+                    Push message to parent
+                </button>
+            )}
+        </Modal>
+    );
+}
+```
+
+:::
+
+Alternatively, you may use the `ref` attribute to get a reference to the modal component and call the method on it:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { ref } from 'vue'
+
+const modalRef = ref(null)
+
+function sendMessageToParent() {
+    modalRef.value.getParentModal().emit('message', 'Hello from child')
+}
+</script>
+
+<template>
+    <Modal ref="modalRef">
+        <!-- ... -->
+    </Modal>
+</template>
+```
+
+```jsx [React]
+import { useRef } from 'react'
+
+export default function CreateRole() {
+    const modalRef = useRef(null)
+
+    function sendMessageToParent() {
+        modalRef.current.getParentModal().emit('message', 'Hello from child')
+    }
+
+    return (
+        <Modal ref={modalRef}>
+            {/* ... */}
+        </Modal>
+    );
+}
+```
+
+:::
+
+The parent modal listens to the event like to any other event:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <Modal @message="handleMessage">
+        <!-- ... -->
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function EditUser() {
+    function handleMessage(message) {
+        console.log(message);
+    }
+
+    return (
+        <Modal onMessage={handleMessage}>
+            {/* ... */}
+        </Modal>
+    );
+}
+```
+
+:::
+
+## Listen for Changes
+
+Instead of emitting your own events, you may listen to these built-in events on the `ModalLink` component:
+
+- `close`: Triggered when the modal closes.
+- `after-leave`: Triggered after the modal has closed, its transition has ended, and it has been removed from the DOM.
+- `blur`: Triggered when another modal opens on top of the modal, so it's no longer the top modal.
+- `focus`: Triggered when the child modal closes and the modal is the top modal again.
+
+<!-- TODO(adapter): confirm the blur and focus events on ModalLink. -->
+
+This is useful to update the parent modal once the child modal closes:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+function handleClosedChildModal() {
+    console.log('Child modal closed')
+}
+</script>
+
+<template>
+    <Modal>
+        <ModalLink href="/roles/create" @close="handleClosedChildModal">
+            Add Role
+        </ModalLink>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function EditUser() {
+    function handleClosedChildModal() {
+        console.log('Child modal closed');
+    }
+
+    return (
+        <Modal>
+            <ModalLink href="/roles/create" onClose={handleClosedChildModal}>
+                Add Role
+            </ModalLink>
+        </Modal>
+    );
+}
+```
+
+:::
+
+Another example is reloading the parent modal's props once the child modal closes, as described in [Reload Props](/v4/reload-props#example-with-nested-stacked-modal).
+
+## Form Submissions in Nested Modals
+
+A form in a nested modal submits like any other Inertia form. Once the controller redirects back with `closeModal`, only the top modal closes, and the parent modal stays open:
+
+```php
+use App\Http\Requests\StoreRoleRequest;
+use App\Models\Role;
+
+class RoleController
+{
+    public function store(StoreRoleRequest $request)
+    {
+        Role::create($request->validated());
+
+        return back()->closeModal();
+    }
+}
+```
+
+The form in the child modal uses Inertia's form helper:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { useForm } from '@inertiajs/vue3'
+
+const form = useForm({ name: '' })
+</script>
+
+<template>
+    <Modal>
+        <form @submit.prevent="form.post('/roles')">
+            <input v-model="form.name" type="text" />
+            <p v-if="form.errors.name">{{ form.errors.name }}</p>
+
+            <button type="submit" :disabled="form.processing">Save</button>
+        </form>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+import { useForm } from '@inertiajs/react'
+
+export default function CreateRole() {
+    const form = useForm({ name: '' })
+
+    function submit(event) {
+        event.preventDefault()
+        form.post('/roles')
+    }
+
+    return (
+        <Modal>
+            <form onSubmit={submit}>
+                <input type="text" value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
+                {form.errors.name && <p>{form.errors.name}</p>}
+
+                <button type="submit" disabled={form.processing}>Save</button>
+            </form>
+        </Modal>
+    );
+}
+```
+
+:::
+
+A validation error redirects back to the page beneath the modals as well, which keeps every modal open and shows the error in the form. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more.

@@ -1,0 +1,487 @@
+# Configuration
+
+The `ModalLink` and `Modal` components accept several props that customize the behavior and style of a modal. You may also change the defaults for every modal in your app, or build the options on the server.
+
+## Available Props
+
+You may use the following props on both the `ModalLink` and `Modal` components. The props you pass to `ModalLink` take precedence over the ones you pass to `Modal`. The `visitModal` function takes the same props in its `config` option, as described in [Programmatic Usage](/v4/basic-usage#programmatic-usage).
+
+<!-- TODO(adapter): confirm that ModalLink props still take precedence over Modal props, and the Vue and React prop names. -->
+
+### `blocking`
+
+A modal blocks the page beneath it by default: the page doesn't respond to clicks or the keyboard until the modal closes. To leave the page interactive, you may set `blocking` to `false`. Inertia Modal then opens the native dialog with `show` instead of `showModal`, so the user may keep working with the page while the dialog stays open.
+
+<!-- TODO(adapter): describe what a non-blocking modal renders (backdrop, focus, Escape, outside clicks) and how it behaves with useNativeDialog: false. -->
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/notes/create" :blocking="false">
+        New Note
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function NotesIndex() {
+    return (
+        <ModalLink href="/notes/create" blocking={false}>
+            New Note
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+### `close-button`
+
+The `close-button` prop shows or hides the close button of the modal. The close button is shown by default. To render your own close button, see [Close Modal](/v4/close-modal).
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" :close-button="false">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" closeButton={false}>
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+### `close-explicitly`
+
+By default, a modal closes when the user clicks outside of it or presses the `Esc` key. Once you set `close-explicitly` to `true`, the modal only closes through the close button or your own code:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" :close-explicitly="true">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" closeExplicitly={true}>
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+### `close-on-click-outside`
+
+The `close-on-click-outside` prop controls whether clicking outside the modal closes it, and is `true` by default. A click only counts as outside when both the press and the release of the pointer land outside the modal, so selecting text in a field and releasing the mouse over the backdrop keeps the modal open.
+
+To keep the modal open on outside clicks while `Esc` still closes it, you may set the prop to `false`:
+
+<!-- TODO(adapter): confirm that both adapters check the pointerdown and the click target, in native dialog and div mode. -->
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" :close-on-click-outside="false">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" closeOnClickOutside={false}>
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+> [!TIP] closeExplicitly vs closeOnClickOutside
+> Use `closeExplicitly` to turn off **both** outside clicks and the `Esc` key. Use `closeOnClickOutside` to turn off outside clicks while `Esc` still closes the modal.
+
+### `max-width`
+
+The `max-width` prop sets the maximum width of the modal. The default is `lg` for modals and `sm` for slideovers. Valid values are `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `5xl`, `6xl`, and `7xl`:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" max-width="2xl">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" maxWidth="2xl">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+Each value reads its width from a `--container-iui-modal-*` token, which follows Tailwind's container scale. To change what a value means, such as making every `xl` modal wider, redefine its token as described in [Styling](/v4/styling#widths).
+
+### `padding-classes`
+
+The `padding-classes` prop sets the padding classes of the modal content. The default is `p-iui-modal-padding` for modals and `p-iui-modal-slideover-padding` for slideovers, which read the padding tokens of the [theme](/v4/styling). To change the padding of every modal, you may customize those tokens instead:
+
+<!-- TODO(adapter): confirm that paddingClasses and panelClasses remain, or document the part classes that replace them. -->
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" padding-classes="p-8">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" paddingClasses="p-8">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+### `panel-classes`
+
+The `panel-classes` prop sets the classes of the modal panel, which hold its background, text color, border, radius, and shadow. A custom value replaces the default classes, so include the token utilities you want to keep. The modal default is:
+
+```text
+rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal
+```
+
+The slideover default is:
+
+```text
+min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal
+```
+
+The panel classes and the padding classes are merged, so you may change one without the other:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" panel-classes="rounded-2xl bg-blue-50 text-blue-950 shadow-xl">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" panelClasses="rounded-2xl bg-blue-50 text-blue-950 shadow-xl">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+### `portal`
+
+The `portal` prop sets the element the modal renders into, as a CSS selector or an element. Modals render into `body` by default:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" portal="#modals">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" portal="#modals">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+To change the element for every modal, see [Default Portal](#default-portal).
+
+<!-- TODO(adapter): document the portal container for popovers inside a modal, such as shadcn and Reka, if the adapters expose one through useModal(). -->
+
+### `position`
+
+The `position` prop sets the position of the modal. The default is `center` for modals and `right` for slideovers. Valid values for modals are `bottom`, `center`, and `top`. Valid values for slideovers are `left` and `right`:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" position="top">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" position="top">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+### `slideover`
+
+The `slideover` prop opens the page as a slideover instead of a modal. It's `false` by default:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" slideover>
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" slideover>
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+## Visit Options
+
+The `ModalLink` component and the `visitModal` function accept a few more options, which apply to the visit that opens the modal rather than to the modal itself:
+
+- `navigate` shows the modal URL in the address bar and gives the modal a history entry. See [Base Route / URL](/v4/base-route-url).
+- `replace` closes the modal on top of the stack and opens the new modal in its place. See [Replacing a Modal](/v4/nested-stacked-modals#replacing-a-modal).
+- `progress` sets the delay of the progress bar, or hides it. See [Progress Bar](/v4/basic-usage#progress-bar).
+- `before-close`, or `beforeClose` in React and `visitModal`, may keep the modal open. See [Before Close](/v4/close-modal#before-close).
+
+## Default Configuration
+
+To set the defaults for every modal and slideover, import the `putConfig` function, such as in your `app.js` file:
+
+::: code-group
+
+```js [Vue]
+import { putConfig } from '@inertiaui/modal-vue'
+```
+
+```js [React]
+import { putConfig } from '@inertiaui/modal-react'
+```
+
+:::
+
+You may call `putConfig` with an object of the defaults you want to set. Here is an example with the default configuration. Note that modals and slideovers have separate keys:
+
+```js
+putConfig({
+    type: 'modal',
+    navigate: false,
+    useNativeDialog: true,
+    progress: { delay: 250 },
+    portal: 'body',
+    skeleton: null,
+    modal: {
+        closeButton: true,
+        closeExplicitly: false,
+        closeOnClickOutside: true,
+        maxWidth: 'lg',
+        paddingClasses: 'p-iui-modal-padding',
+        panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+        position: 'center',
+    },
+    slideover: {
+        closeButton: true,
+        closeExplicitly: false,
+        closeOnClickOutside: true,
+        maxWidth: 'sm',
+        paddingClasses: 'p-iui-modal-slideover-padding',
+        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+        position: 'right',
+    },
+})
+```
+
+The `type` option opens every modal as a slideover once you set it to `slideover`. The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton).
+
+You don't need to pass the whole object. The keys you leave out get their default values, even when an earlier `putConfig` call set them:
+
+```js
+putConfig({
+    modal: {
+        closeButton: false,
+    },
+})
+```
+
+Alternatively, you may pass a key in dot notation and a value to the `putConfig` function, which leaves the other options as they are:
+
+```js
+putConfig('modal.closeButton', false)
+```
+
+### Native Dialog
+
+Modals use the native HTML `<dialog>` element by default, which brings native focus handling and a native backdrop. To render a `<div>` based dialog instead, set `useNativeDialog` to `false`:
+
+```js
+putConfig('useNativeDialog', false)
+```
+
+### Progress Bar
+
+Inertia's progress bar shows once a modal request takes longer than 250 milliseconds. You may change the delay for every modal with the `progress` option:
+
+```js
+putConfig('progress', { delay: 500 })
+```
+
+To hide the progress bar for modal requests, set the option to `false`:
+
+```js
+putConfig('progress', false)
+```
+
+### Default Portal
+
+Modals render into `body` by default. To render every modal into another element, set the `portal` option to a CSS selector or an element:
+
+```js
+putConfig('portal', '#modals')
+```
+
+### Reading Configuration
+
+You may read the current configuration with the `getConfig` function. It returns `null` for a key that isn't set:
+
+::: code-group
+
+```js [Vue]
+import { getConfig } from '@inertiaui/modal-vue'
+
+const navigate = getConfig('navigate')
+const maxWidth = getConfig('modal.maxWidth')
+const allConfig = getConfig()
+```
+
+```js [React]
+import { getConfig } from '@inertiaui/modal-react'
+
+const navigate = getConfig('navigate')
+const maxWidth = getConfig('modal.maxWidth')
+const allConfig = getConfig()
+```
+
+:::
+
+### Resetting Configuration
+
+To reset the configuration to the defaults, use the `resetConfig` function:
+
+::: code-group
+
+```js [Vue]
+import { resetConfig } from '@inertiaui/modal-vue'
+
+resetConfig()
+```
+
+```js [React]
+import { resetConfig } from '@inertiaui/modal-react'
+
+resetConfig()
+```
+
+:::
+
+## Server-Side Configuration
+
+Sometimes the server decides how a modal opens, such as for the row actions of a table. To build the options in PHP, you may use the `ModalVisit` and `ModalConfig` classes. Their `toArray` output matches the options of the `visitModal` function, so you may pass them to the frontend as a prop:
+
+```php
+use InertiaUI\Modal\ModalConfig;
+use InertiaUI\Modal\ModalVisit;
+
+return Inertia::render('Users/Index', [
+    'users' => User::paginate(),
+    'editModal' => ModalVisit::make()
+        ->navigate()
+        ->config(ModalConfig::make()->slideover()->maxWidth('xl')),
+]);
+```
+
+On the page, pass the prop to `visitModal` as its options:
+
+<!-- TODO(adapter): confirm that visitModal ignores the null values of a serialized ModalVisit and ModalConfig, so they don't override the defaults. -->
+
+```js
+visitModal(`/users/${user.id}/edit`, props.editModal)
+```
+
+The `ModalVisit` class has the `method`, `navigate`, `replace`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. The `config` method accepts a `ModalConfig` instance or a closure that receives one:
+
+```php
+use InertiaUI\Modal\ModalConfig;
+use InertiaUI\Modal\ModalVisit;
+
+$visit = ModalVisit::make()->config(fn (ModalConfig $config) => $config->slideover()->left());
+```
+
+The `ModalConfig` class has the following methods:
+
+- `modal` and `slideover` set the type.
+- `closeButton`, `closeExplicitly`, `closeOnClickOutside`, and `blocking` accept a boolean, which defaults to `true`.
+- `maxWidth` accepts the values from `sm` to `7xl`, and throws an `InvalidArgumentException` for any other value.
+- `position` accepts a `ModalPosition` enum. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for it.
+- `paddingClasses` and `panelClasses` accept a string of classes.
