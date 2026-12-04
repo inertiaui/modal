@@ -12,7 +12,9 @@
     "type": "module",
     "files": [
         "dist",
-        "src"
+        "src",
+        "theme.css",
+        "shadcn.css"
     ],
     "module": "./dist/inertiaui-modal.js",
     "main": "./dist/inertiaui-modal.umd.cjs",
@@ -22,7 +24,9 @@
             "types": "./dist/inertiaui-modal.d.ts",
             "import": "./dist/inertiaui-modal.js",
             "require": "./dist/inertiaui-modal.umd.cjs"
-        }
+        },
+        "./theme.css": "./theme.css",
+        "./shadcn.css": "./shadcn.css"
     },
     "scripts": {
         "dev": "vite build --watch",
@@ -36,5 +40,8 @@
     "peerDependencies": {
         "@inertiajs/vue3": "^3.11.0",
         "vue": "^3.4.x"
-    }
+    },
+    "sideEffects": [
+        "*.css"
+    ]
 }

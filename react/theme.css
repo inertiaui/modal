@@ -1,0 +1,75 @@
+/**
+ * Semantic Modal tokens. Import after Tailwind and override in :root, .dark,
+ * or a local wrapper. The defaults match the Dialog and Sheet of the Laravel
+ * starter kits. Dark defaults follow the application's Tailwind dark variant:
+ * the media query by default, or a configured selector such as
+ * &:where(.dark, .dark *) or the &:is(.dark *) of the Laravel starter kits.
+ */
+
+/*
+ * Scan the built components, which also hold the default classes of the shared
+ * config, so applications need no @source line for the package.
+ */
+@source './dist/**/*.js';
+
+@theme {
+    --color-iui-modal-backdrop: rgb(0 0 0 / 0.8);
+    --color-iui-modal-surface: #ffffff;
+    --color-iui-modal-foreground: var(--color-neutral-950);
+    --color-iui-modal-border: var(--color-neutral-200);
+    --color-iui-modal-close: color-mix(in oklab, var(--color-iui-modal-foreground) 70%, transparent);
+    --color-iui-modal-close-hover: var(--color-iui-modal-foreground);
+    --color-iui-modal-ring: var(--color-blue-500);
+    --color-iui-modal-ring-offset: var(--color-iui-modal-surface);
+
+    --radius-iui-modal: 0.625rem;
+
+    --spacing-iui-modal-padding: 1.5rem;
+    --spacing-iui-modal-slideover-padding: 1rem;
+
+    --container-iui-modal-sm: 24rem;
+    --container-iui-modal-md: 28rem;
+    --container-iui-modal-lg: 32rem;
+    --container-iui-modal-xl: 36rem;
+    --container-iui-modal-2xl: 42rem;
+    --container-iui-modal-3xl: 48rem;
+    --container-iui-modal-4xl: 56rem;
+    --container-iui-modal-5xl: 64rem;
+    --container-iui-modal-6xl: 72rem;
+    --container-iui-modal-7xl: 80rem;
+}
+
+/* Keep the Tailwind shadow utility bound to a locally scoped runtime value. */
+@theme reference inline {
+    --shadow-iui-modal: var(--shadow-iui-modal);
+}
+
+@layer base {
+    :root,
+    :host {
+        --shadow-iui-modal: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    /*
+     * The dark variant applies to the children of the root, a .dark wrapper, or a
+     * shadow host, and the tokens go on that parent. So they also switch under a
+     * selector that needs a .dark ancestor, such as the &:is(.dark *) variant of
+     * the Laravel starter kits, which never matches the root itself. The close
+     * and ring offset colors derive from the foreground and surface, and are
+     * declared again so they follow a .dark wrapper below the root.
+     */
+    * {
+        @variant dark {
+            :where(:root:has(> &), .dark:has(> &)),
+            :host:has(> &) {
+                --color-iui-modal-surface: var(--color-neutral-950);
+                --color-iui-modal-foreground: var(--color-neutral-50);
+                --color-iui-modal-border: var(--color-neutral-800);
+                --color-iui-modal-close: color-mix(in oklab, var(--color-iui-modal-foreground) 70%, transparent);
+                --color-iui-modal-close-hover: var(--color-iui-modal-foreground);
+                --color-iui-modal-ring: var(--color-blue-400);
+                --color-iui-modal-ring-offset: var(--color-iui-modal-surface);
+            }
+        }
+    }
+}
