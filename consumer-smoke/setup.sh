@@ -42,7 +42,7 @@ rm -rf "$CONSUMER" "$SHIPPED"
 # ---------------------------------------------------------------------------
 # 1. Build the package exactly as it ships inside vendor/.
 #
-# `git archive` honors export-ignore, so it yields src + react/ + vue/ +
+# `git archive` honors export-ignore, so it yields php/ + react/ + vue/ +
 # package.json with no demo-app, docs, or tests. The built dist is committed, so
 # it comes along too. A concrete version lets a Composer path repo resolve it.
 # ---------------------------------------------------------------------------

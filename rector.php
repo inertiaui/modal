@@ -7,10 +7,7 @@ use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRect
 
 return RectorConfig::configure()
     ->withPaths([
-        __DIR__.'/src',
-    ])
-    ->withSkip([
-        __DIR__.'/src/TableServiceProvider.php',
+        __DIR__.'/php',
     ])
     ->withPreparedSets(
         deadCode: true,
