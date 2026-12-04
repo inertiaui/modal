@@ -228,6 +228,24 @@ describe('the modal engine', () => {
         expect(replaced.rememberedState._inertiaui_modal).toMatchObject({ baseUrl: '/users', modals: [{ pushed: false }] })
     })
 
+    it('leaves a closed modal of a direct visit closed when a visit renders no page, such as an error page', async () => {
+        const direct = modalPage('Standalone', '/standalone', null)
+        const { stack, fire } = await boot(direct)
+
+        fire('navigate', { page: direct, type: 'initial' })
+        await flush()
+        stack.modals[0].close()
+        await flush()
+
+        // Inertia completes the visit, but shows the error page in a dialog and keeps the current page
+        const failed = { id: 'f', url: new URL('http://localhost/'), async: false, replace: true, preserveUrl: false, completed: true }
+        fire('before', { visit: failed })
+        fire('finish', { visit: failed })
+        await flush()
+
+        expect(stack.modals).toEqual([])
+    })
+
     it('opens a modal route that is the base URL of a direct visit beneath it', async () => {
         const direct = modalPage('Roles/Edit', '/users/1/roles/2', '/users/1')
         const { stack, router, fire } = await boot(direct)

@@ -48,6 +48,8 @@ const state = {
     /** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
     ownVisits: new Set<string>(),
     pushedVisits: new Set<string>(),
+    /** The main page when each visit started, to tell whether the visit rendered a page. */
+    visitPages: new Map<string, PageResponse | null>(),
 }
 
 export interface InstallOptions {
@@ -374,6 +376,8 @@ function onBeforeVisit(visit: { id: string; url: URL; async: boolean; replace: b
         return
     }
 
+    state.visitPages.set(visit.id, state.page)
+
     if (visit.async) {
         // While a modal URL shows in the address bar, reloads of the page
         // beneath it, such as deferred props and polls, go to that page's URL.
@@ -405,12 +409,15 @@ function onBeforeVisit(visit: { id: string; url: URL; async: boolean; replace: b
 function onFinishVisit(visit: { id: string; async: boolean; completed: boolean; invalidateCacheTags?: string | string[] }): void {
     const own = state.ownVisits.delete(visit.id)
     const pushed = state.pushedVisits.delete(visit.id)
+    const pageAtStart = state.visitPages.get(visit.id)
+    state.visitPages.delete(visit.id)
 
     if (visit.completed && visit.invalidateCacheTags?.length) {
         prefetchCache.flush(visit.invalidateCacheTags)
     }
 
-    if (own || visit.async || !visit.completed || !state.page) {
+    // Inertia also completes a visit the server answered with an error page, which renders no page
+    if (own || visit.async || !visit.completed || !state.page || state.page === pageAtStart) {
         return
     }
 
