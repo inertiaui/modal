@@ -66,8 +66,12 @@ export interface ModalProps {
     closeButton?: boolean
     closeExplicitly?: boolean
     closeOnClickOutside?: boolean
+    /** False lets the page beneath stay interactive, with a dialog opened by show() instead of showModal(). */
+    blocking?: boolean
     maxWidth?: string
     position?: string
+    /** Where the dialog renders, as a selector or an element. Defaults to the portal config, 'body'. */
+    portal?: string | HTMLElement | null
     paddingClasses?: string | null
     panelClasses?: string | null
 }
