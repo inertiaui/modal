@@ -83,6 +83,8 @@ export interface ReloadOptions {
     method?: HttpMethod
     data?: RequestPayload
     headers?: Record<string, string>
+    /** Keep the modal's URL, instead of taking the URL of the response, such as one with the data in its query string. */
+    preserveUrl?: boolean
     onStart?: () => void
     onSuccess?: (props: Record<string, unknown>) => void
     onError?: (error: unknown) => void

@@ -247,9 +247,10 @@ describe('the modal engine', () => {
     })
 
     it('reloads the props of a modal from its own URL and merges them', async () => {
-        const { engine, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        const { engine, stack, requests, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann', roles: [1] }))
-        respondWith({ ...modalPage('Users/Edit', '/users/1/edit', '/users', { roles: [2] }), mergeProps: ['roles'] })
+        // A partial reload only returns the props it asked for, without the modal marker
+        respondWith({ ...page('Users/Edit', '/users/1/edit', { roles: [2] }), mergeProps: ['roles'] })
         const modal = await engine.visitModal('/users/1/edit')
 
         await modal.reload({ only: ['roles'] })
@@ -261,6 +262,37 @@ describe('the modal engine', () => {
             'X-InertiaUI-Modal': modal.id,
         })
         expect(modal.props).toMatchObject({ user: 'Ann', roles: [1, 2] })
+        expect(stack.modals).toEqual([modal])
+    })
+
+    it('merges partial reloads that run at the same time, such as deferred groups', async () => {
+        const { engine, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
+        respondWith(page('Users/Edit', '/users/1/edit', { teams: [2] }))
+        await Promise.all([modal.reload({ only: ['roles'] }), modal.reload({ only: ['teams'] })])
+
+        expect(modal.props).toMatchObject({ user: 'Ann', roles: [1], teams: [2] })
+    })
+
+    it('keeps the URL of a modal on a reload with preserveUrl, such as loading the next page of a list', async () => {
+        const { engine, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Roles', '/users/1/roles', '/users', { roles: [1] }))
+        const modal = await engine.visitModal('/users/1/roles')
+
+        respondWith({ ...page('Users/Roles', '/users/1/roles?page=2', { roles: [2] }), mergeProps: ['roles'] })
+        await modal.reload({ only: ['roles'], data: { page: 2 }, preserveUrl: true })
+
+        expect(requests[1].url).toBe('/users/1/roles?page=2')
+        expect(modal.url).toBe('/users/1/roles')
+        expect(modal.props).toMatchObject({ roles: [1, 2] })
+
+        respondWith({ ...page('Users/Roles', '/users/1/roles?page=3', { roles: [3] }), mergeProps: ['roles'] })
+        await modal.reload({ only: ['roles'], data: { page: 3 } })
+
+        expect(modal.url).toBe('/users/1/roles?page=3')
     })
 
     it('opens a prefetched modal without a request, and flushes it by tag', async () => {

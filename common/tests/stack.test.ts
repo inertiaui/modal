@@ -151,6 +151,21 @@ describe('the modal stack', () => {
         expect(modal.props).toEqual({ name: 'Ann' })
     })
 
+    it('keeps its methods bound, and closes programmatically when an event handler passes the event', async () => {
+        const reasons: string[] = []
+        const modal = open({ beforeClose: ({ reason }) => void reasons.push(reason) })
+        const { close, emit, on } = modal
+        const received: unknown[] = []
+
+        on('saved', (value) => received.push(value))
+        emit('saved', 1)
+        await close(new MouseEvent('click') as never)
+
+        expect(received).toEqual([1])
+        expect(reasons).toEqual(['programmatic'])
+        expect(modal.state).toBe('closed')
+    })
+
     it('emits events to listeners in kebab case', () => {
         const modal = open()
         const received: unknown[] = []

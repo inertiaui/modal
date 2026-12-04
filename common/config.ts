@@ -43,7 +43,8 @@ const defaultConfig = (): ModalConfig => ({
         closeOnClickOutside: true,
         maxWidth: 'sm',
         paddingClasses: 'p-iui-modal-slideover-padding',
-        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+        panelClasses:
+            'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
         position: 'right',
     },
 })

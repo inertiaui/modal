@@ -60,6 +60,8 @@ export class Modal {
     state: ModalState = 'open'
     /** Set by the adapter while a component renders the modal and plays its transitions. */
     mounted = false
+    /** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
+    portalContainer: HTMLElement | null = null
 
     protected listeners = new Map<string, Set<ModalEventListener>>()
     protected beforeCloseCallbacks = new Set<BeforeCloseCallback>()
@@ -87,6 +89,21 @@ export class Modal {
         if (options.onAfterLeave) {
             this.afterLeaveCallbacks.push(options.onAfterLeave)
         }
+
+        // Components pass these around on their own, such as onClick={modal.close}
+        Object.assign(this, {
+            close: this.close.bind(this),
+            setOpen: this.setOpen.bind(this),
+            afterLeave: this.afterLeave.bind(this),
+            on: this.on.bind(this),
+            off: this.off.bind(this),
+            emit: this.emit.bind(this),
+            reload: this.reload.bind(this),
+            poll: this.poll.bind(this),
+            onBeforeClose: this.onBeforeClose.bind(this),
+            getParentModal: this.getParentModal.bind(this),
+            getChildModal: this.getChildModal.bind(this),
+        })
     }
 
     get isOpen(): boolean {
@@ -137,7 +154,8 @@ export class Modal {
      * callbacks, the state changes before this returns.
      */
     close(reason: CloseReason = 'programmatic', options: CloseOptions = {}): Promise<boolean> {
-        return Promise.resolve(this.closeNow(reason, options))
+        // As an event handler, such as onClick={close}, the first argument is the event
+        return Promise.resolve(this.closeNow(typeof reason === 'string' ? reason : 'programmatic', options))
     }
 
     protected closeNow(reason: CloseReason, options: CloseOptions): boolean | Promise<boolean> {
@@ -253,17 +271,22 @@ export class Modal {
                 return
             }
 
-            if (!isModalPage(result.page)) {
+            // A partial reload leaves out the modal marker, like every prop it wasn't asked for
+            const reloaded = partial ? result.page.component === page.component : isModalPage(result.page)
+
+            if (!reloaded) {
                 stackHooks.handOff(result.page)
 
                 return
             }
 
-            if (this.state !== 'open' || this.page !== page) {
+            // A partial reload merges into the current props, which another reload may have changed meanwhile
+            if (this.state !== 'open' || !this.page || (!partial && this.page !== page)) {
                 return
             }
 
-            this.updatePage(mergePage(page, result.page, { partial, only: options.only, except: options.except }))
+            const merged = mergePage(this.page, result.page, { partial, only: options.only, except: options.except })
+            this.updatePage(options.preserveUrl ? { ...merged, url: this.page.url } : merged)
             options.onSuccess?.(this.props)
         } catch (error) {
             options.onError?.(error)
