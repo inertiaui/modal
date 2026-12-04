@@ -1,0 +1,109 @@
+import { SlotsType, VNodeChild } from 'vue';
+import { HeadlessModalSlotProps } from './context';
+declare const _default: import('vue').DefineComponent<import('vue').ExtractPropTypes<{
+    slideover: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeButton: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeExplicitly: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeOnClickOutside: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    blocking: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    maxWidth: {
+        readonly type: StringConstructor;
+        readonly default: undefined;
+    };
+    position: {
+        readonly type: StringConstructor;
+        readonly default: undefined;
+    };
+    paddingClasses: {
+        readonly type: import('vue').PropType<string | false>;
+        readonly default: undefined;
+    };
+    panelClasses: {
+        readonly type: import('vue').PropType<string | false>;
+        readonly default: undefined;
+    };
+    portal: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
+    name: StringConstructor;
+}>, () => VNodeChild, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "close" | "focus" | "success" | "after-leave")[], "blur" | "close" | "focus" | "success" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+    slideover: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeButton: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeExplicitly: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeOnClickOutside: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    blocking: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    maxWidth: {
+        readonly type: StringConstructor;
+        readonly default: undefined;
+    };
+    position: {
+        readonly type: StringConstructor;
+        readonly default: undefined;
+    };
+    paddingClasses: {
+        readonly type: import('vue').PropType<string | false>;
+        readonly default: undefined;
+    };
+    panelClasses: {
+        readonly type: import('vue').PropType<string | false>;
+        readonly default: undefined;
+    };
+    portal: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
+    name: StringConstructor;
+}>> & Readonly<{
+    onSuccess?: ((...args: any[]) => any) | undefined;
+    onBlur?: ((...args: any[]) => any) | undefined;
+    onClose?: ((...args: any[]) => any) | undefined;
+    onFocus?: ((...args: any[]) => any) | undefined;
+    "onAfter-leave"?: ((...args: any[]) => any) | undefined;
+}>, {
+    slideover: boolean;
+    portal: string | HTMLElement | null;
+    closeButton: boolean;
+    closeExplicitly: boolean;
+    closeOnClickOutside: boolean;
+    maxWidth: string;
+    paddingClasses: string | false;
+    panelClasses: string | false;
+    position: string;
+    blocking: boolean;
+}, SlotsType<{
+    default?: (props: HeadlessModalSlotProps) => VNodeChild;
+}>, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
+export default _default;

@@ -1,0 +1,30 @@
+import { ProgressOption } from './types';
+export interface ModalTypeConfig {
+    closeButton: boolean;
+    closeExplicitly: boolean;
+    closeOnClickOutside: boolean;
+    maxWidth: string;
+    paddingClasses: string;
+    panelClasses: string;
+    position: string;
+}
+export interface ModalConfig {
+    type: 'modal' | 'slideover';
+    navigate: boolean;
+    useNativeDialog: boolean;
+    progress: ProgressOption;
+    portal: string | HTMLElement;
+    skeleton: unknown;
+    modal: ModalTypeConfig;
+    slideover: ModalTypeConfig;
+}
+export declare function resetConfig(): void;
+/**
+ * Set one option with a dot notation key, or merge an object of options into the defaults.
+ */
+export declare function putConfig(key: string | Partial<Omit<ModalConfig, 'modal' | 'slideover'> & {
+    modal: Partial<ModalTypeConfig>;
+    slideover: Partial<ModalTypeConfig>;
+}>, value?: unknown): void;
+export declare function getConfig(key?: string): unknown;
+export declare function getConfigByType(slideover: boolean, key: keyof ModalTypeConfig): unknown;

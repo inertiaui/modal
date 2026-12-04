@@ -8,9 +8,17 @@ export default defineConfig({
     plugins: [
         vue(),
         dts({
+            processor: 'vue',
             insertTypesEntry: true,
-            rollupTypes: true,
-            include: ['src/**/*.ts', 'src/**/*.vue'],
+            // The shared core in ../common is part of the package
+            entryRoot: resolve(__dirname, '..'),
+            include: ['src/**/*.ts', 'src/**/*.vue', '../common/**/*.ts'],
+            exclude: ['../common/tests/**', '../common/vitest.config.ts'],
+            afterDiagnostic: (diagnostics) => {
+                if (diagnostics.length > 0) {
+                    throw new Error('The type declarations have errors.')
+                }
+            },
         }),
     ],
     build: {
@@ -22,11 +30,10 @@ export default defineConfig({
         sourcemap: true,
         minify: false,
         rollupOptions: {
-            external: ['@inertiajs/core', '@inertiajs/vue3', '@inertiaui/vanilla', 'axios', 'vue'],
+            external: ['@inertiajs/core', '@inertiajs/vue3', '@inertiaui/vanilla', 'vue'],
             output: {
                 globals: {
                     vue: 'Vue',
-                    axios: 'axios',
                     '@inertiajs/core': 'InertiaCore',
                     '@inertiajs/vue3': 'InertiaVue3',
                     '@inertiaui/vanilla': 'InertiaUIVanilla',

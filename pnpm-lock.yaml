@@ -198,6 +198,9 @@ importers:
 
   vue:
     dependencies:
+      '@inertiajs/core':
+        specifier: ^3.11.0
+        version: 3.11.0
       '@inertiajs/vue3':
         specifier: ^3.11.0
         version: 3.11.0(vue@3.5.34(typescript@5.9.3))

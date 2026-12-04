@@ -38,6 +38,7 @@
         "@inertiaui/vanilla": "^1.9.2"
     },
     "peerDependencies": {
+        "@inertiajs/core": "^3.11.0",
         "@inertiajs/vue3": "^3.11.0",
         "vue": "^3.4.x"
     },

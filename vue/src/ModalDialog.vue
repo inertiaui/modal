@@ -1,0 +1,322 @@
+<script lang="ts">
+import type { Modal } from '../../common'
+
+/**
+ * The mounted dialogs, so a modal that opens beneath others, such as the page
+ * beneath a direct visit, can move them back above it.
+ */
+const mountedDialogs = new Map<Modal, () => void>()
+
+const focusableSelector = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled]):not([type="hidden"])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+</script>
+
+<script setup lang="ts">
+import { animate, cancelAnimations, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+
+import { getConfig, stack } from '../../common'
+import { toggleBackdrop } from './backdrop'
+import CloseButton from './CloseButton.vue'
+import type { InternalModalContext } from './context'
+import { createDialogController } from './dialogController'
+import { maxWidthClass, motion, positionClass } from './styles'
+
+const props = defineProps<{ context: InternalModalContext }>()
+
+const context = props.context
+const modal = context.instance
+const config = context.config
+const slideover = computed(() => config.value.slideover)
+const type = computed(() => (slideover.value ? 'slideover' : 'modal'))
+// Whether the modal blocks the page beneath it, which can't change once it's open
+const blocking = config.value.blocking
+
+const portalTarget = computed(() => {
+    const portal = config.value.portal
+
+    return typeof portal === 'string' ? (document.querySelector<HTMLElement>(portal) ?? document.body) : portal
+})
+
+const dialogEl = shallowRef<HTMLElement | null>(null)
+const wrapperEl = shallowRef<HTMLElement | null>(null)
+const panelEl = shallowRef<HTMLElement | null>(null)
+// The content renders once the dialog is open, so autofocus and focus() in onMounted work inside a native dialog
+const ready = ref(false)
+const entered = ref(false)
+
+const controller = createDialogController({
+    dialog: () => dialogEl.value,
+    panel: () => panelEl.value,
+    // Feature detection decides, unless the config asks for the div dialog
+    native: getConfig('useNativeDialog') === false ? false : undefined,
+    modal: blocking,
+    onCancel,
+    onOpenChange: (open) => !open && context.afterLeave(),
+    transition,
+})
+
+const native = controller.native
+
+let transitions = 0
+// A div dialog that opened beneath others mounts once it's on top, without playing its entrance again
+let deferred = false
+let quiet = false
+
+async function transition(visible: boolean): Promise<void> {
+    const wrapper = wrapperEl.value
+    const run = ++transitions
+
+    entered.value = false
+
+    if (wrapper && supportsWebAnimations()) {
+        cancelAnimations(wrapper)
+
+        if (!prefersReducedMotion() && !quiet) {
+            const { keyframes, duration, easing } = motion(slideover.value, config.value.position === 'left', visible)
+
+            // Leave no transform behind once it's in, as that would trap fixed elements in the panel
+            await animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
+        }
+    }
+
+    quiet = false
+
+    if (!visible) {
+        // Close top first, so each dialog returns focus to the one beneath it
+        await afterModalsAbove()
+    } else if (run === transitions && modal.isOpen) {
+        entered.value = true
+    }
+}
+
+function afterModalsAbove(): Promise<void> {
+    return new Promise((resolve) => {
+        const closingAbove = () => stack.modals.slice(stack.modals.indexOf(modal) + 1).some((above) => above.state === 'closing')
+        let unsubscribe = () => {}
+
+        const check = () => {
+            if (!closingAbove()) {
+                unsubscribe()
+                resolve()
+            }
+        }
+
+        unsubscribe = stack.subscribe(check)
+        check()
+    })
+}
+
+/**
+ * Focus the panel's first control, unless focus is already inside, such as
+ * on a field a component focused. An element with autofocus wins (#293).
+ */
+function focusInitialElement(): void {
+    const panel = panelEl.value
+    const active = panel?.ownerDocument.activeElement
+
+    if (!panel || (active !== panel && panel.contains(active ?? null))) {
+        return
+    }
+
+    const element = panel.querySelector<HTMLElement>('[autofocus]') ?? panel.querySelector<HTMLElement>(focusableSelector) ?? panel
+
+    element.focus({ preventScroll: true })
+}
+
+function onCancel(): void {
+    if ((modal.onTopOfStack || !blocking) && !config.value.closeExplicitly) {
+        modal.close('escape')
+    }
+}
+
+function isInside(target: EventTarget | null): boolean {
+    if (!(target instanceof Node)) {
+        return false
+    }
+
+    const element = target instanceof Element ? target : target.parentElement
+
+    return Boolean(panelEl.value?.contains(target) || modal.portalContainer?.contains(target) || element?.closest('[data-inertiaui-portal]'))
+}
+
+// An outside click closes the modal only when it starts and ends outside the panel (#207)
+let pressedOutside = false
+let releasedOutside = false
+
+function onPointerdown(event: PointerEvent): void {
+    pressedOutside = !isInside(event.target)
+}
+
+function onPointerup(event: PointerEvent): void {
+    releasedOutside = !isInside(event.target)
+}
+
+function onClick(event: MouseEvent): void {
+    // Pressed outside and released inside, the click lands on the dialog around the panel
+    const outside = pressedOutside && releasedOutside && !isInside(event.target)
+
+    pressedOutside = releasedOutside = false
+
+    if (outside && blocking && modal.isOpen && modal.onTopOfStack && config.value.closeOnClickOutside && !config.value.closeExplicitly) {
+        modal.close('outside')
+    }
+}
+
+function onNativeClose(): void {
+    const dialog = dialogEl.value as HTMLDialogElement | null
+
+    if (!dialog?.isConnected || dialog.open || !blocking || !modal.isOpen || !controller.isOpen) {
+        return
+    }
+
+    // The browser closed the dialog without a cancel event it lets the page cancel, such as on
+    // Escape before any interaction with the page. Keep it open until the modal decides.
+    dialog.showModal()
+    onCancel()
+}
+
+/**
+ * Move a native dialog back to the top of the top layer.
+ */
+function raise(): void {
+    const dialog = dialogEl.value as HTMLDialogElement | null
+
+    if (native && blocking && dialog?.open) {
+        dialog.close()
+        dialog.showModal()
+
+        if (modal.onTopOfStack) {
+            focusInitialElement()
+        }
+    }
+}
+
+function setPortalContainer(element: unknown): void {
+    if (element instanceof HTMLElement && modal.portalContainer !== element) {
+        modal.portalContainer = element
+        stack.notify()
+    }
+}
+
+onMounted(() => {
+    if (!modal.isOpen) {
+        context.afterLeave()
+
+        return
+    }
+
+    if (blocking) {
+        toggleBackdrop(modal.id, true)
+    }
+
+    controller.open()
+
+    const opensBeneath = blocking && !modal.onTopOfStack
+
+    if (opensBeneath && !native) {
+        // A div dialog beneath others waits until it's on top, so it doesn't make them inert
+        deferred = true
+        transition(true)
+    } else {
+        controller.mount()
+    }
+
+    mountedDialogs.set(modal, raise)
+
+    if (opensBeneath) {
+        stack.modals.slice(stack.modals.indexOf(modal) + 1).forEach((above) => mountedDialogs.get(above)?.())
+    }
+
+    ready.value = true
+    nextTick(() => modal.isOpen && (modal.onTopOfStack || !blocking) && focusInitialElement())
+})
+
+watch(context.onTopOfStack, (onTop) => {
+    if (onTop && deferred && controller.isOpen) {
+        deferred = false
+        quiet = true
+        controller.mount()
+        nextTick(focusInitialElement)
+    }
+})
+
+watch(context.isOpen, (open) => {
+    if (!open) {
+        toggleBackdrop(modal.id, false)
+        controller.close()
+    }
+})
+
+onBeforeUnmount(() => {
+    controller.cleanup()
+    toggleBackdrop(modal.id, false)
+    mountedDialogs.delete(modal)
+})
+</script>
+
+<template>
+    <Teleport :to="portalTarget">
+        <component
+            :is="native ? 'dialog' : 'div'"
+            ref="dialogEl"
+            :role="native ? undefined : 'dialog'"
+            :aria-modal="!native && blocking ? 'true' : undefined"
+            :class="[
+                `im-dialog im-${type}-dialog fixed inset-0 z-50 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit outline-none backdrop:bg-transparent`,
+                !blocking && 'pointer-events-none',
+            ]"
+            :style="{ zIndex: 50 + Math.max(context.index.value, 0) }"
+            :data-inertiaui-modal-id="modal.id"
+            :data-inertiaui-modal-index="context.index.value"
+            @pointerdown="onPointerdown"
+            @pointerup="onPointerup"
+            @click="onClick"
+            @close="onNativeClose"
+        >
+            <div
+                :class="
+                    slideover
+                        ? 'im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto'
+                        : 'im-modal-container fixed inset-0 overflow-y-auto p-4'
+                "
+            >
+                <div :class="[`im-${type}-positioner flex min-h-full`, positionClass(slideover, config.position)]">
+                    <div
+                        ref="wrapperEl"
+                        :class="[
+                            `im-${type}-wrapper transition-[filter] duration-300`,
+                            slideover ? 'flex w-3/4' : 'w-full',
+                            maxWidthClass(config.maxWidth, slideover ? 'sm' : 'lg'),
+                            !blocking && 'pointer-events-auto',
+                            !context.onTopOfStack.value && 'blur-xs',
+                        ]"
+                    >
+                        <div
+                            ref="panelEl"
+                            tabindex="-1"
+                            :class="[`im-${type}-content relative outline-none`, slideover && 'w-full', config.paddingClasses, config.panelClasses]"
+                            :data-position="config.position"
+                            :data-inertiaui-modal-entered="entered"
+                        >
+                            <template v-if="ready">
+                                <slot />
+
+                                <CloseButton v-if="config.closeButton" @click="modal.close('close-button')" />
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Popovers portaled here render above the dialog, also in the top layer of a native dialog (#213) -->
+            <div :ref="setPortalContainer" class="im-modal-portal" :class="!blocking && 'pointer-events-auto'" />
+        </component>
+    </Teleport>
+</template>

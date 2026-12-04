@@ -1,0 +1,28 @@
+import type { PropType } from 'vue'
+
+import type { ModalProps } from '../../common'
+
+/**
+ * The modal options that Modal, HeadlessModal, and ModalLink accept as props.
+ * Each defaults to undefined, so an option that isn't passed falls back to
+ * the next source instead of becoming false.
+ */
+export const modalOptionProps = {
+    slideover: { type: Boolean, default: undefined },
+    closeButton: { type: Boolean, default: undefined },
+    closeExplicitly: { type: Boolean, default: undefined },
+    closeOnClickOutside: { type: Boolean, default: undefined },
+    blocking: { type: Boolean, default: undefined },
+    maxWidth: { type: String, default: undefined },
+    position: { type: String, default: undefined },
+    paddingClasses: { type: [String, Boolean] as PropType<string | false>, default: undefined },
+    panelClasses: { type: [String, Boolean] as PropType<string | false>, default: undefined },
+    portal: { type: [String, Object] as PropType<string | HTMLElement | null>, default: undefined },
+} as const
+
+/**
+ * The modal options among the given props that were passed.
+ */
+export function modalOptions(props: Record<string, unknown>): ModalProps {
+    return Object.fromEntries(Object.keys(modalOptionProps).flatMap((key) => (props[key] === undefined ? [] : [[key, props[key]]]))) as ModalProps
+}

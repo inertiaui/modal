@@ -1,2 +1,2 @@
-export * from './inertiauiModal'
+export * from './vue/src/inertiauiModal'
 export {}

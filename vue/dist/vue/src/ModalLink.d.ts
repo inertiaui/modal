@@ -1,0 +1,233 @@
+import { RequestPayload } from '@inertiajs/core';
+import { PropType } from 'vue';
+import { BeforeCloseCallback, HttpMethod, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
+/**
+ * A link that opens its URL in a modal, or a local modal when it starts with #.
+ */
+declare const _default: import('vue').DefineComponent<import('vue').ExtractPropTypes<{
+    slideover: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeButton: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeExplicitly: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeOnClickOutside: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    blocking: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    maxWidth: {
+        readonly type: StringConstructor;
+        readonly default: undefined;
+    };
+    position: {
+        readonly type: StringConstructor;
+        readonly default: undefined;
+    };
+    paddingClasses: {
+        readonly type: PropType<string | false>;
+        readonly default: undefined;
+    };
+    panelClasses: {
+        readonly type: PropType<string | false>;
+        readonly default: undefined;
+    };
+    portal: {
+        readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    href: {
+        type: StringConstructor;
+        required: true;
+    };
+    method: {
+        type: PropType<HttpMethod>;
+        default: string;
+    };
+    data: {
+        type: PropType<RequestPayload>;
+        default: () => {};
+    };
+    as: {
+        type: PropType<string | object>;
+        default: string;
+    };
+    headers: {
+        type: PropType<Record<string, string>>;
+        default: () => {};
+    };
+    queryStringArrayFormat: {
+        type: PropType<QueryStringArrayFormat>;
+        default: string;
+    };
+    /** Show the modal's URL in the address bar and give it a history entry. Defaults to the navigate config. */
+    navigate: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    /** Replace the modal on top of the stack instead of stacking on it. */
+    replace: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    progress: {
+        type: PropType<ProgressOption>;
+        default: undefined;
+    };
+    beforeClose: {
+        type: PropType<BeforeCloseCallback>;
+        default: undefined;
+    };
+    prefetch: {
+        type: PropType<PrefetchOption>;
+        default: boolean;
+    };
+    cacheFor: {
+        type: PropType<PrefetchOptions["cacheFor"]>;
+        default: number;
+    };
+    cacheTags: {
+        type: PropType<string | string[]>;
+        default: undefined;
+    };
+}>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("error" | "blur" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "error" | "blur" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+    slideover: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeButton: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeExplicitly: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeOnClickOutside: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    blocking: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    maxWidth: {
+        readonly type: StringConstructor;
+        readonly default: undefined;
+    };
+    position: {
+        readonly type: StringConstructor;
+        readonly default: undefined;
+    };
+    paddingClasses: {
+        readonly type: PropType<string | false>;
+        readonly default: undefined;
+    };
+    panelClasses: {
+        readonly type: PropType<string | false>;
+        readonly default: undefined;
+    };
+    portal: {
+        readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    href: {
+        type: StringConstructor;
+        required: true;
+    };
+    method: {
+        type: PropType<HttpMethod>;
+        default: string;
+    };
+    data: {
+        type: PropType<RequestPayload>;
+        default: () => {};
+    };
+    as: {
+        type: PropType<string | object>;
+        default: string;
+    };
+    headers: {
+        type: PropType<Record<string, string>>;
+        default: () => {};
+    };
+    queryStringArrayFormat: {
+        type: PropType<QueryStringArrayFormat>;
+        default: string;
+    };
+    /** Show the modal's URL in the address bar and give it a history entry. Defaults to the navigate config. */
+    navigate: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    /** Replace the modal on top of the stack instead of stacking on it. */
+    replace: {
+        type: BooleanConstructor;
+        default: undefined;
+    };
+    progress: {
+        type: PropType<ProgressOption>;
+        default: undefined;
+    };
+    beforeClose: {
+        type: PropType<BeforeCloseCallback>;
+        default: undefined;
+    };
+    prefetch: {
+        type: PropType<PrefetchOption>;
+        default: boolean;
+    };
+    cacheFor: {
+        type: PropType<PrefetchOptions["cacheFor"]>;
+        default: number;
+    };
+    cacheTags: {
+        type: PropType<string | string[]>;
+        default: undefined;
+    };
+}>> & Readonly<{
+    onStart?: ((...args: any[]) => any) | undefined;
+    onSuccess?: ((...args: any[]) => any) | undefined;
+    onError?: ((...args: any[]) => any) | undefined;
+    onPrefetched?: ((...args: any[]) => any) | undefined;
+    onPrefetching?: ((...args: any[]) => any) | undefined;
+    onBlur?: ((...args: any[]) => any) | undefined;
+    onClose?: ((...args: any[]) => any) | undefined;
+    onFocus?: ((...args: any[]) => any) | undefined;
+    "onAfter-leave"?: ((...args: any[]) => any) | undefined;
+}>, {
+    replace: boolean;
+    slideover: boolean;
+    navigate: boolean;
+    progress: ProgressOption;
+    portal: string | HTMLElement | null;
+    closeButton: boolean;
+    closeExplicitly: boolean;
+    closeOnClickOutside: boolean;
+    maxWidth: string;
+    paddingClasses: string | false;
+    panelClasses: string | false;
+    position: string;
+    data: RequestPayload;
+    method: import('@inertiajs/core').Method;
+    headers: Record<string, string>;
+    queryStringArrayFormat: QueryStringArrayFormat;
+    prefetch: PrefetchOption;
+    blocking: boolean;
+    as: string | object;
+    cacheFor: string | number | [string | number, string | number] | undefined;
+    beforeClose: BeforeCloseCallback;
+    cacheTags: string | string[];
+}, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
+export default _default;

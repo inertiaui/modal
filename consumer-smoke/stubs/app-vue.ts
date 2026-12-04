@@ -2,11 +2,11 @@
 //
 // Deliberately tiny: the duplicate-Inertia bug is about how the package and its
 // peers resolve and bundle in a real customer install, not about the starter's
-// own UI. withInertiaModal() wraps the root render with ModalRoot the same way
+// own UI. withModal() wraps the root render with ModalRoot the same way
 // the documented setup does, which is all that is needed to reproduce it.
 import '../css/app.css'
 import { createInertiaApp } from '@inertiajs/vue3'
-import { withInertiaModal } from '@inertiaui/modal-vue'
+import { withModal } from '@inertiaui/modal-vue'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createApp, h } from 'vue'
 
@@ -15,7 +15,7 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         const app = createApp({ render: () => h(App, props) })
         app.use(plugin)
-        withInertiaModal(app)
+        withModal(app)
         app.mount(el)
     },
 })
