@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# SQLite needs no daemon, and dependencies come from the snapshot.
+# Fail clearly instead of reinstalling on wake.
+for command in php composer node pnpm; do
+    command -v "$command" >/dev/null
+done
+test -f vendor/autoload.php
+test -f demo-app/vendor/autoload.php
+test -d node_modules
+test -f demo-app/database/database.sqlite
+echo 'Toolchain and dependencies are ready.'

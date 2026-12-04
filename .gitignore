@@ -20,3 +20,4 @@ CLAUDE.md
 /docs/.vitepress/dist
 /docs/dist
 /issue-reports
+/.amp/portals/*
