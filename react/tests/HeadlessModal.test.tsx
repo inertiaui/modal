@@ -2,13 +2,13 @@ import { act, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { stack, visitModal } from '../../common'
+import { stack, visitModal, type Modal as ModalInstance } from '../../common'
 import { useModal, useModalStack } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
 import type { HeadlessModalRenderProps, ModalRef } from '../src/types'
 import { open, renderApp } from './app'
-import { components, modalPage, respondWith } from './setup'
+import { components, modalPage, page, respondWith } from './setup'
 
 function CloseFromHook() {
     const { close, index, props } = useModal()!
@@ -131,6 +131,37 @@ describe('HeadlessModal', () => {
         await act(async () => void parent.close())
 
         expect(events).toEqual(['success', 'blur', 'saved Ann', 'focus', 'close', 'after-leave'])
+    })
+
+    it('renders the props of a reload in components that use useModal(), and in children that get the modal', async () => {
+        function RoleList({ modal }: { modal: ModalInstance }) {
+            return <p>Roles: {(modal.props.roles as string[]).join(', ')}</p>
+        }
+
+        function Roles() {
+            const modal = useModal()!
+
+            return (
+                <Modal>
+                    <p>Count: {(modal.props.roles as string[]).length}</p>
+                    <RoleList modal={modal} />
+                </Modal>
+            )
+        }
+
+        components.Roles = Roles
+
+        renderApp()
+        respondWith(modalPage('Roles', '/users/1/roles', { roles: ['admin'] }))
+        const modal = await open('/users/1/roles')
+
+        expect(screen.getByText('Count: 1')).toBeDefined()
+
+        respondWith({ ...page('Roles', '/users/1/roles', { roles: ['editor'] }), mergeProps: ['roles'] })
+        await act(() => modal.reload({ only: ['roles'] }))
+
+        expect(screen.getByText('Count: 2')).toBeDefined()
+        expect(screen.getByText('Roles: admin, editor')).toBeDefined()
     })
 
     it('lets the stack be used anywhere, without a provider', async () => {

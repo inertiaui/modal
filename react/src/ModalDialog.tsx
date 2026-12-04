@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom'
 
 import { getConfig, stack, type Modal } from '../../common'
+import { toModal } from './context'
 import { createDialogController } from './dialogController'
 import type { ResolvedModalConfig } from './types'
 
@@ -93,6 +94,7 @@ function afterModalsAbove(modal: Modal): Promise<void> {
 }
 
 interface ModalDialogProps {
+    /** The view of the modal, from the render props of HeadlessModal. */
     modal: Modal
     config: ResolvedModalConfig
     children?: ReactNode
@@ -102,7 +104,9 @@ interface ModalDialogProps {
  * The dialog of the styled Modal: a native <dialog>, or a div where the
  * config disables it, with the panel of the shadcn/ui Dialog or Sheet.
  */
-export default function ModalDialog({ modal, config, children }: ModalDialogProps) {
+export default function ModalDialog({ modal: view, config, children }: ModalDialogProps) {
+    // The modal itself for the dialog's behavior, the view, a new object when the modal changes, to render
+    const modal = toModal(view)
     const dialogRef = useRef<HTMLElement | null>(null)
     const wrapperRef = useRef<HTMLDivElement>(null)
     const panelRef = useRef<HTMLDivElement>(null)
@@ -212,7 +216,7 @@ export default function ModalDialog({ modal, config, children }: ModalDialogProp
         } else {
             modal.afterLeave()
         }
-    }, [modal.state])
+    }, [view.state])
 
     const isOutside = (target: EventTarget | null): boolean =>
         target instanceof Node &&
@@ -240,8 +244,8 @@ export default function ModalDialog({ modal, config, children }: ModalDialogProp
             )}
             role={controller.native ? undefined : 'dialog'}
             aria-modal={!controller.native && blocking ? true : undefined}
-            data-inertiaui-modal-id={modal.id}
-            data-inertiaui-modal-index={modal.index}
+            data-inertiaui-modal-id={view.id}
+            data-inertiaui-modal-index={view.index}
             onPointerDown={(event) => {
                 pointerDownOutside.current = isOutside(event.target)
             }}
@@ -280,7 +284,7 @@ export default function ModalDialog({ modal, config, children }: ModalDialogProp
                             slideover ? 'flex w-3/4' : 'w-full',
                             maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? 'sm' : 'lg'],
                             !blocking && 'pointer-events-auto',
-                            !modal.onTopOfStack && 'blur-xs',
+                            !view.onTopOfStack && 'blur-xs',
                         )}
                     >
                         <div

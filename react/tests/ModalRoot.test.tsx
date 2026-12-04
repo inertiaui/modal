@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Modal as ModalInstance, putConfig, stack } from '../../common'
 import { ModalRoot, withModal } from '../src/ModalRoot'
+import DefaultSkeleton from '../src/Skeleton'
 import { modalPage, page } from './setup'
 
 const Theme = createContext('light')
@@ -53,6 +54,10 @@ const app = (initialPage = page('Users', '/users', { title: 'All users' }), init
 )
 
 describe('ModalRoot', () => {
+    it.runIf(process.env.REACT_COMPILER)('runs on components the React Compiler compiled', () => {
+        expect(String(DefaultSkeleton)).toContain('react.memo_cache_sentinel')
+    })
+
     it('renders the page with the default layout, and the page modals inside the app', () => {
         render(<Theme value="dark">{withModal(app())}</Theme>)
 

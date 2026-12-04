@@ -25,7 +25,7 @@ import {
 } from 'react'
 
 import type { Modal, ReloadOptions } from '../../common'
-import { ModalContext, useStackVersion } from './context'
+import { ModalContext, useModalView } from './context'
 
 type Slot<Props> = ReactNode | ((props: Props) => ReactNode)
 
@@ -118,9 +118,7 @@ function ModalInfiniteScroll({
     loading,
     ...attributes
 }: InfiniteScrollProps & { modal: Modal; forwardedRef: ForwardedRef<InfiniteScrollRef> }) {
-    useStackVersion()
-
-    const scrollProp = modal.page?.scrollProps?.[data]
+    const scrollProp = useModalView(modal)!.page?.scrollProps?.[data]
 
     if (!scrollProp) {
         throw new Error(`The modal's page does not contain a scroll prop named "${data}".`)

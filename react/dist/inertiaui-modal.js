@@ -1440,22 +1440,78 @@ function initialComponentFor(page, initialComponent, skeleton) {
 //#endregion
 //#region src/context.ts
 /**
-* The modal a component renders in: a page modal, or a local modal.
+* The modal a component renders in, a page modal or a local modal, as the stack holds it.
 */
 var ModalContext = createContext(null);
 ModalContext.displayName = "InertiaUIModalContext";
+var RAW = Symbol("modal");
+var views = /* @__PURE__ */ new WeakMap();
 /**
-* Re-render whenever the stack or one of its modals changes.
+* The modal behind a new object whenever one of the fields components render
+* changes. It reads, writes, and calls through to the modal itself.
 */
-function useStackVersion() {
-	return useSyncExternalStore(stack.subscribe, stack.getVersion, stack.getVersion);
+function viewOf(modal) {
+	const key = [
+		modal.state,
+		modal.page,
+		modal.props,
+		modal.config,
+		modal.component,
+		modal.portalContainer,
+		modal.index,
+		modal.onTopOfStack
+	];
+	const cached = views.get(modal);
+	if (cached && cached.key.every((value, index) => value === key[index])) return cached.view;
+	const view = new Proxy(modal, { get: (target, property) => property === RAW ? target : Reflect.get(target, property) });
+	views.set(modal, {
+		key,
+		view
+	});
+	return view;
 }
 /**
-* The modal the calling component renders in, or null outside a modal.
+* The modal in the stack behind a view, to compare, store, or subscribe to.
+*/
+function toModal(modal) {
+	return modal[RAW] ?? modal;
+}
+var modalsSnapshot = {
+	version: -1,
+	modals: []
+};
+function stackModals() {
+	if (modalsSnapshot.version !== stack.getVersion()) modalsSnapshot = {
+		version: stack.getVersion(),
+		modals: [...stack.modals]
+	};
+	return modalsSnapshot.modals;
+}
+/**
+* The modals in the stack, in a new array whenever the stack or one of its modals changes.
+*/
+function useStackModals() {
+	return useSyncExternalStore(stack.subscribe, stackModals, stackModals);
+}
+/**
+* The view of a modal, which re-renders the component when the modal changes.
+*/
+function useModalView(modal) {
+	const snapshot = () => modal ? viewOf(modal) : null;
+	return useSyncExternalStore(stack.subscribe, snapshot, snapshot);
+}
+/**
+* The modal the calling component renders in, or null outside a modal. It is
+* a new object whenever the modal changes, such as after a reload.
 */
 function useModal() {
-	useStackVersion();
-	return useContext(ModalContext);
+	return useModalView(useContext(ModalContext));
+}
+var viewsSnapshot = [];
+function stackViews() {
+	const next = stack.modals.map(viewOf);
+	if (next.length !== viewsSnapshot.length || next.some((view, index) => view !== viewsSnapshot[index])) viewsSnapshot = next;
+	return viewsSnapshot;
 }
 function closeAll(force = false, reason = "programmatic") {
 	return stack.closeAll(reason, {
@@ -1467,9 +1523,8 @@ function closeAll(force = false, reason = "programmatic") {
 * The modal stack, from any component. It needs no provider.
 */
 function useModalStack() {
-	useStackVersion();
 	return {
-		stack: [...stack.modals],
+		stack: useSyncExternalStore(stack.subscribe, stackViews, stackViews),
 		visitModal,
 		prefetch,
 		flushPrefetchedModals,
@@ -1489,7 +1544,7 @@ function readProp(props, path) {
 * modal, it is Inertia's own.
 */
 function Deferred(props) {
-	const modal = useContext(ModalContext);
+	const modal = useModal();
 	return modal ? /* @__PURE__ */ jsx(ModalDeferred, {
 		modal,
 		...props
@@ -1499,7 +1554,6 @@ function Deferred(props) {
 	});
 }
 function ModalDeferred({ modal, data, children, fallback }) {
-	useStackVersion();
 	if (!data) throw new Error("`<Deferred>` requires a `data` prop to be a string or array of strings");
 	if ((Array.isArray(data) ? data : [data]).every((key) => readProp(modal.props, key) !== void 0)) return typeof children === "function" ? children({ reloading: false }) : children;
 	return typeof fallback === "function" ? fallback() : fallback ?? null;
@@ -1543,7 +1597,8 @@ function resolveConfig(modal, props) {
 	};
 }
 function HeadlessModalEntry({ modal, props, children, onConfig }) {
-	const config = resolveConfig(modal, props);
+	const view = useModalView(modal);
+	const config = resolveConfig(view, props);
 	const propsRef = useRef(props);
 	propsRef.current = props;
 	onConfig(modal, config);
@@ -1581,21 +1636,21 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		wasOnTop.current = modal.onTopOfStack;
 	});
 	const renderProps = {
-		...modal.props,
-		id: modal.id,
-		index: modal.index,
-		isOpen: modal.isOpen,
-		onTopOfStack: modal.onTopOfStack,
-		shouldRender: modal.shouldRender,
-		close: modal.close,
-		afterLeave: modal.afterLeave,
-		setOpen: modal.setOpen,
-		reload: modal.reload,
-		emit: modal.emit,
-		getParentModal: modal.getParentModal,
-		getChildModal: modal.getChildModal,
+		...view.props,
+		id: view.id,
+		index: view.index,
+		isOpen: view.isOpen,
+		onTopOfStack: view.onTopOfStack,
+		shouldRender: view.shouldRender,
+		close: view.close,
+		afterLeave: view.afterLeave,
+		setOpen: view.setOpen,
+		reload: view.reload,
+		emit: view.emit,
+		getParentModal: view.getParentModal,
+		getChildModal: view.getChildModal,
 		config,
-		modalContext: modal
+		modalContext: view
 	};
 	return /* @__PURE__ */ jsx(ModalContext, {
 		value: modal,
@@ -1608,9 +1663,9 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 * function gets the modal's state, config, and methods.
 */
 var HeadlessModal = forwardRef(function HeadlessModal({ name, children, ...props }, ref) {
-	useStackVersion();
+	const stackModals = useStackModals();
 	const context = useContext(ModalContext);
-	const modals = name ? stack.modals.filter((modal) => modal.name === name && modal.shouldRender) : context?.shouldRender ? [context] : [];
+	const modals = name ? stackModals.filter((modal) => modal.name === name && modal.shouldRender) : context && stackModals.includes(context) && context.shouldRender ? [context] : [];
 	const current = useRef({
 		modal: null,
 		config: void 0
@@ -1686,8 +1741,7 @@ function renderSlot(slot, props, fallback = null) {
 	return typeof slot === "function" ? slot(props) : slot;
 }
 function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div", manual = false, manualAfter = 0, preserveUrl: _preserveUrl, reverse = false, autoScroll, onlyNext = false, onlyPrevious = false, params = {}, startElement, endElement, itemsElement, children, previous, next, loading, ...attributes }) {
-	useStackVersion();
-	const scrollProp = modal.page?.scrollProps?.[data];
+	const scrollProp = useModalView(modal).page?.scrollProps?.[data];
 	if (!scrollProp) throw new Error(`The modal's page does not contain a scroll prop named "${data}".`);
 	const [pages, setPages] = useState({
 		previous: scrollProp.previousPage,
@@ -2045,7 +2099,8 @@ function afterModalsAbove(modal) {
 * The dialog of the styled Modal: a native <dialog>, or a div where the
 * config disables it, with the panel of the shadcn/ui Dialog or Sheet.
 */
-function ModalDialog({ modal, config, children }) {
+function ModalDialog({ modal: view, config, children }) {
+	const modal = toModal(view);
 	const dialogRef = useRef(null);
 	const wrapperRef = useRef(null);
 	const panelRef = useRef(null);
@@ -2116,7 +2171,7 @@ function ModalDialog({ modal, config, children }) {
 		if (modal.state !== "closing") return;
 		if (controller.isOpen) controller.close();
 		else modal.afterLeave();
-	}, [modal.state]);
+	}, [view.state]);
 	const isOutside = (target) => target instanceof Node && Boolean(dialogRef.current?.contains(target)) && !panelRef.current?.contains(target) && !modal.portalContainer?.contains(target);
 	const setPortalContainer = (element) => {
 		if (element && modal.portalContainer !== element) {
@@ -2131,8 +2186,8 @@ function ModalDialog({ modal, config, children }) {
 		className: cx(`im-dialog im-${type}-dialog fixed inset-0 z-50 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 outline-none backdrop:bg-transparent`, !blocking && "pointer-events-none"),
 		role: controller.native ? void 0 : "dialog",
 		"aria-modal": !controller.native && blocking ? true : void 0,
-		"data-inertiaui-modal-id": modal.id,
-		"data-inertiaui-modal-index": modal.index,
+		"data-inertiaui-modal-id": view.id,
+		"data-inertiaui-modal-index": view.index,
 		onPointerDown: (event) => {
 			pointerDownOutside.current = isOutside(event.target);
 		},
@@ -2148,7 +2203,7 @@ function ModalDialog({ modal, config, children }) {
 				className: cx(`im-${type}-positioner flex min-h-full`, slideover ? position === "left" ? "justify-start" : "justify-end" : cx("justify-center", modalPositionClasses[position] ?? "items-center")),
 				children: /* @__PURE__ */ jsx("div", {
 					ref: wrapperRef,
-					className: cx(`im-${type}-wrapper transition-[filter] duration-300`, slideover ? "flex w-3/4" : "w-full", maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"], !blocking && "pointer-events-auto", !modal.onTopOfStack && "blur-xs"),
+					className: cx(`im-${type}-wrapper transition-[filter] duration-300`, slideover ? "flex w-3/4" : "w-full", maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"], !blocking && "pointer-events-auto", !view.onTopOfStack && "blur-xs"),
 					children: /* @__PURE__ */ jsxs("div", {
 						ref: panelRef,
 						tabIndex: -1,
@@ -2445,8 +2500,7 @@ function InertiaPage({ options, defaultLayout }) {
 * Local modals render where their component declares them.
 */
 function ModalStack() {
-	useStackVersion();
-	return /* @__PURE__ */ jsxs(Fragment, { children: [stack.modals.map((modal) => modal.page && modal.component ? /* @__PURE__ */ jsx(PageModal, {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [useStackModals().map((modal) => modal.page && modal.component ? /* @__PURE__ */ jsx(PageModal, {
 		modal,
 		component: modal.component,
 		props: modal.props
@@ -2458,17 +2512,17 @@ var PageModal = memo(function PageModal({ modal, component: Component, props }) 
 		children: /* @__PURE__ */ jsx(Component, { ...props })
 	});
 });
+function backdropVisible() {
+	return stack.modals.some((modal) => modal.isOpen && blockingModals.has(modal));
+}
 /**
 * One backdrop for the whole stack, shown while a modal that blocks the page is open.
 */
 function Backdrop() {
-	useStackVersion();
+	const visible = useSyncExternalStore(stack.subscribe, backdropVisible, () => false);
 	const [mounted, setMounted] = useState(false);
 	const [shown, setShown] = useState(false);
 	const ref = useRef(null);
-	const visible = stack.modals.some((modal) => modal.isOpen && blockingModals.has(modal));
-	const visibleRef = useRef(visible);
-	visibleRef.current = visible;
 	if (visible && !shown) setShown(true);
 	useEffect(() => setMounted(true), []);
 	useLayoutEffect(() => {
@@ -2484,7 +2538,7 @@ function Backdrop() {
 			easing: "ease",
 			fill: visible ? "none" : "forwards"
 		}).then(() => {
-			if (!visibleRef.current) setShown(false);
+			if (!backdropVisible()) setShown(false);
 		});
 	}, [
 		visible,
@@ -2515,9 +2569,9 @@ function WhenVisible(props) {
 	});
 }
 function ModalWhenVisible({ modal, children, data, params, buffer, as = "div", always = false, fallback = null }) {
-	useStackVersion();
+	const view = useModalView(modal);
 	const keys = data ? Array.isArray(data) ? data : [data] : [];
-	const present = keys.length > 0 && keys.every((key) => readProp(modal.props, key) !== void 0);
+	const present = keys.length > 0 && keys.every((key) => readProp(view.props, key) !== void 0);
 	const [loaded, setLoaded] = useState(present);
 	const [fetching, setFetching] = useState(false);
 	const fetchingRef = useRef(false);

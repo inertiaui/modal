@@ -1,8 +1,8 @@
 import { Deferred as InertiaDeferred } from '@inertiajs/react'
-import { useContext, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import type { Modal } from '../../common'
-import { ModalContext, useStackVersion } from './context'
+import { useModal } from './context'
 
 export interface DeferredProps {
     data: string | string[]
@@ -23,14 +23,12 @@ export function readProp(props: Record<string, unknown>, path: string): unknown 
  * modal, it is Inertia's own.
  */
 export default function Deferred(props: DeferredProps) {
-    const modal = useContext(ModalContext)
+    const modal = useModal()
 
     return modal ? <ModalDeferred modal={modal} {...props} /> : <InertiaDeferred {...props} fallback={props.fallback ?? (() => null)} />
 }
 
 function ModalDeferred({ modal, data, children, fallback }: DeferredProps & { modal: Modal }) {
-    useStackVersion()
-
     if (!data) {
         throw new Error('`<Deferred>` requires a `data` prop to be a string or array of strings')
     }

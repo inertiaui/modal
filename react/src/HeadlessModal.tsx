@@ -1,7 +1,7 @@
 import { forwardRef, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { getConfig, getConfigByType, kebabCase, rejectNullValues, stack, type Modal, type ModalProps, type ModalTypeConfig } from '../../common'
-import { ModalContext, useStackVersion } from './context'
+import { ModalContext, useModalView, useStackModals } from './context'
 import type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig } from './types'
 
 const lifecycleProps = new Set(['onSuccess', 'onClose', 'onFocus', 'onBlur', 'onAfterLeave'])
@@ -47,7 +47,9 @@ interface EntryProps {
 }
 
 function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): ReactNode {
-    const config = resolveConfig(modal, props)
+    // Render from the view, a new object whenever the modal changes; effects use the modal itself
+    const view = useModalView(modal)!
+    const config = resolveConfig(view, props)
     const propsRef = useRef(props)
     propsRef.current = props
     onConfig(modal, config)
@@ -111,21 +113,21 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
     })
 
     const renderProps: HeadlessModalRenderProps = {
-        ...modal.props,
-        id: modal.id,
-        index: modal.index,
-        isOpen: modal.isOpen,
-        onTopOfStack: modal.onTopOfStack,
-        shouldRender: modal.shouldRender,
-        close: modal.close,
-        afterLeave: modal.afterLeave,
-        setOpen: modal.setOpen,
-        reload: modal.reload,
-        emit: modal.emit,
-        getParentModal: modal.getParentModal,
-        getChildModal: modal.getChildModal,
+        ...view.props,
+        id: view.id,
+        index: view.index,
+        isOpen: view.isOpen,
+        onTopOfStack: view.onTopOfStack,
+        shouldRender: view.shouldRender,
+        close: view.close,
+        afterLeave: view.afterLeave,
+        setOpen: view.setOpen,
+        reload: view.reload,
+        emit: view.emit,
+        getParentModal: view.getParentModal,
+        getChildModal: view.getChildModal,
         config,
-        modalContext: modal,
+        modalContext: view,
     }
 
     return <ModalContext value={modal}>{typeof children === 'function' ? children(renderProps) : children}</ModalContext>
@@ -137,9 +139,13 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
  * function gets the modal's state, config, and methods.
  */
 const HeadlessModal = forwardRef<ModalRef, HeadlessModalProps>(function HeadlessModal({ name, children, ...props }, ref) {
-    useStackVersion()
+    const stackModals = useStackModals()
     const context = useContext(ModalContext)
-    const modals = name ? stack.modals.filter((modal) => modal.name === name && modal.shouldRender) : context?.shouldRender ? [context] : []
+    const modals = name
+        ? stackModals.filter((modal) => modal.name === name && modal.shouldRender)
+        : context && stackModals.includes(context) && context.shouldRender
+          ? [context]
+          : []
     const current = useRef<{ modal: Modal | null; config: ResolvedModalConfig | undefined }>({ modal: null, config: undefined })
 
     current.current.modal = modals[modals.length - 1] ?? (name ? null : context)

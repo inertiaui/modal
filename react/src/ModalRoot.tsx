@@ -9,6 +9,7 @@ import {
     useLayoutEffect,
     useRef,
     useState,
+    useSyncExternalStore,
     type ComponentProps,
     type ComponentType,
     type ReactElement,
@@ -17,7 +18,7 @@ import {
 import { createPortal } from 'react-dom'
 
 import { getConfig, initialComponentFor, install, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
-import { ModalContext, useStackVersion } from './context'
+import { ModalContext, useStackModals } from './context'
 import { blockingModals } from './ModalDialog'
 import { renderPage, type DefaultLayout, type PageRenderOptions } from './renderPage'
 import Skeleton from './Skeleton'
@@ -120,11 +121,11 @@ function InertiaPage({ options, defaultLayout }: { options: PageRenderOptions; d
  * Local modals render where their component declares them.
  */
 function ModalStack(): ReactNode {
-    useStackVersion()
+    const modals = useStackModals()
 
     return (
         <>
-            {stack.modals.map((modal) =>
+            {modals.map((modal) =>
                 modal.page && modal.component ? (
                     <PageModal key={modal.id} modal={modal} component={modal.component as ComponentType<Record<string, unknown>>} props={modal.props} />
                 ) : null,
@@ -150,18 +151,18 @@ const PageModal = memo(function PageModal({
     )
 })
 
+function backdropVisible(): boolean {
+    return stack.modals.some((modal) => modal.isOpen && blockingModals.has(modal))
+}
+
 /**
  * One backdrop for the whole stack, shown while a modal that blocks the page is open.
  */
 function Backdrop(): ReactNode {
-    useStackVersion()
-
+    const visible = useSyncExternalStore(stack.subscribe, backdropVisible, () => false)
     const [mounted, setMounted] = useState(false)
     const [shown, setShown] = useState(false)
     const ref = useRef<HTMLDivElement>(null)
-    const visible = stack.modals.some((modal) => modal.isOpen && blockingModals.has(modal))
-    const visibleRef = useRef(visible)
-    visibleRef.current = visible
 
     if (visible && !shown) {
         setShown(true)
@@ -189,7 +190,7 @@ function Backdrop(): ReactNode {
             easing: 'ease',
             fill: visible ? 'none' : 'forwards',
         }).then(() => {
-            if (!visibleRef.current) {
+            if (!backdropVisible()) {
                 setShown(false)
             }
         })

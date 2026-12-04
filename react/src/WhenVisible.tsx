@@ -2,7 +2,7 @@ import { WhenVisible as InertiaWhenVisible } from '@inertiajs/react'
 import { createElement, useContext, useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
 
 import type { Modal, ReloadOptions } from '../../common'
-import { ModalContext, useStackVersion } from './context'
+import { ModalContext, useModalView } from './context'
 import { readProp } from './Deferred'
 
 export interface WhenVisibleProps {
@@ -30,10 +30,9 @@ export default function WhenVisible(props: WhenVisibleProps) {
 }
 
 function ModalWhenVisible({ modal, children, data, params, buffer, as = 'div', always = false, fallback = null }: WhenVisibleProps & { modal: Modal }) {
-    useStackVersion()
-
+    const view = useModalView(modal)!
     const keys = data ? (Array.isArray(data) ? data : [data]) : []
-    const present = keys.length > 0 && keys.every((key) => readProp(modal.props, key) !== undefined)
+    const present = keys.length > 0 && keys.every((key) => readProp(view.props, key) !== undefined)
     const [loaded, setLoaded] = useState(present)
     const [fetching, setFetching] = useState(false)
     const fetchingRef = useRef(false)
