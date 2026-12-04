@@ -1,0 +1,329 @@
+import { animate, cancelAnimations, prefersReducedMotion } from '@inertiaui/vanilla'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+
+import { getConfig, stack, type Modal } from '../../common'
+import { createDialogController } from './dialogController'
+import type { ResolvedModalConfig } from './types'
+
+/**
+ * The open modals whose dialog blocks the page, which share one backdrop.
+ */
+export const blockingModals = new Set<Modal>()
+
+/**
+ * Every width a modal or slideover takes, written out in full so Tailwind finds the classes.
+ */
+const maxWidthClasses: Record<string, string> = {
+    sm: 'sm:max-w-iui-modal-sm',
+    md: 'sm:max-w-iui-modal-md',
+    lg: 'sm:max-w-iui-modal-lg',
+    xl: 'sm:max-w-iui-modal-xl',
+    '2xl': 'sm:max-w-iui-modal-2xl',
+    '3xl': 'sm:max-w-iui-modal-3xl',
+    '4xl': 'sm:max-w-iui-modal-4xl',
+    '5xl': 'sm:max-w-iui-modal-5xl',
+    '6xl': 'sm:max-w-iui-modal-6xl',
+    '7xl': 'sm:max-w-iui-modal-7xl',
+}
+
+const modalPositionClasses: Record<string, string> = {
+    top: 'items-start',
+    center: 'items-center',
+    bottom: 'items-end',
+}
+
+const focusableSelector = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled]):not([type="hidden"])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+function cx(...classes: Array<string | false | null | undefined>): string {
+    return classes.filter(Boolean).join(' ')
+}
+
+function portalTarget(portal: string | HTMLElement): HTMLElement {
+    return typeof portal === 'string' ? (document.querySelector<HTMLElement>(portal) ?? document.body) : portal
+}
+
+/**
+ * Focus the panel's first control, unless focus is already inside, such as on
+ * an element with autoFocus. An element with the autofocus attribute wins.
+ */
+function focusInitialElement(panel: HTMLElement): void {
+    const active = panel.ownerDocument.activeElement
+
+    // Opening a native dialog focuses the panel itself, before its content renders
+    if (active !== panel && panel.contains(active)) {
+        return
+    }
+
+    const element = panel.querySelector<HTMLElement>('[autofocus]') ?? panel.querySelector<HTMLElement>(focusableSelector) ?? panel
+
+    element.focus({ preventScroll: true })
+}
+
+/**
+ * Resolve once the modals above this one finished closing, so the dialogs
+ * close top first and each returns focus to the dialog beneath it.
+ */
+function afterModalsAbove(modal: Modal): Promise<void> {
+    return new Promise((resolve) => {
+        let unsubscribe = () => {}
+
+        const check = () => {
+            if (!stack.modals.slice(stack.modals.indexOf(modal) + 1).some((above) => above.state === 'closing')) {
+                unsubscribe()
+                resolve()
+
+                return true
+            }
+
+            return false
+        }
+
+        if (!check()) {
+            unsubscribe = stack.subscribe(check)
+        }
+    })
+}
+
+interface ModalDialogProps {
+    modal: Modal
+    config: ResolvedModalConfig
+    children?: ReactNode
+}
+
+/**
+ * The dialog of the styled Modal: a native <dialog>, or a div where the
+ * config disables it, with the panel of the shadcn/ui Dialog or Sheet.
+ */
+export default function ModalDialog({ modal, config, children }: ModalDialogProps) {
+    const dialogRef = useRef<HTMLElement | null>(null)
+    const wrapperRef = useRef<HTMLDivElement>(null)
+    const panelRef = useRef<HTMLDivElement>(null)
+    const pointerDownOutside = useRef(false)
+    const configRef = useRef(config)
+    configRef.current = config
+
+    // The content renders once the dialog is open, so autoFocus works inside a native dialog
+    const [ready, setReady] = useState(false)
+    const [entered, setEntered] = useState(false)
+
+    const [controller] = useState(() =>
+        createDialogController({
+            native: getConfig('useNativeDialog') !== false,
+            modal: config.blocking,
+            dialog: () => dialogRef.current,
+            panel: () => panelRef.current,
+            onCancel: () => {
+                if (!configRef.current.closeExplicitly) {
+                    modal.close('escape')
+                }
+            },
+            onOpenChange: (open) => {
+                if (!open) {
+                    modal.afterLeave()
+                }
+            },
+            transition: (visible) => {
+                const wrapper = wrapperRef.current
+
+                if (!wrapper) {
+                    return
+                }
+
+                cancelAnimations(wrapper)
+
+                if (!visible) {
+                    setEntered(false)
+                }
+
+                if (prefersReducedMotion()) {
+                    setEntered(visible)
+
+                    return visible ? undefined : afterModalsAbove(modal)
+                }
+
+                const { slideover, position } = configRef.current
+                const hidden = slideover ? { transform: `translateX(${position === 'left' ? '-100%' : '100%'})` } : { opacity: 0, transform: 'scale(0.95)' }
+                const shown = slideover ? { transform: 'translateX(0)' } : { opacity: 1, transform: 'scale(1)' }
+                const animation = animate(wrapper, visible ? [hidden, shown] : [shown, hidden], {
+                    duration: slideover ? (visible ? 500 : 300) : 200,
+                    easing: slideover ? 'ease-in-out' : 'ease',
+                    fill: visible ? 'none' : 'forwards',
+                })
+
+                if (!visible) {
+                    return Promise.all([animation, afterModalsAbove(modal)])
+                }
+
+                return animation.then(() => {
+                    if (modal.isOpen) {
+                        setEntered(true)
+                    }
+                })
+            },
+        }),
+    )
+
+    useLayoutEffect(() => {
+        if (!modal.isOpen) {
+            return
+        }
+
+        controller.open()
+        controller.mount()
+        setReady(true)
+
+        return () => controller.cleanup()
+    }, [])
+
+    useLayoutEffect(() => {
+        if (ready && panelRef.current && modal.isOpen) {
+            focusInitialElement(panelRef.current)
+        }
+    }, [ready])
+
+    useLayoutEffect(() => {
+        if (!config.blocking) {
+            return
+        }
+
+        blockingModals.add(modal)
+        stack.notify()
+
+        return () => {
+            blockingModals.delete(modal)
+        }
+    }, [])
+
+    useEffect(() => {
+        if (modal.state !== 'closing') {
+            return
+        }
+
+        if (controller.isOpen) {
+            controller.close()
+        } else {
+            modal.afterLeave()
+        }
+    }, [modal.state])
+
+    const isOutside = (target: EventTarget | null): boolean =>
+        target instanceof Node &&
+        Boolean(dialogRef.current?.contains(target)) &&
+        !panelRef.current?.contains(target) &&
+        !modal.portalContainer?.contains(target)
+
+    const setPortalContainer = (element: HTMLDivElement | null) => {
+        if (element && modal.portalContainer !== element) {
+            modal.portalContainer = element
+            stack.notify()
+        }
+    }
+
+    const { slideover, position, blocking } = config
+    const type = slideover ? 'slideover' : 'modal'
+    const Element = controller.native ? 'dialog' : 'div'
+
+    return createPortal(
+        <Element
+            ref={(element: HTMLElement | null) => void (dialogRef.current = element)}
+            className={cx(
+                `im-dialog im-${type}-dialog fixed inset-0 z-50 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 outline-none backdrop:bg-transparent`,
+                !blocking && 'pointer-events-none',
+            )}
+            role={controller.native ? undefined : 'dialog'}
+            aria-modal={!controller.native && blocking ? true : undefined}
+            data-inertiaui-modal-id={modal.id}
+            data-inertiaui-modal-index={modal.index}
+            onPointerDown={(event) => {
+                pointerDownOutside.current = isOutside(event.target)
+            }}
+            onClick={(event) => {
+                const outside = pointerDownOutside.current && isOutside(event.target)
+                const { closeOnClickOutside, closeExplicitly } = configRef.current
+
+                pointerDownOutside.current = false
+
+                if (outside && blocking && closeOnClickOutside && !closeExplicitly && modal.isOpen && modal.onTopOfStack) {
+                    modal.close('outside')
+                }
+            }}
+        >
+            <div
+                className={
+                    slideover
+                        ? 'im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto'
+                        : 'im-modal-container fixed inset-0 overflow-y-auto p-4'
+                }
+            >
+                <div
+                    className={cx(
+                        `im-${type}-positioner flex min-h-full`,
+                        slideover
+                            ? position === 'left'
+                                ? 'justify-start'
+                                : 'justify-end'
+                            : cx('justify-center', modalPositionClasses[position] ?? 'items-center'),
+                    )}
+                >
+                    <div
+                        ref={wrapperRef}
+                        className={cx(
+                            `im-${type}-wrapper transition-[filter] duration-300`,
+                            slideover ? 'flex w-3/4' : 'w-full',
+                            maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? 'sm' : 'lg'],
+                            !blocking && 'pointer-events-auto',
+                            !modal.onTopOfStack && 'blur-xs',
+                        )}
+                    >
+                        <div
+                            ref={panelRef}
+                            tabIndex={-1}
+                            className={cx(`im-${type}-content relative outline-none`, slideover && 'w-full', config.paddingClasses, config.panelClasses)}
+                            data-position={position}
+                            data-inertiaui-modal-entered={entered}
+                        >
+                            {ready && children}
+                            {ready && config.closeButton && <CloseButton onClick={() => modal.close('close-button')} />}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div ref={setPortalContainer} className="im-modal-portal" />
+        </Element>,
+        portalTarget(config.portal),
+    )
+}
+
+function CloseButton({ onClick }: { onClick: () => void }) {
+    return (
+        <button
+            type="button"
+            className="im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+            onClick={onClick}
+        >
+            <svg
+                className="size-4"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+            >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+            </svg>
+            <span className="sr-only">Close</span>
+        </button>
+    )
+}

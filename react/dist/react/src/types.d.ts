@@ -1,0 +1,67 @@
+import { ReactNode } from 'react';
+import { Modal, ModalProps, ReloadOptions } from '../../common';
+/**
+ * The options of a modal after combining the visit's config, the component's
+ * props, and the config defaults for its type.
+ */
+export interface ResolvedModalConfig {
+    slideover: boolean;
+    closeButton: boolean;
+    closeExplicitly: boolean;
+    closeOnClickOutside: boolean;
+    blocking: boolean;
+    maxWidth: string;
+    paddingClasses: string;
+    panelClasses: string;
+    position: string;
+    portal: string | HTMLElement;
+}
+export interface HeadlessModalRenderProps {
+    id: string;
+    index: number;
+    isOpen: boolean;
+    onTopOfStack: boolean;
+    shouldRender: boolean;
+    close: () => Promise<boolean>;
+    afterLeave: () => void;
+    setOpen: (open: boolean) => void;
+    reload: (options?: ReloadOptions) => Promise<void>;
+    emit: (event: string, ...args: unknown[]) => void;
+    getParentModal: () => Modal | null;
+    getChildModal: () => Modal | null;
+    config: ResolvedModalConfig;
+    modalContext: Modal;
+    /** The props of the page modal, or of the local modal as passed to visitModal(). */
+    [prop: string]: unknown;
+}
+export interface HeadlessModalProps extends ModalProps {
+    /** Declare a local modal, opened with visitModal('#name') or a ModalLink to #name. */
+    name?: string;
+    children?: ReactNode | ((props: HeadlessModalRenderProps) => ReactNode);
+    onSuccess?: () => void;
+    onClose?: () => void;
+    onFocus?: () => void;
+    onBlur?: () => void;
+    onAfterLeave?: () => void;
+    /** Listeners for events the modal emits, such as onUserUpdated for 'user-updated'. */
+    [listener: `on${string}`]: unknown;
+}
+/**
+ * What a ref on HeadlessModal or Modal points to: the modal it renders.
+ */
+export interface ModalRef {
+    readonly id: string | undefined;
+    readonly index: number | undefined;
+    readonly isOpen: boolean | undefined;
+    readonly onTopOfStack: boolean | undefined;
+    readonly shouldRender: boolean | undefined;
+    readonly config: ResolvedModalConfig | undefined;
+    readonly modalContext: Modal | null;
+    close: () => Promise<boolean> | undefined;
+    afterLeave: () => void;
+    setOpen: (open: boolean) => void;
+    reload: (options?: ReloadOptions) => Promise<void> | undefined;
+    emit: (event: string, ...args: unknown[]) => void;
+    getParentModal: () => Modal | null | undefined;
+    getChildModal: () => Modal | null | undefined;
+}

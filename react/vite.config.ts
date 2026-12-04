@@ -12,7 +12,8 @@ export default defineConfig({
         dts({
             insertTypesEntry: true,
             rollupTypes: false,
-            include: ['src/**/*.ts', 'src/**/*.tsx'],
+            include: ['src/**/*.ts', 'src/**/*.tsx', '../common/**/*.ts'],
+            exclude: ['../common/tests/**', '../common/vitest.config.ts'],
         }),
     ],
     define: {
@@ -27,16 +28,7 @@ export default defineConfig({
         sourcemap: true,
         minify: false,
         rollupOptions: {
-            external: [
-                '@inertiajs/core',
-                '@inertiajs/react',
-                '@inertiaui/vanilla',
-                'axios',
-                'react',
-                'react-dom',
-                'react/jsx-runtime',
-                'react/jsx-dev-runtime',
-            ],
+            external: ['@inertiajs/core', '@inertiajs/react', '@inertiaui/vanilla', 'react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
             output: {
                 globals: {
                     react: 'React',
@@ -45,7 +37,6 @@ export default defineConfig({
                     '@inertiajs/core': 'InertiaCore',
                     '@inertiajs/react': 'InertiaReact',
                     '@inertiaui/vanilla': 'InertiaUIVanilla',
-                    axios: 'axios',
                 },
             },
         },

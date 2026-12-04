@@ -1,0 +1,41 @@
+import { ElementType, ReactNode } from 'react';
+import { BeforeCloseCallback, HttpMethod, ModalProps, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
+export interface ModalLinkProps extends ModalProps {
+    href: string;
+    method?: HttpMethod;
+    data?: PrefetchOptions['data'];
+    headers?: Record<string, string>;
+    queryStringArrayFormat?: QueryStringArrayFormat;
+    /** The element or component to render, an anchor by default. */
+    as?: ElementType;
+    /** Show the modal's URL in the address bar and give it a history entry. */
+    navigate?: boolean;
+    /** Replace the modal on top of the stack instead of stacking on it. */
+    replace?: boolean;
+    progress?: ProgressOption;
+    beforeClose?: BeforeCloseCallback;
+    prefetch?: PrefetchOption;
+    cacheFor?: PrefetchOptions['cacheFor'];
+    cacheTags?: PrefetchOptions['cacheTags'];
+    onStart?: () => void;
+    onSuccess?: () => void;
+    onError?: (error: unknown) => void;
+    onClose?: () => void;
+    onAfterLeave?: () => void;
+    /** The modal is on top of the stack again. */
+    onFocus?: () => void;
+    /** A modal opened on top of this one. */
+    onBlur?: () => void;
+    onPrefetching?: () => void;
+    onPrefetched?: () => void;
+    children?: ReactNode | ((props: {
+        loading: boolean;
+    }) => ReactNode);
+    /** Listeners for events the modal emits, such as onUserUpdated, and attributes of the element. */
+    [prop: string]: unknown;
+}
+/**
+ * A link that opens its URL, or a local modal with #name, in a modal. Clicks
+ * with a modifier key or the middle button open the URL in a new tab.
+ */
+export default function ModalLink({ href, method, data, headers, queryStringArrayFormat, as, navigate, replace, progress, beforeClose, prefetch, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }: ModalLinkProps): import('react').ReactElement<any, string | import('react').JSXElementConstructor<any>>;

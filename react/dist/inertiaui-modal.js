@@ -1,90 +1,32 @@
-import * as dialogUtils from "@inertiaui/vanilla";
-import { animate, cancelAnimations, createFocusTrap, except, generateId, isStandardDomEvent, kebabCase, lockScroll, markAriaHidden, onEscapeKey, only, rejectNullValues, sameUrlPath } from "@inertiaui/vanilla";
-import React, { createContext, createElement, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
-import { mergeDataIntoQueryString } from "@inertiajs/core";
-import { http, progress, router, usePage } from "@inertiajs/react";
+import { animate, cancelAnimations, createDialogController, createFocusTrap, generateId, isStandardDomEvent, kebabCase, lockScroll, markInert, onEscapeKey, prefersReducedMotion, rejectNullValues } from "@inertiaui/vanilla";
+import { getScrollableParent, http, isPropsObject, isPropsObjectOrCallback, mergeDataIntoQueryString, normalizeLayouts, progress, router, shouldIntercept } from "@inertiajs/core";
+import { cloneElement, createContext, createElement, forwardRef, isValidElement, memo, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { App, Deferred as Deferred$1, InfiniteScroll as InfiniteScroll$1, WhenVisible as WhenVisible$1, usePage } from "@inertiajs/react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { createPortal } from "react-dom";
-//#region src/config.ts
-var defaultConfig = {
-	type: "modal",
-	navigate: false,
-	useNativeDialog: true,
-	appElement: "#app",
-	modal: {
-		closeButton: true,
-		closeExplicitly: false,
-		closeOnClickOutside: true,
-		maxWidth: "2xl",
-		paddingClasses: "p-4 sm:p-6",
-		panelClasses: "bg-white rounded",
-		position: "center"
-	},
-	slideover: {
-		closeButton: true,
-		closeExplicitly: false,
-		closeOnClickOutside: true,
-		maxWidth: "md",
-		paddingClasses: "p-4 sm:p-6",
-		panelClasses: "bg-white min-h-screen",
-		position: "right"
-	}
+//#region ../common/cache.ts
+var units = {
+	ms: 1,
+	s: 1e3,
+	m: 6e4,
+	h: 36e5,
+	d: 864e5
 };
-var Config = class {
-	constructor() {
-		this.config = {};
-		this.reset();
-	}
-	reset() {
-		this.config = JSON.parse(JSON.stringify(defaultConfig));
-	}
-	put(key, value) {
-		if (typeof key === "object") {
-			this.config = {
-				type: key.type ?? defaultConfig.type,
-				navigate: key.navigate ?? defaultConfig.navigate,
-				useNativeDialog: key.useNativeDialog ?? defaultConfig.useNativeDialog,
-				appElement: key.appElement !== void 0 ? key.appElement : defaultConfig.appElement,
-				modal: {
-					...defaultConfig.modal,
-					...key.modal
-				},
-				slideover: {
-					...defaultConfig.slideover,
-					...key.slideover
-				}
-			};
-			return;
-		}
-		const keys = key.split(".");
-		let current = this.config;
-		for (let i = 0; i < keys.length - 1; i++) current = current[keys[i]] = current[keys[i]] || {};
-		current[keys[keys.length - 1]] = value;
-	}
-	get(key) {
-		if (typeof key === "undefined") return this.config;
-		const keys = key.split(".");
-		let current = this.config;
-		for (const k of keys) {
-			if (current === null || current === void 0 || typeof current !== "object") return null;
-			current = current[k];
-		}
-		return current === void 0 ? null : current;
-	}
-};
-var configInstance = new Config();
-var resetConfig = () => configInstance.reset();
-var putConfig = (key, value) => configInstance.put(key, value);
-var getConfig = (key) => configInstance.get(key);
-var getConfigByType = (isSlideover, key) => configInstance.get(isSlideover ? `slideover.${key}` : `modal.${key}`);
-//#endregion
-//#region src/cache.ts
+/**
+* Convert a duration such as 500, '30s', or '1m' to milliseconds, as Inertia's prefetching does.
+*/
+function toMilliseconds(time) {
+	if (typeof time === "number") return time;
+	const unit = Object.keys(units).find((suffix) => time.endsWith(suffix));
+	return unit ? parseFloat(time) * units[unit] : parseInt(time, 10);
+}
+/**
+* Cached responses by key. A response is fresh until its stale time and may
+* still be used, while it revalidates, until it expires.
+*/
 var ResponseCache = class {
-	constructor() {
-		this.cache = /* @__PURE__ */ new Map();
-		this.timers = /* @__PURE__ */ new Map();
-		this.inFlight = /* @__PURE__ */ new Map();
-	}
+	cache = /* @__PURE__ */ new Map();
+	inFlight = /* @__PURE__ */ new Map();
 	static key(method, url, data) {
 		return `${method}:${url}:${JSON.stringify(data)}`;
 	}
@@ -95,23 +37,38 @@ var ResponseCache = class {
 			this.delete(key);
 			return null;
 		}
-		return cached.response;
+		return {
+			response: cached.response,
+			stale: Date.now() > cached.staleAt
+		};
 	}
-	set(key, response, cacheFor) {
-		this.delete(key);
+	/**
+	* Cache a response for the given duration, or for a [stale, expire] pair.
+	*/
+	set(key, response, cacheFor, tags = []) {
+		const [stale, expire] = Array.isArray(cacheFor) ? cacheFor.map(toMilliseconds) : [toMilliseconds(cacheFor), toMilliseconds(cacheFor)];
 		this.cache.set(key, {
 			response,
-			expiresAt: Date.now() + cacheFor
+			staleAt: Date.now() + stale,
+			expiresAt: Date.now() + expire,
+			tags: Array.isArray(tags) ? tags : [tags]
 		});
-		if (cacheFor > 0) this.timers.set(key, setTimeout(() => this.delete(key), cacheFor));
 	}
 	delete(key) {
 		this.cache.delete(key);
-		const timer = this.timers.get(key);
-		if (timer) {
-			clearTimeout(timer);
-			this.timers.delete(key);
+	}
+	/**
+	* Remove the responses cached with any of the given tags, or all of them without tags.
+	*/
+	flush(tags) {
+		if (tags === void 0) {
+			this.cache.clear();
+			return;
 		}
+		const flushed = Array.isArray(tags) ? tags : [tags];
+		this.cache.forEach((entry, key) => {
+			if (entry.tags.some((tag) => flushed.includes(tag))) this.cache.delete(key);
+		});
 	}
 	getInFlight(key) {
 		return this.inFlight.get(key);
@@ -124,1519 +81,2488 @@ var ResponseCache = class {
 	}
 };
 //#endregion
-//#region src/helpers.ts
-function parseResponseData(data) {
-	return typeof data === "string" ? JSON.parse(data) : data;
+//#region ../common/config.ts
+var defaultConfig = () => ({
+	type: "modal",
+	navigate: false,
+	useNativeDialog: true,
+	progress: { delay: 250 },
+	portal: "body",
+	skeleton: null,
+	modal: {
+		closeButton: true,
+		closeExplicitly: false,
+		closeOnClickOutside: true,
+		maxWidth: "lg",
+		paddingClasses: "p-iui-modal-padding",
+		panelClasses: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal",
+		position: "center"
+	},
+	slideover: {
+		closeButton: true,
+		closeExplicitly: false,
+		closeOnClickOutside: true,
+		maxWidth: "sm",
+		paddingClasses: "p-iui-modal-slideover-padding",
+		panelClasses: "min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l",
+		position: "right"
+	}
+});
+var config = defaultConfig();
+function resetConfig() {
+	config = defaultConfig();
 }
-var generateIdUsingCallback = null;
-function generateId$1(prefix = "inertiaui_") {
-	if (generateIdUsingCallback) return generateIdUsingCallback();
-	return generateId(prefix);
+/**
+* Set one option with a dot notation key, or merge an object of options into the defaults.
+*/
+function putConfig(key, value) {
+	if (typeof key === "object") {
+		const defaults = defaultConfig();
+		config = {
+			...defaults,
+			...key,
+			modal: {
+				...defaults.modal,
+				...key.modal
+			},
+			slideover: {
+				...defaults.slideover,
+				...key.slideover
+			}
+		};
+		return;
+	}
+	const keys = key.split(".");
+	let target = config;
+	keys.slice(0, -1).forEach((segment) => {
+		target = target[segment] ??= {};
+	});
+	target[keys[keys.length - 1]] = value;
+}
+function getConfig(key) {
+	if (key === void 0) return config;
+	const value = key.split(".").reduce((current, segment) => current !== null && typeof current === "object" ? current[segment] : void 0, config);
+	return value === void 0 ? null : value;
+}
+function getConfigByType(slideover, key) {
+	return getConfig(`${slideover ? "slideover" : "modal"}.${key}`);
 }
 //#endregion
-//#region src/ModalRoot.tsx
-var ModalStackContext = createContext(null);
-ModalStackContext.displayName = "ModalStackContext";
-var baseUrl = null;
-var currentPageVersion = null;
-var closingToBaseUrlTarget = null;
+//#region ../common/helpers.ts
+var generateIdUsingCallback = null;
+function generateId$1() {
+	return generateIdUsingCallback ? generateIdUsingCallback() : generateId("inertiaui_modal_");
+}
+var isBrowser = typeof window !== "undefined";
+/**
+* Resolve a URL against the current location.
+*/
+function toUrl(url) {
+	return new URL(url.toString(), isBrowser ? window.location.href : "http://localhost");
+}
+/**
+* The path, query string, and hash of a URL, as Inertia stores it in page.url.
+*/
+function toPath(url, { hash = true } = {}) {
+	const resolved = toUrl(url);
+	return resolved.pathname + resolved.search + (hash ? resolved.hash : "");
+}
+/**
+* Determine if two URLs point to the same path and query string, ignoring the hash.
+*/
+function sameUrl(a, b) {
+	if (!a || !b) return false;
+	return toPath(a, { hash: false }) === toPath(b, { hash: false });
+}
+/**
+* Determine if two URLs point to the same path, ignoring the query string and the hash.
+*/
+function samePath(a, b) {
+	if (!a || !b) return false;
+	return toUrl(a).pathname.replace(/\/+$/, "") === toUrl(b).pathname.replace(/\/+$/, "");
+}
+/**
+* Read a header from a header bag, in any casing.
+*/
+function getHeader(headers, name) {
+	const lower = name.toLowerCase();
+	const key = Object.keys(headers ?? {}).find((header) => header.toLowerCase() === lower);
+	return key === void 0 ? void 0 : String(headers[key]);
+}
+var bigIntMarker = "$bigint";
+/**
+* Parse a page response the way Inertia does, reviving the BigInt markers of pages that opted in.
+*/
+function parsePage(data) {
+	if (typeof data !== "string") return data;
+	const page = JSON.parse(data);
+	if (page?.preserveBigIntegers === true && data.includes(`"${bigIntMarker}"`)) reviveBigIntegers(page);
+	return page;
+}
+function reviveBigIntegers(value) {
+	const revive = (item) => {
+		if (item === null || typeof item !== "object") return item;
+		if (typeof item[bigIntMarker] === "string") return BigInt(item[bigIntMarker]);
+		reviveBigIntegers(item);
+		return item;
+	};
+	if (Array.isArray(value)) value.forEach((item, index) => value[index] = revive(item));
+	else Object.keys(value).forEach((key) => value[key] = revive(value[key]));
+}
+/**
+* Read a nested value with a dot notation path.
+*/
+function getPath(target, path) {
+	return path.split(".").reduce((value, key) => value === null || value === void 0 ? void 0 : value[key], target);
+}
+/**
+* Write a nested value with a dot notation path, creating objects along the way.
+*/
+function setPath(target, path, value) {
+	const keys = path.split(".");
+	let current = target;
+	keys.slice(0, -1).forEach((key) => {
+		if (current[key] === null || typeof current[key] !== "object") current[key] = {};
+		current = current[key];
+	});
+	current[keys[keys.length - 1]] = value;
+}
+//#endregion
+//#region ../common/inertia.ts
+/**
+* The router, HTTP client, and progress bar the modal stack works with:
+* those of @inertiajs/core, which the Vue and React packages re-export.
+*/
+var inertia = {
+	router,
+	http,
+	progress
+};
+//#endregion
+//#region ../common/request.ts
+/**
+* The header with the ID of the modal a request is for.
+*/
+var HEADER_MODAL = "X-InertiaUI-Modal";
+/**
+* The header with the URL of the page beneath the open modals.
+*/
+var HEADER_BASE_URL = "X-InertiaUI-Modal-Base-Url";
+/**
+* The prop that marks a page as a modal.
+*/
+var MODAL_PROP = "_inertiaui_modal";
+/**
+* The flash key that tells the frontend to close the top modal, or all of them.
+*/
+var CLOSE_FLASH = "_inertiaui_modal_close";
+/**
+* Prepare a request: merge GET data into the query string, the way the router does.
+*/
+function prepareRequest(url, method = "get", data = {}, queryStringArrayFormat = "brackets") {
+	const [href, payload] = mergeDataIntoQueryString(method, url, data, queryStringArrayFormat);
+	return [href, payload];
+}
+/**
+* The headers the Inertia router sends with a visit, for the given page.
+*/
+function inertiaHeaders(page, partial) {
+	const headers = {
+		Accept: "text/html, application/xhtml+xml",
+		"X-Requested-With": "XMLHttpRequest",
+		"X-Inertia": "true"
+	};
+	if (page?.version) headers["X-Inertia-Version"] = page.version;
+	const onceProps = Object.entries(page?.onceProps ?? {}).filter(([, onceProp]) => getPath(page.props, onceProp.prop) !== void 0 && (!onceProp.expiresAt || onceProp.expiresAt > Date.now())).map(([key]) => key);
+	if (onceProps.length > 0) headers["X-Inertia-Except-Once-Props"] = onceProps.join(",");
+	if (partial) {
+		const only = [...partial.only ?? [], ...partial.reset ?? []];
+		headers["X-Inertia-Partial-Component"] = partial.component;
+		if (only.length > 0) headers["X-Inertia-Partial-Data"] = only.join(",");
+		if (partial.except?.length) headers["X-Inertia-Partial-Except"] = partial.except.join(",");
+		if (partial.reset?.length) headers["X-Inertia-Reset"] = partial.reset.join(",");
+	}
+	return headers;
+}
+/**
+* Show the progress bar once a request takes longer than the delay.
+*/
+function startProgress(option) {
+	if (option === false || !isBrowser) return () => {};
+	let started = false;
+	const timeout = setTimeout(() => {
+		started = true;
+		inertia.progress.start();
+	}, option?.delay ?? 250);
+	return () => {
+		clearTimeout(timeout);
+		if (started) inertia.progress.finish();
+	};
+}
+/**
+* Request a page outside the router, so the main page stays as it is. Responses
+* the router knows how to handle, such as an asset version change or an error
+* page, are handled the way the router handles them.
+*/
+async function requestPage(request) {
+	const method = request.method ?? "get";
+	const [url, data] = prepareRequest(request.url, method, request.data ?? {}, request.queryStringArrayFormat);
+	const finishProgress = startProgress(request.progress);
+	try {
+		return handleResponse(await inertia.http.getClient().request({
+			url,
+			method,
+			data,
+			headers: {
+				...request.headers,
+				...inertiaHeaders(request.page, request.partial)
+			}
+		}), void 0, request.silent);
+	} catch (error) {
+		const response = error.response;
+		if (!response) throw error;
+		return handleResponse(response, error, request.silent);
+	} finally {
+		finishProgress();
+	}
+}
+function handleResponse(response, error, silent = false) {
+	if (silent) {
+		const data = tryParsePage(response.data);
+		return response.status < 400 && getHeader(response.headers, "x-inertia") !== void 0 && isPageResponse(data) ? {
+			type: "page",
+			page: data
+		} : {
+			type: "handled",
+			error: error ?? /* @__PURE__ */ new Error(`Request failed with status ${response.status}`)
+		};
+	}
+	const location = getHeader(response.headers, "x-inertia-location");
+	const redirect = getHeader(response.headers, "x-inertia-redirect");
+	if (response.status === 409 && location) {
+		window.location.href = location;
+		return {
+			type: "handled",
+			error
+		};
+	}
+	if (response.status === 409 && redirect) {
+		inertia.router.visit(redirect);
+		return {
+			type: "handled",
+			error
+		};
+	}
+	const data = tryParsePage(response.data);
+	const isPage = getHeader(response.headers, "x-inertia") !== void 0 && isPageResponse(data);
+	if (isPage && response.status < 400) return {
+		type: "page",
+		page: data
+	};
+	if (!fireHttpException({
+		...response,
+		data
+	})) return {
+		type: "handled",
+		error: error ?? /* @__PURE__ */ new Error(`Request failed with status ${response.status}`)
+	};
+	if (isPage) return {
+		type: "page",
+		page: data
+	};
+	showErrorDialog(data);
+	return {
+		type: "handled",
+		error: error ?? /* @__PURE__ */ new Error("The response is not a valid Inertia response.")
+	};
+}
+function tryParsePage(data) {
+	try {
+		return parsePage(data);
+	} catch {
+		return data;
+	}
+}
+function isPageResponse(data) {
+	return data !== null && typeof data === "object" && typeof data.component === "string" && typeof data.props === "object";
+}
+function isModalPage(page) {
+	return isPageResponse(page) && page.props["_inertiaui_modal"] !== void 0 && page.props["_inertiaui_modal"] !== null;
+}
+/**
+* Fire the router's httpException event, which listeners may cancel to handle
+* the response themselves.
+*/
+function fireHttpException(response) {
+	return document.dispatchEvent(new CustomEvent("inertia:httpException", {
+		cancelable: true,
+		detail: { response }
+	}));
+}
+/**
+* Show a response that isn't an Inertia page in a dialog, like the router does,
+* so errors from the server are visible during development.
+*/
+function showErrorDialog(data) {
+	const html = typeof data === "string" ? data : `All Inertia requests must receive a valid Inertia response, however a plain JSON response was received.<hr>${JSON.stringify(data)}`;
+	const page = document.createElement("html");
+	page.innerHTML = html;
+	page.querySelectorAll("a").forEach((a) => a.setAttribute("target", "_top"));
+	const iframe = document.createElement("iframe");
+	iframe.setAttribute("sandbox", "allow-scripts");
+	Object.assign(iframe.style, {
+		display: "block",
+		boxSizing: "border-box",
+		width: "100%",
+		height: "100%",
+		backgroundColor: "white",
+		borderRadius: "5px"
+	});
+	const dialog = document.createElement("dialog");
+	dialog.id = "inertia-error-dialog";
+	Object.assign(dialog.style, {
+		width: "calc(100vw - 100px)",
+		height: "calc(100vh - 100px)",
+		padding: "0",
+		margin: "auto",
+		border: "none",
+		backgroundColor: "transparent"
+	});
+	dialog.addEventListener("click", (event) => event.target === dialog && dialog.close());
+	dialog.addEventListener("close", () => dialog.remove());
+	dialog.appendChild(iframe);
+	document.body.prepend(dialog);
+	dialog.showModal();
+	iframe.srcdoc = page.outerHTML;
+}
+/**
+* Pages fetched ahead of time by prefetch(), by method, URL, and data.
+*/
 var prefetchCache = new ResponseCache();
+//#endregion
+//#region ../common/merge.ts
+/**
+* Fill in the once props a response left out because the request said the
+* given page already has them.
+*/
+function fillOnceProps(response, from) {
+	Object.entries(response.onceProps ?? {}).forEach(([key, onceProp]) => {
+		const existing = from?.onceProps?.[key];
+		if (existing && getPath(response.props, onceProp.prop) === void 0) {
+			setPath(response.props, onceProp.prop, getPath(from.props, existing.prop));
+			onceProp.expiresAt = existing.expiresAt;
+		}
+	});
+	return response;
+}
+/**
+* Merge the response of a reload into the page it reloads, the way Inertia
+* merges a reload of the main page. On a partial reload, props the server
+* marks as merge, prepend, or deep merge are combined with their current
+* values, and every prop the response leaves out keeps its current value.
+*/
+function mergePage(current, response, { partial = false, only = [], except = [] } = {}) {
+	fillOnceProps(response, current);
+	if (!partial || response.component !== current.component) return response;
+	const props = { ...response.props };
+	const matchPropsOn = response.matchPropsOn ?? [];
+	const mergeProp = (prop, append) => {
+		const incoming = getPath(props, prop);
+		const existing = getPath(current.props, prop);
+		if (Array.isArray(incoming)) setPath(props, prop, mergeOrMatchItems(existing ?? [], incoming, prop, matchPropsOn, append));
+		else if (isObject(incoming)) setPath(props, prop, {
+			...existing ?? {},
+			...incoming
+		});
+	};
+	(response.mergeProps ?? []).forEach((prop) => mergeProp(prop, true));
+	(response.prependProps ?? []).forEach((prop) => mergeProp(prop, false));
+	(response.deepMergeProps ?? []).forEach((prop) => setPath(props, prop, deepMerge(getPath(current.props, prop), getPath(props, prop), prop, matchPropsOn)));
+	new Set([...only, ...except].filter((prop) => prop.includes(".")).map((prop) => prop.split(".")[0])).forEach((key) => {
+		if (isObject(current.props[key]) && isObject(props[key])) props[key] = deepMergeObjects(current.props[key], props[key]);
+	});
+	return {
+		...response,
+		props: {
+			...current.props,
+			...props
+		},
+		deferredProps: current.deferredProps,
+		scrollProps: {
+			...current.scrollProps,
+			...response.scrollProps
+		},
+		onceProps: {
+			...current.onceProps,
+			...response.onceProps
+		}
+	};
+}
+function isObject(value) {
+	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function deepMergeObjects(target, source) {
+	const result = { ...target };
+	Object.keys(source).forEach((key) => {
+		result[key] = isObject(target[key]) && isObject(source[key]) ? deepMergeObjects(target[key], source[key]) : source[key];
+	});
+	return result;
+}
+function deepMerge(target, source, path, matchPropsOn) {
+	if (Array.isArray(source)) return mergeOrMatchItems(target, source, path, matchPropsOn, true);
+	if (isObject(source)) return Object.keys(source).reduce((result, key) => {
+		result[key] = deepMerge(isObject(target) ? target[key] : void 0, source[key], `${path}.${key}`, matchPropsOn);
+		return result;
+	}, { ...isObject(target) ? target : {} });
+	return source;
+}
+/**
+* Append or prepend the incoming items, replacing existing items that share
+* the key the server asked to match on, such as matchOn: 'users.data.id'.
+*/
+function mergeOrMatchItems(existing, incoming, path, matchPropsOn, append) {
+	const items = Array.isArray(existing) ? existing : [];
+	const matchOn = matchPropsOn.find((key) => key.split(".").slice(0, -1).join(".") === path);
+	if (!matchOn) return append ? [...items, ...incoming] : [...incoming, ...items];
+	const property = matchOn.split(".").pop();
+	const keyOf = (item) => isObject(item) && property in item ? item[property] : void 0;
+	const incomingByKey = new Map(incoming.filter((item) => keyOf(item) !== void 0).map((item) => [keyOf(item), item]));
+	if (append) {
+		const existingKeys = new Set(items.map(keyOf).filter((key) => key !== void 0));
+		return [...items.map((item) => incomingByKey.has(keyOf(item)) ? incomingByKey.get(keyOf(item)) : item), ...incoming.filter((item) => keyOf(item) === void 0 || !existingKeys.has(keyOf(item)))];
+	}
+	return [...incoming, ...items.filter((item) => keyOf(item) === void 0 || !incomingByKey.has(keyOf(item)))];
+}
+//#endregion
+//#region ../common/stack.ts
+/**
+* Hooks the engine registers to keep the URL and history in step with the stack.
+*/
+var stackHooks = {
+	closing: (_modal, _reason) => {},
+	emptied: () => {},
+	handOff: (_page) => {}
+};
+/**
+* One modal in the stack: a page fetched from the server, or a local modal
+* declared in a component. Its state goes from open to closing, while the
+* leave transition plays, to closed, when it leaves the stack.
+*/
+var Modal$1 = class {
+	id;
+	name;
+	page;
+	/** The resolved component of a page modal, as the framework adapter renders it. */
+	component;
+	props;
+	config;
+	navigate;
+	state = "open";
+	/** Set by the adapter while a component renders the modal and plays its transitions. */
+	mounted = false;
+	/** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
+	portalContainer = null;
+	listeners = /* @__PURE__ */ new Map();
+	beforeCloseCallbacks = /* @__PURE__ */ new Set();
+	closeCallbacks = [];
+	afterLeaveCallbacks = [];
+	polls = /* @__PURE__ */ new Set();
+	constructor(options) {
+		this.id = options.id ?? generateId$1();
+		this.name = options.name ?? null;
+		this.page = options.page ?? null;
+		this.component = options.component ?? null;
+		this.props = options.page ? pageProps(options.page) : options.props ?? {};
+		this.config = options.config ?? {};
+		this.navigate = options.navigate ?? false;
+		if (options.beforeClose) this.beforeCloseCallbacks.add(options.beforeClose);
+		if (options.onClose) this.closeCallbacks.push(options.onClose);
+		if (options.onAfterLeave) this.afterLeaveCallbacks.push(options.onAfterLeave);
+		Object.assign(this, {
+			close: this.close.bind(this),
+			setOpen: this.setOpen.bind(this),
+			afterLeave: this.afterLeave.bind(this),
+			on: this.on.bind(this),
+			off: this.off.bind(this),
+			emit: this.emit.bind(this),
+			reload: this.reload.bind(this),
+			poll: this.poll.bind(this),
+			onBeforeClose: this.onBeforeClose.bind(this),
+			getParentModal: this.getParentModal.bind(this),
+			getChildModal: this.getChildModal.bind(this)
+		});
+	}
+	get isOpen() {
+		return this.state === "open";
+	}
+	get shouldRender() {
+		return this.state !== "closed";
+	}
+	get index() {
+		return stack.modals.indexOf(this);
+	}
+	get onTopOfStack() {
+		return stack.top() === this;
+	}
+	get url() {
+		return this.page?.url ?? null;
+	}
+	getParentModal() {
+		return stack.modals.slice(0, Math.max(this.index, 0)).reverse().find((modal) => modal.isOpen) ?? null;
+	}
+	getChildModal() {
+		return this.index < 0 ? null : stack.modals.slice(this.index + 1).find((modal) => modal.isOpen) ?? null;
+	}
+	/**
+	* Register a callback that may keep the modal open. Returns a function that removes it.
+	*/
+	onBeforeClose(callback) {
+		this.beforeCloseCallbacks.add(callback);
+		return () => this.beforeCloseCallbacks.delete(callback);
+	}
+	/**
+	* Close the modal and the modals stacked on it, top first. Resolves to
+	* false when a beforeClose callback kept one of them open. Without async
+	* callbacks, the state changes before this returns.
+	*/
+	close(reason = "programmatic", options = {}) {
+		return Promise.resolve(this.closeNow(typeof reason === "string" ? reason : "programmatic", options));
+	}
+	closeNow(reason, options) {
+		if (this.state !== "open") return true;
+		const child = this.getChildModal();
+		if (child) return then(child.closeNow(reason, options), (closed) => closed && this.closeNow(reason, options));
+		return then(this.allowsClose(reason, !options.force), (allowed) => {
+			if (!allowed || this.state !== "open") return allowed;
+			this.state = "closing";
+			this.stopPolls();
+			this.closeCallbacks.splice(0).forEach((callback) => callback());
+			stack.notify();
+			stackHooks.closing(this, reason);
+			if (options.immediate || !this.mounted) this.afterLeave();
+			return true;
+		});
+	}
+	setOpen(open) {
+		if (!open) this.close();
+	}
+	/**
+	* Called by the adapter once the leave transition finished. Removes the modal from the stack.
+	*/
+	afterLeave() {
+		if (this.state !== "closing") return;
+		this.state = "closed";
+		this.listeners.clear();
+		stack.remove(this);
+		this.afterLeaveCallbacks.splice(0).forEach((callback) => callback());
+	}
+	on(event, callback) {
+		const name = kebabCase(event);
+		if (!this.listeners.has(name)) this.listeners.set(name, /* @__PURE__ */ new Set());
+		this.listeners.get(name).add(callback);
+		return () => this.off(event, callback);
+	}
+	off(event, callback) {
+		const name = kebabCase(event);
+		if (callback) this.listeners.get(name)?.delete(callback);
+		else this.listeners.delete(name);
+	}
+	emit(event, ...args) {
+		this.listeners.get(kebabCase(event))?.forEach((callback) => callback(...args));
+	}
+	/**
+	* Reload the props of a page modal from its URL. Like a partial reload of
+	* the main page, only and except reload some props, and props the server
+	* marks as merge props are merged into the current ones.
+	*/
+	async reload(options = {}) {
+		const page = this.page;
+		if (!page) return;
+		const partial = Boolean(options.only?.length || options.except?.length || options.reset?.length);
+		options.onStart?.();
+		try {
+			const result = await requestPage({
+				url: page.url,
+				method: options.method ?? "get",
+				data: options.data,
+				headers: {
+					...options.headers,
+					[HEADER_MODAL]: this.id,
+					...stack.baseUrl ? { [HEADER_BASE_URL]: stack.baseUrl } : {}
+				},
+				page,
+				partial: partial ? {
+					component: page.component,
+					only: options.only,
+					except: options.except,
+					reset: options.reset
+				} : void 0,
+				progress: false
+			});
+			if (result.type === "handled") {
+				options.onError?.(result.error);
+				return;
+			}
+			if (!(partial ? result.page.component === page.component : isModalPage(result.page))) {
+				stackHooks.handOff(result.page);
+				return;
+			}
+			if (this.state !== "open" || !this.page || !partial && this.page !== page) return;
+			const merged = mergePage(this.page, result.page, {
+				partial,
+				only: options.only,
+				except: options.except
+			});
+			this.updatePage(options.preserveUrl ? {
+				...merged,
+				url: this.page.url
+			} : merged);
+			options.onSuccess?.(this.props);
+		} catch (error) {
+			options.onError?.(error);
+		} finally {
+			options.onFinish?.();
+		}
+	}
+	/**
+	* Reload the modal's props on an interval while it is open.
+	*/
+	poll(interval, options = {}, { autoStart = true } = {}) {
+		let timer = null;
+		const stop = () => {
+			if (timer !== null) {
+				clearInterval(timer);
+				this.polls.delete(timer);
+				timer = null;
+			}
+		};
+		const start = () => {
+			stop();
+			if (this.state === "open") {
+				timer = setInterval(() => this.reload(options), interval);
+				this.polls.add(timer);
+			}
+		};
+		if (autoStart) start();
+		return {
+			start,
+			stop
+		};
+	}
+	/**
+	* Load the props the server deferred, one request per group.
+	*/
+	loadDeferredProps() {
+		Object.values(this.page?.deferredProps ?? {}).forEach((group) => this.reload({ only: group }));
+	}
+	updatePage(page) {
+		this.page = page;
+		this.props = pageProps(page);
+		stack.notify();
+	}
+	updateProps(props) {
+		this.props = {
+			...this.props,
+			...props
+		};
+		stack.notify();
+	}
+	allowsClose(reason, cancelable) {
+		let cancelled = false;
+		const callbacks = [...this.beforeCloseCallbacks];
+		const event = {
+			reason,
+			cancelable,
+			cancel: () => {
+				cancelled = cancelable;
+			}
+		};
+		const run = (from) => {
+			for (let index = from; index < callbacks.length; index++) {
+				const result = callbacks[index](event);
+				if (result instanceof Promise) return result.then((value) => {
+					cancelled ||= value === false && cancelable;
+					return cancelled ? false : run(index + 1);
+				});
+				cancelled ||= result === false && cancelable;
+				if (cancelled) return false;
+			}
+			return true;
+		};
+		return run(0);
+	}
+	stopPolls() {
+		this.polls.forEach((timer) => clearInterval(timer));
+		this.polls.clear();
+	}
+};
+/**
+* Continue with the value, synchronously when it isn't a promise.
+*/
+function then(value, callback) {
+	return value instanceof Promise ? value.then(callback) : callback(value);
+}
+/**
+* The props a page modal's component receives: the page props without the modal metadata.
+*/
+function pageProps(page) {
+	const { [MODAL_PROP]: _meta, ...props } = page.props;
+	return props;
+}
+/**
+* The open modals, from bottom to top. Adapters subscribe to re-render when
+* the stack or one of its modals changes.
+*/
+var ModalStack$1 = class {
+	modals = [];
+	/** The URL of the page beneath the modals, without the modal URL that may show in the address bar. */
+	baseUrl = null;
+	version = 0;
+	listeners = /* @__PURE__ */ new Set();
+	localModals = /* @__PURE__ */ new Map();
+	subscribe = (listener) => {
+		this.listeners.add(listener);
+		return () => this.listeners.delete(listener);
+	};
+	getVersion = () => this.version;
+	notify() {
+		this.version++;
+		this.listeners.forEach((listener) => listener());
+	}
+	/**
+	* The open modal on top, which handles Escape, focus, and outside clicks.
+	*/
+	top() {
+		return [...this.modals].reverse().find((modal) => modal.isOpen) ?? null;
+	}
+	find(id) {
+		return this.modals.find((modal) => modal.id === id) ?? null;
+	}
+	hasOpenModals() {
+		return this.modals.some((modal) => modal.isOpen);
+	}
+	add(modal, index = this.modals.length) {
+		this.modals.splice(index, 0, modal);
+		this.notify();
+		return modal;
+	}
+	remove(modal) {
+		const index = this.modals.indexOf(modal);
+		if (index === -1) return;
+		this.modals.splice(index, 1);
+		if (this.modals.length === 0) {
+			this.baseUrl = null;
+			stackHooks.emptied();
+		}
+		this.notify();
+	}
+	/**
+	* Close every modal, top first.
+	*/
+	closeAll(reason = "programmatic", options = {}) {
+		const bottom = this.modals.find((modal) => modal.isOpen);
+		return bottom ? bottom.close(reason, options) : Promise.resolve(true);
+	}
+	registerLocalModal(name) {
+		this.localModals.set(name, (this.localModals.get(name) ?? 0) + 1);
+		return () => {
+			const count = (this.localModals.get(name) ?? 1) - 1;
+			if (count > 0) this.localModals.set(name, count);
+			else this.localModals.delete(name);
+		};
+	}
+	hasLocalModal(name) {
+		return this.localModals.has(name);
+	}
+	/**
+	* Remove every modal at once, without transitions or callbacks. For tests and teardown.
+	*/
+	reset() {
+		this.modals = [];
+		this.baseUrl = null;
+		this.notify();
+	}
+};
+var stack = new ModalStack$1();
+//#endregion
+//#region ../common/engine.ts
+/**
+* The key under the main page's remembered state that holds the navigate
+* modals of a history entry, so Back and Forward can restore them.
+*/
+var HISTORY_KEY = "_inertiaui_modal";
+/**
+* How many modal routes may open beneath each other on a direct visit.
+*/
+var MAX_NESTED_BASES = 5;
+var state = {
+	installed: false,
+	/** The main page, as the router last rendered it. */
+	page: null,
+	/** The last main page that wasn't a modal page. */
+	previousPage: null,
+	/** The URL of the page beneath the modals, kept until the history is in step after they close. */
+	baseUrl: null,
+	/** The navigate modals the current history entry holds. */
+	history: [],
+	historyDirty: false,
+	historySyncScheduled: false,
+	expectingBack: false,
+	/** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
+	ownVisits: /* @__PURE__ */ new Set(),
+	pushedVisits: /* @__PURE__ */ new Set()
+};
+/**
+* Connect the modal stack to the router: follow the main page, keep history
+* in step with navigate modals, open modals from modal pages, and close them
+* when the user leaves the page beneath them. Runs once, in the browser,
+* before the router initializes, so it sees the initial navigate event and
+* handles popstate before the router does.
+*/
+function install({ initialPage }) {
+	trackPage(initialPage);
+	if (state.installed || !isBrowser) return;
+	state.installed = true;
+	const { router, http } = inertia;
+	stackHooks.closing = (modal, reason) => {
+		if (modal.navigate && reason !== "back" && reason !== "navigation") scheduleHistorySync();
+	};
+	stackHooks.handOff = handOff;
+	window.addEventListener("popstate", onPopstate, { capture: true });
+	http.onRequest((config) => {
+		const baseUrl = currentBaseUrl();
+		if (baseUrl && stack.hasOpenModals() && getHeader(config.headers, "X-Inertia") !== void 0 && getHeader(config.headers, "X-InertiaUI-Modal-Base-Url") === void 0) config.headers = {
+			...config.headers,
+			[HEADER_BASE_URL]: baseUrl
+		};
+		return config;
+	});
+	router.on("before", (event) => onBeforeVisit(event.detail.visit));
+	router.on("navigate", (event) => onNavigate(event.detail.page, event.detail.type));
+	router.on("success", (event) => trackPage(event.detail.page));
+	router.on("error", (event) => event.detail.page && trackPage(event.detail.page));
+	router.on("clientVisit", (event) => trackPage(event.detail.page));
+	router.on("finish", (event) => onFinishVisit(event.detail.visit));
+	router.on("flash", (event) => handleCloseFlash(event.detail.flash));
+}
+/**
+* Open a modal from a URL, or a local modal from #name.
+*/
+async function visitModal(href, options = {}) {
+	if (!isBrowser) throw new Error("Modals open in the browser only, so visitModal() can't run during server-side rendering.");
+	if (!state.installed) throw new Error("Inertia Modal is not set up. Pass withModal to the withApp option of createInertiaApp(), or render ModalRoot in your setup.");
+	if (href.startsWith("#")) return openLocalModal(href.substring(1), options);
+	const method = options.method ?? "get";
+	const [url, data] = prepareRequest(href, method, options.data ?? {}, options.queryStringArrayFormat);
+	const id = generateId$1();
+	options.onStart?.();
+	const cached = prefetchCache.get(ResponseCache.key(method, url, data));
+	let page = cached?.response;
+	if (!page) {
+		const result = await requestPage({
+			url,
+			method,
+			data,
+			headers: {
+				...options.headers,
+				[HEADER_MODAL]: id,
+				...baseUrlHeader()
+			},
+			page: state.page,
+			progress: options.progress ?? getConfig("progress")
+		}).catch((error) => ({
+			type: "handled",
+			error
+		}));
+		if (result.type === "handled") {
+			options.onError?.(result.error);
+			throw result.error;
+		}
+		page = result.page;
+	}
+	handleCloseFlash(page.flash);
+	if (!isModalPage(page)) {
+		handOff(page);
+		const error = /* @__PURE__ */ new Error(`The response of ${url} is not a modal, so it was rendered as a page.`);
+		options.onError?.(error);
+		throw error;
+	}
+	options.onSuccess?.();
+	const modal = await openPage(page, {
+		...options,
+		id
+	});
+	if (cached?.stale) modal.reload();
+	return modal;
+}
+/**
+* Fetch a modal ahead of time, so opening it doesn't wait for the server.
+*/
 function prefetch(href, options = {}) {
 	if (href.startsWith("#")) return Promise.resolve();
 	const method = options.method ?? "get";
-	const data = options.data ?? {};
-	const headers = options.headers ?? {};
-	const queryStringArrayFormat = options.queryStringArrayFormat ?? "brackets";
-	const cacheFor = options.cacheFor ?? 3e4;
-	const [url, mergedData] = mergeDataIntoQueryString(method, href || "", data, queryStringArrayFormat);
-	const cacheKey = ResponseCache.key(method, url, mergedData);
-	if (prefetchCache.get(cacheKey)) return Promise.resolve();
-	const inFlight = prefetchCache.getInFlight(cacheKey);
+	const [url, data] = prepareRequest(href, method, options.data ?? {}, options.queryStringArrayFormat);
+	const key = ResponseCache.key(method, url, data);
+	if (prefetchCache.get(key)?.stale === false) return Promise.resolve();
+	const inFlight = prefetchCache.getInFlight(key);
 	if (inFlight) return inFlight.then(() => {});
 	options.onPrefetching?.();
-	const requestHeaders = {
-		...headers,
-		Accept: "text/html, application/xhtml+xml",
-		"X-Requested-With": "XMLHttpRequest",
-		"X-Inertia": "true",
-		"X-Inertia-Version": currentPageVersion ?? "",
-		"X-InertiaUI-Modal": generateId$1(),
-		"X-InertiaUI-Modal-Base-Url": baseUrl ?? ""
-	};
-	const request = http.getClient().request({
+	const request = requestPage({
 		url,
 		method,
-		data: mergedData,
-		headers: requestHeaders
-	}).then((response) => {
-		prefetchCache.set(cacheKey, response, cacheFor);
+		data,
+		headers: {
+			...options.headers,
+			[HEADER_MODAL]: generateId$1(),
+			...baseUrlHeader()
+		},
+		page: state.page,
+		progress: false,
+		silent: true
+	}).then((result) => {
+		if (result.type !== "page" || !isModalPage(result.page)) throw result.type === "handled" ? result.error : /* @__PURE__ */ new Error(`The response of ${url} is not a modal.`);
+		prefetchCache.set(key, result.page, options.cacheFor ?? 3e4, options.cacheTags);
 		options.onPrefetched?.();
-		return response;
-	}).finally(() => {
-		prefetchCache.deleteInFlight(cacheKey);
-	});
-	prefetchCache.setInFlight(cacheKey, request);
-	return request.then(() => {});
+		return result.page;
+	}).finally(() => prefetchCache.deleteInFlight(key));
+	prefetchCache.setInFlight(key, request);
+	return request.then(() => {}, () => {});
 }
-var ModalStackProvider = ({ children }) => {
-	const stackRef = useRef([]);
-	const [, forceUpdate] = useReducer((x) => x + 1, 0);
-	const [localModals, setLocalModals] = useState({});
-	const updateStack = (withStack) => {
-		const newStack = withStack([...stackRef.current]);
-		const isOnTopOfStack = (modalId) => {
-			if (newStack.length < 2) return true;
-			return newStack.map((modal) => ({
-				id: modal.id,
-				shouldRender: modal.shouldRender
-			})).reverse().find((modal) => modal.shouldRender)?.id === modalId;
-		};
-		newStack.forEach((modal, index) => {
-			newStack[index].onTopOfStack = isOnTopOfStack(modal.id);
-			newStack[index].getParentModal = () => {
-				if (index < 1) return null;
-				return stackRef.current.slice(0, index).reverse().find((m) => m.isOpen) ?? null;
-			};
-			newStack[index].getChildModal = () => {
-				if (index === stackRef.current.length - 1) return null;
-				return stackRef.current.slice(index + 1).find((m) => m.isOpen) ?? null;
-			};
-		});
-		stackRef.current = newStack;
-		forceUpdate();
-	};
-	class ModalClass {
-		constructor(component, response, config, onClose, afterLeave) {
-			this.show = () => {
-				updateStack((prevStack) => prevStack.map((modal) => {
-					if (modal.id === this.id && !modal.isOpen) {
-						modal.isOpen = true;
-						modal.shouldRender = true;
-					}
-					return modal;
-				}));
-			};
-			this.setOpen = (open) => {
-				if (open) this.show();
-				else this.close();
-			};
-			this.close = () => {
-				updateStack((currentStack) => {
-					let modalClosed = false;
-					const newStack = currentStack.map((modal) => {
-						if (modal.id === this.id && modal.isOpen) {
-							Object.keys(modal.listeners).forEach((event) => {
-								modal.off(event);
-							});
-							modal.isOpen = false;
-							modal.onCloseCallback?.();
-							modalClosed = true;
-						}
-						return modal;
-					});
-					return modalClosed ? newStack : currentStack;
-				});
-			};
-			this.afterLeave = () => {
-				if (this.isOpen) return;
-				updateStack((prevStack) => {
-					const updatedStack = prevStack.map((modal) => {
-						if (modal.id === this.id && !modal.isOpen) {
-							modal.shouldRender = false;
-							modal.afterLeaveCallback?.();
-							modal.afterLeaveCallback = null;
-						}
-						return modal;
-					});
-					if (this.index === 0) {
-						const savedBaseUrl = baseUrl;
-						baseUrl = null;
-						closingToBaseUrlTarget = savedBaseUrl;
-						if (savedBaseUrl && typeof window !== "undefined" && !sameUrlPath(savedBaseUrl, window.location.href)) router.push({
-							url: savedBaseUrl,
-							preserveScroll: true,
-							preserveState: true,
-							props: (currentProps) => {
-								const { _inertiaui_modal, ...rest } = currentProps;
-								return {
-									...rest,
-									_inertiaui_modal: void 0
-								};
-							}
-						});
-						return [];
-					}
-					return updatedStack;
-				});
-			};
-			this.on = (event, callback) => {
-				event = kebabCase(event);
-				this.listeners[event] = this.listeners[event] ?? [];
-				this.listeners[event].push(callback);
-			};
-			this.off = (event, callback) => {
-				event = kebabCase(event);
-				if (callback) this.listeners[event] = this.listeners[event]?.filter((cb) => cb !== callback) ?? [];
-				else delete this.listeners[event];
-			};
-			this.emit = (event, ...args) => {
-				this.listeners[kebabCase(event)]?.forEach((callback) => callback(...args));
-			};
-			this.registerEventListenersFromProps = (props) => {
-				const unsubscribers = [];
-				Object.keys(props).filter((key) => key.startsWith("on")).forEach((key) => {
-					const eventName = kebabCase(key).replace(/^on-/, "");
-					const callback = props[key];
-					this.on(eventName, callback);
-					unsubscribers.push(() => this.off(eventName, callback));
-				});
-				return () => unsubscribers.forEach((unsub) => unsub());
-			};
-			this.reload = (options = {}) => {
-				let keys = Object.keys(this.response.props);
-				if (options.only) keys = options.only;
-				if (options.except) keys = except(keys, options.except);
-				if (!this.response?.url) return;
-				const method = options.method ?? "get";
-				const data = options.data ?? {};
-				options.onStart?.();
-				http.getClient().request({
-					url: this.response.url,
-					method,
-					data: method === "get" ? void 0 : data,
-					params: method === "get" ? data : void 0,
-					headers: {
-						...options.headers,
-						Accept: "text/html, application/xhtml+xml",
-						"X-Inertia": "true",
-						"X-Inertia-Partial-Component": this.response.component,
-						"X-Inertia-Version": this.response.version ?? "",
-						"X-Inertia-Partial-Data": keys.join(","),
-						"X-InertiaUI-Modal": generateId$1(),
-						"X-InertiaUI-Modal-Base-Url": baseUrl ?? ""
-					}
-				}).then((response) => {
-					this.updateProps(parseResponseData(response.data).props);
-					options.onSuccess?.(response);
-				}).catch((error) => {
-					options.onError?.(error);
-				}).finally(() => {
-					options.onFinish?.();
-				});
-			};
-			this.updateProps = (props) => {
-				Object.assign(this.props, props);
-				updateStack((prevStack) => prevStack);
-			};
-			this.id = response.id ?? generateId$1();
-			this.isOpen = false;
-			this.shouldRender = false;
-			this.listeners = {};
-			this.component = component;
-			this.props = response.props ?? {};
-			this.response = response;
-			this.config = config ?? {};
-			this.onCloseCallback = onClose ?? null;
-			this.afterLeaveCallback = afterLeave ?? null;
-			this.index = -1;
-			this.getParentModal = () => null;
-			this.getChildModal = () => null;
-			this.onTopOfStack = true;
-		}
+/**
+* Remove prefetched modals cached with any of the given tags, or all of them.
+*/
+function flushPrefetchedModals(cacheTags) {
+	prefetchCache.flush(cacheTags);
+}
+/**
+* Put a modal page on the stack.
+*/
+async function openPage(page, options = {}) {
+	const component = await inertia.router.resolveComponent(page.component);
+	const meta = page.props[MODAL_PROP];
+	const navigate = options.navigate ?? getConfig("navigate");
+	rememberBaseUrl(meta.baseUrl);
+	const modal = new Modal$1({
+		id: options.id,
+		page,
+		component,
+		config: options.config,
+		navigate,
+		beforeClose: options.beforeClose,
+		onClose: options.onClose,
+		onAfterLeave: options.onAfterLeave
+	});
+	Object.entries(options.listeners ?? {}).forEach(([event, listener]) => modal.on(event, listener));
+	const replaced = options.index === void 0 && (options.replace ?? meta.replace) ? stack.top() : null;
+	if (replaced && navigate && replaced.navigate) {
+		state.history = state.history.map((link) => link.id === replaced.id ? {
+			...link,
+			id: modal.id
+		} : link);
+		state.historyDirty = true;
 	}
-	const isValidModalResponse = (data) => {
-		return typeof data === "object" && data !== null && "component" in data && typeof data.component === "string";
-	};
-	const pushFromResponseData = (responseData, config = {}, onClose = null, onAfterLeave = null) => {
-		if (!isValidModalResponse(responseData)) return Promise.reject(/* @__PURE__ */ new Error("Invalid modal response. This usually happens when the server returns a redirect (e.g., due to session expiration). Check if the user is still authenticated."));
-		return router.resolveComponent(responseData.component).then((component) => push(component, responseData, config, onClose, onAfterLeave));
-	};
-	const loadDeferredProps = (modal) => {
-		const deferred = modal.response?.meta?.deferredProps;
-		if (!deferred) return;
-		Object.keys(deferred).forEach((key) => {
-			modal.reload({ only: deferred[key] });
-		});
-	};
-	const push = (component, response, config, onClose, afterLeave) => {
-		const newModal = new ModalClass(component, response, config, onClose, afterLeave);
-		newModal.index = stackRef.current.length;
-		updateStack((prevStack) => [...prevStack, newModal]);
-		loadDeferredProps(newModal);
-		newModal.show();
-		return newModal;
-	};
-	function pushLocalModal(name, config, onClose, afterLeave, props) {
-		if (!localModals[name]) throw new Error(`The local modal "${name}" has not been registered.`);
-		const modal = push(null, { props: props ?? {} }, config, onClose, afterLeave);
-		modal.name = name;
-		localModals[name].callback(modal);
-		return modal;
+	replaced?.close("replace", { force: true });
+	stack.add(modal, options.index);
+	modal.loadDeferredProps();
+	if (navigate && options.pushHistory !== false) scheduleHistorySync();
+	return modal;
+}
+function openLocalModal(name, options) {
+	if (!stack.hasLocalModal(name)) return Promise.reject(/* @__PURE__ */ new Error(`The local modal "${name}" has not been registered.`));
+	rememberBaseUrl(null);
+	const modal = new Modal$1({
+		name,
+		props: options.props ?? {},
+		config: options.config,
+		beforeClose: options.beforeClose,
+		onClose: options.onClose,
+		onAfterLeave: options.onAfterLeave
+	});
+	Object.entries(options.listeners ?? {}).forEach(([event, listener]) => modal.on(event, listener));
+	if (options.replace) stack.top()?.close("replace", { force: true });
+	return Promise.resolve(stack.add(modal));
+}
+/**
+* Remember the URL of the page beneath the first modal that opens.
+*/
+function rememberBaseUrl(fromServer) {
+	if (stack.baseUrl) return;
+	stack.baseUrl = (state.page && !isModalPage(state.page) ? state.page.url : null) ?? fromServer;
+	state.baseUrl = stack.baseUrl;
+}
+function currentBaseUrl() {
+	return stack.baseUrl ?? state.baseUrl;
+}
+function baseUrlHeader() {
+	const baseUrl = stack.hasOpenModals() ? currentBaseUrl() : state.page && !isModalPage(state.page) ? state.page.url : null;
+	return baseUrl ? { [HEADER_BASE_URL]: baseUrl } : {};
+}
+function trackPage(page) {
+	state.page = page;
+	if (!isModalPage(page)) {
+		const baseUrl = stack.hasOpenModals() ? currentBaseUrl() : null;
+		state.previousPage = baseUrl ? {
+			...page,
+			url: baseUrl
+		} : page;
 	}
-	const visitModal = (url, options = {}) => visit(url, options.method ?? "get", options.data ?? {}, options.headers ?? {}, options.config ?? {}, options.onClose ?? null, options.onAfterLeave ?? null, options.queryStringArrayFormat ?? "brackets", options.navigate ?? getConfig("navigate"), options.onStart ?? null, options.onSuccess ?? null, options.onError ?? null, options.props ?? null).then((modal) => {
-		const listeners = options.listeners ?? {};
-		Object.keys(listeners).forEach((event) => {
-			const eventName = kebabCase(event);
-			modal.on(eventName, listeners[event]);
-		});
-		return modal;
+}
+/**
+* Close modals as the server asked with closeModal().
+*/
+function handleCloseFlash(flash) {
+	const close = flash?.[CLOSE_FLASH];
+	if (close === "all") stack.closeAll("server", { force: true });
+	else if (close === "top") stack.top()?.close("server", { force: true });
+}
+/**
+* Render a page the server returned to a modal request as the main page,
+* such as the login page after the session expired.
+*/
+function handOff(page) {
+	stack.closeAll("navigation", {
+		force: true,
+		immediate: true
 	});
-	const updateBrowserUrl = (url, useBrowserHistory, modalData) => {
-		if (!url || !useBrowserHistory || typeof window === "undefined") return;
-		router.push({
-			url,
-			preserveScroll: true,
-			preserveState: true,
-			props: modalData ? (currentProps) => ({
-				...currentProps,
-				_inertiaui_modal: {
-					...modalData,
-					baseUrl
-				}
-			}) : void 0
+	const { flash, ...rest } = page;
+	inertia.router.push({
+		...rest,
+		flash: flash ?? {},
+		preserveScroll: false,
+		preserveState: false
+	});
+}
+function onBeforeVisit(visit) {
+	if (state.ownVisits.has(visit.id)) return;
+	if (visit.async) {
+		const baseUrl = currentBaseUrl();
+		if (baseUrl && state.page && !sameUrl(state.page.url, baseUrl) && sameUrl(visit.url, state.page.url)) {
+			visit.url = toUrl(baseUrl);
+			visit.preserveUrl = true;
+		}
+		return;
+	}
+	if (stack.modals.some((modal) => modal.isOpen && modal.navigate)) visit.replace = true;
+	if (!visit.replace && !sameUrl(visit.url, window.location.href)) state.pushedVisits.add(visit.id);
+}
+/**
+* After a visit by the router: open the modal it landed on, keep the modals
+* when it landed back on the page beneath them, or close them when it left.
+*/
+function onFinishVisit(visit) {
+	const own = state.ownVisits.delete(visit.id);
+	const pushed = state.pushedVisits.delete(visit.id);
+	if (visit.completed && visit.invalidateCacheTags?.length) prefetchCache.flush(visit.invalidateCacheTags);
+	if (own || visit.async || !visit.completed || !state.page) return;
+	const page = state.page;
+	if (isModalPage(page)) {
+		landOnModalPage(page, { pushed });
+		return;
+	}
+	if (!stack.hasOpenModals()) return;
+	const baseUrl = currentBaseUrl();
+	if (baseUrl && samePath(page.url, baseUrl)) {
+		stack.baseUrl = state.baseUrl = page.url;
+		if (state.history.length > 0) {
+			state.historyDirty = true;
+			scheduleHistorySync();
+		}
+		return;
+	}
+	stack.closeAll("navigation", {
+		force: true,
+		immediate: true
+	});
+	state.history = [];
+}
+function onNavigate(page, type) {
+	trackPage(page);
+	if (type === "initial" && isModalPage(page)) landOnModalPage(page, { pushed: false });
+	else if (type === "history") restoreFromHistory(page);
+}
+/**
+* The router rendered a modal page as the main page, on a direct visit or a
+* visit by the router. The adapter renders the skeleton for it, while the
+* modal opens on top and the page beneath it loads.
+*/
+function landOnModalPage(page, { pushed }) {
+	const meta = page.props[MODAL_PROP];
+	if (!(stack.hasOpenModals() && meta.baseUrl !== null && samePath(meta.baseUrl, currentBaseUrl()))) {
+		stack.closeAll("navigation", {
+			force: true,
+			immediate: true
 		});
-	};
-	const visit = (href, method, payload = {}, headers = {}, config = {}, onClose = null, onAfterLeave = null, queryStringArrayFormat = "brackets", useBrowserHistory = false, onStart = null, onSuccess = null, onError = null, props = null) => {
-		const modalId = generateId$1();
-		return new Promise((resolve, reject) => {
-			if (href.startsWith("#")) {
-				resolve(pushLocalModal(href.substring(1), config, onClose, onAfterLeave, props));
-				return;
-			}
-			const [url, data] = mergeDataIntoQueryString(method, href || "", payload, queryStringArrayFormat);
-			const cachedResponse = prefetchCache.get(ResponseCache.key(method, url, data));
-			if (cachedResponse) {
-				const cachedData = parseResponseData(cachedResponse.data);
-				onSuccess?.(cachedResponse);
-				pushFromResponseData(cachedData, config, onClose, onAfterLeave).then((modal) => {
-					updateBrowserUrl(cachedData.url, useBrowserHistory, cachedData);
-					resolve(modal);
-				}).catch(reject);
-				return;
-			}
-			if (stackRef.current.length === 0) baseUrl = typeof window !== "undefined" ? window.location.href : "";
-			const requestHeaders = {
-				...headers,
-				Accept: "text/html, application/xhtml+xml",
-				"X-Requested-With": "XMLHttpRequest",
-				"X-Inertia": "true",
-				"X-Inertia-Version": currentPageVersion ?? "",
-				"X-InertiaUI-Modal": modalId,
-				"X-InertiaUI-Modal-Base-Url": baseUrl ?? ""
+		stack.baseUrl = state.baseUrl = meta.baseUrl;
+		state.history = [];
+	}
+	const id = generateId$1();
+	const previous = state.previousPage;
+	state.history = [...state.history, {
+		id,
+		pushed
+	}];
+	state.historyDirty = true;
+	openPage(page, {
+		id,
+		navigate: true,
+		pushHistory: false
+	}).then(() => {
+		if (!meta.baseUrl) return;
+		if (previous && samePath(previous.url, meta.baseUrl)) restoreBasePage(previous, page.url);
+		else loadBasePage(meta.baseUrl, page.url, [toPath(page.url, { hash: false })]);
+	});
+}
+/**
+* Render the page that was beneath the modals again, without a request, with the modal URL in the address bar.
+*/
+function restoreBasePage(base, url) {
+	const { flash: _flash, ...page } = base;
+	state.historyDirty = false;
+	inertia.router.replace({
+		...page,
+		url,
+		deferredProps: void 0,
+		preserveScroll: true,
+		preserveState: false,
+		rememberedState: rememberedStateWith(state.history)
+	});
+}
+/**
+* Load the page beneath a modal that opened on a direct visit. The modal URL
+* stays in the address bar. When the base URL is itself a modal route, that
+* modal opens beneath the others and its own base URL loads next.
+*/
+function loadBasePage(baseUrl, url, visited) {
+	inertia.router.visit(baseUrl, {
+		replace: true,
+		preserveUrl: true,
+		preserveScroll: true,
+		onBefore: (visit) => {
+			state.ownVisits.add(visit.id);
+		},
+		onSuccess: (response) => {
+			const page = {
+				...response,
+				url: toPath(baseUrl)
 			};
-			onStart?.();
-			progress?.start();
-			http.getClient().request({
-				url,
-				method,
-				data,
-				headers: requestHeaders
-			}).then((response) => {
-				const responseData = parseResponseData(response.data);
-				onSuccess?.(response);
-				pushFromResponseData(responseData, config, onClose, onAfterLeave).then((modal) => {
-					updateBrowserUrl(responseData.url, useBrowserHistory, responseData);
-					resolve(modal);
-				}).catch(reject);
-			}).catch((...args) => {
-				onError?.(...args);
-				reject(args[0]);
-			}).finally(() => {
-				progress?.finish();
-			});
-		});
-	};
-	const registerLocalModal = (name, callback) => {
-		setLocalModals((prevLocalModals) => ({
-			...prevLocalModals,
-			[name]: {
-				name,
-				callback
-			}
-		}));
-	};
-	const removeLocalModal = (name) => {
-		setLocalModals((prevLocalModals) => {
-			const newLocalModals = { ...prevLocalModals };
-			delete newLocalModals[name];
-			return newLocalModals;
-		});
-	};
-	const value = {
-		get stack() {
-			return stackRef.current;
-		},
-		localModals,
-		push,
-		pushFromResponseData,
-		length: () => stackRef.current.length,
-		closeAll: (force = false) => {
-			if (force) updateStack(() => []);
-			else [...stackRef.current].reverse().forEach((modal) => modal.close());
-		},
-		reset: () => updateStack(() => []),
-		visit,
-		visitModal,
-		registerLocalModal,
-		removeLocalModal
-	};
-	return /* @__PURE__ */ jsx(ModalStackContext.Provider, {
-		value,
-		children
-	});
-};
-var useModalStack = () => {
-	const context = useContext(ModalStackContext);
-	if (context === null) throw new Error("useModalStack must be used within a ModalStackProvider");
-	return context;
-};
-var modalPropNames = [
-	"closeButton",
-	"closeExplicitly",
-	"closeOnClickOutside",
-	"maxWidth",
-	"paddingClasses",
-	"panelClasses",
-	"position",
-	"slideover"
-];
-var initFromPageProps = (pageProps) => {
-	if (pageProps.initialPage) currentPageVersion = pageProps.initialPage.version ?? null;
-};
-var renderApp = (App, pageProps) => {
-	initFromPageProps(pageProps);
-	const renderInertiaApp = ({ Component, props, key }) => {
-		const renderComponent = () => {
-			const child = createElement(Component, {
-				key,
-				...props
-			});
-			if (typeof Component.layout === "function") return Component.layout(child);
-			if (Array.isArray(Component.layout)) return Component.layout.slice().reverse().reduce((acc, Layout) => createElement(Layout, props, acc), child);
-			return child;
-		};
-		return /* @__PURE__ */ jsxs(Fragment, { children: [renderComponent(), /* @__PURE__ */ jsx(ModalRoot, {})] });
-	};
-	return /* @__PURE__ */ jsx(ModalStackProvider, { children: /* @__PURE__ */ jsx(App, {
-		...pageProps,
-		children: renderInertiaApp
-	}) });
-};
-var ModalRoot = ({ children }) => {
-	const context = useContext(ModalStackContext);
-	const $page = usePage();
-	const pendingModalKeysRef = useRef(/* @__PURE__ */ new Set());
-	currentPageVersion = $page.version ?? null;
-	const getModalKey = (modalData) => modalData.id || `${modalData.component}:${modalData.url}`;
-	const isNavigatingRef = useRef(false);
-	const pageRef = useRef($page);
-	pageRef.current = $page;
-	useLayoutEffect(() => http.onRequest((config) => {
-		const baseUrlValue = baseUrl ?? pageRef.current.props._inertiaui_modal?.baseUrl ?? null;
-		if (baseUrlValue) {
-			config.headers = config.headers ?? {};
-			config.headers["X-InertiaUI-Modal-Base-Url"] = baseUrlValue;
-		}
-		return config;
-	}), []);
-	useEffect(() => router.on("start", () => isNavigatingRef.current = true), []);
-	useEffect(() => router.on("finish", () => isNavigatingRef.current = false), []);
-	useEffect(() => router.on("navigate", function($event) {
-		const modalOnBase = $event.detail.page.props._inertiaui_modal;
-		const pageUrl = $event.detail.page.url;
-		if (closingToBaseUrlTarget) {
-			if (new URL(closingToBaseUrlTarget, "http://x").pathname === new URL(pageUrl, "http://x").pathname) {
-				closingToBaseUrlTarget = null;
-				context?.closeAll(true);
-				baseUrl = null;
+			if (!isModalPage(page)) {
+				stack.baseUrl = state.baseUrl = toPath(baseUrl);
+				state.historyDirty = true;
+				syncHistory();
 				return;
 			}
-			closingToBaseUrlTarget = null;
-		}
-		if (!modalOnBase) {
-			context?.closeAll(true);
-			baseUrl = null;
-			return;
-		}
-		if (!sameUrlPath(pageUrl, modalOnBase.url)) {
-			context?.closeAll(true);
-			baseUrl = null;
-			return;
-		}
-		const modalKey = getModalKey(modalOnBase);
-		if (pendingModalKeysRef.current.has(modalKey)) return;
-		if (modalOnBase.id && context?.stack.some((m) => m.id === modalOnBase.id)) return;
-		if (context?.stack.some((m) => m.response?.component === modalOnBase.component && sameUrlPath(m.response?.url, modalOnBase.url))) return;
-		baseUrl = modalOnBase.baseUrl;
-		pendingModalKeysRef.current.add(modalKey);
-		context?.pushFromResponseData(modalOnBase, {}, () => {
-			if (!modalOnBase.baseUrl) {
-				console.error("No base url in modal response data so cannot navigate back");
-				return;
-			}
-			baseUrl = null;
-			if (!isNavigatingRef.current && typeof window !== "undefined" && window.location.href !== modalOnBase.baseUrl) router.visit(modalOnBase.baseUrl, {
-				preserveScroll: true,
-				preserveState: true
+			const meta = page.props[MODAL_PROP];
+			const bottom = stack.modals.findIndex((modal) => modal.isOpen);
+			const id = generateId$1();
+			state.history = [{
+				id,
+				pushed: false
+			}, ...state.history];
+			stack.baseUrl = state.baseUrl = meta.baseUrl;
+			openPage(page, {
+				id,
+				navigate: true,
+				index: Math.max(bottom, 0),
+				pushHistory: false
+			}).then(() => {
+				const next = meta.baseUrl ? toPath(meta.baseUrl, { hash: false }) : null;
+				if (next && !visited.includes(next) && visited.length < MAX_NESTED_BASES) loadBasePage(next, url, [...visited, next]);
 			});
-		}).finally(() => {
-			pendingModalKeysRef.current.delete(modalKey);
-		});
-	}), []);
-	const previousModalRef = useRef(void 0);
-	useEffect(() => {
-		const newModal = $page.props?._inertiaui_modal;
-		const previousModal = previousModalRef.current;
-		previousModalRef.current = newModal;
-		if (!newModal) return;
-		if (previousModal && newModal.component === previousModal.component && sameUrlPath(newModal.url, previousModal.url)) {
-			context?.stack[0]?.updateProps(newModal.props ?? {});
-			return;
 		}
-		if (!previousModal && context && context.stack.length > 0) {
-			const existingModal = context.stack.find((m) => m.response?.component === newModal.component && sameUrlPath(m.response?.url, newModal.url));
-			if (existingModal) existingModal.updateProps(newModal.props ?? {});
-		}
-	}, [$page.props?._inertiaui_modal]);
-	return /* @__PURE__ */ jsxs(Fragment, { children: [children, context && context.stack.length > 0 && /* @__PURE__ */ jsx(ModalRenderer, { index: 0 })] });
-};
-//#endregion
-//#region src/ModalRenderer.tsx
-var ModalIndexContext = React.createContext(null);
-ModalIndexContext.displayName = "ModalIndexContext";
-var useModalIndex = () => {
-	return React.useContext(ModalIndexContext);
-};
-var ModalRenderer = ({ index }) => {
-	const { stack } = useModalStack();
-	const modalContext = useMemo(() => {
-		return stack[index];
-	}, [stack, index]);
-	if (!modalContext?.component) return null;
-	return /* @__PURE__ */ jsx(ModalIndexContext.Provider, {
-		value: index,
-		children: createElement(modalContext.component, {
-			...modalContext.props,
-			onModalEvent: (...args) => modalContext.emit("modal-event", ...args)
-		})
 	});
-};
+}
+/**
+* The router restored a history entry: open and close modals to match it.
+*/
+function restoreFromHistory(page) {
+	state.expectingBack = false;
+	if (isModalPage(page)) {
+		landOnModalPage(page, { pushed: false });
+		return;
+	}
+	const snapshot = snapshotOf(page);
+	if (!snapshot) {
+		stack.closeAll("back", {
+			force: true,
+			immediate: true
+		});
+		state.history = [];
+		return;
+	}
+	if (!samePath(snapshot.baseUrl, currentBaseUrl())) stack.closeAll("back", {
+		force: true,
+		immediate: true
+	});
+	reconcile(snapshot);
+}
+/**
+* Close the modals a history entry doesn't hold, then open the ones it holds that aren't open.
+*/
+function reconcile(snapshot) {
+	const open = stack.modals.filter((modal) => modal.isOpen);
+	let matching = 0;
+	while (matching < open.length && matching < snapshot.modals.length && open[matching].id === snapshot.modals[matching].id) matching++;
+	stack.baseUrl = state.baseUrl = snapshot.baseUrl;
+	state.history = snapshot.modals.map(({ id, pushed }) => ({
+		id,
+		pushed
+	}));
+	state.historyDirty = false;
+	open[matching]?.close("back", { force: true });
+	snapshot.modals.slice(matching).reduce((previous, modal) => previous.then(() => openPage(modal.page, {
+		id: modal.id,
+		config: modal.config,
+		navigate: true,
+		pushHistory: false
+	})), Promise.resolve());
+}
+/**
+* Handle Back and Forward between history entries of the same page beneath
+* the modals, so the page keeps its state and its current props instead of
+* the router rendering the props the entry holds from earlier.
+*/
+function onPopstate(event) {
+	const target = event.state?.page;
+	const current = state.page;
+	const expectingBack = state.expectingBack;
+	if (!target || target instanceof ArrayBuffer || typeof target.component !== "string" || !current || isModalPage(current)) return;
+	const snapshot = snapshotOf(target);
+	const baseUrl = snapshot?.baseUrl ?? target.url;
+	if (!(target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)) || !expectingBack && !stack.hasOpenModals() && !snapshot) return;
+	event.stopImmediatePropagation();
+	state.expectingBack = false;
+	inertia.router.replace({
+		url: target.url,
+		preserveScroll: true,
+		preserveState: true,
+		rememberedState: target.rememberedState ?? {}
+	});
+	if (snapshot) reconcile(snapshot);
+	else {
+		stack.closeAll("back", { force: true });
+		state.history = [];
+	}
+}
+function scheduleHistorySync() {
+	if (!state.historySyncScheduled) {
+		state.historySyncScheduled = true;
+		queueMicrotask(syncHistory);
+	}
+}
+/**
+* Bring the history in step with the open navigate modals: go back over the
+* entries of closed modals, replace the current entry when it can't go back,
+* and push an entry for each new modal.
+*/
+function syncHistory() {
+	state.historySyncScheduled = false;
+	if (!state.page) return;
+	const desired = stack.modals.filter((modal) => modal.isOpen && modal.navigate && modal.page);
+	const links = state.history;
+	let matching = 0;
+	while (matching < desired.length && matching < links.length && desired[matching].id === links[matching].id) matching++;
+	const dropped = links.slice(matching);
+	const added = desired.slice(matching);
+	if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
+		state.history = links.slice(0, matching);
+		state.historyDirty = false;
+		state.expectingBack = true;
+		window.history.go(-dropped.length);
+		return;
+	}
+	let next = links.slice(0, matching);
+	if (dropped.length > 0 || state.historyDirty) writeHistory(next, "replace");
+	added.forEach((modal) => {
+		next = [...next, {
+			id: modal.id,
+			pushed: true
+		}];
+		writeHistory(next, "push");
+	});
+	state.history = next;
+	state.historyDirty = false;
+}
+function writeHistory(links, method) {
+	const top = links.length ? stack.find(links[links.length - 1].id) : null;
+	const url = top?.url ?? currentBaseUrl() ?? state.page.url;
+	if (!top && isModalPage(state.page)) {
+		inertia.router.visit(url === state.page.url ? "/" : url, { replace: true });
+		return;
+	}
+	inertia.router[method]({
+		url,
+		preserveScroll: true,
+		preserveState: true,
+		rememberedState: rememberedStateWith(links)
+	});
+	if (!top) state.baseUrl = stack.baseUrl;
+}
+function rememberedStateWith(links) {
+	const { [HISTORY_KEY]: _snapshot, ...remembered } = state.page?.rememberedState ?? {};
+	const modals = links.map((link) => ({
+		link,
+		modal: stack.find(link.id)
+	})).filter(({ modal }) => modal?.page).map(({ link, modal }) => ({
+		id: link.id,
+		pushed: link.pushed,
+		page: modal.page,
+		config: modal.config
+	}));
+	return modals.length ? {
+		...remembered,
+		[HISTORY_KEY]: {
+			baseUrl: currentBaseUrl(),
+			modals
+		}
+	} : remembered;
+}
+function snapshotOf(page) {
+	const snapshot = page.rememberedState?.[HISTORY_KEY];
+	return snapshot?.modals?.length ? snapshot : null;
+}
 //#endregion
-//#region src/useModal.ts
+//#region ../common/setup.ts
+/**
+* Wrap the app's page resolver so a modal page rendered as the main page,
+* on a direct visit to a modal URL, renders the skeleton while the modal
+* opens on top and the page beneath it loads. Resolving a modal component
+* without a page, as the modal stack does, still returns the component.
+*/
+function resolveWithSkeleton(resolve, skeleton) {
+	return (name, page) => page && isModalPage(page) ? skeleton() : resolve(name, page);
+}
+/**
+* The component to render first: the skeleton when the initial page is a modal page.
+*/
+function initialComponentFor(page, initialComponent, skeleton) {
+	return isModalPage(page) ? skeleton() : initialComponent;
+}
+//#endregion
+//#region src/context.ts
+/**
+* The modal a component renders in: a page modal, or a local modal.
+*/
+var ModalContext = createContext(null);
+ModalContext.displayName = "InertiaUIModalContext";
+/**
+* Re-render whenever the stack or one of its modals changes.
+*/
+function useStackVersion() {
+	return useSyncExternalStore(stack.subscribe, stack.getVersion, stack.getVersion);
+}
+/**
+* The modal the calling component renders in, or null outside a modal.
+*/
 function useModal() {
-	return useModalStack().stack[useModalIndex()] ?? null;
+	useStackVersion();
+	return useContext(ModalContext);
+}
+function closeAll(force = false, reason = "programmatic") {
+	return stack.closeAll(reason, {
+		force,
+		immediate: force
+	});
+}
+/**
+* The modal stack, from any component. It needs no provider.
+*/
+function useModalStack() {
+	useStackVersion();
+	return {
+		stack: [...stack.modals],
+		visitModal,
+		prefetch,
+		flushPrefetchedModals,
+		closeAll: (force) => closeAll(force)
+	};
 }
 //#endregion
 //#region src/Deferred.tsx
-var Deferred = ({ children, data, fallback }) => {
+/**
+* Read a prop with a dot notation path, such as 'user.address'.
+*/
+function readProp(props, path) {
+	return path.split(".").reduce((value, key) => value === null || value === void 0 ? void 0 : value[key], props);
+}
+/**
+* Inertia's Deferred, reading the props of the modal it renders in. Outside a
+* modal, it is Inertia's own.
+*/
+function Deferred(props) {
+	const modal = useContext(ModalContext);
+	return modal ? /* @__PURE__ */ jsx(ModalDeferred, {
+		modal,
+		...props
+	}) : /* @__PURE__ */ jsx(Deferred$1, {
+		...props,
+		fallback: props.fallback ?? (() => null)
+	});
+}
+function ModalDeferred({ modal, data, children, fallback }) {
+	useStackVersion();
 	if (!data) throw new Error("`<Deferred>` requires a `data` prop to be a string or array of strings");
-	const [loaded, setLoaded] = useState(false);
-	const keys = Array.isArray(data) ? data : [data];
-	const modalProps = useModal()?.props ?? {};
-	useEffect(() => {
-		setLoaded(keys.every((key) => modalProps[key] !== void 0));
-	}, [modalProps, keys]);
-	return loaded ? children : fallback;
-};
+	if ((Array.isArray(data) ? data : [data]).every((key) => readProp(modal.props, key) !== void 0)) return typeof children === "function" ? children({ reloading: false }) : children;
+	return typeof fallback === "function" ? fallback() : fallback ?? null;
+}
 Deferred.displayName = "InertiaModalDeferred";
 //#endregion
 //#region src/HeadlessModal.tsx
-var HeadlessModal = forwardRef((allProps, ref) => {
-	const { name, children, onFocus, onBlur, onClose, onSuccess, ...props } = allProps;
-	const modalIndex = useModalIndex();
-	const { stack, registerLocalModal, removeLocalModal } = useModalStack();
-	const [localModalContext, setLocalModalContext] = useState(null);
-	const modalContext = useMemo(() => name ? localModalContext : stack[modalIndex], [
-		name,
-		localModalContext,
-		modalIndex,
-		stack
-	]);
-	const nextIndex = useMemo(() => {
-		return stack.find((m) => m.shouldRender && m.index > (modalContext?.index ?? -1))?.index;
-	}, [modalIndex, stack]);
-	const configSlideover = useMemo(() => modalContext?.config.slideover ?? props.slideover ?? getConfig("type") === "slideover", [props.slideover, modalContext?.config.slideover]);
-	const config = useMemo(() => ({
-		slideover: configSlideover,
-		closeButton: props.closeButton ?? getConfigByType(configSlideover, "closeButton"),
-		closeExplicitly: props.closeExplicitly ?? getConfigByType(configSlideover, "closeExplicitly"),
-		closeOnClickOutside: props.closeOnClickOutside ?? getConfigByType(configSlideover, "closeOnClickOutside"),
-		maxWidth: props.maxWidth ?? getConfigByType(configSlideover, "maxWidth"),
-		paddingClasses: props.paddingClasses ?? getConfigByType(configSlideover, "paddingClasses"),
-		panelClasses: props.panelClasses ?? getConfigByType(configSlideover, "panelClasses"),
-		position: props.position ?? getConfigByType(configSlideover, "position"),
-		...modalContext?.config
-	}), [
-		props,
-		modalContext?.config,
-		configSlideover
-	]);
-	useEffect(() => {
-		if (name) {
-			let removeListeners = null;
-			registerLocalModal(name, (localContext) => {
-				removeListeners = localContext.registerEventListenersFromProps(props);
-				setLocalModalContext(localContext);
+var lifecycleProps = new Set([
+	"onSuccess",
+	"onClose",
+	"onFocus",
+	"onBlur",
+	"onAfterLeave"
+]);
+/**
+* Props such as onUserUpdated, which listen to events the modal emits.
+*/
+function listenerProps(props) {
+	return Object.keys(props).filter((key) => /^on[A-Z]/.test(key) && !lifecycleProps.has(key) && typeof props[key] === "function");
+}
+/**
+* The visit's config wins over the component's props, which win over the config defaults of the type.
+*/
+function resolveConfig(modal, props) {
+	const visit = modal.config;
+	const options = rejectNullValues({ ...visit });
+	const visitSlideover = "type" in visit ? visit.type ? visit.type === "slideover" : void 0 : options.slideover;
+	const slideover = Boolean(visitSlideover ?? props.slideover ?? getConfig("type") === "slideover");
+	const pick = (key) => options[key] ?? props[key] ?? getConfigByType(slideover, key);
+	return {
+		slideover,
+		closeButton: pick("closeButton"),
+		closeExplicitly: pick("closeExplicitly"),
+		closeOnClickOutside: pick("closeOnClickOutside"),
+		maxWidth: pick("maxWidth"),
+		paddingClasses: pick("paddingClasses"),
+		panelClasses: pick("panelClasses"),
+		position: pick("position"),
+		blocking: options.blocking ?? props.blocking ?? true,
+		portal: options.portal ?? props.portal ?? getConfig("portal")
+	};
+}
+function HeadlessModalEntry({ modal, props, children, onConfig }) {
+	const config = resolveConfig(modal, props);
+	const propsRef = useRef(props);
+	propsRef.current = props;
+	onConfig(modal, config);
+	useLayoutEffect(() => {
+		modal.mounted = true;
+		return () => {
+			modal.mounted = false;
+			queueMicrotask(() => {
+				if (modal.mounted) return;
+				if (modal.state === "closed") propsRef.current.onAfterLeave?.();
+				else if (modal.state === "closing") modal.afterLeave();
+				else if (modal.name) modal.close("navigation", {
+					force: true,
+					immediate: true
+				});
 			});
-			return () => {
-				removeListeners?.();
-				removeListeners = null;
-				removeLocalModal(name);
-			};
+		};
+	}, [modal]);
+	const listeners = listenerProps(props);
+	useEffect(() => {
+		const off = listeners.map((key) => modal.on(kebabCase(key).replace(/^on-/, ""), (...args) => propsRef.current[key]?.(...args)));
+		return () => off.forEach((callback) => callback());
+	}, [modal, listeners.join()]);
+	const succeeded = useRef(false);
+	const wasOpen = useRef(modal.isOpen);
+	const wasOnTop = useRef(modal.onTopOfStack);
+	useEffect(() => {
+		if (modal.isOpen && !succeeded.current) {
+			succeeded.current = true;
+			propsRef.current.onSuccess?.();
 		}
-		return modalContext?.registerEventListenersFromProps(props);
-	}, [name]);
-	const modalContextRef = useRef(modalContext);
-	useEffect(() => {
-		modalContextRef.current = modalContext;
-	}, [modalContext]);
-	const previousIsOpenRef = useRef(void 0);
-	useEffect(() => {
-		if (modalContext != null) {
-			if (modalContext.isOpen) onSuccess?.();
-			else if (previousIsOpenRef.current === true) onClose?.();
-			previousIsOpenRef.current = modalContext.isOpen;
-		}
-	}, [modalContext?.isOpen]);
-	const [rendered, setRendered] = useState(false);
-	useEffect(() => {
-		if (rendered && modalContext != null && modalContext.isOpen) if (modalContext.onTopOfStack) onFocus?.();
-		else onBlur?.();
-		setRendered(true);
-	}, [modalContext?.onTopOfStack]);
+		if (wasOpen.current && !modal.isOpen) propsRef.current.onClose?.();
+		if (modal.isOpen && wasOnTop.current !== modal.onTopOfStack) (modal.onTopOfStack ? propsRef.current.onFocus : propsRef.current.onBlur)?.();
+		wasOpen.current = modal.isOpen;
+		wasOnTop.current = modal.onTopOfStack;
+	});
+	const renderProps = {
+		...modal.props,
+		id: modal.id,
+		index: modal.index,
+		isOpen: modal.isOpen,
+		onTopOfStack: modal.onTopOfStack,
+		shouldRender: modal.shouldRender,
+		close: modal.close,
+		afterLeave: modal.afterLeave,
+		setOpen: modal.setOpen,
+		reload: modal.reload,
+		emit: modal.emit,
+		getParentModal: modal.getParentModal,
+		getChildModal: modal.getChildModal,
+		config,
+		modalContext: modal
+	};
+	return /* @__PURE__ */ jsx(ModalContext, {
+		value: modal,
+		children: typeof children === "function" ? children(renderProps) : children
+	});
+}
+/**
+* Renders the modal a page modal component is in, or with a name, the local
+* modals opened with visitModal('#name'). Without UI of its own: the render
+* function gets the modal's state, config, and methods.
+*/
+var HeadlessModal = forwardRef(function HeadlessModal({ name, children, ...props }, ref) {
+	useStackVersion();
+	const context = useContext(ModalContext);
+	const modals = name ? stack.modals.filter((modal) => modal.name === name && modal.shouldRender) : context?.shouldRender ? [context] : [];
+	const current = useRef({
+		modal: null,
+		config: void 0
+	});
+	current.current.modal = modals[modals.length - 1] ?? (name ? null : context);
+	useEffect(() => name ? stack.registerLocalModal(name) : void 0, [name]);
 	useImperativeHandle(ref, () => ({
-		afterLeave: () => modalContextRef.current?.afterLeave(),
-		close: () => modalContextRef.current?.close(),
-		emit: (...args) => modalContextRef.current?.emit(...args),
-		getChildModal: () => modalContextRef.current?.getChildModal(),
-		getParentModal: () => modalContextRef.current?.getParentModal(),
-		reload: (options) => modalContextRef.current?.reload(options),
-		setOpen: (open) => modalContextRef.current?.setOpen(open),
 		get id() {
-			return modalContextRef.current?.id;
+			return current.current.modal?.id;
 		},
 		get index() {
-			return modalContextRef.current?.index;
+			return current.current.modal?.index;
 		},
 		get isOpen() {
-			return modalContextRef.current?.isOpen;
-		},
-		get config() {
-			return modalContextRef.current?.config;
-		},
-		get modalContext() {
-			return modalContextRef.current;
+			return current.current.modal?.isOpen;
 		},
 		get onTopOfStack() {
-			return modalContextRef.current?.onTopOfStack;
+			return current.current.modal?.onTopOfStack;
 		},
 		get shouldRender() {
-			return modalContextRef.current?.shouldRender;
-		}
-	}), [modalContext]);
-	if (!modalContext?.shouldRender) return null;
-	return /* @__PURE__ */ jsxs(Fragment, { children: [typeof children === "function" ? children({
-		...modalContext.props,
-		afterLeave: modalContext.afterLeave,
-		close: modalContext.close,
-		config,
-		emit: modalContext.emit,
-		getChildModal: modalContext.getChildModal,
-		getParentModal: modalContext.getParentModal,
-		id: modalContext.id,
-		index: modalContext.index,
-		isOpen: modalContext.isOpen,
-		modalContext,
-		onTopOfStack: modalContext.onTopOfStack,
-		reload: modalContext.reload,
-		setOpen: modalContext.setOpen,
-		shouldRender: modalContext.shouldRender
-	}) : children, nextIndex !== void 0 && /* @__PURE__ */ jsx(ModalRenderer, { index: nextIndex })] });
+			return current.current.modal?.shouldRender;
+		},
+		get config() {
+			return current.current.config;
+		},
+		get modalContext() {
+			return current.current.modal;
+		},
+		close: () => current.current.modal?.close(),
+		afterLeave: () => current.current.modal?.afterLeave(),
+		setOpen: (open) => current.current.modal?.setOpen(open),
+		reload: (options) => current.current.modal?.reload(options),
+		emit: (event, ...args) => current.current.modal?.emit(event, ...args),
+		getParentModal: () => current.current.modal?.getParentModal(),
+		getChildModal: () => current.current.modal?.getChildModal()
+	}), []);
+	const onConfig = (modal, config) => {
+		if (modal === current.current.modal) current.current.config = config;
+	};
+	return modals.map((modal) => /* @__PURE__ */ jsx(HeadlessModalEntry, {
+		modal,
+		props,
+		onConfig,
+		children
+	}, modal.id));
 });
 HeadlessModal.displayName = "HeadlessModal";
 //#endregion
-//#region ../node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
-function r(e) {
-	var t, f, n = "";
-	if ("string" == typeof e || "number" == typeof e) n += e;
-	else if ("object" == typeof e) if (Array.isArray(e)) {
-		var o = e.length;
-		for (t = 0; t < o; t++) e[t] && (f = r(e[t])) && (n && (n += " "), n += f);
-	} else for (f in e) e[f] && (n && (n += " "), n += f);
-	return n;
+//#region src/InfiniteScroll.tsx
+var MERGE_INTENT_HEADER = "X-Inertia-Infinite-Scroll-Merge-Intent";
+/**
+* Inertia's InfiniteScroll, loading the pages of a scroll prop of the modal it
+* renders in. Outside a modal, it is Inertia's own.
+*/
+var InfiniteScroll = forwardRef(function InfiniteScroll(props, ref) {
+	const modal = useContext(ModalContext);
+	return modal ? /* @__PURE__ */ jsx(ModalInfiniteScroll, {
+		...props,
+		modal,
+		forwardedRef: ref
+	}) : /* @__PURE__ */ jsx(InfiniteScroll$1, {
+		...props,
+		ref
+	});
+});
+InfiniteScroll.displayName = "InertiaModalInfiniteScroll";
+function resolveElement(value, fallback) {
+	if (typeof value === "string") return document.querySelector(value);
+	return value ? value.current : fallback;
 }
-function clsx() {
-	for (var e, t, f = 0, n = "", o = arguments.length; f < o; f++) (e = arguments[f]) && (t = r(e)) && (n && (n += " "), n += t);
-	return n;
+function renderSlot(slot, props, fallback = null) {
+	if (!slot) return fallback;
+	return typeof slot === "function" ? slot(props) : slot;
+}
+function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div", manual = false, manualAfter = 0, preserveUrl: _preserveUrl, reverse = false, autoScroll, onlyNext = false, onlyPrevious = false, params = {}, startElement, endElement, itemsElement, children, previous, next, loading, ...attributes }) {
+	useStackVersion();
+	const scrollProp = modal.page?.scrollProps?.[data];
+	if (!scrollProp) throw new Error(`The modal's page does not contain a scroll prop named "${data}".`);
+	const [pages, setPages] = useState({
+		previous: scrollProp.previousPage,
+		next: scrollProp.nextPage
+	});
+	const [loadingSide, setLoadingSide] = useState(null);
+	const [requestCount, setRequestCount] = useState(0);
+	const [elements, setElements] = useState({
+		start: null,
+		end: null,
+		items: null
+	});
+	const startRef = useRef(null);
+	const endRef = useRef(null);
+	const itemsRef = useRef(null);
+	const loadingRef = useRef(false);
+	const preserveScroll = useRef(null);
+	const scrollableParent = () => getScrollableParent(elements.items) ?? document.scrollingElement;
+	useEffect(() => {
+		const start = resolveElement(startElement, startRef.current);
+		const end = resolveElement(endElement, endRef.current);
+		const items = resolveElement(itemsElement, itemsRef.current);
+		if (start !== elements.start || end !== elements.end || items !== elements.items) setElements({
+			start,
+			end,
+			items
+		});
+	});
+	useEffect(() => {
+		if (scrollProp.reset) {
+			setPages({
+				previous: scrollProp.previousPage,
+				next: scrollProp.nextPage
+			});
+			setRequestCount(0);
+		}
+	}, [scrollProp]);
+	const fetchPage = (side, reloadOptions = {}) => {
+		const page = pages[side];
+		if (loadingRef.current || page === null || page === void 0) return;
+		const options = {
+			...params,
+			...reloadOptions
+		};
+		const parent = scrollableParent();
+		loadingRef.current = true;
+		setLoadingSide(side);
+		if (parent && side === "previous" !== reverse) preserveScroll.current = {
+			parent,
+			height: parent.scrollHeight
+		};
+		modal.reload({
+			...options,
+			data: {
+				...options.data,
+				[scrollProp.pageName]: page
+			},
+			only: [...options.only ?? [], data],
+			preserveUrl: true,
+			headers: {
+				[MERGE_INTENT_HEADER]: side === "previous" ? "prepend" : "append",
+				...options.headers
+			},
+			onSuccess: (props) => {
+				const loaded = modal.page?.scrollProps?.[data];
+				if (loaded) setPages((current) => ({
+					...current,
+					[side]: side === "next" ? loaded.nextPage : loaded.previousPage
+				}));
+				setRequestCount((count) => count + 1);
+				options.onSuccess?.(props);
+			},
+			onFinish: () => {
+				loadingRef.current = false;
+				setLoadingSide(null);
+				options.onFinish?.();
+			}
+		});
+	};
+	const latestFetch = useRef(fetchPage);
+	latestFetch.current = fetchPage;
+	useLayoutEffect(() => {
+		const preserved = preserveScroll.current;
+		if (preserved && loadingSide === null) {
+			preserved.parent.scrollTop += preserved.parent.scrollHeight - preserved.height;
+			preserveScroll.current = null;
+		}
+	}, [loadingSide]);
+	useEffect(() => {
+		if (autoScroll ?? reverse) {
+			const parent = scrollableParent();
+			parent?.scrollTo({
+				top: parent.scrollHeight,
+				behavior: "instant"
+			});
+		}
+	}, [elements.items]);
+	const autoLoad = !manual && !(manualAfter > 0 && requestCount >= manualAfter);
+	const hasPrevious = Boolean(pages.previous);
+	const hasNext = Boolean(pages.next);
+	useEffect(() => {
+		if (!autoLoad || loadingSide) return;
+		const triggers = /* @__PURE__ */ new Map();
+		if (hasPrevious && !onlyNext && elements.start) triggers.set(elements.start, "previous");
+		if (hasNext && !onlyPrevious && elements.end) triggers.set(elements.end, "next");
+		if (triggers.size === 0) return;
+		const root = getScrollableParent(elements.items);
+		const observer = new IntersectionObserver((entries) => {
+			const entry = entries.find((entry) => entry.isIntersecting);
+			if (entry) latestFetch.current(triggers.get(entry.target));
+		}, {
+			root,
+			rootMargin: `${buffer}px`
+		});
+		triggers.forEach((_, element) => observer.observe(element));
+		return () => observer.disconnect();
+	}, [
+		autoLoad,
+		loadingSide,
+		hasPrevious,
+		hasNext,
+		onlyNext,
+		onlyPrevious,
+		elements,
+		buffer
+	]);
+	useImperativeHandle(forwardedRef, () => ({
+		fetchNext: (options) => latestFetch.current("next", options),
+		fetchPrevious: (options) => latestFetch.current("previous", options),
+		hasPrevious: () => hasPrevious,
+		hasNext: () => hasNext
+	}), [hasPrevious, hasNext]);
+	const loadingPrevious = loadingSide === "previous";
+	const loadingNext = loadingSide === "next";
+	const shared = {
+		loadingPrevious,
+		loadingNext,
+		hasPrevious,
+		hasNext
+	};
+	const headerAutoMode = autoLoad && !onlyNext;
+	const footerAutoMode = autoLoad && !onlyPrevious;
+	const previousProps = {
+		...shared,
+		loading: loadingPrevious,
+		fetch: () => fetchPage("previous"),
+		autoMode: headerAutoMode,
+		manualMode: !headerAutoMode,
+		hasMore: hasPrevious
+	};
+	const nextProps = {
+		...shared,
+		loading: loadingNext,
+		fetch: () => fetchPage("next"),
+		autoMode: footerAutoMode,
+		manualMode: !footerAutoMode,
+		hasMore: hasNext
+	};
+	const rendered = [];
+	if (!startElement) rendered.push(/* @__PURE__ */ jsx("div", {
+		ref: startRef,
+		children: renderSlot(previous, previousProps, loadingPrevious ? renderSlot(loading, previousProps) : null)
+	}, "start"));
+	rendered.push(createElement(as, {
+		...attributes,
+		key: "items",
+		ref: itemsRef
+	}, typeof children === "function" ? children({
+		loading: loadingPrevious || loadingNext,
+		loadingPrevious,
+		loadingNext
+	}) : children));
+	if (!endElement) rendered.push(/* @__PURE__ */ jsx("div", {
+		ref: endRef,
+		children: renderSlot(next, nextProps, loadingNext ? renderSlot(loading, nextProps) : null)
+	}, "end"));
+	return /* @__PURE__ */ jsx(Fragment, { children: reverse ? rendered.reverse() : rendered });
 }
 //#endregion
-//#region src/CloseButton.tsx
+//#region src/dialogController.ts
+var supportsDialog = typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function";
+/**
+* createDialogController() of @inertiaui/vanilla, with the native and modal
+* options of its next release. The default, a native modal dialog, already
+* uses vanilla's controller. Until the release, the div fallback and
+* non-modal dialogs use the copy below, which leaves initial focus to the
+* component. Delete this file and import vanilla's controller once it ships.
+*/
+function createDialogController$1(options) {
+	if (options.native !== false && options.modal !== false && supportsDialog) return createDialogController(options);
+	return createFallbackDialogController(options);
+}
+var dialogs = [];
+function createFallbackDialogController(options) {
+	const native = options.native !== false && supportsDialog;
+	const modal = options.modal !== false;
+	const entry = {};
+	let open = false;
+	let closing = false;
+	let revision = 0;
+	let mounted = null;
+	let previousFocus = null;
+	let cleanups = [];
+	function cleanup() {
+		revision++;
+		closing = false;
+		const top = dialogs[dialogs.length - 1] === entry;
+		const index = dialogs.indexOf(entry);
+		if (index !== -1) dialogs.splice(index, 1);
+		cleanups.forEach((callback) => callback());
+		cleanups = [];
+		if (native && mounted?.open) mounted.close();
+		if (!native && modal && top && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+		previousFocus = null;
+		mounted = null;
+	}
+	function show() {
+		revision++;
+		if (closing) {
+			closing = false;
+			options.transition?.(true);
+		}
+		if (open) return;
+		open = true;
+		options.onOpenChange?.(true);
+	}
+	async function close() {
+		if (!open || closing) return;
+		closing = true;
+		const current = ++revision;
+		await options.transition?.(false);
+		if (current !== revision) return;
+		open = false;
+		cleanup();
+		options.onOpenChange?.(false);
+	}
+	function mount() {
+		const dialog = options.dialog();
+		const panel = options.panel();
+		if (!open || !dialog || !panel) return;
+		cleanup();
+		mounted = dialog;
+		previousFocus = dialog.ownerDocument.activeElement;
+		if (modal) {
+			dialogs.push(entry);
+			cleanups.push(lockScroll());
+		}
+		if (native) if (modal) {
+			const cancel = (event) => {
+				event.preventDefault();
+				options.onCancel?.();
+			};
+			dialog.addEventListener("cancel", cancel);
+			cleanups.push(() => dialog.removeEventListener("cancel", cancel));
+			dialog.showModal();
+		} else dialog.show();
+		else if (modal) {
+			for (let current = dialog; current?.parentElement; current = current.parentElement) {
+				for (const sibling of Array.from(current.parentElement.children)) if (sibling !== current && sibling instanceof HTMLElement) cleanups.push(markInert(sibling));
+				if (current.parentElement === dialog.ownerDocument.body) break;
+			}
+			cleanups.push(createFocusTrap(panel, {
+				initialFocus: false,
+				returnFocus: false
+			}));
+		}
+		if (!native || !modal) cleanups.push(onEscapeKey((event) => {
+			if (event.defaultPrevented) return;
+			if (modal ? dialogs[dialogs.length - 1] !== entry : !dialog.contains(dialog.ownerDocument.activeElement)) return;
+			event.preventDefault();
+			event.stopPropagation();
+			options.onCancel?.();
+		}));
+		options.transition?.(true);
+	}
+	return {
+		native,
+		get isOpen() {
+			return open;
+		},
+		open: show,
+		close,
+		mount,
+		cleanup
+	};
+}
+//#endregion
+//#region src/ModalDialog.tsx
+/**
+* The open modals whose dialog blocks the page, which share one backdrop.
+*/
+var blockingModals = /* @__PURE__ */ new Set();
+/**
+* Every width a modal or slideover takes, written out in full so Tailwind finds the classes.
+*/
+var maxWidthClasses = {
+	sm: "sm:max-w-iui-modal-sm",
+	md: "sm:max-w-iui-modal-md",
+	lg: "sm:max-w-iui-modal-lg",
+	xl: "sm:max-w-iui-modal-xl",
+	"2xl": "sm:max-w-iui-modal-2xl",
+	"3xl": "sm:max-w-iui-modal-3xl",
+	"4xl": "sm:max-w-iui-modal-4xl",
+	"5xl": "sm:max-w-iui-modal-5xl",
+	"6xl": "sm:max-w-iui-modal-6xl",
+	"7xl": "sm:max-w-iui-modal-7xl"
+};
+var modalPositionClasses = {
+	top: "items-start",
+	center: "items-center",
+	bottom: "items-end"
+};
+var focusableSelector = [
+	"a[href]",
+	"button:not([disabled])",
+	"input:not([disabled]):not([type=\"hidden\"])",
+	"select:not([disabled])",
+	"textarea:not([disabled])",
+	"[tabindex]:not([tabindex=\"-1\"])"
+].join(", ");
+function cx(...classes) {
+	return classes.filter(Boolean).join(" ");
+}
+function portalTarget(portal) {
+	return typeof portal === "string" ? document.querySelector(portal) ?? document.body : portal;
+}
+/**
+* Focus the panel's first control, unless focus is already inside, such as on
+* an element with autoFocus. An element with the autofocus attribute wins.
+*/
+function focusInitialElement(panel) {
+	const active = panel.ownerDocument.activeElement;
+	if (active !== panel && panel.contains(active)) return;
+	(panel.querySelector("[autofocus]") ?? panel.querySelector(focusableSelector) ?? panel).focus({ preventScroll: true });
+}
+/**
+* Resolve once the modals above this one finished closing, so the dialogs
+* close top first and each returns focus to the dialog beneath it.
+*/
+function afterModalsAbove(modal) {
+	return new Promise((resolve) => {
+		let unsubscribe = () => {};
+		const check = () => {
+			if (!stack.modals.slice(stack.modals.indexOf(modal) + 1).some((above) => above.state === "closing")) {
+				unsubscribe();
+				resolve();
+				return true;
+			}
+			return false;
+		};
+		if (!check()) unsubscribe = stack.subscribe(check);
+	});
+}
+/**
+* The dialog of the styled Modal: a native <dialog>, or a div where the
+* config disables it, with the panel of the shadcn/ui Dialog or Sheet.
+*/
+function ModalDialog({ modal, config, children }) {
+	const dialogRef = useRef(null);
+	const wrapperRef = useRef(null);
+	const panelRef = useRef(null);
+	const pointerDownOutside = useRef(false);
+	const configRef = useRef(config);
+	configRef.current = config;
+	const [ready, setReady] = useState(false);
+	const [entered, setEntered] = useState(false);
+	const [controller] = useState(() => createDialogController$1({
+		native: getConfig("useNativeDialog") !== false,
+		modal: config.blocking,
+		dialog: () => dialogRef.current,
+		panel: () => panelRef.current,
+		onCancel: () => {
+			if (!configRef.current.closeExplicitly) modal.close("escape");
+		},
+		onOpenChange: (open) => {
+			if (!open) modal.afterLeave();
+		},
+		transition: (visible) => {
+			const wrapper = wrapperRef.current;
+			if (!wrapper) return;
+			cancelAnimations(wrapper);
+			if (!visible) setEntered(false);
+			if (prefersReducedMotion()) {
+				setEntered(visible);
+				return visible ? void 0 : afterModalsAbove(modal);
+			}
+			const { slideover, position } = configRef.current;
+			const hidden = slideover ? { transform: `translateX(${position === "left" ? "-100%" : "100%"})` } : {
+				opacity: 0,
+				transform: "scale(0.95)"
+			};
+			const shown = slideover ? { transform: "translateX(0)" } : {
+				opacity: 1,
+				transform: "scale(1)"
+			};
+			const animation = animate(wrapper, visible ? [hidden, shown] : [shown, hidden], {
+				duration: slideover ? visible ? 500 : 300 : 200,
+				easing: slideover ? "ease-in-out" : "ease",
+				fill: visible ? "none" : "forwards"
+			});
+			if (!visible) return Promise.all([animation, afterModalsAbove(modal)]);
+			return animation.then(() => {
+				if (modal.isOpen) setEntered(true);
+			});
+		}
+	}));
+	useLayoutEffect(() => {
+		if (!modal.isOpen) return;
+		controller.open();
+		controller.mount();
+		setReady(true);
+		return () => controller.cleanup();
+	}, []);
+	useLayoutEffect(() => {
+		if (ready && panelRef.current && modal.isOpen) focusInitialElement(panelRef.current);
+	}, [ready]);
+	useLayoutEffect(() => {
+		if (!config.blocking) return;
+		blockingModals.add(modal);
+		stack.notify();
+		return () => {
+			blockingModals.delete(modal);
+		};
+	}, []);
+	useEffect(() => {
+		if (modal.state !== "closing") return;
+		if (controller.isOpen) controller.close();
+		else modal.afterLeave();
+	}, [modal.state]);
+	const isOutside = (target) => target instanceof Node && Boolean(dialogRef.current?.contains(target)) && !panelRef.current?.contains(target) && !modal.portalContainer?.contains(target);
+	const setPortalContainer = (element) => {
+		if (element && modal.portalContainer !== element) {
+			modal.portalContainer = element;
+			stack.notify();
+		}
+	};
+	const { slideover, position, blocking } = config;
+	const type = slideover ? "slideover" : "modal";
+	return createPortal(/* @__PURE__ */ jsxs(controller.native ? "dialog" : "div", {
+		ref: (element) => void (dialogRef.current = element),
+		className: cx(`im-dialog im-${type}-dialog fixed inset-0 z-50 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 outline-none backdrop:bg-transparent`, !blocking && "pointer-events-none"),
+		role: controller.native ? void 0 : "dialog",
+		"aria-modal": !controller.native && blocking ? true : void 0,
+		"data-inertiaui-modal-id": modal.id,
+		"data-inertiaui-modal-index": modal.index,
+		onPointerDown: (event) => {
+			pointerDownOutside.current = isOutside(event.target);
+		},
+		onClick: (event) => {
+			const outside = pointerDownOutside.current && isOutside(event.target);
+			const { closeOnClickOutside, closeExplicitly } = configRef.current;
+			pointerDownOutside.current = false;
+			if (outside && blocking && closeOnClickOutside && !closeExplicitly && modal.isOpen && modal.onTopOfStack) modal.close("outside");
+		},
+		children: [/* @__PURE__ */ jsx("div", {
+			className: slideover ? "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto" : "im-modal-container fixed inset-0 overflow-y-auto p-4",
+			children: /* @__PURE__ */ jsx("div", {
+				className: cx(`im-${type}-positioner flex min-h-full`, slideover ? position === "left" ? "justify-start" : "justify-end" : cx("justify-center", modalPositionClasses[position] ?? "items-center")),
+				children: /* @__PURE__ */ jsx("div", {
+					ref: wrapperRef,
+					className: cx(`im-${type}-wrapper transition-[filter] duration-300`, slideover ? "flex w-3/4" : "w-full", maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"], !blocking && "pointer-events-auto", !modal.onTopOfStack && "blur-xs"),
+					children: /* @__PURE__ */ jsxs("div", {
+						ref: panelRef,
+						tabIndex: -1,
+						className: cx(`im-${type}-content relative outline-none`, slideover && "w-full", config.paddingClasses, config.panelClasses),
+						"data-position": position,
+						"data-inertiaui-modal-entered": entered,
+						children: [ready && children, ready && config.closeButton && /* @__PURE__ */ jsx(CloseButton, { onClick: () => modal.close("close-button") })]
+					})
+				})
+			})
+		}), /* @__PURE__ */ jsx("div", {
+			ref: setPortalContainer,
+			className: "im-modal-portal"
+		})]
+	}), portalTarget(config.portal));
+}
 function CloseButton({ onClick }) {
 	return /* @__PURE__ */ jsxs("button", {
 		type: "button",
-		className: "im-close-button text-gray-400 hover:text-gray-500",
+		className: "im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden",
 		onClick,
-		children: [/* @__PURE__ */ jsx("span", {
+		children: [/* @__PURE__ */ jsxs("svg", {
+			className: "size-4",
+			xmlns: "http://www.w3.org/2000/svg",
+			viewBox: "0 0 24 24",
+			fill: "none",
+			stroke: "currentColor",
+			strokeWidth: "2",
+			strokeLinecap: "round",
+			strokeLinejoin: "round",
+			"aria-hidden": "true",
+			children: [/* @__PURE__ */ jsx("path", { d: "M18 6 6 18" }), /* @__PURE__ */ jsx("path", { d: "m6 6 12 12" })]
+		}), /* @__PURE__ */ jsx("span", {
 			className: "sr-only",
 			children: "Close"
-		}), /* @__PURE__ */ jsx("svg", {
-			className: "size-6",
-			xmlns: "http://www.w3.org/2000/svg",
-			fill: "none",
-			viewBox: "0 0 24 24",
-			strokeWidth: "2",
-			stroke: "currentColor",
-			"aria-hidden": "true",
-			children: /* @__PURE__ */ jsx("path", {
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				d: "M6 18L18 6M6 6l12 12"
-			})
 		})]
 	});
 }
 //#endregion
-//#region src/constants.ts
-/**
-* Max width classes for modals and slideovers.
-* Uses a map lookup for Tailwind 4 compatibility (scanner picks up full class strings).
-*/
-var maxWidthClasses = {
-	sm: "sm:max-w-sm",
-	md: "sm:max-w-md",
-	lg: "sm:max-w-md md:max-w-lg",
-	xl: "sm:max-w-md md:max-w-xl",
-	"2xl": "sm:max-w-md md:max-w-xl lg:max-w-2xl",
-	"3xl": "sm:max-w-md md:max-w-xl lg:max-w-3xl",
-	"4xl": "sm:max-w-md md:max-w-xl lg:max-w-3xl xl:max-w-4xl",
-	"5xl": "sm:max-w-md md:max-w-xl lg:max-w-3xl xl:max-w-5xl",
-	"6xl": "sm:max-w-md md:max-w-xl lg:max-w-3xl xl:max-w-5xl 2xl:max-w-6xl",
-	"7xl": "sm:max-w-md md:max-w-xl lg:max-w-3xl xl:max-w-5xl 2xl:max-w-7xl"
-};
-function getMaxWidthClass(maxWidth) {
-	return maxWidthClasses[maxWidth] || maxWidthClasses["2xl"];
-}
-//#endregion
-//#region src/ModalContent.tsx
-var ModalContent = ({ modalContext, config, useNativeDialog, isFirstModal, onAfterLeave, children }) => {
-	const [isRendered, setIsRendered] = useState(false);
-	const [isVisible, setIsVisible] = useState(false);
-	const [entered, setEntered] = useState(false);
-	const wrapperRef = useRef(null);
-	const dialogRef = useRef(null);
-	const nativeWrapperRef = useRef(null);
-	const cleanupFocusTrapRef = useRef(null);
-	const cleanupEscapeKeyRef = useRef(null);
-	const maxWidthClass = useMemo(() => getMaxWidthClass(config.maxWidth), [config.maxWidth]);
-	const animateIn = useCallback(async (element) => {
-		if (!element) return;
-		setIsVisible(true);
-		await animate(element, [{
-			transform: "translate3d(0, 1rem, 0) scale(0.95)",
-			opacity: 0
-		}, {
-			transform: "translate3d(0, 0, 0) scale(1)",
-			opacity: 1
-		}]);
-		setEntered(true);
-	}, []);
-	const animateOut = useCallback(async (element) => {
-		if (!element) return;
-		setIsVisible(false);
-		await animate(element, [{
-			transform: "translate3d(0, 0, 0) scale(1)",
-			opacity: 1
-		}, {
-			transform: "translate3d(0, 1rem, 0) scale(0.95)",
-			opacity: 0
-		}]);
-		setIsRendered(false);
-		if (useNativeDialog && dialogRef.current) dialogRef.current.close();
-		onAfterLeave?.();
-		modalContext.afterLeave();
-	}, [
-		useNativeDialog,
-		onAfterLeave,
-		modalContext
-	]);
-	const setupFocusTrap = useCallback(() => {
-		if (useNativeDialog) return;
-		if (!wrapperRef.current || !modalContext.onTopOfStack) return;
-		if (cleanupFocusTrapRef.current) return;
-		cleanupFocusTrapRef.current = createFocusTrap(wrapperRef.current, {
-			initialFocus: true,
-			returnFocus: false
-		});
-	}, [modalContext.onTopOfStack, useNativeDialog]);
-	const cleanupFocusTrap = useCallback(() => {
-		if (cleanupFocusTrapRef.current) {
-			cleanupFocusTrapRef.current();
-			cleanupFocusTrapRef.current = null;
-		}
-	}, []);
-	const setupEscapeKey = useCallback(() => {
-		if (useNativeDialog) return;
-		if (cleanupEscapeKeyRef.current) return;
-		if (config?.closeExplicitly) return;
-		cleanupEscapeKeyRef.current = onEscapeKey(() => {
-			if (modalContext.onTopOfStack) modalContext.close();
-		});
-	}, [
-		config?.closeExplicitly,
-		modalContext,
-		useNativeDialog
-	]);
-	const cleanupEscapeKey = useCallback(() => {
-		if (cleanupEscapeKeyRef.current) {
-			cleanupEscapeKeyRef.current();
-			cleanupEscapeKeyRef.current = null;
-		}
-	}, []);
-	const handleClickOutside = useCallback((event) => {
-		if (useNativeDialog) return;
-		if (!modalContext.onTopOfStack) return;
-		if (config?.closeExplicitly) return;
-		if (config?.closeOnClickOutside === false) return;
-		if (!wrapperRef.current) return;
-		if (!wrapperRef.current.contains(event.target)) modalContext.close();
-	}, [
-		modalContext,
-		config?.closeExplicitly,
-		config?.closeOnClickOutside,
-		useNativeDialog
-	]);
-	const handleCancel = useCallback((event) => {
-		event.preventDefault();
-		if (modalContext.onTopOfStack && !config?.closeExplicitly) modalContext.close();
-	}, [modalContext, config?.closeExplicitly]);
-	const handleDialogClick = useCallback((event) => {
-		if (event.target === dialogRef.current) {
-			if (modalContext.onTopOfStack && !config?.closeExplicitly && config?.closeOnClickOutside !== false) modalContext.close();
-		}
-	}, [
-		modalContext,
-		config?.closeExplicitly,
-		config?.closeOnClickOutside
-	]);
-	const prevIsOpenRef = useRef(modalContext.isOpen);
-	useEffect(() => {
-		if (useNativeDialog) {
-			if (modalContext.isOpen && !dialogRef.current?.open) {
-				dialogRef.current?.showModal();
-				animateIn(nativeWrapperRef.current);
-			} else if (!modalContext.isOpen && prevIsOpenRef.current) {
-				setEntered(false);
-				animateOut(nativeWrapperRef.current);
-			}
-		} else if (modalContext.isOpen && !isRendered) setIsRendered(true);
-		else if (!modalContext.isOpen && prevIsOpenRef.current) {
-			setEntered(false);
-			animateOut(wrapperRef.current);
-		}
-		prevIsOpenRef.current = modalContext.isOpen;
-	}, [
-		modalContext.isOpen,
-		useNativeDialog,
-		animateIn,
-		animateOut,
-		isRendered
-	]);
-	useEffect(() => {
-		if (!useNativeDialog && isRendered && !entered && modalContext.isOpen) animateIn(wrapperRef.current).then(() => {
-			setupFocusTrap();
-		});
-	}, [
-		isRendered,
-		useNativeDialog,
-		entered,
-		modalContext.isOpen,
-		animateIn,
-		setupFocusTrap
-	]);
-	useEffect(() => {
-		if (!useNativeDialog) setupEscapeKey();
-		return () => {
-			cleanupEscapeKey();
-		};
-	}, [
-		useNativeDialog,
-		setupEscapeKey,
-		cleanupEscapeKey
-	]);
-	useEffect(() => {
-		if (useNativeDialog) return;
-		if (modalContext.onTopOfStack) {
-			setupEscapeKey();
-			if (entered) setupFocusTrap();
-		} else {
-			cleanupFocusTrap();
-			cleanupEscapeKey();
-		}
-	}, [
-		modalContext.onTopOfStack,
-		entered,
-		setupEscapeKey,
-		setupFocusTrap,
-		cleanupFocusTrap,
-		cleanupEscapeKey,
-		useNativeDialog
-	]);
-	useEffect(() => {
-		return () => {
-			const wrapper = useNativeDialog ? nativeWrapperRef.current : wrapperRef.current;
-			if (wrapper) cancelAnimations(wrapper);
-			if (useNativeDialog) {
-				if (dialogRef.current?.open) dialogRef.current.close();
-			} else {
-				cleanupFocusTrap();
-				cleanupEscapeKey();
-			}
-		};
-	}, [
-		useNativeDialog,
-		cleanupFocusTrap,
-		cleanupEscapeKey
-	]);
-	const renderContent = () => /* @__PURE__ */ jsxs("div", {
-		className: `im-modal-content relative ${config.paddingClasses} ${config.panelClasses}`,
-		"data-inertiaui-modal-entered": entered,
-		children: [config.closeButton && /* @__PURE__ */ jsx("div", {
-			className: "absolute top-0 right-0 pt-3 pr-3",
-			children: /* @__PURE__ */ jsx(CloseButton, { onClick: modalContext.close })
-		}), typeof children === "function" ? children({
-			modalContext,
-			config
-		}) : children]
-	});
-	if (useNativeDialog) return /* @__PURE__ */ jsx("dialog", {
-		ref: dialogRef,
-		className: clsx("im-modal-dialog m-0 overflow-visible bg-transparent p-0", "size-full max-h-none max-w-none", "backdrop:bg-black/75 backdrop:transition-opacity backdrop:duration-300", isVisible ? "backdrop:opacity-100" : "backdrop:opacity-0", !isFirstModal && "backdrop:bg-transparent"),
-		onCancel: handleCancel,
-		onClick: handleDialogClick,
-		children: /* @__PURE__ */ jsx("div", {
-			className: "im-modal-container fixed inset-0 overflow-y-auto p-4",
-			children: /* @__PURE__ */ jsx("div", {
-				className: clsx("im-modal-positioner flex min-h-full justify-center", {
-					"items-start": config.position === "top",
-					"items-center": config.position === "center",
-					"items-end": config.position === "bottom"
-				}),
-				children: /* @__PURE__ */ jsx("div", {
-					ref: nativeWrapperRef,
-					className: clsx("im-modal-wrapper w-full transition-[filter] duration-300", modalContext.onTopOfStack ? "" : "blur-xs", maxWidthClass),
-					children: renderContent()
-				})
-			})
-		})
-	});
-	if (!isRendered) return null;
-	return /* @__PURE__ */ jsx("div", {
-		className: "im-modal-container fixed inset-0 z-40 overflow-y-auto p-4",
-		onMouseDown: handleClickOutside,
-		children: /* @__PURE__ */ jsx("div", {
-			className: clsx("im-modal-positioner flex min-h-full justify-center", {
-				"items-start": config.position === "top",
-				"items-center": config.position === "center",
-				"items-end": config.position === "bottom"
-			}),
-			onMouseDown: handleClickOutside,
-			children: /* @__PURE__ */ jsxs("div", {
-				ref: wrapperRef,
-				role: "dialog",
-				"aria-modal": "true",
-				className: clsx("im-modal-wrapper w-full transition-[filter] duration-300", modalContext.onTopOfStack ? "" : "blur-xs", maxWidthClass),
-				children: [/* @__PURE__ */ jsx("span", {
-					className: "sr-only",
-					children: "Dialog"
-				}), renderContent()]
-			})
-		})
-	});
-};
-//#endregion
-//#region src/SlideoverContent.tsx
-var SlideoverContent = ({ modalContext, config, useNativeDialog, isFirstModal, onAfterLeave, children }) => {
-	const [isRendered, setIsRendered] = useState(false);
-	const [isVisible, setIsVisible] = useState(false);
-	const [entered, setEntered] = useState(false);
-	const wrapperRef = useRef(null);
-	const dialogRef = useRef(null);
-	const nativeWrapperRef = useRef(null);
-	const cleanupFocusTrapRef = useRef(null);
-	const cleanupEscapeKeyRef = useRef(null);
-	const isLeft = config.position === "left";
-	const maxWidthClass = useMemo(() => getMaxWidthClass(config.maxWidth), [config.maxWidth]);
-	const getTranslateX = useCallback(() => isLeft ? "-100%" : "100%", [isLeft]);
-	const animateIn = useCallback(async (element) => {
-		if (!element) return;
-		setIsVisible(true);
-		await animate(element, [{
-			transform: `translate3d(${getTranslateX()}, 0, 0)`,
-			opacity: 0
-		}, {
-			transform: "translate3d(0, 0, 0)",
-			opacity: 1
-		}]);
-		setEntered(true);
-	}, [getTranslateX]);
-	const animateOut = useCallback(async (element) => {
-		if (!element) return;
-		setIsVisible(false);
-		await animate(element, [{
-			transform: "translate3d(0, 0, 0)",
-			opacity: 1
-		}, {
-			transform: `translate3d(${getTranslateX()}, 0, 0)`,
-			opacity: 0
-		}]);
-		setIsRendered(false);
-		if (useNativeDialog && dialogRef.current) dialogRef.current.close();
-		onAfterLeave?.();
-		modalContext.afterLeave();
-	}, [
-		getTranslateX,
-		useNativeDialog,
-		onAfterLeave,
-		modalContext
-	]);
-	const setupFocusTrap = useCallback(() => {
-		if (useNativeDialog) return;
-		if (!wrapperRef.current || !modalContext.onTopOfStack) return;
-		if (cleanupFocusTrapRef.current) return;
-		cleanupFocusTrapRef.current = createFocusTrap(wrapperRef.current, {
-			initialFocus: true,
-			returnFocus: false
-		});
-	}, [modalContext.onTopOfStack, useNativeDialog]);
-	const cleanupFocusTrap = useCallback(() => {
-		if (cleanupFocusTrapRef.current) {
-			cleanupFocusTrapRef.current();
-			cleanupFocusTrapRef.current = null;
-		}
-	}, []);
-	const setupEscapeKey = useCallback(() => {
-		if (useNativeDialog) return;
-		if (cleanupEscapeKeyRef.current) return;
-		if (config?.closeExplicitly) return;
-		cleanupEscapeKeyRef.current = onEscapeKey(() => {
-			if (modalContext.onTopOfStack) modalContext.close();
-		});
-	}, [
-		config?.closeExplicitly,
-		modalContext,
-		useNativeDialog
-	]);
-	const cleanupEscapeKey = useCallback(() => {
-		if (cleanupEscapeKeyRef.current) {
-			cleanupEscapeKeyRef.current();
-			cleanupEscapeKeyRef.current = null;
-		}
-	}, []);
-	const handleClickOutside = useCallback((event) => {
-		if (useNativeDialog) return;
-		if (!modalContext.onTopOfStack) return;
-		if (config?.closeExplicitly) return;
-		if (config?.closeOnClickOutside === false) return;
-		if (!wrapperRef.current) return;
-		if (!wrapperRef.current.contains(event.target)) modalContext.close();
-	}, [
-		modalContext,
-		config?.closeExplicitly,
-		config?.closeOnClickOutside,
-		useNativeDialog
-	]);
-	const handleCancel = useCallback((event) => {
-		event.preventDefault();
-		if (modalContext.onTopOfStack && !config?.closeExplicitly) modalContext.close();
-	}, [modalContext, config?.closeExplicitly]);
-	const handleDialogClick = useCallback((event) => {
-		if (event.target === dialogRef.current) {
-			if (modalContext.onTopOfStack && !config?.closeExplicitly && config?.closeOnClickOutside !== false) modalContext.close();
-		}
-	}, [
-		modalContext,
-		config?.closeExplicitly,
-		config?.closeOnClickOutside
-	]);
-	const prevIsOpenRef = useRef(modalContext.isOpen);
-	useEffect(() => {
-		if (useNativeDialog) {
-			if (modalContext.isOpen && !dialogRef.current?.open) {
-				dialogRef.current?.showModal();
-				animateIn(nativeWrapperRef.current);
-			} else if (!modalContext.isOpen && prevIsOpenRef.current) {
-				setEntered(false);
-				animateOut(nativeWrapperRef.current);
-			}
-		} else if (modalContext.isOpen && !isRendered) setIsRendered(true);
-		else if (!modalContext.isOpen && prevIsOpenRef.current) {
-			setEntered(false);
-			animateOut(wrapperRef.current);
-		}
-		prevIsOpenRef.current = modalContext.isOpen;
-	}, [
-		modalContext.isOpen,
-		useNativeDialog,
-		animateIn,
-		animateOut,
-		isRendered
-	]);
-	useEffect(() => {
-		if (!useNativeDialog && isRendered && !entered && modalContext.isOpen) animateIn(wrapperRef.current).then(() => {
-			setupFocusTrap();
-		});
-	}, [
-		isRendered,
-		useNativeDialog,
-		entered,
-		modalContext.isOpen,
-		animateIn,
-		setupFocusTrap
-	]);
-	useEffect(() => {
-		if (!useNativeDialog) setupEscapeKey();
-		return () => {
-			cleanupEscapeKey();
-		};
-	}, [
-		useNativeDialog,
-		setupEscapeKey,
-		cleanupEscapeKey
-	]);
-	useEffect(() => {
-		if (useNativeDialog) return;
-		if (modalContext.onTopOfStack) {
-			setupEscapeKey();
-			if (entered) setupFocusTrap();
-		} else {
-			cleanupFocusTrap();
-			cleanupEscapeKey();
-		}
-	}, [
-		modalContext.onTopOfStack,
-		entered,
-		setupEscapeKey,
-		setupFocusTrap,
-		cleanupFocusTrap,
-		cleanupEscapeKey,
-		useNativeDialog
-	]);
-	useEffect(() => {
-		return () => {
-			const wrapper = useNativeDialog ? nativeWrapperRef.current : wrapperRef.current;
-			if (wrapper) cancelAnimations(wrapper);
-			if (useNativeDialog) {
-				if (dialogRef.current?.open) dialogRef.current.close();
-			} else {
-				cleanupFocusTrap();
-				cleanupEscapeKey();
-			}
-		};
-	}, [
-		useNativeDialog,
-		cleanupFocusTrap,
-		cleanupEscapeKey
-	]);
-	const renderContent = () => /* @__PURE__ */ jsxs("div", {
-		className: `im-slideover-content relative ${config.paddingClasses} ${config.panelClasses}`,
-		"data-inertiaui-modal-entered": entered,
-		children: [config.closeButton && /* @__PURE__ */ jsx("div", {
-			className: "absolute top-0 right-0 pt-3 pr-3",
-			children: /* @__PURE__ */ jsx(CloseButton, { onClick: modalContext.close })
-		}), typeof children === "function" ? children({
-			modalContext,
-			config
-		}) : children]
-	});
-	if (useNativeDialog) return /* @__PURE__ */ jsx("dialog", {
-		ref: dialogRef,
-		className: clsx("im-slideover-dialog m-0 overflow-visible bg-transparent p-0", "size-full max-h-none max-w-none", "backdrop:bg-black/75 backdrop:transition-opacity backdrop:duration-300", isVisible ? "backdrop:opacity-100" : "backdrop:opacity-0", !isFirstModal && "backdrop:bg-transparent"),
-		onCancel: handleCancel,
-		onClick: handleDialogClick,
-		children: /* @__PURE__ */ jsx("div", {
-			className: "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto",
-			children: /* @__PURE__ */ jsx("div", {
-				className: clsx("im-slideover-positioner flex min-h-full items-center", {
-					"justify-start rtl:justify-end": config?.position === "left",
-					"justify-end rtl:justify-start": config?.position === "right"
-				}),
-				children: /* @__PURE__ */ jsx("div", {
-					ref: nativeWrapperRef,
-					className: clsx("im-slideover-wrapper w-full transition-[filter] duration-300", modalContext.onTopOfStack ? "" : "blur-xs", maxWidthClass),
-					children: renderContent()
-				})
-			})
-		})
-	});
-	if (!isRendered) return null;
-	return /* @__PURE__ */ jsx("div", {
-		className: "im-slideover-container fixed inset-0 z-40 overflow-x-hidden overflow-y-auto",
-		onMouseDown: handleClickOutside,
-		children: /* @__PURE__ */ jsx("div", {
-			className: clsx("im-slideover-positioner flex min-h-full items-center", {
-				"justify-start rtl:justify-end": config?.position === "left",
-				"justify-end rtl:justify-start": config?.position === "right"
-			}),
-			onMouseDown: handleClickOutside,
-			children: /* @__PURE__ */ jsxs("div", {
-				ref: wrapperRef,
-				role: "dialog",
-				"aria-modal": "true",
-				className: clsx("im-slideover-wrapper w-full transition-[filter] duration-300", modalContext.onTopOfStack ? "" : "blur-xs", maxWidthClass),
-				children: [/* @__PURE__ */ jsx("span", {
-					className: "sr-only",
-					children: "Dialog"
-				}), renderContent()]
-			})
-		})
-	});
-};
-//#endregion
 //#region src/Modal.tsx
-var Modal = forwardRef((allProps, ref) => {
-	const { name, children, onFocus, onBlur, onClose, onSuccess, onAfterLeave, ...props } = allProps;
-	const renderChildren = (contentProps) => {
-		if (typeof children === "function") return children(contentProps);
-		return children;
-	};
-	const headlessModalRef = useRef(null);
-	const cleanupScrollLockRef = useRef(null);
-	const cleanupAriaHiddenRef = useRef(null);
-	const [rendered, setRendered] = useState(false);
-	const useNativeDialog = useMemo(() => getConfig("useNativeDialog"), []);
-	useImperativeHandle(ref, () => headlessModalRef.current, [headlessModalRef]);
-	useEffect(() => {
-		return () => {
-			cleanupScrollLockRef.current?.();
-			cleanupAriaHiddenRef.current?.();
-		};
-	}, []);
-	const handleSuccess = useCallback(() => {
-		onSuccess?.();
-		if (!cleanupScrollLockRef.current) {
-			cleanupScrollLockRef.current = lockScroll();
-			cleanupAriaHiddenRef.current = markAriaHidden(getConfig("appElement"));
-		}
-	}, [onSuccess]);
-	const handleClose = useCallback(() => {
-		onClose?.();
-		cleanupScrollLockRef.current?.();
-		cleanupAriaHiddenRef.current?.();
-		cleanupScrollLockRef.current = null;
-		cleanupAriaHiddenRef.current = null;
-	}, [onClose]);
-	const handleAfterLeave = useCallback(() => {
-		onAfterLeave?.();
-	}, [onAfterLeave]);
+/**
+* The styled modal: the shadcn/ui Dialog, or the Sheet when it's a slideover.
+*/
+var Modal = forwardRef(function Modal({ children, ...props }, ref) {
 	return /* @__PURE__ */ jsx(HeadlessModal, {
-		ref: headlessModalRef,
-		name,
-		onFocus: onFocus ?? void 0,
-		onBlur: onBlur ?? void 0,
-		onClose: handleClose,
-		onSuccess: handleSuccess,
+		ref,
 		...props,
-		children: ({ afterLeave, close, config, emit, getChildModal, getParentModal, id, index, isOpen, modalContext, onTopOfStack, reload, setOpen, shouldRender, ...extraProps }) => /* @__PURE__ */ jsx(ModalPortal, { children: /* @__PURE__ */ jsxs("div", {
-			className: "im-dialog relative z-20",
-			"data-inertiaui-modal-id": id,
-			"data-inertiaui-modal-index": index,
-			"aria-hidden": !onTopOfStack,
-			children: [index === 0 && !useNativeDialog && /* @__PURE__ */ jsx(BackdropTransition, {
-				show: isOpen,
-				appear: !rendered,
-				onAfterAppear: () => setRendered(true)
-			}), config.slideover ? /* @__PURE__ */ jsx(SlideoverContent, {
-				modalContext,
-				config,
-				useNativeDialog,
-				isFirstModal: index === 0,
-				onAfterLeave: handleAfterLeave,
-				children: renderChildren({
-					...extraProps,
-					afterLeave,
-					close,
-					config,
-					emit,
-					getChildModal,
-					getParentModal,
-					id,
-					index,
-					isOpen,
-					modalContext,
-					onTopOfStack,
-					reload,
-					setOpen,
-					shouldRender
-				})
-			}) : /* @__PURE__ */ jsx(ModalContent, {
-				modalContext,
-				config,
-				useNativeDialog,
-				isFirstModal: index === 0,
-				onAfterLeave: handleAfterLeave,
-				children: renderChildren({
-					...extraProps,
-					afterLeave,
-					close,
-					config,
-					emit,
-					getChildModal,
-					getParentModal,
-					id,
-					index,
-					isOpen,
-					modalContext,
-					onTopOfStack,
-					reload,
-					setOpen,
-					shouldRender
-				})
-			})]
-		}) })
+		children: (renderProps) => /* @__PURE__ */ jsx(ModalDialog, {
+			modal: renderProps.modalContext,
+			config: renderProps.config,
+			children: typeof children === "function" ? children(renderProps) : children
+		})
 	});
 });
-function ModalPortal({ children }) {
-	const [mounted, setMounted] = useState(false);
-	useEffect(() => {
-		setMounted(true);
-	}, []);
-	if (!mounted) return null;
-	return createPortal(children, document.body);
-}
-function BackdropTransition({ show, appear, onAfterAppear }) {
-	const [state, setState] = useState(() => {
-		if (appear && show) return "entering";
-		return show ? "entered" : "exited";
-	});
-	const initialRender = useRef(true);
-	const backdropRef = useRef(null);
-	useEffect(() => {
-		if (initialRender.current) {
-			initialRender.current = false;
-			if (appear && show) requestAnimationFrame(() => {
-				setState("entered");
-				const backdrop = backdropRef.current;
-				if (backdrop) {
-					const onTransitionEnd = (e) => {
-						if (e.target !== backdrop) return;
-						backdrop.removeEventListener("transitionend", onTransitionEnd);
-						onAfterAppear?.();
-					};
-					backdrop.addEventListener("transitionend", onTransitionEnd);
-				}
-			});
-			return;
-		}
-		if (show) {
-			setState("entering");
-			requestAnimationFrame(() => {
-				setState("entered");
-			});
-		} else {
-			setState("leaving");
-			const backdrop = backdropRef.current;
-			if (backdrop) {
-				const onTransitionEnd = (e) => {
-					if (e.target !== backdrop) return;
-					backdrop.removeEventListener("transitionend", onTransitionEnd);
-					setState("exited");
-				};
-				backdrop.addEventListener("transitionend", onTransitionEnd);
-			}
-		}
-	}, [
-		show,
-		appear,
-		onAfterAppear
-	]);
-	if (state === "exited") return null;
-	return /* @__PURE__ */ jsx("div", {
-		ref: backdropRef,
-		className: `im-backdrop fixed inset-0 z-30 bg-black/75 transition-opacity duration-300 ease-in-out ${state === "entered" ? "opacity-100" : "opacity-0"}`,
-		"aria-hidden": "true"
-	});
-}
 Modal.displayName = "Modal";
 //#endregion
 //#region src/ModalLink.tsx
-var ModalLink = ({ href, method = "get", data = {}, as: Component = "a", headers = {}, queryStringArrayFormat = "brackets", onAfterLeave, onBlur, onClose, onError, onFocus, onStart, onSuccess, onPrefetching, onPrefetched, navigate, prefetch: prefetch$1 = false, cacheFor = 3e4, children, ...props }) => {
+var configProps = [
+	"slideover",
+	"closeButton",
+	"closeExplicitly",
+	"closeOnClickOutside",
+	"blocking",
+	"maxWidth",
+	"position",
+	"portal",
+	"paddingClasses",
+	"panelClasses"
+];
+function prefetchModes(prefetch) {
+	if (prefetch === true) return ["hover"];
+	return prefetch === false ? [] : Array.isArray(prefetch) ? prefetch : [prefetch];
+}
+/**
+* A link that opens its URL, or a local modal with #name, in a modal. Clicks
+* with a modifier key or the middle button open the URL in a new tab.
+*/
+function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringArrayFormat = "brackets", as = "a", navigate, replace, progress, beforeClose, prefetch: prefetch$1 = false, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }) {
 	const [loading, setLoading] = useState(false);
-	const [modalContext, setModalContext] = useState(null);
-	const { stack, visit } = useModalStack();
+	const [modal, setModal] = useState(null);
 	const hoverTimeout = useRef(null);
-	const shouldNavigate = useMemo(() => {
-		return navigate ?? getConfig("navigate");
-	}, [navigate]);
-	const prefetchModes = useMemo(() => {
-		if (prefetch$1 === true) return ["hover"];
-		if (prefetch$1 === false) return [];
-		if (Array.isArray(prefetch$1)) return prefetch$1;
-		return [prefetch$1];
-	}, [prefetch$1]);
-	const doPrefetch = useCallback(() => {
-		prefetch(href, {
-			method,
-			data,
-			headers,
-			queryStringArrayFormat,
-			cacheFor,
-			onPrefetching: onPrefetching ?? void 0,
-			onPrefetched: onPrefetched ?? void 0
-		});
-	}, [
-		href,
+	const modes = prefetchModes(prefetch$1);
+	const config = {};
+	const listeners = {};
+	const attributes = {};
+	Object.entries(rest).forEach(([key, value]) => {
+		if (configProps.includes(key)) config[key] = value;
+		else if (/^on[A-Z]/.test(key) && typeof value === "function" && !isStandardDomEvent(key)) listeners[key.substring(2)] = value;
+		else attributes[key] = value;
+	});
+	const latest = useRef({
+		onClose,
+		onAfterLeave,
+		onFocus,
+		onBlur,
+		listeners
+	});
+	latest.current = {
+		onClose,
+		onAfterLeave,
+		onFocus,
+		onBlur,
+		listeners
+	};
+	const doPrefetch = () => prefetch(href, {
 		method,
 		data,
 		headers,
 		queryStringArrayFormat,
 		cacheFor,
+		cacheTags,
 		onPrefetching,
 		onPrefetched
-	]);
-	const handleMouseEnter = useCallback(() => {
-		if (!prefetchModes.includes("hover")) return;
-		hoverTimeout.current = setTimeout(() => {
-			doPrefetch();
-		}, 75);
-	}, [prefetchModes, doPrefetch]);
-	const handleMouseLeave = useCallback(() => {
-		if (hoverTimeout.current) {
-			clearTimeout(hoverTimeout.current);
-			hoverTimeout.current = null;
-		}
-	}, []);
-	const handleMouseDown = useCallback((event) => {
-		if (!prefetchModes.includes("click")) return;
-		if (event.button !== 0) return;
-		doPrefetch();
-	}, [prefetchModes, doPrefetch]);
+	});
 	useEffect(() => {
-		if (prefetchModes.includes("mount")) doPrefetch();
-	}, []);
-	useEffect(() => {
+		if (modes.includes("mount")) doPrefetch();
 		return () => {
 			if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
 		};
 	}, []);
-	const standardProps = {};
-	const customEvents = {};
-	Object.keys(props).forEach((key) => {
-		if (modalPropNames.includes(key)) return;
-		if (key.startsWith("on") && typeof props[key] === "function") if (isStandardDomEvent(key)) standardProps[key] = props[key];
-		else customEvents[key] = props[key];
-		else standardProps[key] = props[key];
-	});
-	const [isBlurred, setIsBlurred] = useState(false);
-	useEffect(() => {
-		if (!modalContext) return;
-		if (modalContext.onTopOfStack && isBlurred) onFocus?.();
-		else if (!modalContext.onTopOfStack && !isBlurred) onBlur?.();
-		setIsBlurred(!modalContext.onTopOfStack);
-	}, [stack]);
-	const onCloseCallback = useCallback(() => {
-		onClose?.();
-	}, [onClose]);
-	const onAfterLeaveCallback = useCallback(() => {
-		setModalContext(null);
-		onAfterLeave?.();
-	}, [onAfterLeave]);
-	const handle = useCallback((e) => {
-		e?.preventDefault();
-		if (loading) return;
-		if (!href.startsWith("#")) {
-			setLoading(true);
-			onStart?.();
-		}
-		visit(href, method, data, headers, rejectNullValues(only(props, modalPropNames)), () => onCloseCallback(), onAfterLeaveCallback, queryStringArrayFormat, shouldNavigate).then((newModalContext) => {
-			setModalContext(newModalContext);
-			newModalContext.registerEventListenersFromProps(customEvents);
+	useOnTopOfStack(modal, (onTop) => (onTop ? latest.current.onFocus : latest.current.onBlur)?.());
+	const open = () => {
+		if (!href.startsWith("#")) setLoading(true);
+		visitModal(href, {
+			method,
+			data,
+			headers,
+			queryStringArrayFormat,
+			navigate: navigate ?? getConfig("navigate"),
+			replace,
+			progress,
+			beforeClose,
+			config: rejectNullValues(config),
+			listeners: Object.fromEntries(Object.keys(listeners).map((event) => [event, (...args) => latest.current.listeners[event]?.(...args)])),
+			onStart,
+			onClose: () => latest.current.onClose?.(),
+			onAfterLeave: () => {
+				setModal(null);
+				latest.current.onAfterLeave?.();
+			}
+		}).then((opened) => {
+			setModal(opened);
 			onSuccess?.();
-		}).catch((error) => {
-			console.error(error);
-			onError?.(error);
-		}).finally(() => setLoading(false));
-	}, [
-		href,
-		method,
-		data,
-		headers,
-		queryStringArrayFormat,
-		props,
-		onCloseCallback,
-		onAfterLeaveCallback
-	]);
-	return /* @__PURE__ */ jsx(Component, {
-		...standardProps,
-		href,
-		onClick: handle,
-		onMouseEnter: handleMouseEnter,
-		onMouseLeave: handleMouseLeave,
-		onMouseDown: handleMouseDown,
-		children: typeof children === "function" ? children({ loading }) : children
+		}).catch((error) => onError?.(error)).finally(() => setLoading(false));
+	};
+	const elementProps = {
+		...attributes,
+		onClick: (event) => {
+			attributes.onClick?.(event);
+			if (!shouldIntercept(event)) return;
+			event.preventDefault();
+			if (!loading) open();
+		},
+		onMouseEnter: (event) => {
+			attributes.onMouseEnter?.(event);
+			if (modes.includes("hover")) hoverTimeout.current = setTimeout(doPrefetch, 75);
+		},
+		onMouseLeave: (event) => {
+			attributes.onMouseLeave?.(event);
+			if (hoverTimeout.current) {
+				clearTimeout(hoverTimeout.current);
+				hoverTimeout.current = null;
+			}
+		},
+		onMouseDown: (event) => {
+			attributes.onMouseDown?.(event);
+			if (modes.includes("click") && event.button === 0) doPrefetch();
+		}
+	};
+	if (typeof as !== "string" || as === "a") elementProps.href = href;
+	else if (as === "button") elementProps.type ??= "button";
+	return createElement(as, elementProps, typeof children === "function" ? children({ loading }) : children);
+}
+/**
+* Call back when the modal comes back on top of the stack, or another modal opens on it.
+*/
+function useOnTopOfStack(modal, callback) {
+	const onTop = useSyncExternalStore(stack.subscribe, () => modal?.isOpen ? modal.onTopOfStack : null, () => null);
+	const previous = useRef(onTop);
+	useEffect(() => {
+		if (onTop !== null && previous.current !== null && onTop !== previous.current) callback(onTop);
+		previous.current = onTop;
+	}, [onTop]);
+}
+//#endregion
+//#region src/renderPage.ts
+function isComponent(value) {
+	return typeof value === "function" || typeof value === "object" && value !== null && "$$typeof" in value;
+}
+function isRenderFunction(value) {
+	return typeof value === "function" && value.length === 1 && typeof value.prototype === "undefined";
+}
+function isLayoutResolver(value) {
+	return typeof value === "function" && value.length <= 1 && typeof value.prototype === "undefined";
+}
+/**
+* Render a page with its layouts, the way Inertia's App does when it gets no
+* children callback: the component's own layout, a layout callback, or the
+* default layout of createInertiaApp. Layout props set with setLayoutProps()
+* don't reach the layouts, as @inertiajs/react keeps them to itself.
+*/
+function renderPage({ Component, props, key }, page, defaultLayout) {
+	const child = createElement(Component, {
+		key,
+		...props
 	});
-};
+	const layoutValue = Component.layout;
+	let effectiveLayout;
+	let callbackProps = null;
+	if (isLayoutResolver(layoutValue)) {
+		const result = layoutValue(props);
+		if (isValidElement(result)) return layoutValue(child);
+		if (isPropsObjectOrCallback(result, isComponent)) {
+			effectiveLayout = defaultLayout?.(page.component, page);
+			callbackProps = result;
+		} else effectiveLayout = result;
+	} else if (isPropsObject(layoutValue, isComponent)) {
+		effectiveLayout = defaultLayout?.(page.component, page);
+		callbackProps = layoutValue;
+	} else effectiveLayout = layoutValue ?? defaultLayout?.(page.component, page);
+	let layouts = normalizeLayouts(effectiveLayout, isComponent, layoutValue && !callbackProps ? isRenderFunction : void 0);
+	if (callbackProps) layouts = layouts.map((layout) => ({
+		...layout,
+		props: {
+			...layout.props,
+			...callbackProps
+		}
+	}));
+	return layouts.reduceRight((node, layout) => createElement(layout.component, {
+		...props,
+		...layout.props
+	}, node), child);
+}
+//#endregion
+//#region src/Skeleton.tsx
+/**
+* The default page beneath a modal opened by a direct visit, while the page
+* beneath it loads: an empty screen, which the backdrop covers.
+*/
+function Skeleton() {
+	return /* @__PURE__ */ jsx("div", { className: "im-skeleton min-h-screen" });
+}
+//#endregion
+//#region src/ModalRoot.tsx
+var installed = false;
+/**
+* Set up modals for Inertia's App: render the modal stack inside it, and the
+* skeleton for a modal page that renders as the main page. Wrap the App
+* element of a custom setup in it, or pass withModal to createInertiaApp's
+* withApp option.
+*/
+function ModalRoot({ skeleton, children }) {
+	const app = mapInertiaApp(children, (element) => {
+		const { initialPage, initialComponent, resolveComponent, defaultLayout, children: renderChildren } = element.props;
+		const resolveSkeleton = () => skeleton ?? getConfig("skeleton") ?? Skeleton;
+		if (!installed && typeof window !== "undefined") {
+			installed = true;
+			install({ initialPage });
+		}
+		return cloneElement(element, {
+			initialComponent: initialComponentFor(initialPage, initialComponent, resolveSkeleton),
+			resolveComponent: resolveComponent && resolveWithSkeleton(resolveComponent, resolveSkeleton),
+			children: (options) => /* @__PURE__ */ jsxs(Fragment, { children: [renderChildren ? renderChildren(options) : options.renderDefault ? options.renderDefault() : /* @__PURE__ */ jsx(InertiaPage, {
+				options,
+				defaultLayout
+			}), /* @__PURE__ */ jsx(ModalStack, {})] })
+		});
+	});
+	if (!app) throw new Error("ModalRoot didn't find Inertia's App in its children. Render it around <App {...props} />, or pass withModal to the withApp option of createInertiaApp().");
+	return app;
+}
+/**
+* Set up modals for the App element of createInertiaApp(), as its withApp option.
+*/
+function withModal(app) {
+	return /* @__PURE__ */ jsx(ModalRoot, { children: app });
+}
+/**
+* Replace Inertia's App inside an element, such as one wrapped in StrictMode or a provider.
+*/
+function mapInertiaApp(node, map) {
+	if (!isValidElement(node)) return null;
+	if (node.type === App || typeof node.type !== "string" && node.props.initialPage !== void 0) return map(node);
+	const children = node.props.children;
+	const mapped = Array.isArray(children) ? children.map((child) => mapInertiaApp(child, map)) : [mapInertiaApp(children, map)];
+	if (mapped.every((child) => child === null)) return null;
+	return cloneElement(node, void 0, ...Array.isArray(children) ? mapped.map((child, index) => child ?? children[index]) : mapped);
+}
+function InertiaPage({ options, defaultLayout }) {
+	return renderPage(options, usePage(), defaultLayout);
+}
+/**
+* The page modals of the stack, as a flat list, and the backdrop they share.
+* Local modals render where their component declares them.
+*/
+function ModalStack() {
+	useStackVersion();
+	return /* @__PURE__ */ jsxs(Fragment, { children: [stack.modals.map((modal) => modal.page && modal.component ? /* @__PURE__ */ jsx(PageModal, {
+		modal,
+		component: modal.component,
+		props: modal.props
+	}, modal.id) : null), /* @__PURE__ */ jsx(Backdrop, {})] });
+}
+var PageModal = memo(function PageModal({ modal, component: Component, props }) {
+	return /* @__PURE__ */ jsx(ModalContext, {
+		value: modal,
+		children: /* @__PURE__ */ jsx(Component, { ...props })
+	});
+});
+/**
+* One backdrop for the whole stack, shown while a modal that blocks the page is open.
+*/
+function Backdrop() {
+	useStackVersion();
+	const [mounted, setMounted] = useState(false);
+	const [shown, setShown] = useState(false);
+	const ref = useRef(null);
+	const visible = stack.modals.some((modal) => modal.isOpen && blockingModals.has(modal));
+	const visibleRef = useRef(visible);
+	visibleRef.current = visible;
+	if (visible && !shown) setShown(true);
+	useEffect(() => setMounted(true), []);
+	useLayoutEffect(() => {
+		const element = ref.current;
+		if (!element || !shown) return;
+		cancelAnimations(element);
+		if (prefersReducedMotion()) {
+			setShown(visible);
+			return;
+		}
+		animate(element, visible ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], {
+			duration: 150,
+			easing: "ease",
+			fill: visible ? "none" : "forwards"
+		}).then(() => {
+			if (!visibleRef.current) setShown(false);
+		});
+	}, [
+		visible,
+		shown,
+		mounted
+	]);
+	return mounted ? createPortal(/* @__PURE__ */ jsx("div", {
+		ref,
+		className: "im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50",
+		hidden: !shown,
+		"aria-hidden": "true"
+	}), document.body) : null;
+}
 //#endregion
 //#region src/WhenVisible.tsx
-var WhenVisible = ({ children, data, params, buffer, as, always, fallback }) => {
-	always = always ?? false;
-	as = as ?? "div";
-	fallback = fallback ?? null;
-	const [loaded, setLoaded] = useState(false);
-	const hasFetched = useRef(false);
-	const fetching = useRef(false);
+/**
+* Inertia's WhenVisible, reloading the props of the modal it renders in. Outside
+* a modal, it is Inertia's own.
+*/
+function WhenVisible(props) {
+	const modal = useContext(ModalContext);
+	return modal ? /* @__PURE__ */ jsx(ModalWhenVisible, {
+		modal,
+		...props
+	}) : /* @__PURE__ */ jsx(WhenVisible$1, {
+		...props,
+		fallback: props.fallback ?? null
+	});
+}
+function ModalWhenVisible({ modal, children, data, params, buffer, as = "div", always = false, fallback = null }) {
+	useStackVersion();
+	const keys = data ? Array.isArray(data) ? data : [data] : [];
+	const present = keys.length > 0 && keys.every((key) => readProp(modal.props, key) !== void 0);
+	const [loaded, setLoaded] = useState(present);
+	const [fetching, setFetching] = useState(false);
+	const fetchingRef = useRef(false);
 	const ref = useRef(null);
-	const modal = useModal();
-	const getReloadParams = useCallback(() => {
-		if (data) return { only: Array.isArray(data) ? data : [data] };
-		if (!params) throw new Error("You must provide either a `data` or `params` prop.");
-		return params;
-	}, [params, data]);
+	const reloadOptions = useRef({});
+	if (!data && !params) throw new Error("You must provide either a `data` or `params` prop.");
+	reloadOptions.current = data ? {
+		...params,
+		only: keys
+	} : { ...params };
 	useEffect(() => {
-		if (!ref.current) return;
+		if (keys.length > 0) setLoaded(present);
+	}, [present]);
+	useEffect(() => {
+		if (!ref.current || loaded && !always) return;
 		const observer = new IntersectionObserver((entries) => {
-			if (!entries[0].isIntersecting) return;
-			if (!always && hasFetched.current) observer.disconnect();
-			if (fetching.current) return;
-			hasFetched.current = true;
-			fetching.current = true;
-			const reloadParams = getReloadParams();
-			modal?.reload({
-				...reloadParams,
-				onStart: () => {
-					fetching.current = true;
-					reloadParams.onStart?.();
-				},
+			if (!entries[0].isIntersecting || fetchingRef.current) return;
+			const options = reloadOptions.current;
+			fetchingRef.current = true;
+			setFetching(true);
+			modal.reload({
+				...options,
 				onFinish: () => {
+					fetchingRef.current = false;
+					setFetching(false);
 					setLoaded(true);
-					fetching.current = false;
-					reloadParams.onFinish?.();
+					options.onFinish?.();
 					if (!always) observer.disconnect();
 				}
 			});
 		}, { rootMargin: `${buffer || 0}px` });
 		observer.observe(ref.current);
-		return () => {
-			observer.disconnect();
-		};
+		return () => observer.disconnect();
 	}, [
-		ref,
-		getReloadParams,
+		modal,
+		always,
+		loaded,
 		buffer
 	]);
-	if (always || !loaded) return createElement(as, {
-		props: null,
-		ref
-	}, loaded ? children : fallback);
-	return loaded ? children : null;
-};
-WhenVisible.displayName = "InertiaWhenVisible";
+	const content = () => typeof children === "function" ? children({ fetching }) : children;
+	if (always || !loaded) return createElement(as, { ref }, loaded ? content() : typeof fallback === "function" ? fallback() : fallback);
+	return content();
+}
+WhenVisible.displayName = "InertiaModalWhenVisible";
 //#endregion
-//#region src/inertiauiModal.ts
-var setPageLayout = (layout) => (module) => {
-	module.default.layout = (page) => createElement(layout, { children: page });
-	return module;
-};
-//#endregion
-export { Deferred, HeadlessModal, Modal, ModalLink, ModalRoot, ModalStackProvider, WhenVisible, dialogUtils, getConfig, initFromPageProps, modalPropNames, prefetch, putConfig, renderApp, resetConfig, setPageLayout, useModal, useModalIndex, useModalStack };
+export { Deferred, HeadlessModal, InfiniteScroll, Modal, ModalLink, ModalRoot, WhenVisible, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
 
 //# sourceMappingURL=inertiaui-modal.js.map

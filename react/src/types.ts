@@ -1,150 +1,72 @@
-import type { RequestPayload, HttpResponse, Method } from '@inertiajs/core'
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
-import type { ModalTypeConfig } from './config'
+import type { Modal, ModalProps, ReloadOptions } from '../../common'
 
-export type HttpMethod = Method
-
-export interface ModalResponseData {
-    id?: string
-    component: string
-    props: Record<string, unknown>
-    url?: string
-    version?: string
-    meta?: {
-        deferredProps?: Record<string, string[]>
-    }
-    baseUrl?: string
+/**
+ * The options of a modal after combining the visit's config, the component's
+ * props, and the config defaults for its type.
+ */
+export interface ResolvedModalConfig {
+    slideover: boolean
+    closeButton: boolean
+    closeExplicitly: boolean
+    closeOnClickOutside: boolean
+    blocking: boolean
+    maxWidth: string
+    paddingClasses: string
+    panelClasses: string
+    position: string
+    portal: string | HTMLElement
 }
 
-export type ModalConfig = Partial<ModalTypeConfig & { slideover: boolean }>
-
-export interface ReloadOptions {
-    only?: string[]
-    except?: string[]
-    method?: HttpMethod
-    data?: Record<string, unknown>
-    headers?: Record<string, string>
-    onStart?: () => void
-    onSuccess?: (response: HttpResponse) => void
-    onError?: (error: unknown) => void
-    onFinish?: () => void
-}
-
-export interface VisitOptions {
-    method?: HttpMethod
-    data?: RequestPayload
-    headers?: Record<string, string>
-    config?: ModalConfig
-    onClose?: () => void
-    onAfterLeave?: () => void
-    queryStringArrayFormat?: 'brackets' | 'indices'
-    navigate?: boolean
-    onStart?: () => void
-    onSuccess?: (response?: HttpResponse) => void
-    onError?: (...args: unknown[]) => void
-    listeners?: Record<string, (...args: unknown[]) => void>
-    // Props to pass to local modals (#152)
-    props?: Record<string, unknown>
-}
-
-// Prefetch types (#146)
-export type PrefetchOption = boolean | 'hover' | 'click' | 'mount' | Array<'hover' | 'click' | 'mount'>
-
-export interface PrefetchOptions {
-    method?: HttpMethod
-    data?: RequestPayload
-    headers?: Record<string, string>
-    queryStringArrayFormat?: 'brackets' | 'indices'
-    cacheFor?: number
-    onPrefetching?: () => void
-    onPrefetched?: () => void
-}
-
-export type EventCallback = (...args: unknown[]) => void
-export type ComponentResolver = (name: string) => Promise<ComponentType>
-
-export interface Modal {
+export interface HeadlessModalRenderProps {
     id: string
-    isOpen: boolean
-    shouldRender: boolean
-    listeners: Record<string, EventCallback[]>
-    component: ComponentType | null
-    props: Record<string, unknown>
-    response: ModalResponseData
-    config: ModalConfig
-    onCloseCallback: (() => void) | null
-    afterLeaveCallback: (() => void) | null
     index: number
+    isOpen: boolean
     onTopOfStack: boolean
-    name?: string
-    show: () => void
-    close: () => void
-    setOpen: (open: boolean) => void
+    shouldRender: boolean
+    close: () => Promise<boolean>
     afterLeave: () => void
-    on: (event: string, callback: EventCallback) => void
-    off: (event: string, callback?: EventCallback) => void
+    setOpen: (open: boolean) => void
+    reload: (options?: ReloadOptions) => Promise<void>
     emit: (event: string, ...args: unknown[]) => void
-    registerEventListenersFromProps: (props: Record<string, unknown>) => () => void
-    reload: (options?: ReloadOptions) => void
-    updateProps: (props: Record<string, unknown>) => void
     getParentModal: () => Modal | null
     getChildModal: () => Modal | null
+    config: ResolvedModalConfig
+    modalContext: Modal
+    /** The props of the page modal, or of the local modal as passed to visitModal(). */
+    [prop: string]: unknown
 }
 
-export interface LocalModal {
-    name: string
-    callback: (modal: Modal) => void
+export interface HeadlessModalProps extends ModalProps {
+    /** Declare a local modal, opened with visitModal('#name') or a ModalLink to #name. */
+    name?: string
+    children?: ReactNode | ((props: HeadlessModalRenderProps) => ReactNode)
+    onSuccess?: () => void
+    onClose?: () => void
+    onFocus?: () => void
+    onBlur?: () => void
+    onAfterLeave?: () => void
+    /** Listeners for events the modal emits, such as onUserUpdated for 'user-updated'. */
+    [listener: `on${string}`]: unknown
 }
 
-export interface ModalStackContextValue {
-    stack: Modal[]
-    localModals: Record<string, LocalModal>
-    push: (
-        component: ComponentType | null,
-        response: ModalResponseData,
-        config?: ModalConfig | null,
-        onClose?: (() => void) | null,
-        afterLeave?: (() => void) | null,
-    ) => Modal
-    pushFromResponseData: (
-        responseData: ModalResponseData,
-        config?: ModalConfig,
-        onClose?: (() => void) | null,
-        onAfterLeave?: (() => void) | null,
-    ) => Promise<Modal>
-    length: () => number
-    closeAll: (force?: boolean) => void
-    reset: () => void
-    visit: (
-        href: string,
-        method: HttpMethod,
-        payload?: RequestPayload,
-        headers?: Record<string, string>,
-        config?: ModalConfig,
-        onClose?: (() => void) | null,
-        onAfterLeave?: (() => void) | null,
-        queryStringArrayFormat?: 'brackets' | 'indices',
-        useBrowserHistory?: boolean,
-        onStart?: (() => void) | null,
-        onSuccess?: ((response?: HttpResponse) => void) | null,
-        onError?: ((...args: unknown[]) => void) | null,
-    ) => Promise<Modal>
-    visitModal: (url: string, options?: VisitOptions) => Promise<Modal>
-    registerLocalModal: (name: string, callback: (modal: Modal) => void) => void
-    removeLocalModal: (name: string) => void
-}
-
-export interface PageProps {
-    initialPage?: {
-        version?: string
-    }
-}
-
-export interface ModalRootProps {
-    children?: ReactNode
-}
-
-export interface ModalRendererProps {
-    index: number
+/**
+ * What a ref on HeadlessModal or Modal points to: the modal it renders.
+ */
+export interface ModalRef {
+    readonly id: string | undefined
+    readonly index: number | undefined
+    readonly isOpen: boolean | undefined
+    readonly onTopOfStack: boolean | undefined
+    readonly shouldRender: boolean | undefined
+    readonly config: ResolvedModalConfig | undefined
+    readonly modalContext: Modal | null
+    close: () => Promise<boolean> | undefined
+    afterLeave: () => void
+    setOpen: (open: boolean) => void
+    reload: (options?: ReloadOptions) => Promise<void> | undefined
+    emit: (event: string, ...args: unknown[]) => void
+    getParentModal: () => Modal | null | undefined
+    getChildModal: () => Modal | null | undefined
 }

@@ -1,2 +1,2 @@
-export * from './inertiauiModal'
+export * from './react/src/inertiauiModal'
 export {}

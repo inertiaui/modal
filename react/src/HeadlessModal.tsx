@@ -1,234 +1,199 @@
-import { useMemo, useState, forwardRef, useImperativeHandle, useEffect, useRef, ReactNode } from 'react'
+import { forwardRef, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode } from 'react'
 
-import { getConfig, getConfigByType } from './config'
-import { useModalIndex } from './ModalRenderer'
-import ModalRenderer from './ModalRenderer'
-import { useModalStack } from './ModalRoot'
-import type { Modal, ModalConfig, ReloadOptions } from './types'
+import { getConfig, getConfigByType, kebabCase, rejectNullValues, stack, type Modal, type ModalProps, type ModalTypeConfig } from '../../common'
+import { ModalContext, useStackVersion } from './context'
+import type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig } from './types'
 
-interface HeadlessModalConfig {
-    slideover: boolean
-    closeButton: boolean
-    closeExplicitly: boolean
-    closeOnClickOutside: boolean
-    maxWidth: string
-    paddingClasses: string
-    panelClasses: string
-    position: string
+const lifecycleProps = new Set(['onSuccess', 'onClose', 'onFocus', 'onBlur', 'onAfterLeave'])
+
+/**
+ * Props such as onUserUpdated, which listen to events the modal emits.
+ */
+function listenerProps(props: Record<string, unknown>): string[] {
+    return Object.keys(props).filter((key) => /^on[A-Z]/.test(key) && !lifecycleProps.has(key) && typeof props[key] === 'function')
 }
 
-interface HeadlessModalRenderProps {
-    afterLeave: () => void
-    close: () => void
-    config: HeadlessModalConfig
-    emit: (event: string, ...args: unknown[]) => void
-    getChildModal: () => Modal | null
-    getParentModal: () => Modal | null
-    id: string
-    index: number
-    isOpen: boolean
-    modalContext: Modal
-    onTopOfStack: boolean
-    reload: (options?: ReloadOptions) => void
-    setOpen: (open: boolean) => void
-    shouldRender: boolean
-    // Allow additional props from visitModal
-    [key: string]: unknown
+/**
+ * The visit's config wins over the component's props, which win over the config defaults of the type.
+ */
+export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalConfig {
+    const visit = modal.config as ModalProps & { type?: string | null }
+    const options = rejectNullValues({ ...visit }) as ModalProps
+    // A server-side ModalConfig sends its type, with slideover false when it has none
+    const visitSlideover = 'type' in visit ? (visit.type ? visit.type === 'slideover' : undefined) : options.slideover
+    const slideover = Boolean(visitSlideover ?? props.slideover ?? getConfig('type') === 'slideover')
+    const pick = <K extends keyof ModalTypeConfig>(key: K) =>
+        (options[key as keyof ModalProps] ?? props[key as keyof ModalProps] ?? getConfigByType(slideover, key)) as ModalTypeConfig[K]
+
+    return {
+        slideover,
+        closeButton: pick('closeButton'),
+        closeExplicitly: pick('closeExplicitly'),
+        closeOnClickOutside: pick('closeOnClickOutside'),
+        maxWidth: pick('maxWidth'),
+        paddingClasses: pick('paddingClasses'),
+        panelClasses: pick('panelClasses'),
+        position: pick('position'),
+        blocking: options.blocking ?? props.blocking ?? true,
+        portal: options.portal ?? props.portal ?? (getConfig('portal') as string | HTMLElement),
+    }
 }
 
-interface HeadlessModalBaseProps {
-    name?: string
-    children: ReactNode | ((props: HeadlessModalRenderProps) => ReactNode)
-    onFocus?: () => void
-    onBlur?: () => void
-    onClose?: () => void
-    onSuccess?: () => void
-    slideover?: boolean
-    closeButton?: boolean
-    closeExplicitly?: boolean
-    closeOnClickOutside?: boolean
-    maxWidth?: string
-    paddingClasses?: string
-    panelClasses?: string
-    position?: string
+interface EntryProps {
+    modal: Modal
+    props: HeadlessModalProps
+    children: HeadlessModalProps['children']
+    onConfig: (modal: Modal, config: ResolvedModalConfig) => void
 }
 
-type HeadlessModalProps = HeadlessModalBaseProps & Record<string, unknown>
+function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): ReactNode {
+    const config = resolveConfig(modal, props)
+    const propsRef = useRef(props)
+    propsRef.current = props
+    onConfig(modal, config)
 
-export interface HeadlessModalRef {
-    afterLeave: () => void
-    close: () => void
-    emit: (event: string, ...args: unknown[]) => void
-    getChildModal: () => Modal | null | undefined
-    getParentModal: () => Modal | null | undefined
-    reload: (options?: ReloadOptions) => void
-    setOpen: (open: boolean) => void
-    readonly id: string | undefined
-    readonly index: number | undefined
-    readonly isOpen: boolean | undefined
-    readonly config: ModalConfig | undefined
-    readonly modalContext: Modal | null
-    readonly onTopOfStack: boolean | undefined
-    readonly shouldRender: boolean | undefined
-}
+    useLayoutEffect(() => {
+        modal.mounted = true
 
-const HeadlessModal = forwardRef<HeadlessModalRef, HeadlessModalProps>((allProps, ref) => {
-    const { name, children, onFocus, onBlur, onClose, onSuccess, ...props } = allProps as HeadlessModalBaseProps & Record<string, unknown>
-    const modalIndex = useModalIndex()
-    const { stack, registerLocalModal, removeLocalModal } = useModalStack()
+        return () => {
+            modal.mounted = false
 
-    const [localModalContext, setLocalModalContext] = useState<Modal | null>(null)
-    const modalContext = useMemo(() => (name ? localModalContext : stack[modalIndex]), [name, localModalContext, modalIndex, stack])
+            // Checked after the effects ran again, as StrictMode unmounts and mounts at once
+            queueMicrotask(() => {
+                if (modal.mounted) {
+                    return
+                }
 
-    const nextIndex = useMemo(() => {
-        return stack.find((m) => m.shouldRender && m.index > (modalContext?.index ?? -1))?.index
-    }, [modalIndex, stack])
-
-    const configSlideover = useMemo(
-        () => modalContext?.config.slideover ?? props.slideover ?? getConfig('type') === 'slideover',
-        [props.slideover, modalContext?.config.slideover],
-    )
-
-    const config: HeadlessModalConfig = useMemo(
-        () => ({
-            slideover: configSlideover as boolean,
-            closeButton: (props.closeButton ?? getConfigByType(configSlideover as boolean, 'closeButton')) as boolean,
-            closeExplicitly: (props.closeExplicitly ?? getConfigByType(configSlideover as boolean, 'closeExplicitly')) as boolean,
-            closeOnClickOutside: (props.closeOnClickOutside ?? getConfigByType(configSlideover as boolean, 'closeOnClickOutside')) as boolean,
-            maxWidth: (props.maxWidth ?? getConfigByType(configSlideover as boolean, 'maxWidth')) as string,
-            paddingClasses: (props.paddingClasses ?? getConfigByType(configSlideover as boolean, 'paddingClasses')) as string,
-            panelClasses: (props.panelClasses ?? getConfigByType(configSlideover as boolean, 'panelClasses')) as string,
-            position: (props.position ?? getConfigByType(configSlideover as boolean, 'position')) as string,
-            ...modalContext?.config,
-        }),
-        [props, modalContext?.config, configSlideover],
-    )
-
-    useEffect(() => {
-        if (name) {
-            let removeListeners: (() => void) | null = null
-
-            registerLocalModal(name as string, (localContext) => {
-                removeListeners = localContext.registerEventListenersFromProps(props as Record<string, unknown>)
-                setLocalModalContext(localContext)
+                if (modal.state === 'closed') {
+                    propsRef.current.onAfterLeave?.()
+                } else if (modal.state === 'closing') {
+                    modal.afterLeave()
+                } else if (modal.name) {
+                    // The component that declares the local modal is gone
+                    modal.close('navigation', { force: true, immediate: true })
+                }
             })
-
-            return () => {
-                removeListeners?.()
-                removeListeners = null
-                removeLocalModal(name as string)
-            }
         }
+    }, [modal])
 
-        return modalContext?.registerEventListenersFromProps(props as Record<string, unknown>)
-    }, [name])
-
-    // Store the latest modalContext in a ref to maintain reference
-    const modalContextRef = useRef(modalContext)
-
-    // Update the ref whenever modalContext changes
-    useEffect(() => {
-        modalContextRef.current = modalContext
-    }, [modalContext])
-
-    // Track previous isOpen value to only emit close when transitioning from true to false
-    const previousIsOpenRef = useRef<boolean | undefined>(undefined)
+    const listeners = listenerProps(props as Record<string, unknown>)
 
     useEffect(() => {
-        if (modalContext != null) {
-            if (modalContext.isOpen) {
-                onSuccess?.()
-            } else if (previousIsOpenRef.current === true) {
-                // Only call onClose when transitioning from open to closed,
-                // not when the component first mounts with isOpen undefined/false
-                onClose?.()
-            }
-            previousIsOpenRef.current = modalContext.isOpen
-        }
-    }, [modalContext?.isOpen])
+        const off = listeners.map((key) =>
+            modal.on(kebabCase(key).replace(/^on-/, ''), (...args: unknown[]) =>
+                (propsRef.current[key as `on${string}`] as (...args: unknown[]) => void)?.(...args),
+            ),
+        )
 
-    const [rendered, setRendered] = useState(false)
+        return () => off.forEach((callback) => callback())
+    }, [modal, listeners.join()])
+
+    const succeeded = useRef(false)
+    const wasOpen = useRef(modal.isOpen)
+    const wasOnTop = useRef(modal.onTopOfStack)
 
     useEffect(() => {
-        if (rendered && modalContext != null && modalContext.isOpen) {
-            if (modalContext.onTopOfStack) {
-                onFocus?.()
-            } else {
-                onBlur?.()
-            }
+        if (modal.isOpen && !succeeded.current) {
+            succeeded.current = true
+            propsRef.current.onSuccess?.()
         }
 
-        setRendered(true)
-    }, [modalContext?.onTopOfStack])
+        if (wasOpen.current && !modal.isOpen) {
+            propsRef.current.onClose?.()
+        }
+
+        if (modal.isOpen && wasOnTop.current !== modal.onTopOfStack) {
+            ;(modal.onTopOfStack ? propsRef.current.onFocus : propsRef.current.onBlur)?.()
+        }
+
+        wasOpen.current = modal.isOpen
+        wasOnTop.current = modal.onTopOfStack
+    })
+
+    const renderProps: HeadlessModalRenderProps = {
+        ...modal.props,
+        id: modal.id,
+        index: modal.index,
+        isOpen: modal.isOpen,
+        onTopOfStack: modal.onTopOfStack,
+        shouldRender: modal.shouldRender,
+        close: modal.close,
+        afterLeave: modal.afterLeave,
+        setOpen: modal.setOpen,
+        reload: modal.reload,
+        emit: modal.emit,
+        getParentModal: modal.getParentModal,
+        getChildModal: modal.getChildModal,
+        config,
+        modalContext: modal,
+    }
+
+    return <ModalContext value={modal}>{typeof children === 'function' ? children(renderProps) : children}</ModalContext>
+}
+
+/**
+ * Renders the modal a page modal component is in, or with a name, the local
+ * modals opened with visitModal('#name'). Without UI of its own: the render
+ * function gets the modal's state, config, and methods.
+ */
+const HeadlessModal = forwardRef<ModalRef, HeadlessModalProps>(function HeadlessModal({ name, children, ...props }, ref) {
+    useStackVersion()
+    const context = useContext(ModalContext)
+    const modals = name ? stack.modals.filter((modal) => modal.name === name && modal.shouldRender) : context?.shouldRender ? [context] : []
+    const current = useRef<{ modal: Modal | null; config: ResolvedModalConfig | undefined }>({ modal: null, config: undefined })
+
+    current.current.modal = modals[modals.length - 1] ?? (name ? null : context)
+
+    useEffect(() => (name ? stack.registerLocalModal(name) : undefined), [name])
 
     useImperativeHandle(
         ref,
         () => ({
-            afterLeave: () => modalContextRef.current?.afterLeave(),
-            close: () => modalContextRef.current?.close(),
-            emit: (...args: [string, ...unknown[]]) => modalContextRef.current?.emit(...args),
-            getChildModal: () => modalContextRef.current?.getChildModal(),
-            getParentModal: () => modalContextRef.current?.getParentModal(),
-            reload: (options?: ReloadOptions) => modalContextRef.current?.reload(options),
-            setOpen: (open: boolean) => modalContextRef.current?.setOpen(open),
-
             get id() {
-                return modalContextRef.current?.id
+                return current.current.modal?.id
             },
             get index() {
-                return modalContextRef.current?.index
+                return current.current.modal?.index
             },
             get isOpen() {
-                return modalContextRef.current?.isOpen
-            },
-            get config() {
-                return modalContextRef.current?.config
-            },
-            get modalContext() {
-                return modalContextRef.current
+                return current.current.modal?.isOpen
             },
             get onTopOfStack() {
-                return modalContextRef.current?.onTopOfStack
+                return current.current.modal?.onTopOfStack
             },
             get shouldRender() {
-                return modalContextRef.current?.shouldRender
+                return current.current.modal?.shouldRender
             },
+            get config() {
+                return current.current.config
+            },
+            get modalContext() {
+                return current.current.modal
+            },
+            close: () => current.current.modal?.close(),
+            afterLeave: () => current.current.modal?.afterLeave(),
+            setOpen: (open: boolean) => current.current.modal?.setOpen(open),
+            reload: (options) => current.current.modal?.reload(options),
+            emit: (event: string, ...args: unknown[]) => current.current.modal?.emit(event, ...args),
+            getParentModal: () => current.current.modal?.getParentModal(),
+            getChildModal: () => current.current.modal?.getChildModal(),
         }),
-        [modalContext],
+        [],
     )
 
-    if (!modalContext?.shouldRender) {
-        return null
+    const onConfig = (modal: Modal, config: ResolvedModalConfig) => {
+        if (modal === current.current.modal) {
+            current.current.config = config
+        }
     }
 
-    return (
-        <>
-            {typeof children === 'function'
-                ? children({
-                      // Spread props first so they can be overridden by built-in props
-                      ...modalContext.props,
-                      afterLeave: modalContext.afterLeave,
-                      close: modalContext.close,
-                      config,
-                      emit: modalContext.emit,
-                      getChildModal: modalContext.getChildModal,
-                      getParentModal: modalContext.getParentModal,
-                      id: modalContext.id,
-                      index: modalContext.index,
-                      isOpen: modalContext.isOpen,
-                      modalContext,
-                      onTopOfStack: modalContext.onTopOfStack,
-                      reload: modalContext.reload,
-                      setOpen: modalContext.setOpen,
-                      shouldRender: modalContext.shouldRender,
-                  })
-                : children}
-
-            {/* Next modal in the stack */}
-            {nextIndex !== undefined && <ModalRenderer index={nextIndex} />}
-        </>
-    )
+    return modals.map((modal) => (
+        <HeadlessModalEntry key={modal.id} modal={modal} props={props} onConfig={onConfig}>
+            {children}
+        </HeadlessModalEntry>
+    ))
 })
 
 HeadlessModal.displayName = 'HeadlessModal'
+
 export default HeadlessModal
