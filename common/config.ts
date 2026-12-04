@@ -57,7 +57,10 @@ export function resetConfig(): void {
 /**
  * Set one option with a dot notation key, or merge an object of options into the defaults.
  */
-export function putConfig(key: string | Partial<Omit<ModalConfig, 'modal' | 'slideover'> & { modal: Partial<ModalTypeConfig>; slideover: Partial<ModalTypeConfig> }>, value?: unknown): void {
+export function putConfig(
+    key: string | Partial<Omit<ModalConfig, 'modal' | 'slideover'> & { modal: Partial<ModalTypeConfig>; slideover: Partial<ModalTypeConfig> }>,
+    value?: unknown,
+): void {
     if (typeof key === 'object') {
         const defaults = defaultConfig()
 
@@ -86,7 +89,12 @@ export function getConfig(key?: string): unknown {
         return config
     }
 
-    const value = key.split('.').reduce<unknown>((current, segment) => (current !== null && typeof current === 'object' ? (current as Record<string, unknown>)[segment] : undefined), config)
+    const value = key
+        .split('.')
+        .reduce<unknown>(
+            (current, segment) => (current !== null && typeof current === 'object' ? (current as Record<string, unknown>)[segment] : undefined),
+            config,
+        )
 
     return value === undefined ? null : value
 }

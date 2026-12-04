@@ -24,7 +24,11 @@ export function fillOnceProps(response: PageResponse, from: Pick<PageResponse, '
  * marks as merge, prepend, or deep merge are combined with their current
  * values, and every prop the response leaves out keeps its current value.
  */
-export function mergePage(current: PageResponse, response: PageResponse, { partial = false, only = [], except = [] }: { partial?: boolean; only?: string[]; except?: string[] } = {}): PageResponse {
+export function mergePage(
+    current: PageResponse,
+    response: PageResponse,
+    { partial = false, only = [], except = [] }: { partial?: boolean; only?: string[]; except?: string[] } = {},
+): PageResponse {
     fillOnceProps(response, current)
 
     if (!partial || response.component !== current.component) {
@@ -60,8 +64,8 @@ export function mergePage(current: PageResponse, response: PageResponse, { parti
         ...response,
         props: { ...current.props, ...props },
         deferredProps: current.deferredProps,
-        scrollProps: { ...(current.scrollProps ?? {}), ...(response.scrollProps ?? {}) },
-        onceProps: { ...(current.onceProps ?? {}), ...(response.onceProps ?? {}) },
+        scrollProps: { ...current.scrollProps, ...response.scrollProps },
+        onceProps: { ...current.onceProps, ...response.onceProps },
     }
 }
 
@@ -73,7 +77,10 @@ function deepMergeObjects(target: Record<string, unknown>, source: Record<string
     const result = { ...target }
 
     Object.keys(source).forEach((key) => {
-        result[key] = isObject(target[key]) && isObject(source[key]) ? deepMergeObjects(target[key] as Record<string, unknown>, source[key] as Record<string, unknown>) : source[key]
+        result[key] =
+            isObject(target[key]) && isObject(source[key])
+                ? deepMergeObjects(target[key] as Record<string, unknown>, source[key] as Record<string, unknown>)
+                : source[key]
     })
 
     return result
@@ -117,7 +124,10 @@ function mergeOrMatchItems(existing: unknown[], incoming: unknown[], path: strin
     if (append) {
         const existingKeys = new Set(items.map(keyOf).filter((key) => key !== undefined))
 
-        return [...items.map((item) => (incomingByKey.has(keyOf(item)) ? incomingByKey.get(keyOf(item)) : item)), ...incoming.filter((item) => keyOf(item) === undefined || !existingKeys.has(keyOf(item)))]
+        return [
+            ...items.map((item) => (incomingByKey.has(keyOf(item)) ? incomingByKey.get(keyOf(item)) : item)),
+            ...incoming.filter((item) => keyOf(item) === undefined || !existingKeys.has(keyOf(item))),
+        ]
     }
 
     return [...incoming, ...items.filter((item) => keyOf(item) === undefined || !incomingByKey.has(keyOf(item)))]

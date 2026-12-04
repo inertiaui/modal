@@ -114,7 +114,9 @@ function reviveBigIntegers(value: Record<string, unknown> | unknown[]): void {
  * Read a nested value with a dot notation path.
  */
 export function getPath(target: unknown, path: string): unknown {
-    return path.split('.').reduce<unknown>((value, key) => (value === null || value === undefined ? undefined : (value as Record<string, unknown>)[key]), target)
+    return path
+        .split('.')
+        .reduce<unknown>((value, key) => (value === null || value === undefined ? undefined : (value as Record<string, unknown>)[key]), target)
 }
 
 /**

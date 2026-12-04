@@ -47,7 +47,12 @@ export type PageResult =
 /**
  * Prepare a request: merge GET data into the query string, the way the router does.
  */
-export function prepareRequest(url: string, method: HttpMethod = 'get', data: RequestPayload = {}, queryStringArrayFormat: QueryStringArrayFormat = 'brackets'): [string, RequestPayload] {
+export function prepareRequest(
+    url: string,
+    method: HttpMethod = 'get',
+    data: RequestPayload = {},
+    queryStringArrayFormat: QueryStringArrayFormat = 'brackets',
+): [string, RequestPayload] {
     const [href, payload] = mergeDataIntoQueryString(method, url, data, queryStringArrayFormat)
 
     return [href, payload]
@@ -223,7 +228,10 @@ function fireHttpException(response: HttpResponse): boolean {
  * so errors from the server are visible during development.
  */
 function showErrorDialog(data: unknown): void {
-    const html = typeof data === 'string' ? data : `All Inertia requests must receive a valid Inertia response, however a plain JSON response was received.<hr>${JSON.stringify(data)}`
+    const html =
+        typeof data === 'string'
+            ? data
+            : `All Inertia requests must receive a valid Inertia response, however a plain JSON response was received.<hr>${JSON.stringify(data)}`
 
     const page = document.createElement('html')
     page.innerHTML = html
@@ -235,7 +243,14 @@ function showErrorDialog(data: unknown): void {
 
     const dialog = document.createElement('dialog')
     dialog.id = 'inertia-error-dialog'
-    Object.assign(dialog.style, { width: 'calc(100vw - 100px)', height: 'calc(100vh - 100px)', padding: '0', margin: 'auto', border: 'none', backgroundColor: 'transparent' })
+    Object.assign(dialog.style, {
+        width: 'calc(100vw - 100px)',
+        height: 'calc(100vh - 100px)',
+        padding: '0',
+        margin: 'auto',
+        border: 'none',
+        backgroundColor: 'transparent',
+    })
     dialog.addEventListener('click', (event) => event.target === dialog && dialog.close())
     dialog.addEventListener('close', () => dialog.remove())
     dialog.appendChild(iframe)

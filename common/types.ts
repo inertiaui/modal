@@ -49,7 +49,10 @@ export interface PageResponse {
     deepMergeProps?: string[]
     matchPropsOn?: string[]
     onceProps?: Record<string, { prop: string; expiresAt?: number | null }>
-    scrollProps?: Record<string, { pageName: string; previousPage: number | string | null; nextPage: number | string | null; currentPage: number | string | null; reset: boolean }>
+    scrollProps?: Record<
+        string,
+        { pageName: string; previousPage: number | string | null; nextPage: number | string | null; currentPage: number | string | null; reset: boolean }
+    >
     rememberedState?: Record<string, unknown>
     [key: string]: unknown
 }
