@@ -1,7 +1,7 @@
 import './bootstrap'
 import '../css/app.css'
 import { createInertiaApp } from '@inertiajs/react'
-import { putConfig, ModalStackProvider, ModalRoot } from '@inertiaui/modal-react'
+import { putConfig, withModal } from '@inertiaui/modal-react'
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel'
 
@@ -10,24 +10,12 @@ if (import.meta.env.VITE_USE_NATIVE_DIALOG !== undefined) {
     putConfig({ useNativeDialog: import.meta.env.VITE_USE_NATIVE_DIALOG === 'true' })
 }
 
-function ModalLayout({ children }) {
-    return (
-        <>
-            {children}
-            <ModalRoot />
-        </>
-    )
-}
-
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     progress: {
         color: '#4B5563',
     },
-    withApp(app) {
-        return <ModalStackProvider>{app}</ModalStackProvider>
-    },
-    layout: () => ModalLayout,
+    withApp: withModal,
 })
 
 if (window.location.pathname === '/props-from-config') {
