@@ -96,15 +96,16 @@ composer require "inertiaui/modal:3.99.0" -W --no-interaction --no-progress
 #
 # The JS entry is replaced with a tiny modal-wired bootstrap, two pages are
 # added (base page + modal), the route is appended so the starter's own routes
-# stay intact, and the package is wired into Tailwind: Vue adds its source to
-# the @source list, React imports the theme, which scans the built components.
+# stay intact, and the package is wired into Tailwind by importing its theme,
+# which scans the built components.
 # ---------------------------------------------------------------------------
 step "wire the modal smoke page"
 if [ "$STACK" = "vue" ]; then
     cp "$STUBS/app-vue.ts" resources/js/app.ts
     cp "$STUBS/ModalSmoke.vue" resources/js/pages/ModalSmoke.vue
     cp "$STUBS/Greet.vue" resources/js/pages/Greet.vue
-    perl -0pi -e "s{(\@source '\.\./\.\./storage/framework/views/\*\.php';)}{\$1\n\@source '../../vendor/inertiaui/modal/vue/src/**/*.{js,ts,vue}';}" resources/css/app.css
+    # The theme holds its own @source line for the built components.
+    perl -0pi -e "s{(\@import 'tailwindcss';)}{\$1\n\@import '\@inertiaui/modal-vue/theme.css';}" resources/css/app.css
 else
     cp "$STUBS/app-react.tsx" resources/js/app.tsx
     cp "$STUBS/ModalSmoke.tsx" resources/js/pages/ModalSmoke.tsx
