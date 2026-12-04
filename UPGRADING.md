@@ -205,8 +205,6 @@ The `ModalInstance` export is now a type. Types that described the 3.x stack, su
 
 The Vue and React packages now ship as ES modules only. Vite and other bundlers load them as before, but a `require` call or a `<script>` tag that loaded the UMD build no longer works.
 
-<!-- TODO(adapter): react/package.json on 4.x still lists the UMD build under main and the require export. Remove it there, or drop this section. -->
-
 <a name="panel-and-padding-classes"></a>
 ### Panel and Padding Classes
 

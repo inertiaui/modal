@@ -141,7 +141,7 @@ fi
 # ── verify dist ─────────────────────────────────────────────────────────
 info "Verifying dist artifacts..."
 for pkg in vue react; do
-    for f in dist/inertiaui-modal.js dist/inertiaui-modal.umd.cjs dist/inertiaui-modal.d.ts; do
+    for f in dist/inertiaui-modal.js dist/inertiaui-modal.d.ts; do
         [ -s "$pkg/$f" ] || die "Missing or empty: $pkg/$f"
     done
 done

@@ -22,23 +22,14 @@ export default defineConfig({
     build: {
         lib: {
             entry: resolve(__dirname, 'src/inertiauiModal.ts'),
-            name: 'InertiaUIModal',
             fileName: 'inertiaui-modal',
+            // Inertia 3 ships as ES modules only, so a CommonJS or UMD build couldn't load it
+            formats: ['es'],
         },
         sourcemap: true,
         minify: false,
         rollupOptions: {
             external: ['@inertiajs/core', '@inertiajs/react', '@inertiaui/vanilla', 'react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
-            output: {
-                globals: {
-                    react: 'React',
-                    'react-dom': 'ReactDOM',
-                    'react/jsx-runtime': 'ReactJSXRuntime',
-                    '@inertiajs/core': 'InertiaCore',
-                    '@inertiajs/react': 'InertiaReact',
-                    '@inertiaui/vanilla': 'InertiaUIVanilla',
-                },
-            },
         },
     },
 })
