@@ -108,6 +108,9 @@ importers:
         specifier: workspace:*
         version: link:../vue
     devDependencies:
+      '@babel/core':
+        specifier: ^7.29.17
+        version: 7.29.17
       '@heroicons/react':
         specifier: ^2.1.5
         version: 2.2.0(react@19.0.0)
@@ -123,6 +126,9 @@ importers:
       '@playwright/test':
         specifier: latest
         version: 1.61.1
+      '@rolldown/plugin-babel':
+        specifier: ^0.2.4
+        version: 0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@tailwindcss/forms':
         specifier: ^0.5.10
         version: 0.5.11(tailwindcss@4.3.0)
@@ -135,6 +141,9 @@ importers:
       '@vitejs/plugin-vue':
         specifier: ^6.0.4
         version: 6.0.7(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))(vue@3.5.34(typescript@5.9.3))
+      babel-plugin-react-compiler:
+        specifier: ^1.0.0
+        version: 1.0.0
       dotenv:
         specifier: ^16.4.5
         version: 16.6.1

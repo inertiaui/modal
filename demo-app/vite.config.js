@@ -1,8 +1,9 @@
 import fs from 'fs'
 
 import inertia from '@inertiajs/vite'
+import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
-import react from '@vitejs/plugin-react'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import vue from '@vitejs/plugin-vue'
 import dotenv from 'dotenv'
 import laravel from 'laravel-vite-plugin'
@@ -30,6 +31,8 @@ export default defineConfig({
             refresh: true,
         }),
         inertia(),
+        // Like the Laravel React starter kit, with the React Compiler, which also compiles the package
+        reactStack && babel({ presets: [reactCompilerPreset()] }),
         reactStack
             ? react()
             : vue({
