@@ -111,6 +111,14 @@ export function install({ initialPage }: InstallOptions): void {
  * Open a modal from a URL, or a local modal from #name.
  */
 export async function visitModal(href: string, options: VisitOptions = {}): Promise<Modal> {
+    if (!isBrowser) {
+        throw new Error("Modals open in the browser only, so visitModal() can't run during server-side rendering.")
+    }
+
+    if (!state.installed) {
+        throw new Error('Inertia Modal is not set up. Pass withModal to the withApp option of createInertiaApp(), or render ModalRoot in your setup.')
+    }
+
     if (href.startsWith('#')) {
         return openLocalModal(href.substring(1), options)
     }
@@ -121,7 +129,8 @@ export async function visitModal(href: string, options: VisitOptions = {}): Prom
 
     options.onStart?.()
 
-    let page = prefetchCache.get(ResponseCache.key(method, url, data))
+    const cached = prefetchCache.get(ResponseCache.key(method, url, data))
+    let page = cached?.response
 
     if (!page) {
         const result = await requestPage({
@@ -155,7 +164,14 @@ export async function visitModal(href: string, options: VisitOptions = {}): Prom
 
     options.onSuccess?.()
 
-    return openPage(page, { ...options, id })
+    const modal = await openPage(page, { ...options, id })
+
+    if (cached?.stale) {
+        // Show the prefetched modal at once, and refresh its props
+        modal.reload()
+    }
+
+    return modal
 }
 
 /**
@@ -170,7 +186,7 @@ export function prefetch(href: string, options: PrefetchOptions = {}): Promise<v
     const [url, data] = prepareRequest(href, method, options.data ?? {}, options.queryStringArrayFormat)
     const key = ResponseCache.key(method, url, data)
 
-    if (prefetchCache.get(key)) {
+    if (prefetchCache.get(key)?.stale === false) {
         return Promise.resolve()
     }
 
@@ -196,7 +212,7 @@ export function prefetch(href: string, options: PrefetchOptions = {}): Promise<v
                 throw result.type === 'handled' ? result.error : new Error(`The response of ${url} is not a modal.`)
             }
 
-            prefetchCache.set(key, result.page, options.cacheFor ?? 30000)
+            prefetchCache.set(key, result.page, options.cacheFor ?? 30000, options.cacheTags)
             options.onPrefetched?.()
 
             return result.page
@@ -209,6 +225,13 @@ export function prefetch(href: string, options: PrefetchOptions = {}): Promise<v
         () => {},
         () => {},
     )
+}
+
+/**
+ * Remove prefetched modals cached with any of the given tags, or all of them.
+ */
+export function flushPrefetchedModals(cacheTags?: string | string[]): void {
+    prefetchCache.flush(cacheTags)
 }
 
 interface OpenOptions extends VisitOptions {
@@ -379,9 +402,13 @@ function onBeforeVisit(visit: { id: string; url: URL; async: boolean; replace: b
  * After a visit by the router: open the modal it landed on, keep the modals
  * when it landed back on the page beneath them, or close them when it left.
  */
-function onFinishVisit(visit: { id: string; async: boolean; completed: boolean }): void {
+function onFinishVisit(visit: { id: string; async: boolean; completed: boolean; invalidateCacheTags?: string | string[] }): void {
     const own = state.ownVisits.delete(visit.id)
     const pushed = state.pushedVisits.delete(visit.id)
+
+    if (visit.completed && visit.invalidateCacheTags?.length) {
+        prefetchCache.flush(visit.invalidateCacheTags)
+    }
 
     if (own || visit.async || !visit.completed || !state.page) {
         return

@@ -126,7 +126,10 @@ export interface PrefetchOptions {
     data?: RequestPayload
     headers?: Record<string, string>
     queryStringArrayFormat?: QueryStringArrayFormat
-    cacheFor?: number
+    /** How long to keep the response: milliseconds, a duration such as '30s' or '1m', or a [stale, expire] pair. Defaults to 30 seconds. */
+    cacheFor?: number | string | [number | string, number | string]
+    /** Tags to flush the cached response with, through flushPrefetchedModals() or a visit's invalidateCacheTags. */
+    cacheTags?: string | string[]
     onPrefetching?: () => void
     onPrefetched?: () => void
 }

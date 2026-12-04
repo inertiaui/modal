@@ -263,6 +263,46 @@ describe('the modal engine', () => {
         expect(modal.props).toMatchObject({ user: 'Ann', roles: [1, 2] })
     })
 
+    it('opens a prefetched modal without a request, and flushes it by tag', async () => {
+        const { engine, stack, requests, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+
+        await engine.prefetch('/users/1/edit', { cacheTags: 'users' })
+        await engine.prefetch('/users/1/edit')
+        const modal = await engine.visitModal('/users/1/edit')
+
+        expect(requests).toHaveLength(1)
+        expect(stack.modals).toEqual([modal])
+
+        fire('finish', { visit: { id: 'save', async: false, completed: true, invalidateCacheTags: ['users'] } })
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await engine.visitModal('/users/1/edit')
+
+        expect(requests).toHaveLength(2)
+    })
+
+    it('opens a stale prefetched modal at once and refreshes its props', async () => {
+        const { engine, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { name: 'Old' }))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { name: 'New' }))
+
+        await engine.prefetch('/users/1/edit', { cacheFor: [0, '1m'] })
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        expect(modal.props.name).toBe('Old')
+        await flush()
+        expect(requests).toHaveLength(2)
+        expect(modal.props.name).toBe('New')
+    })
+
+    it('refuses to open modals before it is set up', async () => {
+        vi.resetModules()
+        const engine = await import('../engine')
+
+        await expect(engine.visitModal('/users/1/edit')).rejects.toThrow('not set up')
+    })
+
     it('opens a registered local modal with its props', async () => {
         const { engine, stack } = await boot(page('Users/Index', '/users'))
         const unregister = stack.registerLocalModal('confirm')
