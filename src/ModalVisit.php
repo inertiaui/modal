@@ -11,6 +11,7 @@ class ModalVisit implements Arrayable
     public function __construct(
         protected ?string $method = null,
         protected ?bool $navigate = null,
+        protected ?bool $replace = null,
         protected ?array $data = null,
         protected ?array $headers = null,
         protected ?ModalConfig $config = null,
@@ -51,6 +52,16 @@ class ModalVisit implements Arrayable
     public function navigate(?bool $navigate = true): self
     {
         $this->navigate = $navigate;
+
+        return $this;
+    }
+
+    /**
+     * Configures whether the modal replaces the modal it is opened from.
+     */
+    public function replace(?bool $replace = true): self
+    {
+        $this->replace = $replace;
 
         return $this;
     }
@@ -107,6 +118,7 @@ class ModalVisit implements Arrayable
         return [
             'method' => $this->method,
             'navigate' => $this->navigate,
+            'replace' => $this->replace,
             'data' => $this->data,
             'headers' => $this->headers,
             'config' => $this->config?->toArray(),

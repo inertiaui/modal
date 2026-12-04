@@ -4,93 +4,95 @@ declare(strict_types=1);
 
 namespace InertiaUI\Modal;
 
-use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Routing\Router;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
-use Inertia\PropsResolver;
-use Inertia\Response;
+use Illuminate\Testing\TestResponse;
+use Inertia\Inertia;
 use Inertia\ResponseFactory;
-use Tighten\Ziggy\BladeRouteGenerator;
+use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Assert;
 
 class ModalServiceProvider extends ServiceProvider
 {
+    /**
+     * The flash key that tells the frontend to close modals.
+     */
+    const FLASH_CLOSE = '_inertiaui_modal_close';
+
     /**
      * Boot the Inertia Modal package.
      */
     public function boot(): void
     {
-        if ($this->app->runningInConsole()) {
-            $this->publishes([
-                __DIR__.'/../config/inertiaui-modal.php' => config_path('inertiaui-modal.php'),
-            ], 'config');
-        }
-
-        // Add a 'modal' macro to ResponseFactory for convenient modal creation
-        // like Inertia::modal('Component', ['prop' => 'value'])
+        // Inertia::modal('Users/Edit', ['user' => $user])
         ResponseFactory::macro('modal', fn ($component, $props = []): Modal => new Modal($component, $props));
 
-        // Register a callback to reset the BladeRouteGenerator state before
-        // rendering the Base Route/URL with the Modal component.
-        Modal::beforeBaseRerender(function (): void {
-            if (class_exists(BladeRouteGenerator::class)) {
-                BladeRouteGenerator::$generated = false;
-            }
+        // Close modals after the redirect, e.g. return back()->closeModal()
+        RedirectResponse::macro('closeModal', function (bool $all = false): RedirectResponse {
+            /** @var RedirectResponse $this */
+            Inertia::flash(ModalServiceProvider::FLASH_CLOSE, $all ? 'all' : 'top');
+
+            return $this;
         });
 
-        // Prevent double encryption of cookies in subrequests
-        Modal::excludeMiddlewareOnBaseUrl(EncryptCookies::class);
-
-        Router::macro('setCurrentRequest', function ($request): void {
-            // @phpstan-ignore-next-line
-            $this->currentRequest = $request;
+        // Close modals from any response, e.g. Inertia::closeModal()
+        ResponseFactory::macro('closeModal', function (bool $all = false): void {
+            Inertia::flash(ModalServiceProvider::FLASH_CLOSE, $all ? 'all' : 'top');
         });
 
-        // Add a 'toArray' macro to Response for consistent serialization so that
-        // any response can be serialized to an array. This is used in the Modal
-        // class to pass the modal data as a prop to the base URL.
-        Response::macro('toArray', function (): array {
-            $request = app('request');
-
-            $resolver = new PropsResolver($request, $this->component);
-            [$resolvedProps, $resolvedMetadata] = $resolver->resolve($this->sharedProps, $this->props);
-
-            return [
-                'component' => $this->component,
-                'props' => $resolvedProps,
-                'version' => $this->version,
-                'url' => Str::start(Str::after($request->fullUrl(), $request->getSchemeAndHttpHost()), '/'),
-                'meta' => $resolvedMetadata,
-            ];
-        });
-
-        $this->app->singleton('inertiaui_modal_redirector', function (Application $app): Redirector {
-            $redirector = new Redirector($app['url']);
-
-            // If the session is set on the application instance, we'll inject it into
-            // the redirector instance. This allows the redirect responses to allow
-            // for the quite convenient "with" methods that flash to the session.
-            if (isset($app['session.store'])) {
-                $redirector->setSession($app['session.store']);
-            }
-
-            return $redirector;
-        });
-
-        if (config('inertiaui-modal.bind_extended_redirector', true)) {
-            // Replace Laravel's default Redirector with our custom one
-            // This allows us to intercept and modify redirect behavior for modals,
-            // ensuring that modal-specific redirects (like closing a modal) work correctly.
-            $this->app->alias('inertiaui_modal_redirector', 'redirect');
-        }
+        $this->useBaseUrlAsPreviousUrl();
+        $this->registerTestingMacros();
     }
 
     /**
-     * Register the Inertia Modal package.
+     * Point the Referer of requests made while modals are open to the page beneath
+     * them, so back() and validation redirects return there instead of to the
+     * URL of a modal in the address bar.
      */
-    public function register(): void
+    protected function useBaseUrlAsPreviousUrl(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../config/inertiaui-modal.php', 'inertiaui-modal');
+        Event::listen(RouteMatched::class, function (RouteMatched $event): void {
+            $request = $event->request;
+            $baseUrl = $request->header(Modal::HEADER_BASE_URL);
+
+            if (! is_string($baseUrl) || $baseUrl === '') {
+                return;
+            }
+
+            $path = BaseUrl::normalize($request, $baseUrl);
+
+            if ($path !== null) {
+                $request->headers->set('referer', $request->getSchemeAndHttpHost().$path);
+            }
+        });
+    }
+
+    /**
+     * Register the assertModal() test assertion.
+     */
+    protected function registerTestingMacros(): void
+    {
+        if (! class_exists(TestResponse::class) || ! class_exists(AssertableInertia::class)) {
+            return;
+        }
+
+        TestResponse::macro('assertModal', function (?string $component = null, ?string $baseUrl = null): TestResponse {
+            /** @var TestResponse $this */
+            $page = AssertableInertia::fromTestResponse($this)->toArray();
+
+            Assert::assertArrayHasKey(Modal::PROP, $page['props'], 'The response is not a modal.');
+
+            if ($component !== null) {
+                Assert::assertSame($component, $page['component'], 'Unexpected modal component.');
+            }
+
+            if (func_num_args() > 1) {
+                Assert::assertSame($baseUrl, $page['props'][Modal::PROP]['baseUrl'], 'Unexpected modal base URL.');
+            }
+
+            return $this;
+        });
     }
 }

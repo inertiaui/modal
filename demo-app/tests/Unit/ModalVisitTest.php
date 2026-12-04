@@ -22,6 +22,7 @@ class ModalVisitTest extends TestCase
         $this->assertEquals([
             'method' => null,
             'navigate' => null,
+            'replace' => null,
             'data' => null,
             'headers' => null,
             'config' => null,
@@ -149,6 +150,7 @@ class ModalVisitTest extends TestCase
         $this->assertEquals([
             'method' => 'POST',
             'navigate' => true,
+            'replace' => null,
             'data' => $data,
             'headers' => $headers,
             'config' => $config->toArray(),

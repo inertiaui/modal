@@ -6,11 +6,10 @@
     "require": {
         "php": "^8.2",
         "illuminate/contracts": "^12.0||^13.0",
-        "inertiajs/inertia-laravel": "^3.0"
+        "inertiajs/inertia-laravel": "^3.8"
     },
     "require-dev": {
         "larastan/larastan": "^3.9",
-        "laravel/dusk": "^8.3",
         "laravel/pint": "^1.14",
         "orchestra/testbench": "^10.0||^11.0",
         "rector/rector": "^1.0.3||^2.3"
@@ -21,10 +20,7 @@
     "autoload": {
         "psr-4": {
             "InertiaUI\\Modal\\": "src/"
-        },
-        "files": [
-            "src/helpers.php"
-        ]
+        }
     },
     "scripts": {
         "analyse": "vendor/bin/phpstan analyse --memory-limit=512M",

@@ -4,68 +4,56 @@ declare(strict_types=1);
 
 namespace InertiaUI\Modal;
 
+use BackedEnum;
+use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Responsable;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response as IlluminateResponse;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Response as ResponseFactory;
-use Illuminate\View\View;
-use Inertia\Response as InertiaResponse;
-use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Inertia\Inertia;
+use Inertia\ProvidesInertiaProperties;
+use Symfony\Component\HttpFoundation\Response;
+use UnitEnum;
 
 class Modal implements Responsable
 {
+    /**
+     * The header the frontend sends with the ID of a modal it is opening.
+     */
     const HEADER_MODAL = 'X-InertiaUI-Modal';
 
+    /**
+     * The header the frontend sends with the URL of the page beneath the open modals.
+     */
     const HEADER_BASE_URL = 'X-InertiaUI-Modal-Base-Url';
 
     /**
-     * @var string The base URL for the modal.
+     * The prop that tells the frontend the page is a modal.
+     */
+    const PROP = '_inertiaui_modal';
+
+    /**
+     * The URL of the page to render beneath the modal on a direct visit.
      */
     protected ?string $baseUrl = null;
 
     /**
-     * @var array<int, callable> Callbacks to run before the base URL is rerendered.
+     * Whether the modal replaces the modal it is opened from.
      */
-    protected static array $beforeBaseRerenderCallbacks = [];
+    protected bool $replace = false;
 
     /**
-     * @var array<string> Middleware to exclude when dispatching the base URL request.
+     * Create a new modal response.
+     *
+     * @param  array<array-key, mixed>|Arrayable<array-key, mixed>|ProvidesInertiaProperties  $props
      */
-    protected static array $excludeMiddlewareOnBaseUrl = [];
-
-    public function __construct(protected string $component, protected array $props = [])
-    {
+    public function __construct(
+        protected BackedEnum|UnitEnum|string $component,
+        protected array|Arrayable|ProvidesInertiaProperties $props = [],
+    ) {
         //
     }
 
     /**
-     * Register a callback to run before the base URL is rerendered.
-     */
-    public static function beforeBaseRerender(callable $callback): void
-    {
-        static::$beforeBaseRerenderCallbacks[] = $callback;
-    }
-
-    /**
-     * Register middleware to exclude when dispatching the base URL request.
-     */
-    public static function excludeMiddlewareOnBaseUrl(array|string $middleware): void
-    {
-        static::$excludeMiddlewareOnBaseUrl = array_merge(static::$excludeMiddlewareOnBaseUrl, Arr::wrap($middleware));
-    }
-
-    /**
-     * Get the middleware to exclude when dispatching the base URL request.
-     */
-    public static function getMiddlewareToExcludeOnBaseUrl(): array
-    {
-        return static::$excludeMiddlewareOnBaseUrl;
-    }
-
-    /**
-     * Set the base URL for the modal.
+     * Set the URL of the page to render beneath the modal on a direct visit.
      */
     public function baseUrl(string $baseUrl): static
     {
@@ -75,17 +63,25 @@ class Modal implements Responsable
     }
 
     /**
-     * Set the base URL for the modal using a named route.
+     * Set the URL of the page to render beneath the modal on a direct visit, using a named route.
      */
-    public function baseRoute(\BackedEnum|string $name, mixed $parameters = [], bool $absolute = true): static
+    public function baseRoute(BackedEnum|string $name, mixed $parameters = [], bool $absolute = true): static
     {
-        $this->baseUrl = route($name, $parameters, $absolute);
+        return $this->baseUrl(route($name, $parameters, $absolute));
+    }
+
+    /**
+     * Replace the modal it is opened from instead of stacking on top of it.
+     */
+    public function replace(bool $replace = true): static
+    {
+        $this->replace = $replace;
 
         return $this;
     }
 
     /**
-     * Get the base URL for the modal.
+     * Get the URL of the page to render beneath the modal on a direct visit.
      */
     public function getBaseUrl(): ?string
     {
@@ -93,38 +89,49 @@ class Modal implements Responsable
     }
 
     /**
-     * Get the component name for the modal.
+     * Get the component of the modal.
      */
-    public function getComponent(): string
+    public function getComponent(): BackedEnum|UnitEnum|string
     {
         return $this->component;
     }
 
     /**
-     * Get the props for the modal.
+     * Get the props of the modal.
+     *
+     * @return array<array-key, mixed>|Arrayable<array-key, mixed>|ProvidesInertiaProperties
      */
-    public function getProps(): array
+    public function getProps(): array|Arrayable|ProvidesInertiaProperties
     {
         return $this->props;
     }
 
     /**
-     * Resolve the base URL for the modal.
+     * Determine the URL of the page beneath the modal.
      *
-     * Used to render the 'background' page as well as where to redirect after closing the modal.
+     * An open modal stack sends its base URL. A visit made by the Inertia router
+     * falls back to the page it came from. A direct visit, such as a refresh or
+     * a link from another site, uses the URL given to baseUrl() or baseRoute().
+     * URLs from the browser must share the application's origin, and a URL that
+     * points to the modal itself is skipped.
      */
     public function resolveBaseUrl(Request $request): ?string
     {
-        // Check each source in priority order, skipping any that match current path (prevents infinite loops)
         $candidates = [
-            $request->header(self::HEADER_BASE_URL),
-            $request->header('referer'),
-            $this->getBaseUrl(),
+            [$request->header(self::HEADER_BASE_URL), true],
+            [$request->header('X-Inertia') ? $request->headers->get('referer') : null, true],
+            [$this->baseUrl, false],
         ];
 
-        foreach ($candidates as $baseUrl) {
-            if ($baseUrl !== null && ! $request->is($this->extractPath($baseUrl))) {
-                return $baseUrl;
+        foreach ($candidates as [$url, $fromBrowser]) {
+            if (! is_string($url) || $url === '') {
+                continue;
+            }
+
+            $url = BaseUrl::normalize($request, $url, $fromBrowser);
+
+            if ($url !== null && ! BaseUrl::pointsTo($request, $url)) {
+                return $url;
             }
         }
 
@@ -132,107 +139,15 @@ class Modal implements Responsable
     }
 
     /**
-     * Extract and normalize the path from a URL for comparison.
+     * Render the modal as an Inertia page, marked with its base URL.
      */
-    protected function extractPath(string $url): string
+    public function toResponse($request): Response
     {
-        $decoded = rawurldecode(trim((string) parse_url($url, PHP_URL_PATH), '/'));
-
-        return $decoded !== '' ? $decoded : '/';
-    }
-
-    /**
-     * Create an HTTP response with either the modal or the modal's base URL with the modal data.
-     */
-    public function toResponse($request)
-    {
-        /** @var InertiaResponse $modal */
-        $modal = inertia()->render($this->component, $this->props);
-
-        $baseUrl = $this->resolveBaseUrl($request);
-
-        // XHR requests (has X-InertiaUI-Modal header) get simple modal response.
-        // Direct URL visits (no header) use dual-request pattern to render base page.
-        if ($request->hasHeader(self::HEADER_MODAL) || blank($baseUrl)) {
-            return $this->extractMeta($modal->toResponse($request));
-        }
-
-        inertia()->share('_inertiaui_modal', [
-            // @phpstan-ignore-next-line
-            ...($modalData = $modal->toArray()),
-            'id' => $request->header(static::HEADER_MODAL),
-            'baseUrl' => $baseUrl,
-        ]);
-
-        $response = app(DispatchBaseUrlRequest::class)($request, $baseUrl);
-
-        // Spoof the base URL to the modal's URL
-        return match (true) {
-            $response instanceof JsonResponse => $this->toJsonResponse($response, $modalData['url']),
-            $response instanceof IlluminateResponse => $this->toViewResponse($request, $response, $modalData['url']),
-            default => $response,
-        };
-    }
-
-    /**
-     * Extract the meta data from the JSON response and set it in the 'meta' key.
-     */
-    protected function extractMeta(SymfonyResponse $response): SymfonyResponse
-    {
-        if (! $response instanceof JsonResponse) {
-            return $response;
-        }
-
-        $data = $response->getData(true);
-        $data['meta'] = [];
-
-        foreach (['mergeProps', 'deferredProps', 'cache'] as $key) {
-            if (! array_key_exists($key, $data)) {
-                continue;
-            }
-
-            $data['meta'][$key] = $data[$key];
-            unset($data[$key]);
-        }
-
-        if (empty($data['meta'])) {
-            $data['meta'] = (object) [];
-        }
-
-        return $response->setData($data);
-    }
-
-    /**
-     * Replace the URL in the JSON response with the modal's URL so the
-     * Inertia front-end library won't redirect back to the base URL.
-     */
-    protected function toJsonResponse(JsonResponse $response, string $url): JsonResponse
-    {
-        return $response->setData([
-            ...$response->getData(true),
-            'url' => $url,
-        ]);
-    }
-
-    /**
-     * Replace the URL in the View Response with the modal's URL so the
-     * Inertia front-end library won't redirect back to the base URL.
-     */
-    protected function toViewResponse(Request $request, IlluminateResponse $response, string $url): IlluminateResponse
-    {
-        $originalContent = $response->getOriginalContent();
-
-        if (! $originalContent instanceof View) {
-            return $response;
-        }
-
-        $viewData = $originalContent->getData();
-        $viewData['page']['url'] = $url;
-
-        foreach (static::$beforeBaseRerenderCallbacks as $callback) {
-            $callback($request, $response);
-        }
-
-        return ResponseFactory::view($originalContent->getName(), $viewData);
+        return Inertia::render($this->component, $this->props)
+            ->with(self::PROP, [
+                'baseUrl' => $this->resolveBaseUrl($request),
+                'replace' => $this->replace,
+            ])
+            ->toResponse($request);
     }
 }
