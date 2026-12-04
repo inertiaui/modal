@@ -118,11 +118,11 @@ function mergeOrMatchItems(existing: unknown[], incoming: unknown[], path: strin
     }
 
     const property = matchOn.split('.').pop()!
-    const keyOf = (item: unknown) => (isObject(item) && property in item ? item[property] : undefined)
-    const incomingByKey = new Map(incoming.filter((item) => keyOf(item) !== undefined).map((item) => [keyOf(item), item]))
+    const keyOf = (item: unknown): unknown => (isObject(item) && property in item ? item[property] : undefined)
+    const incomingByKey = new Map<unknown, unknown>(incoming.filter((item) => keyOf(item) !== undefined).map((item) => [keyOf(item), item]))
 
     if (append) {
-        const existingKeys = new Set(items.map(keyOf).filter((key) => key !== undefined))
+        const existingKeys = new Set<unknown>(items.map(keyOf).filter((key) => key !== undefined))
 
         return [
             ...items.map((item) => (incomingByKey.has(keyOf(item)) ? incomingByKey.get(keyOf(item)) : item)),

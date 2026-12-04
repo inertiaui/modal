@@ -1,17 +1,14 @@
-import type { http as coreHttp, progress as coreProgress, Router } from '@inertiajs/core'
+import { http, progress, router } from '@inertiajs/core'
 
 /**
- * The router, HTTP client, and progress bar of the app's Inertia instance. The
- * adapters pass the ones their framework package exports, so the core always
- * talks to the same router as the app, even if more than one copy of
- * @inertiajs/core is installed.
+ * The router, HTTP client, and progress bar the modal stack works with:
+ * those of @inertiajs/core, which the Vue and React packages re-export.
  */
-export const inertia = {
-    router: null as unknown as Router,
-    http: null as unknown as typeof coreHttp,
-    progress: null as unknown as typeof coreProgress,
-}
+export const inertia = { router, http, progress }
 
-export function configureInertia(implementation: typeof inertia): void {
+/**
+ * Point the modal stack to another router, HTTP client, or progress bar, such as fakes in tests.
+ */
+export function configureInertia(implementation: Partial<typeof inertia>): void {
     Object.assign(inertia, implementation)
 }

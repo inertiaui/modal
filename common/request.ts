@@ -36,6 +36,8 @@ export interface PageRequest {
     /** Reload some props of this component instead of rendering the whole page. */
     partial?: { component: string; only?: string[]; except?: string[]; reset?: string[] }
     progress?: ProgressOption
+    /** Leave error pages, redirects, and asset version changes alone, as a prefetch does. */
+    silent?: boolean
 }
 
 export type PageResult =
@@ -142,7 +144,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             headers: { ...request.headers, ...inertiaHeaders(request.page, request.partial) },
         })
 
-        return handleResponse(response)
+        return handleResponse(response, undefined, request.silent)
     } catch (error) {
         const response = (error as { response?: HttpResponse }).response
 
@@ -150,7 +152,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             throw error
         }
 
-        return handleResponse(response, error)
+        return handleResponse(response, error, request.silent)
     } finally {
         finishProgress()
     }
@@ -162,7 +164,15 @@ interface HttpResponse {
     headers: Record<string, string>
 }
 
-function handleResponse(response: HttpResponse, error?: unknown): PageResult {
+function handleResponse(response: HttpResponse, error?: unknown, silent = false): PageResult {
+    if (silent) {
+        const data = tryParsePage(response.data)
+
+        return response.status < 400 && getHeader(response.headers, 'x-inertia') !== undefined && isPageResponse(data)
+            ? { type: 'page', page: data }
+            : { type: 'handled', error: error ?? new Error(`Request failed with status ${response.status}`) }
+    }
+
     const location = getHeader(response.headers, 'x-inertia-location')
     const redirect = getHeader(response.headers, 'x-inertia-redirect')
 
@@ -179,14 +189,7 @@ function handleResponse(response: HttpResponse, error?: unknown): PageResult {
         return { type: 'handled', error }
     }
 
-    let data: unknown = response.data
-
-    try {
-        data = parsePage(response.data)
-    } catch {
-        // Not JSON, such as an HTML error page
-    }
-
+    const data = tryParsePage(response.data)
     const isPage = getHeader(response.headers, 'x-inertia') !== undefined && isPageResponse(data)
 
     if (isPage && response.status < 400) {
@@ -207,11 +210,20 @@ function handleResponse(response: HttpResponse, error?: unknown): PageResult {
     return { type: 'handled', error: error ?? new Error('The response is not a valid Inertia response.') }
 }
 
+function tryParsePage(data: unknown): unknown {
+    try {
+        return parsePage(data)
+    } catch {
+        // Not JSON, such as an HTML error page
+        return data
+    }
+}
+
 export function isPageResponse(data: unknown): data is PageResponse {
     return data !== null && typeof data === 'object' && typeof (data as PageResponse).component === 'string' && typeof (data as PageResponse).props === 'object'
 }
 
-export function isModalPage(page: unknown): page is PageResponse {
+export function isModalPage(page: unknown): boolean {
     return isPageResponse(page) && page.props[MODAL_PROP] !== undefined && page.props[MODAL_PROP] !== null
 }
 
