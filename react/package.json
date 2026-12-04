@@ -31,10 +31,10 @@
         "test": "vitest"
     },
     "dependencies": {
-        "@inertiaui/vanilla": "^1.0.2"
+        "@inertiaui/vanilla": "^1.9.2"
     },
     "peerDependencies": {
-        "@inertiajs/react": "^3.0.0",
+        "@inertiajs/react": "^3.11.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
     }

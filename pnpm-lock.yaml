@@ -12,17 +12,17 @@ importers:
         specifier: ^2.1.4
         version: 2.2.0(react@19.0.0)
       '@inertiajs/core':
-        specifier: ^3.0.0
-        version: 3.1.1
+        specifier: ^3.11.0
+        version: 3.11.0
       '@inertiajs/react':
-        specifier: ^3.0.0
-        version: 3.1.1(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+        specifier: ^3.11.0
+        version: 3.11.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@inertiajs/vue3':
-        specifier: ^3.0.0
-        version: 3.1.1(vue@3.5.34(typescript@5.9.3))
+        specifier: ^3.11.0
+        version: 3.11.0(vue@3.5.34(typescript@5.9.3))
       '@inertiaui/vanilla':
-        specifier: ^1.0.2
-        version: 1.0.2
+        specifier: ^1.9.2
+        version: 1.9.2
       '@testing-library/react':
         specifier: ^16.0.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
@@ -90,8 +90,8 @@ importers:
   demo-app:
     dependencies:
       '@inertiajs/vite':
-        specifier: ^3.0.0
-        version: 3.1.1(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
+        specifier: ^3.11.0
+        version: 3.11.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@inertiaui/modal-react':
         specifier: workspace:*
         version: link:../react
@@ -106,11 +106,11 @@ importers:
         specifier: ^2.1.5
         version: 2.2.0(vue@3.5.34(typescript@5.9.3))
       '@inertiajs/react':
-        specifier: ^3.0.0
-        version: 3.1.1(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+        specifier: ^3.11.0
+        version: 3.11.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@inertiajs/vue3':
-        specifier: ^3.0.0
-        version: 3.1.1(vue@3.5.34(typescript@5.9.3))
+        specifier: ^3.11.0
+        version: 3.11.0(vue@3.5.34(typescript@5.9.3))
       '@playwright/test':
         specifier: latest
         version: 1.61.1
@@ -118,7 +118,7 @@ importers:
         specifier: ^0.5.10
         version: 0.5.11(tailwindcss@4.3.0)
       '@tailwindcss/vite':
-        specifier: ^4.0.0
+        specifier: ^4.3.0
         version: 4.3.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@vitejs/plugin-react':
         specifier: ^6.0.0
@@ -139,7 +139,7 @@ importers:
         specifier: 19.0.0
         version: 19.0.0(react@19.0.0)
       tailwindcss:
-        specifier: ^4.0.0
+        specifier: ^4.3.0
         version: 4.3.0
       vite:
         specifier: ^8.0.0
@@ -166,11 +166,11 @@ importers:
   react:
     dependencies:
       '@inertiajs/react':
-        specifier: ^3.0.0
-        version: 3.1.1(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+        specifier: ^3.11.0
+        version: 3.11.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@inertiaui/vanilla':
-        specifier: ^1.0.2
-        version: 1.0.2
+        specifier: ^1.9.2
+        version: 1.9.2
       react:
         specifier: ^19.0.0
         version: 19.0.0
@@ -181,11 +181,11 @@ importers:
   vue:
     dependencies:
       '@inertiajs/vue3':
-        specifier: ^3.0.0
-        version: 3.1.1(vue@3.5.34(typescript@5.9.3))
+        specifier: ^3.11.0
+        version: 3.11.0(vue@3.5.34(typescript@5.9.3))
       '@inertiaui/vanilla':
-        specifier: ^1.0.2
-        version: 1.0.2
+        specifier: ^1.9.2
+        version: 1.9.2
       vue:
         specifier: ^3.4.x
         version: 3.5.34(typescript@5.9.3)
@@ -495,29 +495,43 @@ packages:
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
 
-  '@inertiajs/core@3.1.1':
-    resolution: {integrity: sha512-l8NfuI6xaeLcSTUH67fk/RPKGr5Pm+oyeWJy6mBfWxHIiNpMctPQtha5/NLQ+RqGekJdmJ7cHH8l3JDkvoPXYg==}
+  '@inertiajs/core@3.11.0':
+    resolution: {integrity: sha512-YDqkKHsTiDUKofVzE3p6IduuU1u0ZwmheSpk2AZP6Eig3ZwhTlchDiLbUhFUCd138naqlhjRh2rTxIXeKrnmOQ==}
     peerDependencies:
       axios: ^1.15.2
     peerDependenciesMeta:
       axios:
         optional: true
 
-  '@inertiajs/react@3.1.1':
-    resolution: {integrity: sha512-Z1MhuMaRC1rv7hdK8p8I4u88seku358Je4q7OPVG+FRSZAfnUGXGRBYaHq34HYDjoz1axb+/irkk1WdJFs37Rg==}
+  '@inertiajs/react@3.11.0':
+    resolution: {integrity: sha512-G5JZ5B27hPuwPEJ/vw3aW4eFJ4KmGvmcFkA+28IXXgOFQcse0GPCmv0/lLAw2vbbLMNqcsNzWNJH9XJmOZkejA==}
     peerDependencies:
+      '@laravel/echo-react': ^2.0.0
+      '@types/react': ^19.0.0
+      '@types/react-dom': ^19.0.0
       react: ^19.0.0
       react-dom: ^19.0.0
+    peerDependenciesMeta:
+      '@laravel/echo-react':
+        optional: true
+      '@types/react':
+        optional: true
+      '@types/react-dom':
+        optional: true
 
-  '@inertiajs/vite@3.1.1':
-    resolution: {integrity: sha512-QSUzZaKvfPLlcztoTtBoHkz76CFctK+SCGGuME9oGt2X1Dxj5U8c3BmWmLbw7UGesG1bRvrfqwstEmg7kTM8Ow==}
+  '@inertiajs/vite@3.11.0':
+    resolution: {integrity: sha512-BQDD++BbQ/Q7U2E3yPGYki/vkwC+pT2DNUXUItrGeMefLy8aBaJXftF979+hupU/V3rfXf1RpGZZRi+BcQ5jRQ==}
     peerDependencies:
       vite: ^7.0.0 || ^8.0.0
 
-  '@inertiajs/vue3@3.1.1':
-    resolution: {integrity: sha512-k2xdcRIxbflGW9Doo6pg4pUfBK9t7PgODyHJFaf1p9AxOFRdBIKrxxvaGFQTT5L4GjOUdZ9trfDLxZ2IIaCabA==}
+  '@inertiajs/vue3@3.11.0':
+    resolution: {integrity: sha512-O1NnujzskjOWOI4OlGmZfNbpkzzO/PvHGQyMv2de6ntwc2UZvFHUa0UoGOgqV3bjJINMdjJdaU+mOkNPATVERQ==}
     peerDependencies:
+      '@laravel/echo-vue': ^2.0.0
       vue: ^3.0.0
+    peerDependenciesMeta:
+      '@laravel/echo-vue':
+        optional: true
 
   '@inertiaui/docs-theme@https://codeload.github.com/inertiaui/docs-theme/tar.gz/b0793eb27b923806b8acc7cee93afb573d34f3d9':
     resolution: {gitHosted: true, integrity: sha512-R5mthgKHAFqd85K7apNWPQs9NC8IAfOuOBitLqWNOusSm/cEAuo4koPjDOVz33ECM9ZGvSLBU0w0fpWaisJcpw==, tarball: https://codeload.github.com/inertiaui/docs-theme/tar.gz/b0793eb27b923806b8acc7cee93afb573d34f3d9}
@@ -527,8 +541,8 @@ packages:
       vitepress: ^1.6.4
       vue: ^3.5.0
 
-  '@inertiaui/vanilla@1.0.2':
-    resolution: {integrity: sha512-Km9t17ZC5ysdhHd6ntnCuJkDQ7p/USQHVSB0aG4mRypv0i7Hvd0smvXhIlnZ0WboAEx2IFKVxG+fr2UcxtEMaA==}
+  '@inertiaui/vanilla@1.9.2':
+    resolution: {integrity: sha512-QZ9LANwxdDDk2oTnsGBgl6b/RzjyT51bAaegb2l2DgSpRVDBD6z0SgNiyg6ZIFoTcy3RmFf6yenZVj78NyHNjg==}
 
   '@isaacs/cliui@8.0.2':
     resolution: {integrity: sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA==}
@@ -1849,8 +1863,8 @@ packages:
   kolorist@1.8.0:
     resolution: {integrity: sha512-Y+60/zizpJ3HRH8DCss+q95yr6145JXZo46OTpFvDZWLfRCE4qChOyk1b26nMaNpfHHgxagk9dXT5OP0Tfe+dQ==}
 
-  laravel-precognition@2.0.0:
-    resolution: {integrity: sha512-dmA4HGc9m+TsVNsJs9/XQBI8u6j7coilN+qKkBuhuXQzH3HypwS/c5dFQ4UqUGjBbcxIM7zdk91kM/SRZwIvWQ==}
+  laravel-precognition@2.1.1:
+    resolution: {integrity: sha512-Wg05+puJ5qiNsE8rdO5JmSiqQ2xcEf7442AIZiDhZg1JyPOePv5SSCu0fO7z7LqmJcPMxNNuOIcZd6UatEmYug==}
     peerDependencies:
       axios: ^1.4.0
     peerDependenciesMeta:
@@ -2975,35 +2989,40 @@ snapshots:
 
   '@iconify/types@2.0.0': {}
 
-  '@inertiajs/core@3.1.1':
+  '@inertiajs/core@3.11.0':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       es-toolkit: 1.46.1
-      laravel-precognition: 2.0.0
+      laravel-precognition: 2.1.1
 
-  '@inertiajs/react@3.1.1(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
+  '@inertiajs/react@3.11.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
     dependencies:
-      '@inertiajs/core': 3.1.1
+      '@inertiajs/core': 3.11.0
       es-toolkit: 1.46.1
-      laravel-precognition: 2.0.0
+      laravel-precognition: 2.1.1
       react: 19.0.0
       react-dom: 19.0.0(react@19.0.0)
+    optionalDependencies:
+      '@types/react': 19.2.14
+      '@types/react-dom': 19.2.3(@types/react@19.2.14)
     transitivePeerDependencies:
       - axios
 
-  '@inertiajs/vite@3.1.1(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))':
+  '@inertiajs/vite@3.11.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))':
     dependencies:
-      '@inertiajs/core': 3.1.1
+      '@inertiajs/core': 3.11.0
+      '@jridgewell/remapping': 2.3.5
+      magic-string: 0.30.21
       tinyglobby: 0.2.16
       vite: 8.0.13(@types/node@25.8.0)(jiti@2.7.0)
     transitivePeerDependencies:
       - axios
 
-  '@inertiajs/vue3@3.1.1(vue@3.5.34(typescript@5.9.3))':
+  '@inertiajs/vue3@3.11.0(vue@3.5.34(typescript@5.9.3))':
     dependencies:
-      '@inertiajs/core': 3.1.1
+      '@inertiajs/core': 3.11.0
       es-toolkit: 1.46.1
-      laravel-precognition: 2.0.0
+      laravel-precognition: 2.1.1
       vue: 3.5.34(typescript@5.9.3)
     transitivePeerDependencies:
       - axios
@@ -3013,7 +3032,7 @@ snapshots:
       vitepress: 1.6.4(@algolia/client-search@5.56.0)(@types/node@25.8.0)(@types/react@19.2.14)(lightningcss@1.32.0)(postcss@8.5.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(search-insights@2.17.3)(typescript@5.9.3)
       vue: 3.5.34(typescript@5.9.3)
 
-  '@inertiaui/vanilla@1.0.2': {}
+  '@inertiaui/vanilla@1.9.2': {}
 
   '@isaacs/cliui@8.0.2':
     dependencies:
@@ -4095,7 +4114,7 @@ snapshots:
 
   kolorist@1.8.0: {}
 
-  laravel-precognition@2.0.0:
+  laravel-precognition@2.1.1:
     dependencies:
       es-toolkit: 1.46.1
 
