@@ -17,13 +17,12 @@
         "shadcn.css"
     ],
     "module": "./dist/inertiaui-modal.js",
-    "main": "./dist/inertiaui-modal.umd.cjs",
+    "main": "./dist/inertiaui-modal.js",
     "types": "./dist/inertiaui-modal.d.ts",
     "exports": {
         ".": {
             "types": "./dist/inertiaui-modal.d.ts",
-            "import": "./dist/inertiaui-modal.js",
-            "require": "./dist/inertiaui-modal.umd.cjs"
+            "import": "./dist/inertiaui-modal.js"
         },
         "./theme.css": "./theme.css",
         "./shadcn.css": "./shadcn.css"

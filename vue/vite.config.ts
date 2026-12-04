@@ -24,21 +24,14 @@ export default defineConfig({
     build: {
         lib: {
             entry: resolve(__dirname, 'src/inertiauiModal.ts'),
-            name: 'InertiaUIModal',
             fileName: 'inertiaui-modal',
+            // Inertia 3 ships as ES modules only, so a CommonJS or UMD build couldn't load it
+            formats: ['es'],
         },
         sourcemap: true,
         minify: false,
         rollupOptions: {
             external: ['@inertiajs/core', '@inertiajs/vue3', '@inertiaui/vanilla', 'vue'],
-            output: {
-                globals: {
-                    vue: 'Vue',
-                    '@inertiajs/core': 'InertiaCore',
-                    '@inertiajs/vue3': 'InertiaVue3',
-                    '@inertiaui/vanilla': 'InertiaUIVanilla',
-                },
-            },
         },
     },
 })
