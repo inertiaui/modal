@@ -116,6 +116,8 @@ class ModalVisitTest extends TestCase
             'slideover' => true,
             'closeButton' => null,
             'closeExplicitly' => null,
+            'closeOnClickOutside' => null,
+            'blocking' => null,
             'maxWidth' => '3xl',
             'paddingClasses' => null,
             'panelClasses' => null,

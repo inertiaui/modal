@@ -16,7 +16,9 @@ class ModalConfig implements Arrayable
         protected ?string $maxWidth = null,
         protected ?string $paddingClasses = null,
         protected ?string $panelClasses = null,
-        protected ?ModalPosition $position = null
+        protected ?ModalPosition $position = null,
+        protected ?bool $closeOnClickOutside = null,
+        protected ?bool $blocking = null,
     ) {
         //
     }
@@ -74,6 +76,27 @@ class ModalConfig implements Arrayable
     public function closeExplicitly(?bool $closeExplicitly = true): self
     {
         $this->closeExplicitly = $closeExplicitly;
+
+        return $this;
+    }
+
+    /**
+     * Determines if clicking outside the modal closes it.
+     */
+    public function closeOnClickOutside(?bool $closeOnClickOutside = true): self
+    {
+        $this->closeOnClickOutside = $closeOnClickOutside;
+
+        return $this;
+    }
+
+    /**
+     * Determines if the modal blocks the page beneath it. A modal that doesn't
+     * block leaves the page interactive.
+     */
+    public function blocking(?bool $blocking = true): self
+    {
+        $this->blocking = $blocking;
 
         return $this;
     }
@@ -173,6 +196,8 @@ class ModalConfig implements Arrayable
             'slideover' => $this->type instanceof ModalType && $this->type === ModalType::Slideover,
             'closeButton' => $this->closeButton,
             'closeExplicitly' => $this->closeExplicitly,
+            'closeOnClickOutside' => $this->closeOnClickOutside,
+            'blocking' => $this->blocking,
             'maxWidth' => $this->maxWidth,
             'paddingClasses' => $this->paddingClasses,
             'panelClasses' => $this->panelClasses,

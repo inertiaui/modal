@@ -26,6 +26,8 @@ class ModalConfigTest extends TestCase
             'slideover' => null,
             'closeButton' => null,
             'closeExplicitly' => null,
+            'closeOnClickOutside' => null,
+            'blocking' => null,
             'maxWidth' => null,
             'paddingClasses' => null,
             'panelClasses' => null,
@@ -71,6 +73,18 @@ class ModalConfigTest extends TestCase
 
         $config = ModalConfig::new()->closeExplicitly(false);
         $this->assertFalse($config->toArray()['closeExplicitly']);
+    }
+
+    #[Test]
+    public function it_can_configure_closing_on_outside_clicks_and_blocking()
+    {
+        $config = ModalConfig::new()->closeOnClickOutside(false)->blocking(false);
+        $this->assertFalse($config->toArray()['closeOnClickOutside']);
+        $this->assertFalse($config->toArray()['blocking']);
+
+        $config = ModalConfig::new()->closeOnClickOutside()->blocking();
+        $this->assertTrue($config->toArray()['closeOnClickOutside']);
+        $this->assertTrue($config->toArray()['blocking']);
     }
 
     #[Test]
@@ -165,6 +179,8 @@ class ModalConfigTest extends TestCase
             'slideover' => false,
             'closeButton' => true,
             'closeExplicitly' => null,
+            'closeOnClickOutside' => null,
+            'blocking' => null,
             'maxWidth' => '2xl',
             'paddingClasses' => 'p-4',
             'panelClasses' => 'bg-white',
