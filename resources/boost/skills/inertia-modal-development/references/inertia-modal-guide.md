@@ -1,381 +1,336 @@
 # Inertia Modal Reference
 
-Complete reference for `inertiaui/modal`. Full documentation: https://inertiaui.com/inertia-modal/docs
+The full reference for `inertiaui/modal` 4. The documentation lives at https://inertiaui.com/inertia-modal/docs/v4/introduction.
+
+Contents: Requirements, Installation, App Setup, Styling, Backend, Components, Programmatic Usage, Local Modals, Navigation and History, Direct Visits, Closing Modals, Nested Modals, Event Bus, Reloading Props, Configuration, Testing.
 
 ## Requirements
 
-### Backend
-- PHP 8.2+
-- Laravel 11.11+ or Laravel 12+
-- Inertia Laravel 2.0+
-
-### Frontend
-- Tailwind CSS 4+ (or headless mode with Tailwind 3)
-- **React**: React 19+ with `@inertiajs/react` 2.3.15+
-- **Vue**: Vue 3.4+ with `@inertiajs/vue3` 2.3.15+
+- PHP 8.2+, Laravel 12 or 13, and Inertia Laravel 3.8+.
+- `@inertiajs/vue3` or `@inertiajs/react` 3.11+, with Vue 3.4+ or React 19+.
+- Tailwind CSS 4.3+.
+- The Vue and React packages ship as ES modules only.
 
 ## Installation
 
-### Composer (recommended)
+Install the Composer package, then link the frontend package from `vendor`, so it stays in sync with the backend:
+
 ```bash
-composer require inertiaui/modal
+composer require inertiaui/modal:^4.0.0
+
+npm install vendor/inertiaui/modal/vue      # Vue
+npm install vendor/inertiaui/modal/react    # React
+pnpm add file:vendor/inertiaui/modal/vue    # pnpm needs the file: protocol
 ```
 
-Then link the frontend package:
-```bash
-# Vue
-npm install vendor/inertiaui/modal/vue
-
-# React
-npm install vendor/inertiaui/modal/react
-```
-
-### NPM (alternative)
-```bash
-# Vue
-npm install @inertiaui/modal-vue
-
-# React
-npm install @inertiaui/modal-react
-```
+Alternatively, install `@inertiaui/modal-vue@^4.0.0` or `@inertiaui/modal-react@^4.0.0` from npm and keep its version in step with the Composer package.
 
 ## App Setup
 
-### Vue
+Pass `withModal` to the `withApp` option of `createInertiaApp`. It also covers SSR, as `withApp` runs on the server:
+
 ```js
-import { renderApp } from '@inertiaui/modal-vue'
+import { createInertiaApp } from '@inertiajs/vue3'
+import { withModal } from '@inertiaui/modal-vue'
 
 createInertiaApp({
-    setup({ el, App, props, plugin }) {
-        createApp({ render: renderApp(App, props) })
-            .use(plugin)
-            .mount(el)
-    }
+    withApp: withModal,
 })
 ```
 
-### React
 ```jsx
-import { renderApp } from '@inertiaui/modal-react'
+import { createInertiaApp } from '@inertiajs/react'
+import { withModal } from '@inertiaui/modal-react'
+
+createInertiaApp({
+    withApp: withModal,
+})
+```
+
+To combine it with an existing `withApp` function, call `withModal` from it:
+
+<!-- TODO(adapter): confirm the Vue withModal signature, (app, options). -->
+
+```js
+// Vue
+createInertiaApp({
+    withApp(app, options) {
+        app.use(i18n)
+        withModal(app, options)
+    },
+})
+```
+
+```jsx
+// React: withModal finds Inertia's App inside providers and StrictMode
+createInertiaApp({
+    withApp(app) {
+        return withModal(<ThemeProvider>{app}</ThemeProvider>)
+    },
+})
+```
+
+With a custom `setup` function, wrap Inertia's `App` in `ModalRoot` instead. React needs no provider, so `useModal` and `useModalStack` work in any component:
+
+<!-- TODO(adapter): confirm how the Vue ModalRoot receives the App, and whether it takes a skeleton prop. -->
+
+```js
+// Vue
+import { ModalRoot } from '@inertiaui/modal-vue'
+
+createInertiaApp({
+    setup({ el, App, props, plugin }) {
+        createApp({ render: () => h(ModalRoot, () => h(App, props)) })
+            .use(plugin)
+            .mount(el)
+    },
+})
+```
+
+```jsx
+// React
+import { ModalRoot } from '@inertiaui/modal-react'
 
 createInertiaApp({
     setup({ el, App, props }) {
-        const root = createRoot(el);
-        root.render(renderApp(App, props));
-    }
-});
+        createRoot(el).render(
+            <ModalRoot>
+                <App {...props} />
+            </ModalRoot>
+        )
+    },
+})
 ```
 
-### Tailwind CSS 4
-Add to your CSS file:
+Never add a layout that renders `ModalRoot`, a `ModalStackProvider`, or a `renderApp` call. They belonged to 3.x.
+
+## Styling
+
+Import the theme after Tailwind. Apps on a Laravel starter kit also import `shadcn.css`, so the modals use the kit's colors and radius. No `@source` line is needed:
+
 ```css
-/* Vue */
-@source "../node_modules/@inertiaui/modal-vue/src";
-
-/* React */
-@source "../node_modules/@inertiaui/modal-react/src";
+@import 'tailwindcss';
+@import '@inertiaui/modal-vue/theme.css';   /* or @inertiaui/modal-react */
+@import '@inertiaui/modal-vue/shadcn.css';  /* starter kit apps only */
 ```
 
-## Backend Usage
+Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the Sheet. Dark mode follows the app's `dark` variant. Customize the look with these tokens:
 
-### Opening a Route as a Modal
+- Colors: `--color-iui-modal-surface`, `-foreground`, `-border`, `-backdrop`, `-close`, `-close-hover`, `-ring`, and `-ring-offset`, each with the `--color-iui-modal-` prefix.
+- `--radius-iui-modal` and `--shadow-iui-modal`.
+- `--spacing-iui-modal-padding` for modals and `--spacing-iui-modal-slideover-padding` for slideovers.
+- `--container-iui-modal-sm` through `--container-iui-modal-7xl`, the widths of the `maxWidth` values. Redefining a token changes what that value means for every modal.
+
+```css
+:root {
+    --color-iui-modal-backdrop: rgb(0 0 0 / 0.6);
+    --radius-iui-modal: 1rem;
+    --container-iui-modal-xl: 40rem;
+}
+```
+
+All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, and the panel has `data-position` and `data-inertiaui-modal-entered`.
+
+<!-- TODO(adapter): confirm that the Vue markup uses the same class names, data attributes, and shared backdrop. -->
+
+Prefer tokens over replacing `panelClasses` or `paddingClasses`: a custom value replaces the default classes, including their token utilities.
+
+## Backend
+
+### Rendering a Modal
+
+Return `Inertia::modal()` instead of `Inertia::render()`. It accepts everything `Inertia::render()` accepts, such as `Arrayable` props, a `ProvidesInertiaProperties` class, and an enum as the component name:
+
 ```php
-// Simple modal (no URL change)
-return Inertia::modal('EditUser', [
-    'user' => $user,
+use App\Models\Role;
+use Inertia\Inertia;
+
+// $user is the User model of the route...
+
+return Inertia::modal('Users/Edit', [
     'roles' => Role::pluck('name', 'id'),
-]);
-
-// With base route (enables URL change and browser history)
-return Inertia::modal('EditUser', ['user' => $user])
-    ->baseRoute('users.index');
-
-// With base URL
-return Inertia::modal('EditUser', ['user' => $user])
-    ->baseUrl('/users');
+    'user' => $user,
+])->baseRoute('users.index');
 ```
 
-### Deferred Props
+- `baseRoute($name, $parameters = [], $absolute = true)` sets the page beneath the modal on a direct visit, such as a refresh, a bookmark, or a link from another site.
+- `baseUrl('/users')` does the same with a URL.
+- `replace()` makes the modal replace the top modal instead of stacking on it, also when a form redirects to this route.
+
+The base URL is chosen in this order: the page the modal opens from, or the page beneath the open modals; for a visit made by Inertia's router, such as a redirect, the page the visit came from; then `baseRoute` or `baseUrl`. The Referer header only counts on Inertia requests from the same origin. A base URL that points to the modal itself is skipped.
+
+### Closing From the Server
+
+A redirect back to the page beneath the modals keeps the modals open, so validation errors show in the modal. Close the modal on success with `closeModal()`:
+
 ```php
-Inertia::modal('Invoice/Overview', [
-    'invoice' => $invoice,
-    'lines' => Inertia::defer(fn () => $invoice->getLines()),
-]);
+use App\Http\Requests\StoreRoleRequest;
+use App\Models\Role;
+
+class RoleController
+{
+    public function store(StoreRoleRequest $request)
+    {
+        Role::create($request->validated());
+
+        return back()->closeModal();
+    }
+}
 ```
 
-### Lazy Props
+- `closeModal()` closes the top modal, so a parent modal stays open. `closeModal(all: true)` closes every modal.
+- `Inertia::closeModal()` and `Inertia::closeModal(all: true)` do the same from code that doesn't build the redirect, such as an action class.
+- Both send the instruction as Inertia flash data, so it arrives with the next Inertia page response. A redirect may still chain `with()` to flash a message.
+- A visit to any other page than the one beneath the modals closes every modal without `closeModal()`.
+
+### Redirecting Back
+
+Requests made while modals are open carry the URL of the page beneath them, and Inertia Modal uses it as the previous URL. Laravel's own `back()` and validation redirects therefore return to that page. There is no `back_from_modal()` helper, custom redirector, or config file.
+
+### Deferred, Optional, and Scroll Props
+
+Use Inertia's own prop types in `Inertia::modal()`. They load from the modal's URL:
+
 ```php
-Inertia::modal('Team', [
+use Inertia\Inertia;
+
+// $team is the Team model of the route...
+
+return Inertia::modal('Teams/Show', [
     'team' => $team,
-    'members' => Inertia::lazy(fn () => $team->getMembers()),
+    'projects' => Inertia::defer(fn () => $team->projects),
+    'members' => Inertia::optional(fn () => $team->members),
+    'invites' => Inertia::scroll(fn () => $team->invites()->paginate(20)),
 ]);
 ```
 
-### Optional Props (Load When Visible)
+Use `Inertia::optional()` for lazy props. `Inertia::lazy()` belonged to older Inertia versions.
+
+### Building Options on the Server
+
+`ModalVisit` and `ModalConfig` build the options of `visitModal()` in PHP, such as for a prop that a page passes to `visitModal()`. Options left unset arrive as `null` and keep their defaults:
+
 ```php
-Inertia::modal('Invoice/Overview', [
-    'invoice' => $invoice,
-    'customer' => Inertia::optional(fn () => $invoice->getCustomer()),
+use App\Models\User;
+use Inertia\Inertia;
+use InertiaUI\Modal\ModalConfig;
+use InertiaUI\Modal\ModalVisit;
+
+return Inertia::render('Users/Index', [
+    'users' => User::paginate(),
+    'editModal' => ModalVisit::make()
+        ->navigate()
+        ->config(
+            ModalConfig::make()
+                ->slideover()
+                ->maxWidth('xl')
+        ),
 ]);
 ```
 
-### Backend Configuration
-```php
-return Inertia::modal('EditUser', ['user' => $user])
-    ->baseRoute('users.index')
-    ->maxWidth('2xl')
-    ->position('center')
-    ->slideover();
-```
+- `ModalVisit` methods: `method`, `navigate`, `replace`, `progress(bool $show = true, ?int $delay = null)`, `data`, `headers`, `config` (a `ModalConfig` or a closure that receives one), and `queryStringArrayFormat`.
+- `ModalConfig` methods: `modal`, `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `blocking`, `maxWidth` (`sm` to `7xl`, anything else throws), `position` with a `ModalPosition` enum or the `top`, `center`, `bottom`, `left`, and `right` shortcuts, `paddingClasses`, and `panelClasses`.
 
-### Redirector
-The package extends Laravel's redirector so `back()` respects modal base URLs. Disable via config:
-```php
-// config/inertiaui-modal.php
-return [
-    'bind_extended_redirector' => false,
-];
-```
+## Components
 
-Use `back_from_modal()` helper when the extended redirector is disabled.
+Import everything from `@inertiaui/modal-vue` or `@inertiaui/modal-react`: `ModalLink`, `Modal`, `HeadlessModal`, `Deferred`, `WhenVisible`, `InfiniteScroll`, `useModal`, `useModalStack`, `visitModal`, `prefetch`, `flushPrefetchedModals`, `putConfig`, `getConfig`, `resetConfig`, `withModal`, and `ModalRoot`. Types include `ModalInstance`, `ModalConfig`, `ModalTypeConfig`, `VisitOptions`, `ReloadOptions`, `BeforeCloseEvent`, and `CloseReason`.
 
-### Static Methods
-```php
-// Hook into base URL re-rendering
-Modal::beforeBaseRerender(callable $callback);
+<!-- TODO(adapter): confirm that the Vue package exports the same components, functions, and types. -->
 
-// Exclude middleware from base URL subrequests
-Modal::excludeMiddlewareOnBaseUrl([
-    \Illuminate\Cookie\Middleware\EncryptCookies::class,
-]);
-```
+### `ModalLink`
 
-## Frontend Components
+Works like Inertia's `Link`, but opens the URL in a modal. It renders an `<a>` by default:
 
-### `ModalLink` Component
-
-Basic usage:
 ```vue
-<!-- Vue -->
-<ModalLink href="/users/create">Create User</ModalLink>
-```
-```jsx
-// React
-<ModalLink href="/users/create">Create User</ModalLink>
-```
-
-With props:
-```vue
-<!-- Vue -->
-<ModalLink
-    href="/users/create"
-    method="post"
-    :data="{ default_name: 'John Doe' }"
-    :headers="{ 'X-Header': 'Value' }"
-    as="button"
-    navigate
-    slideover
-    max-width="lg"
-    :close-button="false"
-    :close-explicitly="true"
-    :close-on-click-outside="false"
-    padding-classes="p-8"
-    panel-classes="bg-blue-50 rounded-lg"
-    position="top"
->
-    Create User
+<ModalLink href="/users/create" navigate :prefetch="['hover', 'click']" #default="{ loading }">
+    {{ loading ? 'Loading...' : 'Create User' }}
 </ModalLink>
 ```
 
 ```jsx
-// React
-<ModalLink
-    href="/users/create"
-    method="post"
-    data={{ default_name: 'John Doe' }}
-    headers={{ 'X-Header': 'Value' }}
-    as="button"
-    navigate={true}
-    slideover
-    maxWidth="lg"
-    closeButton={false}
-    closeExplicitly={true}
-    closeOnClickOutside={false}
-    paddingClasses="p-8"
-    panelClasses="bg-blue-50 rounded-lg"
-    position="top"
->
-    Create User
+<ModalLink href="/users/create" navigate prefetch={['hover', 'click']}>
+    {({ loading }) => <span>{loading ? 'Loading...' : 'Create User'}</span>}
 </ModalLink>
 ```
 
-#### Prefetching
+- Request props: `method` (default `get`), `data`, `headers`, and `queryStringArrayFormat` (`brackets` or `indices`).
+- Behavior props: `navigate`, `replace`, `progress` (`{ delay }` in milliseconds, or `false`), `beforeClose`, and `as` for another element or component.
+- Prefetch props: `prefetch` (`true` for `hover`, `hover` after 75 ms, `click` on mousedown, `mount`, or an array), `cacheFor` (default 30 seconds, in milliseconds, a duration such as `'1m'`, or a `[stale, expire]` pair), and `cacheTags`.
+- Every [configuration](#configuration) prop, such as `slideover` or `maxWidth`. Props on `ModalLink` win over props on `Modal`, which win over the defaults.
+- Events: `start`, `success`, `error` (also for a non-modal response), `close`, `after-leave`, `focus`, `blur`, `prefetching`, and `prefetched`. Other listeners, such as `@user-created` in Vue or `onUserCreated` in React, receive the events the modal emits.
+- A click with a modifier key or the middle button opens the URL in a new tab, like a regular link. The new tab loads it as a direct visit. A `ModalLink` rendered as a button always opens the modal.
+- An `href` of `#name` opens a [local modal](#local-modals).
+
+### `Modal`
+
+Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props plus `close`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, and `modalContext`, the modal instance:
+
 ```vue
-<!-- Vue -->
-<ModalLink href="/users/create" prefetch="hover">Create User</ModalLink>
-<ModalLink href="/users/create" prefetch="click">Create User</ModalLink>
-<ModalLink href="/users/create" prefetch="mount">Create User</ModalLink>
-<ModalLink href="/users/create" :prefetch="['hover', 'click']">Create User</ModalLink>
-<ModalLink href="/users/create" :prefetch="true">Create User</ModalLink> <!-- same as "hover" -->
-<ModalLink href="/users/create" prefetch="hover" :cache-for="60000">Create User</ModalLink>
-```
-
-Programmatic prefetch:
-```js
-import { prefetch } from '@inertiaui/modal-vue' // or modal-react
-prefetch('/users/create')
-```
-
-#### Custom Tag / Component
-```vue
-<!-- Vue: render as button -->
-<ModalLink href="/users/create" as="button">Create User</ModalLink>
-
-<!-- Vue: render as custom component -->
-<ModalLink href="/users/create" :as="MyCustomButton">Create User</ModalLink>
-```
-
-#### Loading State
-```vue
-<!-- Vue -->
-<ModalLink #default="{ loading }">
-    {{ loading ? 'Loading...' : 'Open Modal' }}
-</ModalLink>
+<Modal v-slot="{ close, reload }">
+    <button type="button" @click="close">Cancel</button>
+</Modal>
 ```
 
 ```jsx
-// React
-<ModalLink>
-    {({ loading }) => (
-        <span>{loading ? 'Loading...' : 'Open Modal'}</span>
-    )}
-</ModalLink>
-```
-
-#### ModalLink Events
-- `@start` / `onStart` — request started
-- `@success` / `onSuccess` — modal fetched and opened
-- `@error` / `onError` — request failed
-- `@close` / `onClose` — modal closed
-- `@after-leave` / `onAfterLeave` — modal removed from DOM
-- `@prefetching` / `onPrefetching` — prefetch started
-- `@prefetched` / `onPrefetched` — prefetch completed
-
-### `Modal` Component
-
-Basic usage:
-```vue
-<!-- Vue -->
 <Modal>
-    <h1>Create User</h1>
-    <form><!-- ... --></form>
+    {({ close, reload }) => <button type="button" onClick={close}>Cancel</button>}
 </Modal>
 ```
 
-```jsx
-// React
-<Modal>
-    <h1>Create User</h1>
-    <form>{/* ... */}</form>
-</Modal>
-```
+- Events: `success`, `close`, `focus`, `blur`, and `after-leave`, as `onSuccess` and so on in React. Other listeners receive the events the modal emits.
+- A ref on `Modal` has the same methods and state, such as `modalRef.value.close()` in Vue or `modalRef.current.close()` in React.
+- `Modal` also takes every [configuration](#configuration) prop.
 
-#### Slot Props / Render Props
-```vue
-<!-- Vue -->
-<Modal v-slot="{ close, reload, emit, getParentModal, getChildModal }">
-    <button @click="close">Close</button>
-    <button @click="reload({ only: ['users'] })">Refresh</button>
-    <button @click="emit('userCreated', user)">Save</button>
-</Modal>
-```
+<!-- TODO(adapter): confirm the Vue slot props and events of Modal. -->
 
-```jsx
-// React
-<Modal>
-    {({ close, reload, emit, getParentModal, getChildModal }) => (
-        <>
-            <button onClick={close}>Close</button>
-            <button onClick={() => reload({ only: ['users'] })}>Refresh</button>
-            <button onClick={() => emit('userCreated', user)}>Save</button>
-        </>
-    )}
-</Modal>
-```
+### `HeadlessModal`
 
-#### Modal Events
-- `@after-leave` / `onAfterLeave` — removed from DOM
-- `@blur` / `onBlur` — lost focus (another modal opened on top)
-- `@close` / `onClose` — modal closed
-- `@focus` / `onFocus` — gained focus (modal on top closed)
-- `@success` / `onSuccess` — modal fetched and opened
+Has the same props, slot props, events, and ref as `Modal`, but renders no dialog. A custom UI renders the dialog and backdrop, moves focus, locks scrolling, and handles the Esc key and outside clicks itself, only while `onTopOfStack` is true and as far as `config.closeExplicitly` and `config.closeOnClickOutside` allow. Pass the reason to `close`, such as `close('escape')`. Once `isOpen` turns `false`, play the leave transition, then call `afterLeave` to remove the modal from the stack.
 
-#### Using Refs
-```vue
-<!-- Vue -->
-<script setup>
-const modalRef = ref(null);
-function closeModal() { modalRef.value.close(); }
-function reloadData() { modalRef.value.reload({ only: ['users'] }); }
-function emitEvent() { modalRef.value.emit('userCreated', user); }
-</script>
-<template>
-    <Modal ref="modalRef"><!-- ... --></Modal>
-</template>
-```
+### `useModal`
+
+Returns the modal instance from any component rendered inside a modal, including local modals, and `null` outside a modal. In React, the component re-renders as the modal changes.
+
+<!-- TODO(adapter): confirm what the Vue useModal() returns, whether it's reactive, and how it exposes portalContainer. -->
+
+- State: `id`, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, and `portalContainer`.
+- Methods: `close(reason?)`, which resolves to `false` when a before-close callback kept the modal open; `onBeforeClose(callback)`, which returns a function that removes the callback; `emit`, `on`, `reload`, `poll`, `getParentModal`, and `getChildModal`.
+
+Inside a modal, Inertia's `usePage()` returns the page beneath the modals. Read the modal's props from the component's props or `useModal().props`.
+
+A popover, dropdown, or select that renders into `body` ends up behind the native dialog. Render it into `portalContainer`, which is also excluded from outside-click detection:
 
 ```jsx
-// React
-const modalRef = useRef(null);
-function closeModal() { modalRef.current.close(); }
-<Modal ref={modalRef}>{/* ... */}</Modal>
-```
-
-### `HeadlessModal` Component
-
-For building custom modal UIs. Provides all modal functionality without default styling.
-
-Available props/slot props:
-- `afterLeave` — function to call after leave transition
-- `close` — function to close the modal
-- `config` — configuration passed to the modal
-- `emit` — function to emit an event
-- `getChildModal` — function to get first child modal
-- `getParentModal` — function to get parent modal
-- `id` — modal's unique ID
-- `index` — modal stack index
-- `isOpen` — boolean, is modal open
-- `modalContext` — object with all props
-- `onTopOfStack` — boolean, is modal on top
-- `reload` — function to reload props
-- `setOpen` — function to toggle open state
-- `shouldRender` — boolean, should modal render content
-
-### `useModal` Hook / Composable
-
-Access modal context from child components:
-```vue
-<!-- Vue -->
-<script setup>
-import { useModal } from '@inertiaui/modal-vue'
-const { props, close, reload, emit } = useModal()
-</script>
-```
-
-```jsx
-// React
 import { useModal } from '@inertiaui/modal-react'
-const { props, close, reload, emit } = useModal()
+import * as Popover from '@radix-ui/react-popover'
+
+export default function RoleSelect() {
+    const modal = useModal()
+
+    return (
+        <Popover.Root>
+            <Popover.Trigger>Choose a role</Popover.Trigger>
+            <Popover.Portal container={modal?.portalContainer}>
+                <Popover.Content>{/* ... */}</Popover.Content>
+            </Popover.Portal>
+        </Popover.Root>
+    )
+}
 ```
 
-### `Deferred` Component
+In Vue with Reka UI, use `<PopoverPortal :to="modal?.portalContainer ?? 'body'">`.
 
-Import from modal package (not Inertia) when used inside modals:
+### `Deferred`, `WhenVisible`, and `InfiniteScroll`
+
+Import these from the modal package, not from Inertia, in components that render inside a modal. Inertia's own components read the page beneath the modals. They take the same props and slots as Inertia's, load from the modal's URL, and fall back to Inertia's own outside a modal. `InfiniteScroll` never updates the URL in a modal.
+
 ```vue
-<!-- Vue -->
 <script setup>
 import { Deferred, Modal } from '@inertiaui/modal-vue'
+
+defineProps({ invoice: Object, lines: Array })
 </script>
+
 <template>
     <Modal>
         <Deferred data="lines">
@@ -386,302 +341,259 @@ import { Deferred, Modal } from '@inertiaui/modal-vue'
 </template>
 ```
 
-```jsx
-// React
-import { Deferred, Modal } from '@inertiaui/modal-react'
-<Modal>
-    <Deferred data="lines" fallback={<p>Loading...</p>}>
-        <InvoiceLines lines={lines} />
-    </Deferred>
-</Modal>
-```
-
-### `WhenVisible` Component
-
-Import from modal package when used inside modals:
-```vue
-<!-- Vue -->
-import { WhenVisible, Modal } from '@inertiaui/modal-vue'
-<Modal>
-    <WhenVisible data="customer">
-        <template #fallback>Loading...</template>
-        <CustomerComponent :customer="customer" />
-    </WhenVisible>
-</Modal>
-```
-
 ## Programmatic Usage
 
-### `visitModal`
-```js
-// Vue — standalone function
-import { visitModal } from '@inertiaui/modal-vue'
-visitModal('/users/create')
+Import `visitModal` from the package in both Vue and React. It runs in the browser only, so call it from an event handler or an effect. It returns a promise for the modal instance, which rejects when the response isn't a modal:
 
-// React — from useModalStack hook
-import { useModalStack } from '@inertiaui/modal-react'
-const { visitModal } = useModalStack()
-visitModal('/users/create')
-```
-
-Options:
 ```js
-visitModal('/users/create', {
-    method: 'post',
+import { visitModal } from '@inertiaui/modal-vue' // or '@inertiaui/modal-react'
+
+const modal = await visitModal('/users/create', {
+    method: 'get',
+    data: {},
+    headers: {},
+    queryStringArrayFormat: 'brackets',
     navigate: true,
-    data: { default_name: 'John Doe' },
-    headers: { 'X-Header': 'Value' },
-    config: {
-        slideover: true,
-    },
-    listeners: {
-        userCreated(user) { console.log(user) }
-    },
+    replace: false,
+    progress: { delay: 250 },
+    config: { slideover: true, maxWidth: 'xl' },
+    props: {},                 // local modals only
+    listeners: { userCreated: (user) => {} },
+    beforeClose: ({ reason, cancelable, cancel }) => {},
     onStart: () => {},
     onSuccess: () => {},
-    onError: () => {},
+    onError: (error) => {},
     onClose: () => {},
     onAfterLeave: () => {},
-    queryStringArrayFormat: 'brackets', // or 'indices'
 })
 ```
 
-### Local Modals
-Open without a server request using `#` prefix:
-```vue
-<!-- Vue -->
-<ModalLink href="#confirm-action">Perform Action</ModalLink>
-<Modal name="confirm-action"><!-- ... --></Modal>
-```
+- `prefetch(url, options)` loads a modal ahead of time. It takes `method`, `data`, `headers`, `queryStringArrayFormat`, `cacheFor`, `cacheTags`, `onPrefetching`, and `onPrefetched`. A later `visitModal` with the same method, URL, and data opens it without waiting for the server.
+- `flushPrefetchedModals('users')` flushes the prefetched modals with that tag, and without arguments every prefetched modal. A visit with Inertia's `invalidateCacheTags` option flushes them as well.
+- `useModalStack()` returns `{ stack, visitModal, prefetch, flushPrefetchedModals, closeAll }`, with the modals from bottom to top in `stack`. `closeAll()` runs the before-close callbacks, and `closeAll(true)` skips them and the leave transitions. It needs no provider.
 
-Pass props to local modals:
-```js
-visitModal('#confirm-action', {
-    props: { message: 'Are you sure?', itemId: 123 }
-})
-```
+<!-- TODO(adapter): confirm what the Vue useModalStack() returns. -->
 
-Access in modal slot:
+## Local Modals
+
+A local modal lives in the page instead of behind a URL, such as a confirmation dialog. Declare it with a `name`, and open it with a `#` in front of the name:
+
 ```vue
-<Modal name="confirm-action" v-slot="{ message, itemId }">
-    <p>{{ message }}</p>
+<ModalLink href="#confirm-delete">Delete</ModalLink>
+
+<Modal name="confirm-delete" v-slot="{ close, user }">
+    <p>Delete {{ user?.name }}?</p>
+    <button type="button" @click="close">Cancel</button>
 </Modal>
 ```
 
-## Reload Props
+```js
+visitModal('#confirm-delete', { props: { user } })
+```
+
+The page must render the named `Modal` before it opens. Local modals stack, replace, run before-close callbacks, and support `useModal()` like any other modal. They have no URL, so `navigate` doesn't apply.
+
+<!-- TODO(adapter): confirm that local modal props arrive as slot props in Vue. -->
+
+## Navigation and History
+
+- `navigate` on `ModalLink`, `visitModal`, `ModalVisit`, or `putConfig('navigate', true)` puts the modal URL in the address bar and gives each modal a history entry.
+- Back closes the top modal, and Forward reopens it, at any depth. The page beneath doesn't remount.
+- A visit that lands back on the page beneath the modals keeps them open. A visit anywhere else closes every modal, with the `navigation` close reason.
+- A visit from a `navigate` modal replaces its history entry, so Back doesn't return to a submitted form.
+- Partial reloads and polls of the page beneath go to its own URL while a modal URL shows.
+
+## Direct Visits
+
+A direct visit to a modal URL, such as a refresh, renders the modal at once over a skeleton, then loads the base URL beneath it with a regular Inertia visit. The modal URL stays in the address bar, and the base route runs in its own request with all of its middleware. A base URL that is itself a modal route opens beneath the first modal, up to five levels deep. Without a base URL, the skeleton stays beneath the modal, and closing the modal visits `/`.
+
+The default skeleton is an empty screen with the `im-skeleton` class. To show your layout instead, pass a page component with an empty body. It receives the props of the modal page, including shared data:
 
 ```js
-// Reload all
-reload()
+import { putConfig } from '@inertiaui/modal-vue' // or '@inertiaui/modal-react'
+import AppSkeleton from './Layouts/AppSkeleton.vue'
 
-// Reload specific
-reload({ only: ['permissions'] })
-reload({ except: ['roles'] })
-
-// With data and headers
-reload({ data: { email: 'test@example.com' } })
-reload({ headers: { 'X-Custom': 'value' } })
-
-// With lifecycle events
-reload({
-    only: ['permissions'],
-    onStart: () => {},
-    onSuccess: (response) => {},
-    onError: (error) => {},
-    onFinish: () => {},
-})
+putConfig('skeleton', AppSkeleton)
 ```
+
+In React, the `skeleton` prop of `ModalRoot` takes precedence over the option. During SSR, the server renders the skeleton, and the modal opens once the page hydrates.
+
+## Closing Modals
+
+- The close button, the Esc key, and outside clicks close the modal, depending on its configuration. `closeExplicitly` blocks both the Esc key and outside clicks, while `closeOnClickOutside: false` blocks only outside clicks.
+- `close` from the slot props, a ref, or `useModal()` closes the modal and every modal stacked on it, top first.
+- `closeModal()` on the server closes the top modal after a redirect. See [Closing From the Server](#closing-from-the-server).
+
+To keep a modal open, such as with unsaved changes, register a before-close callback. Returning `false` or calling `cancel()` keeps the modal open, and a callback may return a promise:
+
+```vue
+<script setup>
+import { useForm } from '@inertiajs/vue3'
+import { Modal, useModal } from '@inertiaui/modal-vue'
+
+const modal = useModal()
+const form = useForm({ name: '' })
+
+modal.onBeforeClose(({ cancelable, cancel }) => {
+    if (cancelable && form.isDirty && !confirm('Discard your changes?')) {
+        cancel()
+    }
+})
+</script>
+```
+
+```jsx
+import { useForm } from '@inertiajs/react'
+import { Modal, useModal } from '@inertiaui/modal-react'
+import { useEffect } from 'react'
+
+export default function CreateRole() {
+    const modal = useModal()
+    const form = useForm({ name: '' })
+
+    useEffect(
+        () =>
+            modal.onBeforeClose(({ cancelable, cancel }) => {
+                if (cancelable && form.isDirty && !confirm('Discard your changes?')) {
+                    cancel()
+                }
+            }),
+        [modal, form.isDirty],
+    )
+
+    return <Modal>{/* ... */}</Modal>
+}
+```
+
+The opening page may pass `beforeClose` to `ModalLink` or `visitModal` as well. The close reasons are `escape`, `outside`, `close-button`, `back`, `navigation`, `server`, `replace`, and `programmatic`. The `back`, `navigation`, `server`, and `replace` reasons always close the modal: `cancelable` is `false`, and `cancel()` does nothing. A child modal that stays open keeps its parent open.
+
+## Nested Modals
+
+A `ModalLink` inside a modal opens a new modal on top of it. Only the top modal handles the Esc key, outside clicks, and focus, and the modals beneath it get a slight blur.
+
+- Forms in nested modals submit with Inertia's `useForm` or router. `return back()->closeModal();` closes only the top modal. Don't use Axios for this.
+- `replace` on `ModalLink` or `visitModal`, or `Inertia::modal()->replace()` on the server, swaps the top modal for the new one, such as for the steps of a wizard. The client option wins over the server.
+- `getParentModal()` and `getChildModal()` return the modal beneath or on top, or `null`. A child may call `getParentModal().emit('roleCreated', role)` or `getParentModal().reload({ only: ['roles'] })`.
+- The `focus` and `blur` events tell the parent when a child modal opens or closes.
 
 ## Event Bus
 
-### Emitting Events
-```vue
-<!-- Vue (from modal) -->
-<Modal #default="{ emit }">
-    <button @click="emit('increaseBy', 1)">Increase</button>
-</Modal>
-```
+A modal emits events to the page that opened it. Event names match in kebab case, so `emit('userCreated')` reaches `@user-created` in Vue and `onUserCreated` in React:
 
-### Listening to Events
 ```vue
-<!-- Vue (on ModalLink) -->
-<ModalLink href="/modal" @increase-by="handleIncrease">Open</ModalLink>
+<!-- In the modal -->
+<Modal v-slot="{ emit }">
+    <button type="button" @click="emit('userCreated', user)">Done</button>
+</Modal>
+
+<!-- On the page -->
+<ModalLink href="/users/create" @user-created="refresh">Create User</ModalLink>
 ```
 
 ```jsx
-// React (on ModalLink)
-<ModalLink href="/modal" onIncreaseBy={handleIncrease}>Open</ModalLink>
+// On the page
+<ModalLink href="/users/create" onUserCreated={(user) => refresh(user)}>Create User</ModalLink>
 ```
 
-### Programmatic Listeners
+<!-- TODO(adapter): confirm that the Vue ModalLink forwards unknown event listeners to the modal. -->
+
+From code, use the `listeners` option of `visitModal`, or `modal.on('userCreated', callback)` on the instance, which returns a function that removes the listener. Listeners are removed once the modal has closed.
+
+## Reloading Props
+
+`reload` reloads the modal's props from its own URL, while the page beneath stays as it is:
+
 ```js
-visitModal('/users/create', {
-    listeners: {
-        increaseBy(amount) { console.log(amount) }
-    }
-})
+reload()
+reload({ only: ['permissions'] })
+reload({ except: ['roles'] })
+reload({ method: 'post', data: { search: 'admin' }, headers: {}, preserveUrl: true })
+reload({ onStart, onSuccess: (props) => {}, onError, onFinish })
 ```
 
-## Nested / Stacked Modals
-
-Just use `ModalLink` inside a `Modal` — it automatically stacks:
-```vue
-<Modal>
-    <ModalLink href="/modal-2">Open Modal 2</ModalLink>
-</Modal>
-```
-
-### Communicating Between Modals
-```vue
-<!-- Child modal -->
-<Modal #default="{ getParentModal }">
-    <button @click="getParentModal().emit('message', 'Hello')">
-        Send to parent
-    </button>
-</Modal>
-
-<!-- Parent modal -->
-<Modal @message="handleMessage"><!-- ... --></Modal>
-```
-
-### Form Submissions in Nested Modals
-Use Axios (not Inertia router) to avoid closing all modals:
-```js
-Axios.post('/submit-form', data).then(() => {
-    modalRef.value.close() // closes only current modal
-})
-```
+`poll(interval, reloadOptions, { autoStart })` reloads on an interval while the modal is open, and returns `{ start, stop }`. Polling stops once the modal closes. In React, call it in an effect: `useEffect(() => modal.poll(2000, { only: ['export'] }).stop, [])`.
 
 ## Configuration
 
-### Global Config
+Set the defaults with `putConfig`, such as in `app.js`. An object resets the keys it leaves out, while a dot notation key changes one option:
+
 ```js
-import { putConfig, getConfig, resetConfig } from '@inertiaui/modal-vue'
+import { putConfig } from '@inertiaui/modal-vue' // or '@inertiaui/modal-react'
 
-putConfig({ modal: { closeButton: false } })
-putConfig('modal.closeButton', false) // dot notation
+putConfig({
+    type: 'modal',              // 'slideover' opens every modal as a slideover
+    navigate: false,
+    useNativeDialog: true,      // false renders a div dialog, which marks the page inert itself
+    progress: { delay: 250 },   // or false
+    portal: 'body',             // a selector or an element
+    skeleton: null,             // a page component
+    modal: {
+        closeButton: true,
+        closeExplicitly: false,
+        closeOnClickOutside: true,
+        maxWidth: 'lg',
+        paddingClasses: 'p-iui-modal-padding',
+        panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+        position: 'center',     // top, center, or bottom
+    },
+    slideover: {
+        closeButton: true,
+        closeExplicitly: false,
+        closeOnClickOutside: true,
+        maxWidth: 'sm',
+        paddingClasses: 'p-iui-modal-slideover-padding',
+        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
+        position: 'right',      // left or right
+    },
+})
 
-const value = getConfig('modal.maxWidth')
-const all = getConfig() // entire config
-
-resetConfig() // reset to defaults
+putConfig('modal.maxWidth', 'xl')
 ```
 
-### All Options
+`getConfig('modal.maxWidth')` reads an option, and `resetConfig()` restores the defaults. There is no `appElement` option.
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `type` | `'modal'` | `'modal'` or `'slideover'` |
-| `navigate` | `false` | Use browser history for modal URLs |
-| `useNativeDialog` | `true` | Use native `<dialog>` element |
-| `appElement` | `'#app'` | Selector for aria-hidden when modal opens. Set to `null` to disable |
-| `modal.closeButton` | `true` | Show close button |
-| `modal.closeExplicitly` | `false` | Disable both backdrop click and Esc |
-| `modal.closeOnClickOutside` | `true` | Close on backdrop click |
-| `modal.maxWidth` | `'2xl'` | Max width: `sm` `md` `lg` `xl` `2xl` `3xl` `4xl` `5xl` `6xl` `7xl` |
-| `modal.paddingClasses` | `'p-4 sm:p-6'` | Padding CSS classes |
-| `modal.panelClasses` | `'bg-white rounded'` | Panel CSS classes |
-| `modal.position` | `'center'` | Position: `bottom` `center` `top` |
-| `slideover.closeButton` | `true` | Show close button |
-| `slideover.closeExplicitly` | `false` | Disable both backdrop click and Esc |
-| `slideover.closeOnClickOutside` | `true` | Close on backdrop click |
-| `slideover.maxWidth` | `'md'` | Max width |
-| `slideover.paddingClasses` | `'p-4 sm:p-6'` | Padding CSS classes |
-| `slideover.panelClasses` | `'bg-white min-h-screen'` | Panel CSS classes |
-| `slideover.position` | `'right'` | Position: `left` `right` |
+The per-modal props, on `ModalLink`, `Modal`, `HeadlessModal`, or the `config` option of `visitModal`, are `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `maxWidth` (`sm` to `7xl`), `position`, `paddingClasses`, `panelClasses`, `portal`, and `blocking`. Vue templates may write them in kebab case, such as `:close-explicitly="true"`.
 
-## Styling
+`blocking: false` makes a non-modal dialog. The page stays interactive and scrollable, there is no backdrop, the Esc key works only while focus is inside the dialog, and outside clicks never close it.
 
-### CSS Classes
-All classes are prefixed with `im-`:
+## Testing
 
-| Class | Description |
-|-------|-------------|
-| `im-dialog` | The dialog element |
-| `im-close-button` | Close button |
-| `im-backdrop` | Backdrop (only when `useNativeDialog: false`) |
-| `im-modal-container` | Screen-filling modal container |
-| `im-modal-positioner` | Vertical position container |
-| `im-modal-wrapper` | Max-width container |
-| `im-modal-content` | Modal content |
-| `im-slideover-container` | Screen-filling slideover container |
-| `im-slideover-positioner` | Vertical position container |
-| `im-slideover-wrapper` | Max-width container |
-| `im-slideover-content` | Slideover content |
+`assertModal` asserts that a response renders a modal, and optionally its component and base URL. A test request is a direct visit, so the base URL comes from `baseRoute` or `baseUrl`. Pass `null` to assert that there is none:
 
-### Native Dialog Backdrop
-When `useNativeDialog: true` (default), style the backdrop with CSS:
-```css
-dialog.im-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.5);
-}
-```
-Tailwind CSS cannot target `::backdrop` — use plain CSS.
+```php
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
-## Custom App Mounting
+test('the edit form opens in a modal', function () {
+    $user = User::factory()->create();
 
-For more control, use `ModalRoot`/`ModalStackProvider` and `initFromPageProps` directly:
-
-### React
-```jsx
-import { ModalStackProvider, initFromPageProps, setPageLayout } from '@inertiaui/modal-react'
-
-// Layout component
-function ModalLayout({ children }) {
-    return <>{children}<ModalRoot /></>
-}
-
-createInertiaApp({
-    resolve: (name) => resolvePageComponent(`./Pages/${name}.jsx`, import.meta.glob('./Pages/**/*.jsx'))
-        .then(setPageLayout(ModalLayout)),
-    setup({ el, App, props }) {
-        const root = createRoot(el);
-        initFromPageProps(props)
-        root.render(
-            <ModalStackProvider>
-                <App {...props} />
-            </ModalStackProvider>
+    $this->get(route('users.edit', $user))
+        ->assertModal('Users/Edit', '/users')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('user.id', $user->id)
         );
-    }
 });
 ```
 
-### Vue
-```js
-import { ModalRoot, initFromPageProps } from '@inertiaui/modal-vue'
+To assert that a response closes the modal, use Inertia's `assertInertiaFlash` with the `ModalServiceProvider::FLASH_CLOSE` key. Its value is `top` or `all`:
 
-createInertiaApp({
-    setup({ el, App, props, plugin }) {
-        initFromPageProps(props)
-        createApp({ render: () => h(ModalRoot, () => h(App, props)) })
-            .use(plugin)
-            .mount(el)
-    }
-})
-```
-
-## TypeScript
-
-Both packages include type definitions:
-```ts
-import type { ModalConfig, ModalTypeConfig, VisitOptions, ReloadOptions, PrefetchOption } from '@inertiaui/modal-vue'
-// or from '@inertiaui/modal-react'
-```
-
-## Base Route / URL
-
-### Backend
 ```php
-return Inertia::modal('EditUser', ['user' => $user])
-    ->baseRoute('users.index');
-    // or: ->baseUrl('/users');
+use InertiaUI\Modal\ModalServiceProvider;
+
+$this->post(route('roles.store'), ['name' => 'Editor'])
+    ->assertRedirect()
+    ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, 'top');
 ```
 
-### Frontend
-```vue
-<!-- Per-link -->
-<ModalLink navigate href="/users/create">Create User</ModalLink>
+For Pest browser tests, `InertiaUI\Modal\Testing\PestModalHelpers` returns selectors by stack position, starting at `0`: `waitForModalSelector`, which matches once the enter animation has finished, plus `modalSelector`, `closeButtonSelector`, `modalContentSelector`, and `slideoverContentSelector`.
 
-<!-- Global -->
-putConfig('navigate', true)
+```php
+use InertiaUI\Modal\Testing\PestModalHelpers;
+
+it('edits a user in a modal', function () {
+    visit('/users')
+        ->click('Edit')
+        ->assertPresent(PestModalHelpers::waitForModalSelector())
+        ->assertSeeIn(PestModalHelpers::modalContentSelector(), 'Edit User');
+});
 ```

@@ -17,7 +17,7 @@ Here's a summary of the features:
 - Closing modals from the server after a form submission
 - Before-close callbacks that may keep a modal open
 - Local modals with prop passing
-- Reloading, deferred, and load-when-visible props in modals
+- Reloading, polling, deferred, load-when-visible, and infinite scroll props in modals
 - Prefetching for faster modal loading
 - Headless mode
 - Native HTML dialog, with a non-blocking mode

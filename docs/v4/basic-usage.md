@@ -20,7 +20,7 @@ import { Modal, ModalLink } from '@inertiaui/modal-react'
 
 In a Vue app, you may also register the components globally from the `withApp` function in your `app.js` file:
 
-<!-- TODO(adapter): confirm the withModal signature, (app, options). -->
+<!-- TODO(adapter): confirm the Vue withModal signature, (app, options). -->
 
 ```js
 import { Modal, ModalLink, withModal } from '@inertiaui/modal-vue'
@@ -77,8 +77,6 @@ The `Modal` component emits several events that you may listen to:
 - `focus`: Triggered when the modal gains focus because the modal on top of it closed.
 - `success`: Triggered when the modal has been fetched and opened.
 
-<!-- TODO(adapter): confirm the event names of the Modal component. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -104,6 +102,56 @@ export default function CreateUserModal() {
 ### Customizing the Modal
 
 You may add props to the `Modal` component to customize its behavior and style, such as `slideover` to open the page as a slideover. See [Configuration](/v4/configuration) for all available props.
+
+### Popovers and Dropdowns
+
+A blocking modal uses the native `<dialog>` element, which the browser shows above the rest of the page. A popover, dropdown, or select that renders its content into `body`, as the shadcn/ui components of the Laravel starter kits do, then ends up behind the modal. To show it above the modal, render it into the modal's portal container instead. The `portalContainer` property of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function holds that element:
+
+<!-- TODO(adapter): confirm how the Vue useModal() exposes portalContainer, such as a ref. -->
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { useModal } from '@inertiaui/modal-vue'
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
+
+const modal = useModal()
+</script>
+
+<template>
+    <PopoverRoot>
+        <PopoverTrigger>Choose a role</PopoverTrigger>
+        <PopoverPortal :to="modal?.portalContainer ?? 'body'">
+            <PopoverContent>
+                <!-- ... -->
+            </PopoverContent>
+        </PopoverPortal>
+    </PopoverRoot>
+</template>
+```
+
+```jsx [React]
+import { useModal } from '@inertiaui/modal-react'
+import * as Popover from '@radix-ui/react-popover'
+
+export default function RoleSelect() {
+    const modal = useModal()
+
+    return (
+        <Popover.Root>
+            <Popover.Trigger>Choose a role</Popover.Trigger>
+            <Popover.Portal container={modal?.portalContainer}>
+                <Popover.Content>{/* ... */}</Popover.Content>
+            </Popover.Portal>
+        </Popover.Root>
+    )
+}
+```
+
+:::
+
+Outside a modal, `useModal` returns `null`, so the popover renders into `body` as usual. The shadcn/ui components render their portal themselves, so add a container prop to your `PopoverContent`, `SelectContent`, or `DropdownMenuContent` component and pass it to the portal. Clicks inside the portal container don't count as clicks outside the modal.
 
 ## `ModalLink` Component
 
@@ -131,9 +179,7 @@ export default function UserIndex() {
 
 :::
 
-Cmd-clicking or Ctrl-clicking a `ModalLink` opens its URL in a new browser tab, like a regular link. The new tab loads the URL as a [direct visit](/v4/base-route-url#direct-visits), so the modal opens there over its base page.
-
-<!-- TODO(adapter): confirm whether middle clicks open a new tab too, and what modifier clicks do on a ModalLink rendered as a button. -->
+A click with a modifier key or the middle mouse button leaves a `ModalLink` to the browser, like a regular link, so Cmd-click and Ctrl-click open its URL in a new tab. The new tab loads the URL as a [direct visit](/v4/base-route-url#direct-visits), so the modal opens there over its base page. A link with a `target` other than `_self` opens its URL as well. A `ModalLink` [rendered as a button](#custom-tag) has no URL to open, so it opens the modal on a modifier click too.
 
 ### Method and Data
 
@@ -241,11 +287,9 @@ import MyCustomButton from './MyCustomButton.vue'
 To load a modal before the user clicks its link, you may use the `prefetch` prop. Opening a prefetched modal doesn't wait for the server. The prop accepts the following values:
 
 - `true`: Shorthand for `hover`.
-- `hover`: Prefetch when the user hovers over the link, after a short delay that skips accidental hovers.
+- `hover`: Prefetch when the user hovers over the link for 75 milliseconds, which skips accidental hovers.
 - `click`: Prefetch on mousedown, right before the click registers.
 - `mount`: Prefetch as soon as the component mounts.
-
-<!-- TODO(adapter): confirm the hover delay, 75 ms in 3.x. -->
 
 You may pass a single value or an array of values:
 
@@ -283,13 +327,13 @@ export default function UserIndex() {
 
 #### Cache Duration
 
-Prefetched modals stay cached for 30 seconds by default. You may change this with the `cache-for` prop, in milliseconds:
+Prefetched modals stay cached for 30 seconds by default. You may change this with the `cache-for` prop, as a number of milliseconds or a duration such as `'30s'` or `'1m'`:
 
 ::: code-group
 
 ```vue [Vue]
 <template>
-    <ModalLink href="/users/create" prefetch="hover" :cache-for="60000">
+    <ModalLink href="/users/create" prefetch="hover" cache-for="1m">
         Create User
     </ModalLink>
 </template>
@@ -298,11 +342,87 @@ Prefetched modals stay cached for 30 seconds by default. You may change this wit
 ```jsx [React]
 export default function UserIndex() {
     return (
-        <ModalLink href="/users/create" prefetch="hover" cacheFor={60000}>
+        <ModalLink href="/users/create" prefetch="hover" cacheFor="1m">
             Create User
         </ModalLink>
     );
 }
+```
+
+:::
+
+You may also pass two durations. The cached modal is fresh until the first one passes. After that, and until the second one passes, opening the modal shows the cached version at once and reloads its props in the background:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" prefetch="hover" :cache-for="['30s', '5m']">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" prefetch="hover" cacheFor={['30s', '5m']}>
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+#### Cache Tags
+
+To flush cached modals once their data changes, you may tag them with the `cache-tags` prop. It accepts a tag or an array of tags:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" prefetch="hover" cache-tags="users">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" prefetch="hover" cacheTags="users">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+A visit with Inertia's `invalidateCacheTags` option flushes the modals with those tags once it completes:
+
+```js
+// form is a useForm() instance...
+
+form.post('/users', { invalidateCacheTags: ['users'] })
+```
+
+You may also flush them yourself with the `flushPrefetchedModals` function. Called without tags, it flushes every prefetched modal:
+
+::: code-group
+
+```js [Vue]
+import { flushPrefetchedModals } from '@inertiaui/modal-vue'
+
+flushPrefetchedModals('users')
+```
+
+```js [React]
+import { flushPrefetchedModals } from '@inertiaui/modal-react'
+
+flushPrefetchedModals('users')
 ```
 
 :::
@@ -347,8 +467,6 @@ export default function UserIndex() {
 
 Inertia's progress bar shows once a modal request takes longer than 250 milliseconds. To change the delay of one link, you may pass the `progress` prop:
 
-<!-- TODO(adapter): confirm the progress prop name on ModalLink. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -377,8 +495,6 @@ Passing `false` hides the progress bar for the link. To change the default for e
 
 The `ModalLink` component has a `loading` slot prop that you may use to show a loading state while the modal is being fetched:
 
-<!-- TODO(adapter): confirm the loading slot prop and the React render prop. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -406,8 +522,6 @@ export default function UserIndex() {
 ### `ModalLink` Events
 
 You may also listen to the events of the `ModalLink` component. The `start` and `success` events fire when the modal request starts and once the modal opens:
-
-<!-- TODO(adapter): confirm the event names of ModalLink. -->
 
 ::: code-group
 
@@ -445,7 +559,7 @@ export default function UserIndex() {
 
 :::
 
-The `error` event fires when the modal request fails:
+The `error` event fires when the modal request fails, or when the server answers with a page that isn't a modal:
 
 ::: code-group
 
@@ -544,6 +658,8 @@ visitModal('/users/create', {
 })
 ```
 
+Modals open in the browser only, so call `visitModal` from an event handler or an effect, never while a component renders on the server.
+
 The `config` option customizes the behavior and style of the modal, and takes the props listed in [Configuration](/v4/configuration). The `queryStringArrayFormat` option may be `brackets` or `indices`. The other options are covered on their own pages: `navigate` in [Base Route / URL](/v4/base-route-url), `replace` in [Nested / Stacked Modals](/v4/nested-stacked-modals#replacing-a-modal), `listeners` in [Event Bus](/v4/event-bus), and `beforeClose` in [Close Modal](/v4/close-modal#before-close).
 
 ### The Modal Instance
@@ -562,7 +678,7 @@ The server may answer a modal request with a page that isn't a modal, such as th
 
 ### Prefetching Programmatically
 
-To prefetch a modal from your own code, you may use the `prefetch` function. It accepts the `method`, `data`, `headers`, `queryStringArrayFormat`, and `cacheFor` options, plus the `onPrefetching` and `onPrefetched` callbacks:
+To prefetch a modal from your own code, you may use the `prefetch` function. It accepts the `method`, `data`, `headers`, `queryStringArrayFormat`, `cacheFor`, and `cacheTags` options, plus the `onPrefetching` and `onPrefetched` callbacks:
 
 ::: code-group
 
@@ -581,3 +697,31 @@ prefetch('/users/create', { cacheFor: 60000 })
 :::
 
 A later `visitModal` call with the same method, URL, and data opens the prefetched modal without waiting for the server.
+
+### The Modal Stack
+
+The `useModalStack` function gives any component access to the open modals. It needs no provider, and returns the modals from bottom to top as `stack`, together with the `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll` functions:
+
+<!-- TODO(adapter): confirm what the Vue useModalStack() returns, and whether stack is reactive. -->
+
+::: code-group
+
+```js [Vue]
+import { useModalStack } from '@inertiaui/modal-vue'
+
+const { stack, closeAll } = useModalStack()
+```
+
+```js [React]
+import { useModalStack } from '@inertiaui/modal-react'
+
+const { stack, closeAll } = useModalStack()
+```
+
+:::
+
+The `closeAll` function closes every modal, top first, and runs their [before-close callbacks](/v4/close-modal#before-close). To skip the callbacks and the leave transitions, pass `true`:
+
+```js
+closeAll(true)
+```

@@ -1,6 +1,6 @@
 # Testing
 
-Inertia Modal adds assertions to Laravel's HTTP tests, so you may check that a route responds with a modal, and that a form closes it.
+Inertia Modal adds assertions to Laravel's HTTP tests, so you may check that a route responds with a modal, and that a form closes it. For browser tests, it provides the selectors of its markup.
 
 ## Asserting Modal Responses
 
@@ -80,4 +80,31 @@ $this->post(route('roles.store'), ['name' => 'Editor'])
     ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, 'top');
 ```
 
-<!-- TODO(adapter): document the browser test helpers in InertiaUI\Modal\Testing\PestModalHelpers once the markup hooks they select (im-dialog, data-inertiaui-modal-index, data-inertiaui-modal-entered) are final. -->
+## Browser Testing
+
+Browser tests written with [Pest's browser testing](https://pestphp.com/docs/browser-testing) need to wait until a modal has opened before they interact with it. The `PestModalHelpers` class returns CSS selectors for this. Each method takes the modal's position in the stack, starting at `0` for the bottom modal:
+
+| Method | Selects |
+| --- | --- |
+| `waitForModalSelector` | The panel, once its enter animation has finished |
+| `modalSelector` | The dialog element |
+| `closeButtonSelector` | The close button |
+| `modalContentSelector` | The panel of a modal |
+| `slideoverContentSelector` | The panel of a slideover |
+
+```php
+use InertiaUI\Modal\Testing\PestModalHelpers;
+
+it('edits a user in a modal', function () {
+    visit('/users')
+        ->click('Edit')
+        ->assertPresent(PestModalHelpers::waitForModalSelector())
+        ->assertSeeIn(PestModalHelpers::modalContentSelector(), 'Edit User')
+        ->click(PestModalHelpers::closeButtonSelector())
+        ->assertNotPresent(PestModalHelpers::modalSelector());
+});
+```
+
+A modal stacked on top of it has position `1`, so `PestModalHelpers::waitForModalSelector(1)` waits for the second modal.
+
+<!-- TODO(adapter): confirm that the Vue markup keeps the selectors of PestModalHelpers: .im-dialog with data-inertiaui-modal-index, a div panel with data-inertiaui-modal-entered, .im-close-button, .im-modal-content, and .im-slideover-content. -->

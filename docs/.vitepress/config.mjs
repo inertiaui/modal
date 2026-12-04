@@ -161,6 +161,7 @@ const v4Sidebar = [
             { text: 'Lazy Props', link: '/v4/lazy-props' },
             { text: 'Deferred Props', link: '/v4/deferred-props' },
             { text: 'Load When Visible', link: '/v4/load-when-visible' },
+            { text: 'Infinite Scroll', link: '/v4/infinite-scroll' },
             { text: 'Local Modals', link: '/v4/local-modals' },
             { text: 'Styling', link: '/v4/styling' },
         ],
@@ -242,6 +243,7 @@ function sectionFor(slug) {
         'lazy-props',
         'deferred-props',
         'load-when-visible',
+        'infinite-scroll',
         'local-modals',
         'styling',
     ]

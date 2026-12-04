@@ -124,30 +124,38 @@ Modals default to `lg` and slideovers to `sm`. Redefining a token changes what i
 
 ## Animations
 
-The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms, while its backdrop fades in over 150 ms. A slideover slides in over 500 ms and out over 300 ms. Modals sit at a z-index of 50.
+The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms. A slideover slides in from its side over 500 ms and out over 300 ms. The backdrop fades in and out over 150 ms.
 
-<!-- TODO(adapter): confirm the durations, the 95% scale, and the z-index, and whether reduced motion skips the animations. -->
+Modals and the backdrop sit at a z-index of 50. The modals beneath the top one get a slight blur. For users who prefer reduced motion, modals open and close without animations.
+
+<!-- TODO(adapter): confirm the same animations, z-index, and blur in Vue. -->
 
 ## Available Classes
 
 The elements of a modal have their own class names, so you may target them in your CSS. All classes have the `im-` prefix to avoid conflicts with your own classes:
 
-<!-- TODO(adapter): confirm or replace this table with the final markup hooks. It lists the class names of 3.x. -->
+<!-- TODO(adapter): confirm that the Vue markup uses the same class names and data attributes. -->
 
 | Class | Description |
 | --- | --- |
 | `im-dialog` | The dialog element, a native `<dialog>` or a `<div>` depending on `useNativeDialog` |
-| `im-close-button` | The close button |
-| `im-backdrop` | The backdrop behind the modal, only rendered when `useNativeDialog` is `false` |
+| `im-modal-dialog` | The dialog element of a modal |
+| `im-slideover-dialog` | The dialog element of a slideover |
 | `im-modal-container` | The screen-filling container for the modal |
 | `im-modal-positioner` | The container that positions the modal |
 | `im-modal-wrapper` | The container that sets the maximum width of the modal |
-| `im-modal-content` | The modal content |
+| `im-modal-content` | The modal panel |
 | `im-slideover-container` | The screen-filling container for the slideover |
 | `im-slideover-positioner` | The container that positions the slideover |
 | `im-slideover-wrapper` | The container that sets the maximum width of the slideover |
-| `im-slideover-content` | The slideover content |
+| `im-slideover-content` | The slideover panel |
+| `im-close-button` | The close button |
+| `im-modal-portal` | The element in the dialog that [popovers and dropdowns](/v4/basic-usage#popovers-and-dropdowns) may render into |
+| `im-backdrop` | The backdrop behind the modals |
+| `im-skeleton` | The default [skeleton](/v4/base-route-url#skeleton) beneath a modal you open with its URL |
 
-To change the backdrop, set the `--color-iui-modal-backdrop` token. It colors the backdrop of the native dialog as well as the `<div>` backdrop, so you don't need to style the `::backdrop` pseudo-element yourself.
+The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`. Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished.
 
-<!-- TODO(adapter): confirm that the native dialog's ::backdrop uses --color-iui-modal-backdrop. -->
+### Backdrop
+
+All modals share one backdrop, which shows while a [blocking](/v4/configuration#blocking) modal is open. Stacking modals doesn't darken the page further. To change its color, set the `--color-iui-modal-backdrop` token. The native dialog's own `::backdrop` stays transparent, so you don't need to style it.

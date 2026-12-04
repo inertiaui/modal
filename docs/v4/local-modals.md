@@ -54,7 +54,7 @@ Local modals live in the same stack as the modals you open from a URL. They stac
 
 You may pass props to a local modal with the `props` option of the `visitModal` function. The modal's slot receives them:
 
-<!-- TODO(adapter): confirm that local modal props arrive as slot props (Vue) and render props (React), and under props in useModal(). -->
+<!-- TODO(adapter): confirm that local modal props arrive as slot props in Vue. -->
 
 ::: code-group
 

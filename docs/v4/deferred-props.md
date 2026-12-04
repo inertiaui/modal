@@ -30,9 +30,9 @@ return Inertia::modal('Invoices/Show', [
 
 ## `Deferred` Component
 
-To render deferred props in your modal, use the `Deferred` component from the Modal package instead of the one from Inertia:
+To render deferred props in your modal, use the `Deferred` component from the Modal package instead of the one from Inertia. Inertia's own component reads the props of the page beneath the modals. Outside a modal, the package's `Deferred` is Inertia's own, so you may import it from the Modal package everywhere:
 
-<!-- TODO(adapter): confirm whether Inertia's own Deferred works inside modals, or only the Modal package's. -->
+<!-- TODO(adapter): confirm the Vue Deferred falls back to Inertia's own outside a modal. -->
 
 ::: code-group
 

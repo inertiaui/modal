@@ -45,6 +45,10 @@ export default function Edit({ roles, user }) {
 
 `Inertia::modal` accepts everything `Inertia::render` accepts, such as `Arrayable` props, a class that implements `ProvidesInertiaProperties`, and an enum as the component name. Shared data from your `HandleInertiaRequests` middleware reaches the modal as well.
 
+Inside a modal, Inertia's `usePage` function returns the page beneath the modals, not the modal itself. Read the modal's props from the component's props or from the `useModal` function instead.
+
+<!-- TODO(adapter): confirm that the Vue usePage() returns the page beneath the modals as well. -->
+
 ## Accessing Props Using `useModal`
 
 A child component of the modal may receive the props from the modal component, but it may also read them with the `useModal` function:
@@ -79,7 +83,7 @@ export default function UserStatus() {
 
 The `useModal` function works in every modal, including [local modals](/v4/local-modals), and in every component the modal renders. Besides `props`, the object it returns holds the modal's state and methods:
 
-<!-- TODO(adapter): confirm what useModal() returns, whether its values are reactive (Vue) or re-render (React), and what it returns outside a modal. -->
+<!-- TODO(adapter): confirm that the Vue useModal() returns the same object, whether its values are reactive, and that it returns null outside a modal. -->
 
 | Property | Description |
 | --- | --- |

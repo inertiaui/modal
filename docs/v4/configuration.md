@@ -4,15 +4,11 @@ The `ModalLink` and `Modal` components accept several props that customize the b
 
 ## Available Props
 
-You may use the following props on both the `ModalLink` and `Modal` components. The props you pass to `ModalLink` take precedence over the ones you pass to `Modal`. The `visitModal` function takes the same props in its `config` option, as described in [Programmatic Usage](/v4/basic-usage#programmatic-usage).
-
-<!-- TODO(adapter): confirm that ModalLink props still take precedence over Modal props, and the Vue and React prop names. -->
+You may use the following props on both the `ModalLink` and `Modal` components. The props you pass to `ModalLink` take precedence over the ones you pass to `Modal`, which take precedence over the [default configuration](#default-configuration). The `visitModal` function takes the same props in its `config` option, as described in [Programmatic Usage](/v4/basic-usage#programmatic-usage).
 
 ### `blocking`
 
-A modal blocks the page beneath it by default: the page doesn't respond to clicks or the keyboard until the modal closes. To leave the page interactive, you may set `blocking` to `false`. Inertia Modal then opens the native dialog with `show` instead of `showModal`, so the user may keep working with the page while the dialog stays open.
-
-<!-- TODO(adapter): describe what a non-blocking modal renders (backdrop, focus, Escape, outside clicks) and how it behaves with useNativeDialog: false. -->
+A modal blocks the page beneath it by default: the page doesn't respond to clicks or the keyboard until the modal closes. To leave the page interactive, you may set `blocking` to `false`. Inertia Modal then opens the native dialog with `show` instead of `showModal`, so the user may keep working with the page while the dialog stays open:
 
 ::: code-group
 
@@ -35,6 +31,8 @@ export default function NotesIndex() {
 ```
 
 :::
+
+A non-blocking modal has no backdrop, and leaves the page scrollable. Focus may move between the modal and the page, the `Esc` key closes the modal only while focus is inside it, and clicks outside it never close it. This works the same with `useNativeDialog` set to `false`.
 
 ### `close-button`
 
@@ -94,8 +92,6 @@ The `close-on-click-outside` prop controls whether clicking outside the modal cl
 
 To keep the modal open on outside clicks while `Esc` still closes it, you may set the prop to `false`:
 
-<!-- TODO(adapter): confirm that both adapters check the pointerdown and the click target, in native dialog and div mode. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -153,8 +149,6 @@ Each value reads its width from a `--container-iui-modal-*` token, which follows
 
 The `padding-classes` prop sets the padding classes of the modal content. The default is `p-iui-modal-padding` for modals and `p-iui-modal-slideover-padding` for slideovers, which read the padding tokens of the [theme](/v4/styling). To change the padding of every modal, you may customize those tokens instead:
 
-<!-- TODO(adapter): confirm that paddingClasses and panelClasses remain, or document the part classes that replace them. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -188,8 +182,10 @@ rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-m
 The slideover default is:
 
 ```text
-min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal
+min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l
 ```
+
+The slideover's panel has a `data-position` attribute, so the last two classes put the border on the side that faces the page.
 
 The panel classes and the padding classes are merged, so you may change one without the other:
 
@@ -217,7 +213,7 @@ export default function UserIndex() {
 
 ### `portal`
 
-The `portal` prop sets the element the modal renders into, as a CSS selector or an element. Modals render into `body` by default:
+The `portal` prop sets the element the modal renders into, as a CSS selector or an element. Modals render into `body` by default, and so does a selector that matches no element:
 
 ::: code-group
 
@@ -241,9 +237,7 @@ export default function UserIndex() {
 
 :::
 
-To change the element for every modal, see [Default Portal](#default-portal).
-
-<!-- TODO(adapter): document the portal container for popovers inside a modal, such as shadcn and Reka, if the adapters expose one through useModal(). -->
+To change the element for every modal, see [Default Portal](#default-portal). To render popovers and dropdowns above a modal, see [Popovers and Dropdowns](/v4/basic-usage#popovers-and-dropdowns).
 
 ### `position`
 
@@ -347,7 +341,7 @@ putConfig({
         closeOnClickOutside: true,
         maxWidth: 'sm',
         paddingClasses: 'p-iui-modal-slideover-padding',
-        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
         position: 'right',
     },
 })
@@ -373,7 +367,7 @@ putConfig('modal.closeButton', false)
 
 ### Native Dialog
 
-Modals use the native HTML `<dialog>` element by default, which brings native focus handling and a native backdrop. To render a `<div>` based dialog instead, set `useNativeDialog` to `false`:
+Modals use the native HTML `<dialog>` element by default, which brings native focus handling and makes the rest of the page inert. To render a `<div>` based dialog instead, set `useNativeDialog` to `false`. Inertia Modal then marks the elements outside the dialog as inert itself:
 
 ```js
 putConfig('useNativeDialog', false)
@@ -457,25 +451,41 @@ return Inertia::render('Users/Index', [
     'users' => User::paginate(),
     'editModal' => ModalVisit::make()
         ->navigate()
-        ->config(ModalConfig::make()->slideover()->maxWidth('xl')),
+        ->config(
+            ModalConfig::make()
+                ->slideover()
+                ->maxWidth('xl')
+        ),
 ]);
 ```
 
-On the page, pass the prop to `visitModal` as its options:
-
-<!-- TODO(adapter): confirm that visitModal ignores the null values of a serialized ModalVisit and ModalConfig, so they don't override the defaults. -->
+On the page, pass the prop to `visitModal` as its options. Options you didn't set in PHP arrive as `null`, so they keep their defaults:
 
 ```js
 visitModal(`/users/${user.id}/edit`, props.editModal)
 ```
 
-The `ModalVisit` class has the `method`, `navigate`, `replace`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. The `config` method accepts a `ModalConfig` instance or a closure that receives one:
+The `ModalVisit` class has the `method`, `navigate`, `replace`, `progress`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. The `config` method accepts a `ModalConfig` instance or a closure that receives one:
 
 ```php
 use InertiaUI\Modal\ModalConfig;
 use InertiaUI\Modal\ModalVisit;
 
-$visit = ModalVisit::make()->config(fn (ModalConfig $config) => $config->slideover()->left());
+$visit = ModalVisit::make()
+    ->config(fn (ModalConfig $config) => $config
+        ->slideover()
+        ->left()
+    );
+```
+
+The `progress` method sets the delay of the [progress bar](#progress-bar) in milliseconds. To hide the progress bar for the visit, pass `false`:
+
+```php
+use InertiaUI\Modal\ModalVisit;
+
+$visit = ModalVisit::make()->progress(delay: 500);
+
+$quiet = ModalVisit::make()->progress(false);
 ```
 
 The `ModalConfig` class has the following methods:

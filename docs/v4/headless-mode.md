@@ -6,7 +6,7 @@ The package comes with a styled `Modal` component, with a slideover variant, but
 
 The `HeadlessModal` component provides the following slot props:
 
-<!-- TODO(adapter): confirm the slot props, and list new ones such as props, onBeforeClose, poll, or a portal container for popovers. -->
+<!-- TODO(adapter): confirm that the Vue slot props match the React render props, including the modal's own props passed along with them. -->
 
 | Prop | Description |
 | --- | --- |
@@ -19,17 +19,13 @@ The `HeadlessModal` component provides the following slot props:
 | `id` | The modal's unique ID |
 | `index` | The modal's position in the stack |
 | `isOpen` | Whether the modal is open |
-| `modalContext` | Object with all of the props in this table |
+| `modalContext` | The modal instance, the same object the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function returns |
 | `onTopOfStack` | Whether the modal is the top modal |
 | `reload` | Function to [reload](/v4/reload-props) the modal's props |
 | `setOpen` | Function to toggle the modal's open state |
 | `shouldRender` | Whether the modal should render its content, which stays `true` until it has left the stack |
 
-Once the modal closes, `isOpen` turns `false`, so your UI may play its leave transition. Call `afterLeave` once the transition has finished, so the modal leaves the stack and `shouldRender` turns `false`. Only the top modal should respond to the `Esc` key and outside clicks, which `onTopOfStack` tells you.
-
-<!-- TODO(adapter): describe what HeadlessModal still handles itself, such as focus, the Esc key, scroll locking, and the portal, and what a custom UI must do. -->
-
-Here is an example of the `HeadlessModal` component:
+The modal's own props are passed along with these, so a page modal may read its props from the same object. Here is an example of the `HeadlessModal` component:
 
 ::: code-group
 
@@ -107,3 +103,15 @@ export default function EditUser() {
 ```
 
 :::
+
+You may also call the methods through a ref, as the `closeModal` function in the example does.
+
+## Building Your Own UI
+
+The `HeadlessModal` component keeps the modal in the stack, and the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works in everything it renders. It renders no dialog and adds no behavior to the page, though. Your UI renders the dialog and its backdrop, moves focus into it, locks the page's scroll, and closes the modal on the `Esc` key and on outside clicks.
+
+<!-- TODO(adapter): confirm that the Vue HeadlessModal adds no dialog behavior either. -->
+
+Only the top modal should respond to the `Esc` key and outside clicks, which `onTopOfStack` tells you, and only as far as the `closeExplicitly` and `closeOnClickOutside` options of `config` allow. Pass the matching [close reason](/v4/close-modal#close-reasons) to `close`, such as `close('escape')`, so [before-close callbacks](/v4/close-modal#before-close) know why the modal closes.
+
+Once the modal closes, `isOpen` turns `false`, so your UI may play its leave transition. The modal keeps rendering until you call `afterLeave`, once the transition has finished. The modal then leaves the stack, and `shouldRender` turns `false`.

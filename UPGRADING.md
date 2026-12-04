@@ -24,6 +24,8 @@ Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `
 
 #### Low Impact Changes
 
+- [Removed Exports](#removed-exports)
+- [ES Modules Only](#es-modules-only)
 - [Panel and Padding Classes](#panel-and-padding-classes)
 - [The `appElement` Option](#the-appelement-option)
 - [Non-Modal Responses](#non-modal-responses)
@@ -57,9 +59,7 @@ npm install @inertiaui/modal-react@^4.0.0
 
 **Likelihood Of Impact: High**
 
-Inertia Modal now hooks into your app through the `withApp` option of `createInertiaApp`, with the new `withModal` function. The `renderApp`, `withInertiaModal`, and `ModalStackProvider` exports are gone, and `ModalRoot` no longer goes in a layout.
-
-<!-- TODO(adapter): list the other v3 exports the adapters dropped, such as setPageLayout, initFromPageProps, modalPropNames, useModalIndex, ModalInstance, and dialogUtils. -->
+Inertia Modal now hooks into your app through the `withApp` option of `createInertiaApp`, with the new `withModal` function. The `renderApp`, `withInertiaModal`, `initFromPageProps`, and `ModalStackProvider` exports are gone. `ModalRoot` no longer goes in a layout, so the React `setPageLayout` helper that set such a layout is gone as well.
 
 In a Vue app, replace the `withApp` function that called `withInertiaModal` with `withModal`:
 
@@ -103,9 +103,9 @@ Modals and slideovers now look like the Dialog and Sheet of the Laravel starter 
 @import '@inertiaui/modal-vue/shadcn.css';
 ```
 
-Styles you wrote for 3.x may need an update. The colors, radius, shadow, padding, and widths now come from `--*-iui-modal-*` tokens, which you may override in your CSS. To change the backdrop, set the `--color-iui-modal-backdrop` token instead of styling `dialog.im-dialog::backdrop`. See [Styling](https://inertiaui.com/inertia-modal/docs/v4/styling) for the tokens and the class names you may target.
+Styles you wrote for 3.x may need an update. The colors, radius, shadow, padding, and widths now come from `--*-iui-modal-*` tokens, which you may override in your CSS. The `im-*` class names of 3.x remain. All modals now share one `im-backdrop` element, also with the native dialog, whose own `::backdrop` stays transparent. To change the backdrop, set the `--color-iui-modal-backdrop` token instead of styling `dialog.im-dialog::backdrop`. See [Styling](https://inertiaui.com/inertia-modal/docs/v4/styling) for the tokens and the class names you may target.
 
-<!-- TODO(adapter): confirm that the native dialog's ::backdrop uses --color-iui-modal-backdrop, and whether the im-* class names from 3.x remain. -->
+<!-- TODO(adapter): confirm that the Vue markup keeps the im-* class names of 3.x and renders the shared im-backdrop element. -->
 
 <a name="closing-modals-after-form-submissions"></a>
 ### Closing Modals After Form Submissions
@@ -142,7 +142,7 @@ putConfig('slideover.maxWidth', 'md')
 
 The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms, while its backdrop fades over 150 ms. A slideover slides in over 500 ms and out over 300 ms. Modals sit at a z-index of 50.
 
-<!-- TODO(adapter): confirm the durations, the 95% scale, and the z-index in the final Modal and Slideover markup. -->
+<!-- TODO(adapter): confirm the same animations in Vue. -->
 
 <a name="redirecting-back-from-a-modal"></a>
 ### Redirecting Back From a Modal
@@ -185,7 +185,27 @@ export default function UserIndex() {
 }
 ```
 
-<!-- TODO(adapter): confirm whether useModalStack() still returns visitModal, and what else it returns. -->
+The `useModalStack` hook still returns `visitModal`, along with the `stack` of open modals, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, `length`, and `reset`, are gone. Use `visitModal` to open a modal, and `stack.length` to count the modals. See [The Modal Stack](https://inertiaui.com/inertia-modal/docs/v4/basic-usage#the-modal-stack) for more.
+
+<a name="removed-exports"></a>
+### Removed Exports
+
+**Likelihood Of Impact: Low**
+
+The `modalPropNames`, `useModalIndex`, and `dialogUtils` exports are gone. To read a modal's position in the stack, use the `index` property of the [`useModal`](https://inertiaui.com/inertia-modal/docs/v4/modal-props#accessing-props-using-usemodal) function. The dialog utilities live in the `@inertiaui/vanilla` package.
+
+The `ModalInstance` export is now a type. Types that described the 3.x stack, such as `ModalResponseData`, `ModalStackContextValue`, and `LocalModal`, are gone.
+
+<!-- TODO(adapter): confirm the same removals in the Vue package, and that its ModalInstance is a type export as well. -->
+
+<a name="es-modules-only"></a>
+### ES Modules Only
+
+**Likelihood Of Impact: Low**
+
+The Vue and React packages now ship as ES modules only. Vite and other bundlers load them as before, but a `require` call or a `<script>` tag that loaded the UMD build no longer works.
+
+<!-- TODO(adapter): react/package.json on 4.x still lists the UMD build under main and the require export. Remove it there, or drop this section. -->
 
 <a name="panel-and-padding-classes"></a>
 ### Panel and Padding Classes
@@ -194,16 +214,12 @@ export default function UserIndex() {
 
 The default `panelClasses` and `paddingClasses` now use the theme's token utilities, such as `bg-iui-modal-surface` and `p-iui-modal-padding`. A custom value still replaces the default, so it also replaces those token utilities. Include the ones you want to keep, or remove your custom value and customize the tokens instead.
 
-<!-- TODO(adapter): confirm that paddingClasses and panelClasses remain, or document the part classes that replace them. -->
-
 <a name="the-appelement-option"></a>
 ### The `appElement` Option
 
 **Likelihood Of Impact: Low**
 
-The `appElement` configuration option is gone, as Inertia Modal now handles the page beneath the modal itself. Remove it from your `putConfig` call.
-
-<!-- TODO(adapter): describe how div mode (useNativeDialog: false) hides the page beneath from assistive technology. -->
+The `appElement` configuration option is gone, as Inertia Modal now handles the page beneath the modal itself. The native dialog makes the rest of the page inert. With `useNativeDialog` set to `false`, Inertia Modal marks the elements outside the dialog as inert instead. Remove the option from your `putConfig` call.
 
 <a name="non-modal-responses"></a>
 ### Non-Modal Responses

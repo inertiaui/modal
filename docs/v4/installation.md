@@ -82,9 +82,9 @@ createInertiaApp({
 
 :::
 
-Your app may already have a `withApp` function, such as one that registers a plugin or wraps the app in a provider. In that case, call `withModal` from it and pass along the arguments it receives:
+Your app may already have a `withApp` function, such as one that registers a plugin or wraps the app in a provider. In that case, call `withModal` from it:
 
-<!-- TODO(adapter): confirm the withModal signature, (app, options), and that the React version returns the wrapped element. -->
+<!-- TODO(adapter): confirm the Vue withModal signature, (app, options). -->
 
 ::: code-group
 
@@ -99,14 +99,18 @@ createInertiaApp({
 
 ```jsx [React]
 createInertiaApp({
-    withApp(app, options) {
+    withApp(app) {
         return <ThemeProvider>{app}</ThemeProvider> // [!code --]
-        return withModal(<ThemeProvider>{app}</ThemeProvider>, options) // [!code ++]
+        return withModal(<ThemeProvider>{app}</ThemeProvider>) // [!code ++]
     },
 })
 ```
 
 :::
+
+In React, `withModal` finds Inertia's app inside the element you pass it, so the app may sit inside providers or `StrictMode`.
+
+<!-- TODO(adapter): on Inertia 3.11, setLayoutProps() values don't reach the layouts of pages rendered under withModal (React). Document the limitation, or the Inertia version that lifts it, once that's settled. -->
 
 The `withApp` option also runs during server-side rendering, so `withModal` covers SSR as well. To mount the app with your own `setup` function instead, use the `ModalRoot` component, as described in [Custom App Mounting](/v4/custom-app-mounting).
 

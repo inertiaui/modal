@@ -6,8 +6,6 @@ Modals and slideovers close in several ways: through the close button, the `Esc`
 
 Both the modal and the slideover have a close button by default. You may hide it with the `close-button` prop, as documented in [Configuration](/v4/configuration#close-button). To close the modal from your own button, use the `close` slot prop of the `Modal` component:
 
-<!-- TODO(adapter): confirm the close slot prop and the React render prop. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -33,8 +31,6 @@ export default function MyModal() {
 :::
 
 Alternatively, you may use the `ref` attribute to get a reference to the modal component and call its `close` method:
-
-<!-- TODO(adapter): confirm the methods the Modal component exposes through a ref. -->
 
 ::: code-group
 
@@ -132,48 +128,55 @@ Both methods send the instruction as [Inertia flash data](https://inertiajs.com/
 
 ## Before Close
 
-To keep a modal open, such as when a form has unsaved changes, you may pass a `beforeClose` callback. It receives an event with the `reason` the modal is closing, a `cancelable` flag, and a `cancel` function. Returning `false` or calling `cancel` keeps the modal open:
+To keep a modal open, such as when a form has unsaved changes, you may register a before-close callback with the `onBeforeClose` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function. The callback receives an event with the `reason` the modal is closing, a `cancelable` flag, and a `cancel` function. Returning `false` or calling `cancel` keeps the modal open:
 
-<!-- TODO(adapter): confirm the before-close prop name on ModalLink and Modal, and whether Vue uses a prop or an event. -->
+<!-- TODO(adapter): confirm the Vue useModal() returns the modal instance in the page component, so modal.onBeforeClose works as shown. -->
 
 ::: code-group
 
 ```vue [Vue]
 <script setup>
-import { Modal } from '@inertiaui/modal-vue'
+import { Modal, useModal } from '@inertiaui/modal-vue'
 import { useForm } from '@inertiajs/vue3'
 
+const modal = useModal()
 const form = useForm({ name: '' })
 
-function beforeClose({ cancelable, cancel }) {
+modal.onBeforeClose(({ cancelable, cancel }) => {
     if (cancelable && form.isDirty && !confirm('Discard your changes?')) {
         cancel()
     }
-}
+})
 </script>
 
 <template>
-    <Modal :before-close="beforeClose">
+    <Modal>
         <!-- ... -->
     </Modal>
 </template>
 ```
 
 ```jsx [React]
-import { Modal } from '@inertiaui/modal-react'
+import { Modal, useModal } from '@inertiaui/modal-react'
 import { useForm } from '@inertiajs/react'
+import { useEffect } from 'react'
 
 export default function CreateRole() {
+    const modal = useModal()
     const form = useForm({ name: '' })
 
-    function beforeClose({ cancelable, cancel }) {
-        if (cancelable && form.isDirty && !confirm('Discard your changes?')) {
-            cancel()
-        }
-    }
+    useEffect(
+        () =>
+            modal.onBeforeClose(({ cancelable, cancel }) => {
+                if (cancelable && form.isDirty && !confirm('Discard your changes?')) {
+                    cancel()
+                }
+            }),
+        [modal, form.isDirty],
+    )
 
     return (
-        <Modal beforeClose={beforeClose}>
+        <Modal>
             {/* ... */}
         </Modal>
     );
@@ -182,7 +185,31 @@ export default function CreateRole() {
 
 :::
 
-The callback may also return a promise, such as one from your own confirmation dialog. The modal then waits for the promise before it closes, and stays open once it resolves to `false`.
+The `onBeforeClose` method returns a function that removes the callback again, which React's `useEffect` calls when the form changes or the component unmounts. The callback may also return a promise, such as one from your own confirmation dialog. The modal then waits for the promise before it closes, and stays open once it resolves to `false`.
+
+The page that opens the modal may pass a callback as well, with the `before-close` prop of the `ModalLink` component, or `beforeClose` in React:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/roles/create" :before-close="({ reason }) => reason !== 'outside'">
+        Add Role
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function EditUser() {
+    return (
+        <ModalLink href="/roles/create" beforeClose={({ reason }) => reason !== 'outside'}>
+            Add Role
+        </ModalLink>
+    );
+}
+```
+
+:::
 
 The `visitModal` function accepts the same callback in its `beforeClose` option:
 
@@ -191,34 +218,6 @@ visitModal('/roles/create', {
     beforeClose: ({ reason }) => reason !== 'outside',
 })
 ```
-
-A child component may register a callback with the `onBeforeClose` method of the `useModal` function. The method returns a function that removes the callback again:
-
-::: code-group
-
-```js [Vue]
-import { useModal } from '@inertiaui/modal-vue'
-
-const modal = useModal()
-
-const removeCallback = modal.onBeforeClose(({ cancel }) => {
-    // ...
-})
-```
-
-```js [React]
-import { useModal } from '@inertiaui/modal-react'
-
-const modal = useModal()
-
-const removeCallback = modal.onBeforeClose(({ cancel }) => {
-    // ...
-})
-```
-
-:::
-
-<!-- TODO(adapter): confirm onBeforeClose on useModal(), and whether React needs it inside a useEffect. -->
 
 ### Close Reasons
 

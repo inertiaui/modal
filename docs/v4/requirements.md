@@ -27,9 +27,9 @@ Inertia Modal 4.x doesn't work with Inertia.js v2. For Inertia.js v2, use [Inert
 
 ## TypeScript Support
 
-Both the React and Vue packages include TypeScript type definitions. You may import the types from the packages:
+Both the React and Vue packages include TypeScript type definitions, and ship as ES modules only. You may import the types from the packages:
 
-<!-- TODO(adapter): confirm which types each package re-exports from the shared core. -->
+<!-- TODO(adapter): confirm that the Vue package exports the same types as the React package. -->
 
 ::: code-group
 

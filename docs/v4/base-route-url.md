@@ -146,9 +146,9 @@ A modal route without a base URL keeps the skeleton beneath the modal. Closing t
 
 ### Skeleton
 
-The skeleton is the page that shows beneath the modal until the base page has loaded. Inertia Modal ships a default skeleton. To make the switch to the base page less visible, you may use your app's layout with an empty body, so the navigation is already in place. Pass the component to the `skeleton` option:
+The skeleton is the page that shows beneath the modal until the base page has loaded. The default skeleton is an empty screen, which the backdrop covers. To make the switch to the base page less visible, you may use a page component with your app's layout and an empty body, so the navigation is already in place. Pass the component to the `skeleton` option, before you call `createInertiaApp`:
 
-<!-- TODO(adapter): confirm the shape of the skeleton option, a component or a render function, and the Vue slot or React prop for custom mounting. -->
+<!-- TODO(adapter): confirm that the Vue skeleton option takes a component, and whether Vue's ModalRoot has a skeleton prop or slot. -->
 
 ::: code-group
 
@@ -167,3 +167,5 @@ putConfig('skeleton', AppSkeleton)
 ```
 
 :::
+
+The skeleton renders as the page, so it receives the props of the modal page, including your shared data, and may use a layout like any other page. In React, you may also pass the component to the `skeleton` prop of the [`ModalRoot`](/v4/custom-app-mounting) component, which takes precedence over the option.

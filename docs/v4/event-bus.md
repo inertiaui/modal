@@ -2,7 +2,7 @@
 
 Sometimes a modal needs to tell the page that opened it about something, such as a record it created. The `Modal` component provides an `emit` slot prop for this. Like [emitting events in Vue](https://vuejs.org/guide/components/events), it takes an event name and a payload:
 
-<!-- TODO(adapter): confirm the emit slot prop and the React render prop. -->
+<!-- TODO(adapter): confirm the emit slot prop in Vue. -->
 
 ::: code-group
 
@@ -80,7 +80,7 @@ A child component of the modal may emit events with the `emit` method of the [`u
 
 The page that opened the modal listens to its events on the `ModalLink` component:
 
-<!-- TODO(adapter): confirm that ModalLink forwards unknown event listeners (Vue) and on* props (React) to the modal. -->
+<!-- TODO(adapter): confirm that the Vue ModalLink forwards unknown event listeners to the modal. -->
 
 ::: code-group
 
