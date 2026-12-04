@@ -910,7 +910,9 @@ var state = {
 	expectingBack: false,
 	/** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
 	ownVisits: /* @__PURE__ */ new Set(),
-	pushedVisits: /* @__PURE__ */ new Set()
+	pushedVisits: /* @__PURE__ */ new Set(),
+	/** The main page when each visit started, to tell whether the visit rendered a page. */
+	visitPages: /* @__PURE__ */ new Map()
 };
 /**
 * Connect the modal stack to the router: follow the main page, keep history
@@ -1134,6 +1136,7 @@ function handOff(page) {
 }
 function onBeforeVisit(visit) {
 	if (state.ownVisits.has(visit.id)) return;
+	state.visitPages.set(visit.id, state.page);
 	if (visit.async) {
 		const baseUrl = currentBaseUrl();
 		if (baseUrl && state.page && !sameUrl(state.page.url, baseUrl) && sameUrl(visit.url, state.page.url)) {
@@ -1152,8 +1155,10 @@ function onBeforeVisit(visit) {
 function onFinishVisit(visit) {
 	const own = state.ownVisits.delete(visit.id);
 	const pushed = state.pushedVisits.delete(visit.id);
+	const pageAtStart = state.visitPages.get(visit.id);
+	state.visitPages.delete(visit.id);
 	if (visit.completed && visit.invalidateCacheTags?.length) prefetchCache.flush(visit.invalidateCacheTags);
-	if (own || visit.async || !visit.completed || !state.page) return;
+	if (own || visit.async || !visit.completed || !state.page || state.page === pageAtStart) return;
 	const page = state.page;
 	if (isModalPage(page)) {
 		landOnModalPage(page, { pushed });
