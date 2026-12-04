@@ -1,0 +1,125 @@
+import type { Method, RequestPayload } from '@inertiajs/core'
+
+export type HttpMethod = Method
+
+export type QueryStringArrayFormat = 'brackets' | 'indices'
+
+/**
+ * Why a modal is closing. Escape, outside, and close-button come from the dialog,
+ * back from a history navigation, navigation from a visit to another page, server
+ * from a closeModal() redirect, replace from a modal that replaces it, and
+ * programmatic from a close() call.
+ */
+export type CloseReason = 'escape' | 'outside' | 'close-button' | 'back' | 'navigation' | 'server' | 'replace' | 'programmatic'
+
+export interface BeforeCloseEvent {
+    reason: CloseReason
+    /** False when the modal closes regardless, such as on a visit to another page. */
+    cancelable: boolean
+    cancel: () => void
+}
+
+/**
+ * Return false or call cancel() to keep the modal open. A promise delays the close until it settles.
+ */
+export type BeforeCloseCallback = (event: BeforeCloseEvent) => void | boolean | Promise<void | boolean>
+
+export type ModalState = 'open' | 'closing' | 'closed'
+
+/**
+ * The metadata the server adds to a modal page under the _inertiaui_modal prop.
+ */
+export interface ModalPageMeta {
+    baseUrl: string | null
+    replace: boolean
+}
+
+/**
+ * An Inertia page, as the server sends it.
+ */
+export interface PageResponse {
+    component: string
+    props: Record<string, unknown>
+    url: string
+    version: string | null
+    flash?: Record<string, unknown>
+    deferredProps?: Record<string, string[]>
+    mergeProps?: string[]
+    prependProps?: string[]
+    deepMergeProps?: string[]
+    matchPropsOn?: string[]
+    onceProps?: Record<string, { prop: string; expiresAt?: number | null }>
+    scrollProps?: Record<string, { pageName: string; previousPage: number | string | null; nextPage: number | string | null; currentPage: number | string | null; reset: boolean }>
+    rememberedState?: Record<string, unknown>
+    [key: string]: unknown
+}
+
+/**
+ * Options of a single modal: the type, the dialog behavior, and the look of the
+ * styled Modal and Slideover components.
+ */
+export interface ModalProps {
+    slideover?: boolean
+    closeButton?: boolean
+    closeExplicitly?: boolean
+    closeOnClickOutside?: boolean
+    maxWidth?: string
+    position?: string
+    paddingClasses?: string | null
+    panelClasses?: string | null
+}
+
+export interface ReloadOptions {
+    only?: string[]
+    except?: string[]
+    reset?: string[]
+    method?: HttpMethod
+    data?: RequestPayload
+    headers?: Record<string, string>
+    onStart?: () => void
+    onSuccess?: (props: Record<string, unknown>) => void
+    onError?: (error: unknown) => void
+    onFinish?: () => void
+}
+
+export interface PollOptions {
+    autoStart?: boolean
+}
+
+export type ProgressOption = false | { delay?: number }
+
+export type ModalEventListener = (...args: any[]) => void
+
+export interface VisitOptions {
+    method?: HttpMethod
+    data?: RequestPayload
+    headers?: Record<string, string>
+    queryStringArrayFormat?: QueryStringArrayFormat
+    config?: ModalProps
+    /** Show the modal's URL in the address bar and give it a history entry. */
+    navigate?: boolean
+    /** Replace the modal on top of the stack instead of stacking on it. */
+    replace?: boolean
+    progress?: ProgressOption
+    /** Props for a local modal. */
+    props?: Record<string, unknown>
+    listeners?: Record<string, ModalEventListener>
+    beforeClose?: BeforeCloseCallback
+    onStart?: () => void
+    onSuccess?: () => void
+    onError?: (error: unknown) => void
+    onClose?: () => void
+    onAfterLeave?: () => void
+}
+
+export type PrefetchOption = boolean | 'hover' | 'click' | 'mount' | Array<'hover' | 'click' | 'mount'>
+
+export interface PrefetchOptions {
+    method?: HttpMethod
+    data?: RequestPayload
+    headers?: Record<string, string>
+    queryStringArrayFormat?: QueryStringArrayFormat
+    cacheFor?: number
+    onPrefetching?: () => void
+    onPrefetched?: () => void
+}
