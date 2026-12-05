@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h, onMounted, ref, Teleport } from 'vue'
 
 import { putConfig, stack, visitModal, type ClosePreventedEvent, type CloseReason } from '../../common'
@@ -524,16 +524,22 @@ describe('Modal', () => {
 
 describe('Modal dismissal and focus', () => {
     /**
-     * The values data-close-prevented took on the panels, as their removals report them.
+     * The values data-close-prevented takes on the panels, in the order they're set.
      */
     function watchPulses(): string[] {
         const pulses: string[] = []
+        const setAttribute = Element.prototype.setAttribute
 
-        new MutationObserver((records) => records.forEach((record) => record.oldValue !== null && pulses.push(record.oldValue))).observe(document.body, {
-            subtree: true,
-            attributeFilter: ['data-close-prevented'],
-            attributeOldValue: true,
+        // Recorded as the attribute is set, as happy-dom may deliver mutation records after flushPromises() resolves
+        const spy = vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, name: string, value: string) {
+            if (name === 'data-close-prevented') {
+                pulses.push(value)
+            }
+
+            setAttribute.call(this, name, value)
         })
+
+        onTestFinished(() => spy.mockRestore())
 
         return pulses
     }
