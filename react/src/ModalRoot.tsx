@@ -20,6 +20,7 @@ import { createPortal } from 'react-dom'
 import { getConfig, initialComponentFor, install, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
 import { ModalContext, useStackModals } from './context'
 import { blockingModals, portalTarget } from './ModalDialog'
+import ModalLoading from './ModalLoading'
 import { renderPage, type DefaultLayout, type PageRenderOptions } from './renderPage'
 import Skeleton from './Skeleton'
 
@@ -33,6 +34,8 @@ type ChildrenOptions = PageRenderOptions & {
 export interface ModalRootProps {
     /** What renders beneath a modal opened by a direct visit, while the page beneath it loads. */
     skeleton?: ComponentType<any>
+    /** What an instant modal renders while it loads, with a Modal at its root. Defaults to the loading config. */
+    loading?: ComponentType<any>
     /** The element with Inertia's App, such as <App {...props} /> in a custom setup. */
     children: ReactElement
 }
@@ -45,7 +48,7 @@ let installed = false
  * element of a custom setup in it, or pass withModal to createInertiaApp's
  * withApp option.
  */
-export function ModalRoot({ skeleton, children }: ModalRootProps): ReactElement {
+export function ModalRoot({ skeleton, loading, children }: ModalRootProps): ReactElement {
     const app = mapInertiaApp(children, (element) => {
         const { initialPage, initialComponent, resolveComponent, defaultLayout, children: renderChildren } = element.props
         const resolveSkeleton = () => (skeleton ?? (getConfig('skeleton') as ComponentType | null) ?? Skeleton) as InertiaAppProps['initialComponent']
@@ -68,7 +71,7 @@ export function ModalRoot({ skeleton, children }: ModalRootProps): ReactElement 
                     ) : (
                         <InertiaPage options={options} defaultLayout={defaultLayout as DefaultLayout | undefined} />
                     )}
-                    <ModalStack />
+                    <ModalStack loading={loading ?? (getConfig('loading') as ComponentType | null) ?? ModalLoading} />
                 </>
             ),
         } as Partial<InertiaAppProps>)
@@ -116,17 +119,22 @@ function InertiaPage({ options, defaultLayout }: { options: PageRenderOptions; d
     return renderPage(options, usePage() as Page, defaultLayout)
 }
 
+const noProps = {}
+
 /**
- * The page modals of the stack, as a flat list, and the backdrop they share.
- * Local modals render where their component declares them.
+ * The page modals and component modals of the stack, and the loading panel of
+ * instant modals, as a flat list, and the backdrop they share. Local modals
+ * render where their component declares them.
  */
-function ModalStack(): ReactNode {
+function ModalStack({ loading }: { loading: ComponentType }): ReactNode {
     const modals = useStackModals()
 
     return (
         <>
             {modals.map((modal) =>
-                modal.page && modal.component ? (
+                modal.loading ? (
+                    <PageModal key={modal.id} modal={modal} component={loading} props={noProps} />
+                ) : modal.component && !modal.name ? (
                     <PageModal key={modal.id} modal={modal} component={modal.component as ComponentType<Record<string, unknown>>} props={modal.props} />
                 ) : null,
             )}

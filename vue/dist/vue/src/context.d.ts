@@ -1,5 +1,5 @@
 import { ComputedRef, InjectionKey, ShallowRef } from 'vue';
-import { flushPrefetchedModals, prefetch, visitModal, Modal, CloseOptions, BeforeCloseCallback, CloseReason, ModalEventListener, ModalProps, ModalRole, ModalScroll, PollOptions, ReloadOptions, StackStyle } from '../../common';
+import { flushPrefetchedModals, prefetch, visitModal, Modal, CloseOptions, BeforeCloseCallback, CloseReason, ModalCloseEvent, ModalEventListener, ModalProps, ModalRole, ModalScroll, PollOptions, ReloadOptions, StackStyle } from '../../common';
 /**
  * The options of a modal once the component, the link or visit, and the config are combined.
  */
@@ -42,12 +42,23 @@ export interface ModalContext {
     readonly isOpen: ComputedRef<boolean>;
     readonly onTopOfStack: ComputedRef<boolean>;
     readonly shouldRender: ComputedRef<boolean>;
+    /** True while an instant modal waits for its page. */
+    readonly loading: ComputedRef<boolean>;
+    /** Resolves once the modal closes, with the reason and the result it closed with. */
+    readonly closed: Promise<ModalCloseEvent>;
     /**
      * An element inside the dialog to portal popovers into, so they render
      * above a native dialog instead of behind it. Null until the dialog renders.
      */
     readonly portalContainer: ComputedRef<HTMLElement | null>;
     close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>;
+    /** Close the modal with a result for the opener. */
+    resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>;
+    /**
+     * Ask before unsaved changes get lost while the callback returns true.
+     * Called during setup, the guard goes when the component unmounts.
+     */
+    guard: (isDirty: () => boolean, message?: string) => () => void;
     setOpen: (open: boolean) => void;
     afterLeave: () => void;
     reload: (options?: ReloadOptions) => Promise<void>;
@@ -71,9 +82,12 @@ export interface HeadlessModalSlotProps {
     isOpen: boolean;
     onTopOfStack: boolean;
     shouldRender: boolean;
+    /** True while an instant modal waits for its page. */
+    loading: boolean;
     config: ResolvedModalConfig;
     modalContext: ModalContext;
     close: ModalContext['close'];
+    resolve: ModalContext['resolve'];
     afterLeave: ModalContext['afterLeave'];
     setOpen: ModalContext['setOpen'];
     reload: ModalContext['reload'];
@@ -101,6 +115,7 @@ export interface ModalRef {
     readonly props: Record<string, unknown> | undefined;
     readonly modalContext: ModalContext | null;
     close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>;
+    resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>;
     afterLeave: () => void;
     setOpen: (open: boolean) => void;
     reload: (options?: ReloadOptions) => Promise<void>;
@@ -167,14 +182,16 @@ export declare function elementAttrs(attrs: Record<string, unknown>): Record<str
  */
 export declare function exposeFor(current: () => InternalModalContext | null): ModalRef;
 export interface ModalLifecycle {
+    open?: () => void;
     focus?: () => void;
     blur?: () => void;
-    close?: () => void;
+    close?: (event: ModalCloseEvent) => void;
     afterLeave?: () => void;
 }
 /**
  * Call the callbacks as a modal moves through its states: blur when another
  * modal opens on top of it, focus when it is on top again, close when it
- * starts closing, and afterLeave once it has left the stack.
+ * starts closing, and afterLeave once it has left the stack. A kept local
+ * modal goes through them each time it opens, which calls open.
  */
 export declare function watchModal(modal: Modal, callbacks: ModalLifecycle): () => void;

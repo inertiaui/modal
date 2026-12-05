@@ -12,9 +12,10 @@ export interface InstallOptions {
  */
 export declare function install({ initialPage }: InstallOptions): void;
 /**
- * Open a modal from a URL, or a local modal from #name.
+ * Open a modal from a URL, a local modal from #name, or a component with a
+ * Modal or HeadlessModal at its root.
  */
-export declare function visitModal(href: string, options?: VisitOptions): Promise<Modal>;
+export declare function visitModal(href: string | object, options?: VisitOptions): Promise<Modal>;
 /**
  * Fetch a modal ahead of time, so opening it doesn't wait for the server.
  */

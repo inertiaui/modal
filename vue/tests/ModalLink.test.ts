@@ -7,7 +7,7 @@ import type { HeadlessModalSlotProps } from '../src/context'
 import Modal from '../src/Modal'
 import ModalLink from '../src/ModalLink'
 import { open, renderApp, settle } from './app'
-import { components, modalPage, requests, respondWith } from './setup'
+import { components, modalPage, requests, respondLater, respondWith } from './setup'
 
 components.EditUser = defineComponent({
     setup: () => () => h(Modal, null, { default: ({ getParentModal }: HeadlessModalSlotProps) => h('p', `Edit ${getParentModal() ? 'child' : 'user'}`) }),
@@ -217,5 +217,54 @@ describe('ModalLink', () => {
         await flushPromises()
 
         expect(events).toEqual(['blur', 'focus'])
+    })
+
+    it('passes the result of a closed modal to the close event of the link that opened it, not the one beneath', async () => {
+        const received: Record<string, unknown[]> = { page: [], parent: [] }
+
+        components.Parent = defineComponent({
+            setup: () => () =>
+                h(Modal, null, () => h(ModalLink, { href: '/roles/create', onClose: (event: unknown) => received.parent.push(event) }, () => 'Add role')),
+        })
+        components.CreateRole = defineComponent({ setup: () => () => h(Modal, null, () => h('p', 'Create role')) })
+
+        renderApp(() => h(ModalLink, { href: '/users/1/edit', onClose: (event: unknown) => received.page.push(event) }, () => 'Edit'))
+
+        respondWith(modalPage('Parent', '/users/1/edit'))
+        click(byText('Edit')!)
+        await settle()
+        respondWith(modalPage('CreateRole', '/roles/create'))
+        click(byText('Add role')!)
+        await settle()
+
+        const [parent, child] = stack.modals
+        await child.resolve({ id: 5 })
+        await flushPromises()
+
+        expect(received).toEqual({ page: [], parent: [{ reason: 'programmatic', result: { id: 5 } }] })
+
+        await parent.close('escape')
+        expect(received.page).toEqual([{ reason: 'escape', result: undefined }])
+    })
+
+    it('opens an instant modal on click, and emits success once its page shows', async () => {
+        const events: string[] = []
+
+        renderApp(() => h(ModalLink, { href: '/users/1/edit', instant: true, maxWidth: '2xl', onSuccess: () => events.push('success') }, () => 'Edit'))
+
+        const respond = respondLater()
+        click(byText('Edit')!)
+        await settle()
+
+        expect(document.querySelector('.im-loading')).not.toBeNull()
+        expect(document.querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-2xl')
+        expect(events).toEqual([])
+
+        respond(modalPage('EditUser', '/users/1/edit'))
+        await settle()
+
+        expect(document.querySelector('.im-loading')).toBeNull()
+        expect(byText('Edit user')).toBeDefined()
+        expect(events).toEqual(['success'])
     })
 })

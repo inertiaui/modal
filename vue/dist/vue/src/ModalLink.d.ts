@@ -103,6 +103,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         type: BooleanConstructor;
         default: undefined;
     };
+    /** Open the modal at once, with a loading panel, and show the page once the server responds. */
+    instant: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     progress: {
         type: PropType<ProgressOption>;
         default: undefined;
@@ -125,7 +130,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "error" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "blur" | "error" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     role: {
         type: PropType<ModalRole | (string & {})>;
         default: undefined;
@@ -224,6 +229,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         type: BooleanConstructor;
         default: undefined;
     };
+    /** Open the modal at once, with a loading panel, and show the page once the server responds. */
+    instant: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     progress: {
         type: PropType<ProgressOption>;
         default: undefined;
@@ -256,6 +266,9 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     "onClose-prevented"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
+    progress: ProgressOption;
+    data: RequestPayload;
+    scroll: import('./inertiauiModal').ModalScroll;
     replace: boolean;
     closeExplicitly: boolean;
     closeOnEscape: boolean;
@@ -263,7 +276,6 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     beforeClose: BeforeCloseCallback;
     slideover: boolean;
     navigate: boolean;
-    progress: ProgressOption;
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
     role: (string & {}) | ModalRole;
@@ -272,16 +284,15 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
-    scroll: import('./inertiauiModal').ModalScroll;
-    data: RequestPayload;
     method: import('@inertiajs/core').Method;
+    prefetch: PrefetchOption;
     headers: Record<string, string>;
     queryStringArrayFormat: QueryStringArrayFormat;
-    prefetch: PrefetchOption;
     initialFocus: string | HTMLElement | null;
     finalFocus: string | HTMLElement | null;
     blocking: boolean;
     as: string | object;
+    instant: boolean;
     cacheFor: string | number | [string | number, string | number] | undefined;
     cacheTags: string | string[];
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;

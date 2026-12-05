@@ -7,6 +7,7 @@ import type {
     ClosePreventedEvent,
     HttpMethod,
     Modal,
+    ModalCloseEvent,
     ModalRole,
     PrefetchOption,
     PrefetchOptions,
@@ -40,6 +41,8 @@ export default defineComponent({
         navigate: { type: Boolean, default: undefined },
         /** Replace the modal on top of the stack instead of stacking on it. */
         replace: { type: Boolean, default: undefined },
+        /** Open the modal at once, with a loading panel, and show the page once the server responds. */
+        instant: { type: Boolean, default: false },
         progress: { type: [Boolean, Object] as PropType<ProgressOption>, default: undefined },
         beforeClose: { type: Function as PropType<BeforeCloseCallback>, default: undefined },
         prefetch: { type: [Boolean, String, Array] as PropType<PrefetchOption>, default: false },
@@ -94,21 +97,29 @@ export default defineComponent({
                 config: isDialogRole(role) ? { ...options, role } : options,
                 navigate: props.navigate,
                 replace: props.replace,
+                instant: props.instant,
                 progress: props.progress,
                 beforeClose: props.beforeClose,
                 listeners: modalListeners(attrs),
+                // From the visit, so an instant modal closed while it loads emits them too
+                onClose: (event: ModalCloseEvent) => emit('close', event),
+                onAfterLeave: () => {
+                    unwatch?.()
+                    unwatch = null
+                    emit('after-leave')
+                },
                 onClosePrevented: (event: ClosePreventedEvent) => emit('close-prevented', event),
             })
                 .then((modal: Modal) => {
+                    if (!modal.isOpen) {
+                        // An instant modal the user closed before its page arrived
+                        return
+                    }
+
                     unwatch?.()
                     unwatch = watchModal(modal, {
                         focus: () => emit('focus'),
                         blur: () => emit('blur'),
-                        close: () => emit('close'),
-                        afterLeave: () => {
-                            unwatch = null
-                            emit('after-leave')
-                        },
                     })
                     emit('success')
                 })

@@ -7,6 +7,12 @@ import type { Modal } from '../../common'
  */
 const mountedDialogs = new Map<Modal, () => void>()
 
+/**
+ * The modals a dialog showed, so the dialog of an instant modal's page, which
+ * replaces its loading panel, shows without playing the entrance again.
+ */
+const shownModals = new WeakSet<Modal>()
+
 const focusableSelector = [
     'a[href]',
     'button:not([disabled])',
@@ -83,6 +89,7 @@ let returnsFocus = true
 // A div dialog that opened beneath others mounts once it's on top, without playing its entrance again
 let deferred = false
 let quiet = false
+let unmounting = false
 
 async function transition(visible: boolean): Promise<void> {
     const wrapper = wrapperEl.value
@@ -202,7 +209,7 @@ function onClick(event: MouseEvent): void {
 function onNativeClose(): void {
     const dialog = dialogEl.value as HTMLDialogElement | null
 
-    if (!dialog?.isConnected || dialog.open || !blocking || !modal.isOpen || !controller.isOpen) {
+    if (unmounting || !dialog?.isConnected || dialog.open || !blocking || !modal.isOpen || !controller.isOpen) {
         return
     }
 
@@ -248,6 +255,9 @@ onMounted(() => {
 
     controller.open()
 
+    quiet = shownModals.has(modal)
+    shownModals.add(modal)
+
     const opensBeneath = blocking && !modal.onTopOfStack
 
     if (opensBeneath && !native) {
@@ -286,7 +296,26 @@ watch(context.isOpen, (open) => {
     }
 })
 
+// A kept local modal opens again in the dialog that stayed mounted, once it's no longer hidden
+watch(
+    context.isOpen,
+    (open) => {
+        if (open && !controller.isOpen) {
+            if (blocking) {
+                toggleBackdrop(modal.id, true)
+            }
+
+            controller.open()
+            controller.mount()
+            nextTick(() => modal.isOpen && (modal.onTopOfStack || !blocking) && focusInitialElement())
+        }
+    },
+    { flush: 'post' },
+)
+
 onBeforeUnmount(() => {
+    // Such as the loading panel of an instant modal, which the dialog of its page replaces while it's open
+    unmounting = true
     untrackPanel()
     controller.cleanup()
     toggleBackdrop(modal.id, false)
@@ -310,6 +339,7 @@ onBeforeUnmount(() => {
             :style="{ zIndex: 50 + Math.max(context.index.value, 0) }"
             :data-inertiaui-modal-id="modal.id"
             :data-inertiaui-modal-index="context.index.value"
+            :hidden="!context.shouldRender.value"
             @pointerdown="onPointerdown"
             @pointerup="onPointerup"
             @click="onClick"

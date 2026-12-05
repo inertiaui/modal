@@ -1,8 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref, watchEffect } from 'vue'
 
-import { stack, visitModal } from '../../common'
+import { putConfig, stack, visitModal } from '../../common'
 import { useModal, useModalStack, type HeadlessModalSlotProps, type ModalContext, type ModalRef } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
@@ -251,5 +251,62 @@ describe('HeadlessModal', () => {
         await flushPromises()
         expect(sizes[sizes.length - 1]).toBe(0)
         expect(document.querySelectorAll('.counter')).toHaveLength(0)
+    })
+
+    it('gives its slot the loading state of an instant modal, from a loading component of the config', async () => {
+        const states: boolean[] = []
+
+        putConfig(
+            'loading',
+            defineComponent({
+                render: () => h(HeadlessModal, null, { default: ({ loading }: HeadlessModalSlotProps) => (states.push(loading), h('p', 'Loading headless')) }),
+            }),
+        )
+        components.Headless = defineComponent({
+            render: () => h(HeadlessModal, null, { default: ({ loading }: HeadlessModalSlotProps) => (states.push(loading), h('p', 'Loaded headless')) }),
+        })
+
+        renderApp()
+        respondWith(modalPage('Headless', '/headless'))
+        await open('/headless', { instant: true })
+
+        expect(text()).toContain('Loaded headless')
+        expect(states[0]).toBe(true)
+        expect(states[states.length - 1]).toBe(false)
+    })
+
+    it('keeps the guard of a kept local modal between opens, and removes it once its component unmounts', async () => {
+        const confirm = vi.fn(() => false)
+        putConfig('confirm', confirm)
+        const unloadIsPrevented = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+        let dirty = false
+
+        const Guarded = defineComponent({
+            setup() {
+                useModal()!.guard(() => dirty)
+
+                return () => h('p', 'Draft')
+            },
+        })
+
+        const wrapper = mount(() => h(Modal, { name: 'draft', keepMounted: true }, () => h(Guarded)), { attachTo: document.body })
+
+        const modal = await open('#draft')
+        await modal.close('escape')
+        await flushPromises()
+        expect(modal.state).toBe('closed')
+
+        await open('#draft')
+        dirty = true
+
+        expect(await modal.close('escape')).toBe(false)
+        expect(confirm).toHaveBeenCalledOnce()
+        expect(unloadIsPrevented()).toBe(true)
+
+        wrapper.unmount()
+        await flushPromises()
+
+        expect(modal.isOpen).toBe(false)
+        expect(unloadIsPrevented()).toBe(false)
     })
 })

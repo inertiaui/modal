@@ -13,6 +13,12 @@ import type { ResolvedModalConfig } from './types'
 export const blockingModals = new Set<Modal>()
 
 /**
+ * The modals a dialog showed, so the dialog of an instant modal's page, which
+ * replaces its loading panel, shows without playing the entrance again.
+ */
+const shownModals = new WeakSet<Modal>()
+
+/**
  * Every width a modal or slideover takes, written out in full so Tailwind finds the classes.
  */
 const maxWidthClasses: Record<string, string> = {
@@ -128,6 +134,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
     const pointerDownOutside = useRef(false)
     // A modal that doesn't block leaves focus alone once the user moved it to the page
     const returnsFocus = useRef(true)
+    const quiet = useRef(false)
     const configRef = useRef(config)
     configRef.current = config
 
@@ -165,7 +172,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
                     setEntered(false)
                 }
 
-                if (prefersReducedMotion()) {
+                if (prefersReducedMotion() || (visible && quiet.current)) {
+                    quiet.current = false
                     setEntered(visible)
 
                     return visible ? undefined : afterModalsAbove(modal)
@@ -198,6 +206,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
             return
         }
 
+        quiet.current = shownModals.has(modal)
+        shownModals.add(modal)
         controller.open()
         controller.mount()
         setReady(true)
@@ -229,6 +239,15 @@ export default function ModalDialog({ modal: view, config, title, description, h
     }, [])
 
     useEffect(() => {
+        if (modal.isOpen && ready && !controller.isOpen) {
+            // A kept local modal opens again in the dialog that stayed mounted
+            controller.open()
+            controller.mount()
+            focusInitialElement(panelRef.current!, configRef.current.initialFocus)
+
+            return
+        }
+
         if (modal.state !== 'closing') {
             return
         }
@@ -277,6 +296,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
             aria-describedby={view.describedBy ?? undefined}
             data-inertiaui-modal-id={view.id}
             data-inertiaui-modal-index={view.index}
+            hidden={view.state === 'closed'}
             onPointerDown={(event) => {
                 pointerDownOutside.current = isOutside(event.target)
             }}

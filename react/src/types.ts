@@ -1,6 +1,17 @@
 import type { ReactNode } from 'react'
 
-import type { ClosePreventedEvent, Modal, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common'
+import type {
+    ClosePreventedEvent,
+    CloseOptions,
+    CloseReason,
+    Modal,
+    ModalCloseEvent,
+    ModalProps,
+    ModalRole,
+    ModalScroll,
+    ReloadOptions,
+    StackStyle,
+} from '../../common'
 
 /**
  * The options of a modal after combining the visit's config, the component's
@@ -31,7 +42,11 @@ export interface HeadlessModalRenderProps {
     isOpen: boolean
     onTopOfStack: boolean
     shouldRender: boolean
-    close: () => Promise<boolean>
+    /** True while an instant modal waits for its page. */
+    loading: boolean
+    close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>
+    /** Close the modal with a result for the opener. */
+    resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>
     afterLeave: () => void
     setOpen: (open: boolean) => void
     reload: (options?: ReloadOptions) => Promise<void>
@@ -52,8 +67,10 @@ export interface HeadlessModalProps extends ModalProps {
     /** Declare a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name?: string
     children?: ReactNode | ((props: HeadlessModalRenderProps) => ReactNode)
+    /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
+    keepMounted?: boolean
     onSuccess?: () => void
-    onClose?: () => void
+    onClose?: (event: ModalCloseEvent) => void
     onFocus?: () => void
     onBlur?: () => void
     onAfterLeave?: () => void
@@ -85,7 +102,8 @@ export interface ModalRef {
     readonly shouldRender: boolean | undefined
     readonly config: ResolvedModalConfig | undefined
     readonly modalContext: Modal | null
-    close: () => Promise<boolean> | undefined
+    close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean> | undefined
+    resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean> | undefined
     afterLeave: () => void
     setOpen: (open: boolean) => void
     reload: (options?: ReloadOptions) => Promise<void> | undefined

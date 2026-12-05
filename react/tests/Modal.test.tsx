@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 
-import { putConfig, stack, type ClosePreventedEvent, type CloseReason } from '../../common'
+import { putConfig, stack, visitModal, type ClosePreventedEvent, type CloseReason } from '../../common'
 import { useModal } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
@@ -11,7 +11,7 @@ import ModalLink from '../src/ModalLink'
 import { ModalDescription, ModalTitle } from '../src/ModalParts'
 import type { HeadlessModalProps } from '../src/types'
 import { open, renderApp } from './app'
-import { components, modalPage, respondWith } from './setup'
+import { components, modalPage, respondLater, respondWith } from './setup'
 
 function EditUser({ name, ...props }: { name: string } & HeadlessModalProps) {
     return (
@@ -424,6 +424,90 @@ describe('Modal', () => {
         expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).toContain('min-h-full')
         expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).not.toContain('h-full')
         expect(outside.querySelector('.im-slideover-body')).toBeNull()
+    })
+
+    it('opens a component as a modal with its props, and resolves the opener with its result', async () => {
+        function Confirm({ message }: { message: string }) {
+            const modal = useModal()!
+
+            return (
+                <Modal maxWidth="sm">
+                    <p>{message}</p>
+                    <button type="button" onClick={() => modal.resolve('yes')}>
+                        Yes
+                    </button>
+                </Modal>
+            )
+        }
+
+        renderApp()
+        const modal = await open(Confirm, { props: { message: 'Delete Ann?' } })
+
+        expect(screen.getByText('Delete Ann?')).toBeDefined()
+        expect(dialogs()[0].querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-sm')
+
+        await act(async () => fireEvent.click(screen.getByText('Yes')))
+
+        expect(await modal.closed).toEqual({ reason: 'programmatic', result: 'yes' })
+        expect(dialogs()).toEqual([])
+    })
+
+    it('shows the loading panel of an instant modal with the config of the visit, then its page in the same dialog', async () => {
+        renderApp()
+        const respond = respondLater()
+        let visit: Promise<unknown> = Promise.resolve()
+
+        await act(async () => {
+            visit = visitModal('/users/1/edit', { instant: true, config: { maxWidth: 'xl' } })
+            await new Promise((resolve) => setTimeout(resolve))
+        })
+
+        expect(dialogs()[0].querySelector('.im-loading')).not.toBeNull()
+        expect(dialogs()[0].querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-xl')
+
+        await act(async () => {
+            respond(modalPage('EditUser', '/users/1/edit', { name: 'Ann' }))
+            await visit
+        })
+
+        const [modal] = stack.modals
+        expect(dialogs()).toHaveLength(1)
+        expect(dialogs()[0].dataset.inertiauiModalId).toBe(modal.id)
+        expect(document.querySelector('.im-loading')).toBeNull()
+        expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Ann')
+        expect(document.querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-xl')
+    })
+
+    it('keeps the content of a kept local modal mounted and hidden while it is closed', async () => {
+        renderApp()
+        render(
+            <Modal name="filters" keepMounted>
+                <input aria-label="Search" />
+            </Modal>,
+        )
+
+        const first = await open('#filters')
+        const input = screen.getByLabelText<HTMLInputElement>('Search')
+        fireEvent.change(input, { target: { value: 'ann' } })
+
+        await act(async () => {
+            await first.close()
+        })
+
+        const [dialog] = dialogs() as HTMLDialogElement[]
+        expect(stack.modals).toEqual([])
+        expect(dialog.hidden).toBe(true)
+        expect(dialog.open).toBe(false)
+        expect(screen.getByLabelText('Search', { selector: 'input' })).toBe(input)
+
+        const second = await open('#filters')
+
+        expect(second).toBe(first)
+        expect(dialogs()).toEqual([dialog])
+        expect(dialog.hidden).toBe(false)
+        expect(dialog.open).toBe(true)
+        expect(input.value).toBe('ann')
+        expect(document.activeElement).toBe(input)
     })
 })
 

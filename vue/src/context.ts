@@ -1,11 +1,12 @@
 import { isStandardDomEvent } from '@inertiaui/vanilla'
-import { computed, inject, markRaw, shallowRef, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
+import { computed, getCurrentInstance, inject, markRaw, onBeforeUnmount, shallowRef, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
 
 import { flushPrefetchedModals, getConfig, getConfigByType, prefetch, stack, visitModal, type Modal } from '../../common'
 import type { CloseOptions, ModalTypeConfig } from '../../common'
 import type {
     BeforeCloseCallback,
     CloseReason,
+    ModalCloseEvent,
     ModalEventListener,
     ModalProps,
     ModalRole,
@@ -58,12 +59,23 @@ export interface ModalContext {
     readonly isOpen: ComputedRef<boolean>
     readonly onTopOfStack: ComputedRef<boolean>
     readonly shouldRender: ComputedRef<boolean>
+    /** True while an instant modal waits for its page. */
+    readonly loading: ComputedRef<boolean>
+    /** Resolves once the modal closes, with the reason and the result it closed with. */
+    readonly closed: Promise<ModalCloseEvent>
     /**
      * An element inside the dialog to portal popovers into, so they render
      * above a native dialog instead of behind it. Null until the dialog renders.
      */
     readonly portalContainer: ComputedRef<HTMLElement | null>
     close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>
+    /** Close the modal with a result for the opener. */
+    resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>
+    /**
+     * Ask before unsaved changes get lost while the callback returns true.
+     * Called during setup, the guard goes when the component unmounts.
+     */
+    guard: (isDirty: () => boolean, message?: string) => () => void
     setOpen: (open: boolean) => void
     afterLeave: () => void
     reload: (options?: ReloadOptions) => Promise<void>
@@ -85,9 +97,12 @@ export interface HeadlessModalSlotProps {
     isOpen: boolean
     onTopOfStack: boolean
     shouldRender: boolean
+    /** True while an instant modal waits for its page. */
+    loading: boolean
     config: ResolvedModalConfig
     modalContext: ModalContext
     close: ModalContext['close']
+    resolve: ModalContext['resolve']
     afterLeave: ModalContext['afterLeave']
     setOpen: ModalContext['setOpen']
     reload: ModalContext['reload']
@@ -116,6 +131,7 @@ export interface ModalRef {
     readonly props: Record<string, unknown> | undefined
     readonly modalContext: ModalContext | null
     close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>
+    resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>
     afterLeave: () => void
     setOpen: (open: boolean) => void
     reload: (options?: ReloadOptions) => Promise<void>
@@ -223,10 +239,25 @@ export function contextFor(modal: Modal): InternalModalContext {
         isOpen: live(() => modal.isOpen),
         onTopOfStack: live(() => modal.onTopOfStack),
         shouldRender: live(() => modal.shouldRender),
+        loading: live(() => modal.loading),
+        // A kept local modal gets a new promise each time it opens
+        get closed() {
+            return modal.closed
+        },
         portalContainer: live(() => modal.portalContainer),
         declared,
         // As an event handler, such as @click="close", the first argument is the event
         close: (reason, options) => modal.close(reason, isOptions(options) ? options : {}),
+        resolve: (result, options) => modal.resolve(result, options),
+        guard: (isDirty, message) => {
+            const remove = modal.guard(isDirty, message)
+
+            if (getCurrentInstance()) {
+                onBeforeUnmount(remove)
+            }
+
+            return remove
+        },
         setOpen: (open) => modal.setOpen(open),
         afterLeave: () => modal.afterLeave(),
         reload: (options) => modal.reload(isOptions(options) ? options : {}),
@@ -315,6 +346,7 @@ export function exposeFor(current: () => InternalModalContext | null): ModalRef 
     return {
         afterLeave: () => current()?.afterLeave(),
         close: (reason?: CloseReason, options?: CloseOptions) => current()?.close(reason, options) ?? Promise.resolve(true),
+        resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => current()?.resolve(result, options) ?? Promise.resolve(true),
         emit: (event: string, ...args: unknown[]) => current()?.emit(event, ...args),
         getChildModal: () => current()?.getChildModal() ?? null,
         getParentModal: () => current()?.getParentModal() ?? null,
@@ -348,35 +380,47 @@ export function exposeFor(current: () => InternalModalContext | null): ModalRef 
 }
 
 export interface ModalLifecycle {
+    open?: () => void
     focus?: () => void
     blur?: () => void
-    close?: () => void
+    close?: (event: ModalCloseEvent) => void
     afterLeave?: () => void
 }
 
 /**
  * Call the callbacks as a modal moves through its states: blur when another
  * modal opens on top of it, focus when it is on top again, close when it
- * starts closing, and afterLeave once it has left the stack.
+ * starts closing, and afterLeave once it has left the stack. A kept local
+ * modal goes through them each time it opens, which calls open.
  */
 export function watchModal(modal: Modal, callbacks: ModalLifecycle): () => void {
-    let open = modal.isOpen
+    let state = modal.state
     let top = modal.onTopOfStack
 
     const unsubscribe = stack.subscribe(() => {
-        if (modal.isOpen && top !== modal.onTopOfStack) {
+        const previous = state
+        state = modal.state
+
+        if (state === 'open' && previous !== 'open') {
+            top = modal.onTopOfStack
+            callbacks.open?.()
+        }
+
+        if (state === 'open' && top !== modal.onTopOfStack) {
             ;(modal.onTopOfStack ? callbacks.focus : callbacks.blur)?.()
         }
 
         top = modal.onTopOfStack
 
-        if (open && !modal.isOpen) {
-            open = false
-            callbacks.close?.()
+        if (previous === 'open' && state !== 'open') {
+            callbacks.close?.(modal.closeEvent!)
         }
 
-        if (modal.state === 'closed') {
-            unsubscribe()
+        if (state === 'closed' && previous !== 'closed') {
+            if (!modal.keepMounted) {
+                unsubscribe()
+            }
+
             callbacks.afterLeave?.()
         }
     })

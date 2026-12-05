@@ -1,4 +1,4 @@
-import type { ModalRole, ModalScroll, ProgressOption, StackStyle } from './types'
+import type { ConfirmCallback, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types'
 
 export interface ModalTypeConfig {
     closeButton: boolean
@@ -19,6 +19,10 @@ export interface ModalConfig {
     progress: ProgressOption
     portal: string | HTMLElement
     skeleton: unknown
+    /** The component an instant modal renders while it loads, with a Modal or HeadlessModal at its root. */
+    loading: unknown
+    /** Asks whether to discard the unsaved changes of a guarded modal. */
+    confirm: ConfirmCallback
     stack: StackStyle
     role: ModalRole
     /** The text screen readers announce for the close button. */
@@ -34,6 +38,8 @@ const defaultConfig = (): ModalConfig => ({
     progress: { delay: 250 },
     portal: 'body',
     skeleton: null,
+    loading: null,
+    confirm: (message) => window.confirm(message),
     stack: 'cascade',
     role: 'dialog',
     closeLabel: 'Close',

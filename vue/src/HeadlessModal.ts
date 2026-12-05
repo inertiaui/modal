@@ -13,7 +13,7 @@ import {
     type VNodeChild,
 } from 'vue'
 
-import { stack, trackBlockingModal, type ClosePreventedEvent } from '../../common'
+import { stack, trackBlockingModal, type ClosePreventedEvent, type ModalCloseEvent } from '../../common'
 import { contextFor, exposeFor, modalKey, modalListeners, useStackVersion, watchModal, type HeadlessModalSlotProps, type InternalModalContext } from './context'
 import ModalScope from './ModalScope'
 import { modalOptionProps, modalOptions } from './props'
@@ -30,6 +30,8 @@ export default defineComponent({
     props: {
         /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
         name: String,
+        /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
+        keepMounted: { type: Boolean, default: false },
         ...modalOptionProps,
     },
     emits: ['focus', 'blur', 'close', 'close-prevented', 'success', 'after-leave'],
@@ -38,7 +40,7 @@ export default defineComponent({
         const events = {
             onFocus: () => emit('focus'),
             onBlur: () => emit('blur'),
-            onClose: () => emit('close'),
+            onClose: (event: ModalCloseEvent) => emit('close', event),
             onClosePrevented: (event: ClosePreventedEvent) => emit('close-prevented', event),
             onSuccess: () => emit('success'),
             onAfterLeave: () => emit('after-leave'),
@@ -53,7 +55,7 @@ export default defineComponent({
             let unregister: (() => void) | null = null
 
             onMounted(() => {
-                unregister = stack.registerLocalModal(name)
+                unregister = stack.registerLocalModal(name, { keepMounted: props.keepMounted })
                 declarations.set(name, [...(declarations.get(name) ?? []), declaration])
             })
 
@@ -74,8 +76,14 @@ export default defineComponent({
             const modals = computed(() => {
                 version.value
                 const declared = declarations.get(name) ?? []
+                // A kept modal opens as the same modal each time, and renders while it's closed
+                const kept = stack.keptModal(name)
 
-                return declared[declared.length - 1] === declaration ? stack.modals.filter((modal) => modal.name === name && modal.shouldRender) : []
+                if (declared[declared.length - 1] !== declaration) {
+                    return []
+                }
+
+                return kept ? [kept] : stack.modals.filter((modal) => modal.name === name && modal.shouldRender)
             })
 
             expose(exposeFor(() => (modals.value.length ? contextFor(modals.value[modals.value.length - 1]) : null)))
@@ -105,6 +113,7 @@ export default defineComponent({
                 ...Object.entries(modalListeners(attrs)).map(([event, listener]) => modal.on(event, listener)),
                 modal.on('close-prevented', events.onClosePrevented),
                 watchModal(modal, {
+                    open: events.onSuccess,
                     focus: events.onFocus,
                     blur: events.onBlur,
                     close: events.onClose,
@@ -128,7 +137,7 @@ export default defineComponent({
         })
 
         return () =>
-            context.shouldRender.value
+            context.shouldRender.value || modal.keepMounted
                 ? slots.default?.({
                       ...context.props.value,
                       id: context.id,
@@ -136,10 +145,12 @@ export default defineComponent({
                       isOpen: context.isOpen.value,
                       onTopOfStack: context.onTopOfStack.value,
                       shouldRender: context.shouldRender.value,
+                      loading: context.loading.value,
                       config: context.config.value,
                       modalContext: context,
                       afterLeave: context.afterLeave,
                       close: context.close,
+                      resolve: context.resolve,
                       emit: context.emit,
                       getChildModal: context.getChildModal,
                       getParentModal: context.getParentModal,

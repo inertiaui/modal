@@ -10,7 +10,7 @@ export interface FakeRequest {
 }
 
 export const requests: FakeRequest[] = []
-const responses: PageResponse[] = []
+const responses: Array<PageResponse | Promise<PageResponse>> = []
 
 export const components: Record<string, unknown> = {}
 
@@ -30,6 +30,16 @@ export const modalPage = (component: string, url: string, props: Record<string, 
  */
 export function respondWith(response: PageResponse): void {
     responses.push(response)
+}
+
+/**
+ * Answer the next modal request once the test calls the returned function.
+ */
+export function respondLater(): (response: PageResponse) => void {
+    let answer: (response: PageResponse) => void = () => {}
+    responses.push(new Promise<PageResponse>((resolve) => (answer = resolve)))
+
+    return (response) => answer(response)
 }
 
 export const router = {
@@ -53,7 +63,7 @@ configureInertia({
                     throw new Error(`No response for ${request.url}`)
                 }
 
-                return { status: 200, data: JSON.stringify(response), headers: { 'x-inertia': 'true' } }
+                return { status: 200, data: JSON.stringify(await response), headers: { 'x-inertia': 'true' } }
             }),
         }),
     },

@@ -5,6 +5,7 @@ import { createApp, createSSRApp, defineComponent, h, inject, provide, type Comp
 import { renderToString } from 'vue/server-renderer'
 
 import { Modal as ModalInstance, putConfig, stack } from '../../common'
+import Modal from '../src/Modal'
 import { ModalRoot, withModal } from '../src/ModalRoot'
 import { modalPage, page } from './setup'
 
@@ -136,5 +137,26 @@ describe('ModalRoot', () => {
         expect(html).toContain('im-skeleton')
         expect(html).not.toContain('im-backdrop')
         expect(html).not.toContain('data-testid="modal"')
+    })
+
+    it('renders the loading slot inside the styled modal, or a loading component from its prop', async () => {
+        const wrapper = mount(() => h(ModalRoot, null, { default: () => app(), loading: () => h('p', 'Fetching the user') }), { attachTo: document.body })
+        await flushPromises()
+        stack.add(new ModalInstance({ loading: true, config: { maxWidth: 'sm' } }))
+        await flushPromises()
+
+        // An app an earlier test mounted may render the modal as well
+        const panel = [...document.querySelectorAll('.im-modal-content')].find((element) => element.textContent?.includes('Fetching the user'))
+        expect(panel!.parentElement!.className).toContain('sm:max-w-iui-modal-sm')
+        wrapper.unmount()
+        stack.reset()
+
+        const Loading = defineComponent({ render: () => h(Modal, { slideover: true }, () => h('p', 'Custom loading')) })
+        mount(() => h(ModalRoot, { loading: Loading }, () => app()), { attachTo: document.body })
+        await flushPromises()
+        stack.add(new ModalInstance({ loading: true }))
+        await flushPromises()
+
+        expect([...document.querySelectorAll('.im-slideover-content')].some((element) => element.textContent?.includes('Custom loading'))).toBe(true)
     })
 })

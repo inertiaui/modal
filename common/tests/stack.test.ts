@@ -1,12 +1,20 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { putConfig, resetConfig } from '../config'
 import { Modal, stack } from '../stack'
-import type { BeforeCloseEvent } from '../types'
+import type { BeforeCloseEvent, ModalCloseEvent } from '../types'
 
 const open = (options: ConstructorParameters<typeof Modal>[0] = {}) => stack.add(new Modal(options))
 
+/**
+ * Dispatch beforeunload like a reload does, and tell whether the page asked to stay.
+ */
+const unloadIsPrevented = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
 describe('the modal stack', () => {
     beforeEach(() => stack.reset())
+
+    afterEach(() => resetConfig())
 
     it('removes a closed modal at once when nothing renders its transition', async () => {
         const modal = open()
@@ -175,5 +183,112 @@ describe('the modal stack', () => {
         modal.emit('userUpdated', 2)
 
         expect(received).toEqual([1, 2])
+    })
+
+    it('resolves the closed promise and onClose with the result, and closes the modals stacked on it without one', async () => {
+        const onClose = vi.fn()
+        const parent = open({ onClose })
+        const child = open()
+
+        await parent.close('programmatic', { result: { id: 7 } })
+
+        expect(await parent.closed).toEqual({ reason: 'programmatic', result: { id: 7 } })
+        expect(onClose).toHaveBeenCalledWith({ reason: 'programmatic', result: { id: 7 } })
+        expect(await child.closed).toEqual({ reason: 'programmatic', result: undefined })
+    })
+
+    it('resolves the closed promise once a before-close callback lets the modal close', async () => {
+        let allowed = false
+        const modal = open({ beforeClose: () => allowed })
+        const settled: ModalCloseEvent[] = []
+        modal.closed.then((event) => settled.push(event))
+
+        await modal.resolve('first')
+        await Promise.resolve()
+        expect(settled).toEqual([])
+
+        allowed = true
+        await modal.resolve('second')
+        await Promise.resolve()
+        expect(settled).toEqual([{ reason: 'programmatic', result: 'second' }])
+    })
+
+    it('asks the confirm config while a guard reports unsaved changes, and only for closes it may cancel', async () => {
+        const confirm = vi.fn(() => false)
+        putConfig('confirm', confirm)
+        let dirty = false
+        const modal = open()
+        modal.guard(() => dirty, 'Discard the role?')
+
+        expect(await modal.close('escape')).toBe(true)
+        expect(confirm).not.toHaveBeenCalled()
+
+        const guarded = open()
+        guarded.guard(() => dirty, 'Discard the role?')
+        dirty = true
+
+        expect(await guarded.close('escape')).toBe(false)
+        expect(confirm).toHaveBeenCalledWith('Discard the role?', { modal: guarded, reason: 'escape' })
+        expect(await guarded.close('server', { force: true })).toBe(true)
+        expect(confirm).toHaveBeenCalledOnce()
+    })
+
+    it('waits for an async confirm, and closes once it resolves to true', async () => {
+        let answer: (value: boolean) => void = () => {}
+        putConfig('confirm', () => new Promise<boolean>((resolve) => (answer = resolve)))
+        const modal = open()
+        modal.guard(() => true)
+
+        const closing = modal.close('close-button')
+        expect(modal.isOpen).toBe(true)
+
+        answer(true)
+
+        expect(await closing).toBe(true)
+        expect(modal.state).toBe('closed')
+    })
+
+    it('asks before unload while an open modal has unsaved changes, until the guard goes or the modal closes', async () => {
+        let dirty = true
+        const first = open()
+        const removeGuard = first.guard(() => dirty)
+
+        expect(unloadIsPrevented()).toBe(true)
+
+        dirty = false
+        expect(unloadIsPrevented()).toBe(false)
+
+        dirty = true
+        removeGuard()
+        expect(unloadIsPrevented()).toBe(false)
+
+        const second = open()
+        second.guard(() => true)
+        expect(unloadIsPrevented()).toBe(true)
+
+        await second.close('server', { force: true })
+        expect(unloadIsPrevented()).toBe(false)
+    })
+
+    it('opens a kept local modal again as the same modal, without the listeners of the previous visit', async () => {
+        const fromVisit = vi.fn()
+        const fromComponent = vi.fn()
+        const modal = open({ name: 'filters', keepMounted: true, listeners: { applied: fromVisit } })
+        modal.on('applied', fromComponent)
+
+        await modal.close()
+        expect(modal.state).toBe('closed')
+        expect(stack.keptModal('filters')).toBe(modal)
+
+        const firstClosed = modal.closed
+        modal.reopen({ props: { page: 2 } })
+        stack.add(modal)
+        modal.emit('applied')
+
+        expect(modal.isOpen).toBe(true)
+        expect(modal.props).toEqual({ page: 2 })
+        expect(modal.closed).not.toBe(firstClosed)
+        expect(fromVisit).not.toHaveBeenCalled()
+        expect(fromComponent).toHaveBeenCalledOnce()
     })
 })

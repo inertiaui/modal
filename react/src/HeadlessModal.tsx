@@ -85,7 +85,10 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
                 }
 
                 if (modal.state === 'closed') {
-                    propsRef.current.onAfterLeave?.()
+                    // A kept local modal called it when it left the stack, and stayed rendered
+                    if (!modal.keepMounted) {
+                        propsRef.current.onAfterLeave?.()
+                    }
                 } else if (modal.state === 'closing') {
                     modal.afterLeave()
                 } else if (modal.name) {
@@ -113,23 +116,31 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
     const succeeded = useRef(false)
     const wasOpen = useRef(modal.isOpen)
     const wasOnTop = useRef(modal.onTopOfStack)
+    const wasClosed = useRef(modal.state === 'closed')
 
     useEffect(() => {
-        if (modal.isOpen && !succeeded.current) {
+        // A kept local modal succeeds again each time it opens
+        if (modal.isOpen && (!succeeded.current || !wasOpen.current)) {
             succeeded.current = true
             propsRef.current.onSuccess?.()
         }
 
         if (wasOpen.current && !modal.isOpen) {
-            propsRef.current.onClose?.()
+            propsRef.current.onClose?.(modal.closeEvent!)
         }
 
-        if (modal.isOpen && wasOnTop.current !== modal.onTopOfStack) {
+        if (modal.isOpen && wasOpen.current && wasOnTop.current !== modal.onTopOfStack) {
             ;(modal.onTopOfStack ? propsRef.current.onFocus : propsRef.current.onBlur)?.()
+        }
+
+        if (modal.keepMounted && !wasClosed.current && modal.state === 'closed') {
+            // A kept local modal stays rendered once it left the stack
+            propsRef.current.onAfterLeave?.()
         }
 
         wasOpen.current = modal.isOpen
         wasOnTop.current = modal.onTopOfStack
+        wasClosed.current = modal.state === 'closed'
     })
 
     const renderProps: HeadlessModalRenderProps = {
@@ -139,7 +150,9 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
         isOpen: view.isOpen,
         onTopOfStack: view.onTopOfStack,
         shouldRender: view.shouldRender,
+        loading: view.loading,
         close: view.close,
+        resolve: view.resolve,
         afterLeave: view.afterLeave,
         setOpen: view.setOpen,
         reload: view.reload,
@@ -164,19 +177,23 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
  * modals opened with visitModal('#name'). Without UI of its own: the render
  * function gets the modal's state, config, and methods.
  */
-const HeadlessModal = forwardRef<ModalRef, HeadlessModalProps>(function HeadlessModal({ name, children, ...props }, ref) {
+const HeadlessModal = forwardRef<ModalRef, HeadlessModalProps>(function HeadlessModal({ name, keepMounted = false, children, ...props }, ref) {
     const stackModals = useStackModals()
     const context = useContext(ModalContext)
-    const modals = name
-        ? stackModals.filter((modal) => modal.name === name && modal.shouldRender)
-        : context && stackModals.includes(context) && context.shouldRender
-          ? [context]
-          : []
+    // A kept local modal opens as the same modal each time, and renders while it's closed
+    const kept = name && keepMounted ? stack.keptModal(name) : null
+    const modals = kept
+        ? [kept]
+        : name
+          ? stackModals.filter((modal) => modal.name === name && modal.shouldRender)
+          : context && stackModals.includes(context) && context.shouldRender
+            ? [context]
+            : []
     const current = useRef<{ modal: Modal | null; config: ResolvedModalConfig | undefined }>({ modal: null, config: undefined })
 
     current.current.modal = modals[modals.length - 1] ?? (name ? null : context)
 
-    useEffect(() => (name ? stack.registerLocalModal(name) : undefined), [name])
+    useEffect(() => (name ? stack.registerLocalModal(name, { keepMounted }) : undefined), [name, keepMounted])
 
     useImperativeHandle(
         ref,
@@ -202,7 +219,8 @@ const HeadlessModal = forwardRef<ModalRef, HeadlessModalProps>(function Headless
             get modalContext() {
                 return current.current.modal
             },
-            close: () => current.current.modal?.close(),
+            close: (reason, options) => current.current.modal?.close(reason, options),
+            resolve: (result, options) => current.current.modal?.resolve(result, options),
             afterLeave: () => current.current.modal?.afterLeave(),
             setOpen: (open: boolean) => current.current.modal?.setOpen(open),
             reload: (options) => current.current.modal?.reload(options),

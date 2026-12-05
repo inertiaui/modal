@@ -1,16 +1,18 @@
 import { Method, RequestPayload } from '@inertiajs/core';
+import { Modal } from './stack';
 export type HttpMethod = Method;
 export type QueryStringArrayFormat = 'brackets' | 'indices';
 /**
  * Why a modal is closing. Escape, outside, and close-button come from the dialog,
  * back from a history navigation, navigation from a visit to another page, server
- * from a closeModal() redirect, replace from a modal that replaces it, and
- * programmatic from a close() call.
+ * from a closeModal() redirect, replace from a modal that replaces it,
+ * programmatic from a close() call, and error from the failed request of an
+ * instant modal.
  */
-export type CloseReason = 'escape' | 'outside' | 'close-button' | 'back' | 'navigation' | 'server' | 'replace' | 'programmatic';
+export type CloseReason = 'escape' | 'outside' | 'close-button' | 'back' | 'navigation' | 'server' | 'replace' | 'programmatic' | 'error';
 export interface BeforeCloseEvent {
     reason: CloseReason;
-    /** False when the modal closes regardless, such as on a visit to another page. */
+    /** False when the modal closes regardless, such as after a closeModal() redirect. */
     cancelable: boolean;
     cancel: () => void;
 }
@@ -27,6 +29,22 @@ export interface ClosePreventedEvent {
     reason: 'escape' | 'outside';
     preventedBy: 'closeExplicitly' | 'closeOnEscape' | 'closeOnClickOutside' | 'beforeClose';
 }
+/**
+ * How a modal closed, as its closed promise, the close event, and onClose receive it.
+ */
+export interface ModalCloseEvent<T = unknown> {
+    reason: CloseReason;
+    /** The value the modal closed with, from close(reason, { result }), resolve(), or closeModal(result: ...). */
+    result: T | undefined;
+}
+/**
+ * Ask the user whether to discard the unsaved changes of a guarded modal.
+ * Resolve to true to let the modal close or the visit leave.
+ */
+export type ConfirmCallback = (message: string, context: {
+    modal: Modal;
+    reason: CloseReason;
+}) => boolean | Promise<boolean>;
 export type ModalState = 'open' | 'closing' | 'closed';
 /**
  * The metadata the server adds to a modal page under the _inertiaui_modal prop.
@@ -135,15 +153,17 @@ export interface VisitOptions {
     navigate?: boolean;
     /** Replace the modal on top of the stack instead of stacking on it. */
     replace?: boolean;
+    /** Open the modal at once, with a loading panel, and show the page once the server responds. */
+    instant?: boolean;
     progress?: ProgressOption;
-    /** Props for a local modal. */
+    /** Props for a local modal or a component modal. */
     props?: Record<string, unknown>;
     listeners?: Record<string, ModalEventListener>;
     beforeClose?: BeforeCloseCallback;
     onStart?: () => void;
     onSuccess?: () => void;
     onError?: (error: unknown) => void;
-    onClose?: () => void;
+    onClose?: (event: ModalCloseEvent) => void;
     onAfterLeave?: () => void;
     onClosePrevented?: (event: ClosePreventedEvent) => void;
 }

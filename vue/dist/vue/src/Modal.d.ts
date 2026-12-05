@@ -76,6 +76,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     title: StringConstructor;
     /** The description beneath the title, which describes the dialog. */
     description: StringConstructor;
+    /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
+    keepMounted: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
 }>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
@@ -149,7 +154,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     title: StringConstructor;
     /** The description beneath the title, which describes the dialog. */
     description: StringConstructor;
+    /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
+    keepMounted: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
 }>> & Readonly<{}>, {
+    scroll: import('./inertiauiModal').ModalScroll;
+    keepMounted: boolean;
     closeExplicitly: boolean;
     closeOnEscape: boolean;
     closeOnClickOutside: boolean;
@@ -162,7 +174,6 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
-    scroll: import('./inertiauiModal').ModalScroll;
     initialFocus: string | HTMLElement | null;
     finalFocus: string | HTMLElement | null;
     blocking: boolean;

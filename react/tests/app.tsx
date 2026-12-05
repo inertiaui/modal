@@ -24,7 +24,7 @@ export function renderApp() {
     )
 }
 
-export async function open(href: string, options: VisitOptions = {}): Promise<Modal> {
+export async function open(href: string | object, options: VisitOptions = {}): Promise<Modal> {
     let modal: Modal | undefined
 
     await act(async () => {

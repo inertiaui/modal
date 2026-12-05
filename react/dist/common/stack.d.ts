@@ -1,9 +1,11 @@
-import { BeforeCloseCallback, CloseReason, ModalEventListener, ModalProps, ModalState, PageResponse, PollOptions, ReloadOptions } from './types';
+import { BeforeCloseCallback, ClosePreventedEvent, CloseReason, ModalCloseEvent, ModalEventListener, ModalProps, ModalState, PageResponse, PollOptions, ReloadOptions } from './types';
 export interface CloseOptions {
     /** Close even when a beforeClose callback cancels. */
     force?: boolean;
     /** Skip the leave transition and remove the modal at once. */
     immediate?: boolean;
+    /** The value the opener receives from the closed promise, the close event, and onClose. */
+    result?: unknown;
 }
 export interface ModalOptions {
     id?: string;
@@ -14,9 +16,15 @@ export interface ModalOptions {
     props?: Record<string, unknown>;
     config?: ModalProps;
     navigate?: boolean;
+    /** Whether the modal waits for its page, as an instant modal does until the server responds. */
+    loading?: boolean;
+    /** Whether a local modal stays mounted between opens. */
+    keepMounted?: boolean;
     beforeClose?: BeforeCloseCallback;
-    onClose?: () => void;
+    onClose?: (event: ModalCloseEvent) => void;
+    onClosePrevented?: (event: ClosePreventedEvent) => void;
     onAfterLeave?: () => void;
+    listeners?: Record<string, ModalEventListener>;
 }
 /**
  * Hooks the engine registers to keep the URL and history in step with the stack.
@@ -35,12 +43,20 @@ export declare class Modal {
     readonly id: string;
     readonly name: string | null;
     page: PageResponse | null;
-    /** The resolved component of a page modal, as the framework adapter renders it. */
+    /** The resolved component of a page modal or a component modal, as the framework adapter renders it. */
     component: unknown;
     props: Record<string, unknown>;
     config: ModalProps;
     navigate: boolean;
     state: ModalState;
+    /** True while an instant modal waits for its page, and the adapter renders the loading panel. */
+    loading: boolean;
+    /** A local modal that stays mounted between opens, and opens as this same modal each time. */
+    readonly keepMounted: boolean;
+    /** Resolves once the modal closes, after the before-close callbacks let it, with the reason and result. */
+    closed: Promise<ModalCloseEvent>;
+    /** How the modal closed, from the moment it starts closing. */
+    closeEvent: ModalCloseEvent | null;
     /** Set by the adapter while a component renders the modal and plays its transitions. */
     mounted: boolean;
     /** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
@@ -51,9 +67,14 @@ export declare class Modal {
     describedBy: string | null;
     protected listeners: Map<string, Set<ModalEventListener>>;
     protected beforeCloseCallbacks: Set<BeforeCloseCallback>;
-    protected closeCallbacks: Array<() => void>;
+    protected closeCallbacks: Array<(event: ModalCloseEvent) => void>;
     protected afterLeaveCallbacks: Array<() => void>;
     protected polls: Set<number>;
+    protected guards: Set<() => boolean>;
+    protected guardRemovals: Set<() => void>;
+    /** Removes the callbacks and listeners of the visit that opened the modal. */
+    protected visitCleanups: Array<() => void>;
+    protected resolveClosed: (event: ModalCloseEvent) => void;
     constructor(options: ModalOptions);
     get isOpen(): boolean;
     get shouldRender(): boolean;
@@ -71,12 +92,42 @@ export declare class Modal {
      */
     onBeforeClose(callback: BeforeCloseCallback): () => void;
     /**
+     * Protect unsaved changes. While the callback returns true, closing the
+     * modal or leaving the page asks the user with the confirm config, and
+     * reloading or closing the tab asks with the browser's own dialog.
+     * Returns a function that removes the guard.
+     */
+    guard(isDirty: () => boolean, message?: string): () => void;
+    /**
+     * Whether a guard reports unsaved changes.
+     */
+    isDirty(): boolean;
+    /**
      * Close the modal and the modals stacked on it, top first. Resolves to
      * false when a beforeClose callback kept one of them open. Without async
-     * callbacks, the state changes before this returns.
+     * callbacks, the state changes before this returns. The result goes to
+     * this modal alone: the modals stacked on it close without one.
      */
     close(reason?: CloseReason, options?: CloseOptions): Promise<boolean>;
+    /**
+     * Close the modal with a result for the opener, like close('programmatic', { result }).
+     */
+    resolve(result?: unknown, options?: Omit<CloseOptions, 'result'>): Promise<boolean>;
     protected closeNow(reason: CloseReason, options: CloseOptions): boolean | Promise<boolean>;
+    /**
+     * Close this modal on its own, leaving the modals stacked on it open, such
+     * as the modal an instant modal replaces once its page arrives.
+     *
+     * @internal
+     */
+    closeSelf(reason: CloseReason, options?: CloseOptions): boolean | Promise<boolean>;
+    /**
+     * Open a kept local modal again, with the props, config, and callbacks of the new visit.
+     *
+     * @internal
+     */
+    reopen(options: ModalOptions): void;
+    protected startVisit(options: ModalOptions): void;
     setOpen(open: boolean): void;
     /**
      * Called by the adapter once the leave transition finished. Removes the modal from the stack.
@@ -104,7 +155,12 @@ export declare class Modal {
     loadDeferredProps(): void;
     updatePage(page: PageResponse): void;
     updateProps(props: Record<string, unknown>): void;
-    protected allowsClose(reason: CloseReason, cancelable: boolean): boolean | Promise<boolean>;
+    /**
+     * Run the before-close callbacks without closing. False when one kept the modal open.
+     *
+     * @internal
+     */
+    allowsClose(reason: CloseReason, cancelable: boolean): boolean | Promise<boolean>;
     protected stopPolls(): void;
 }
 type Listener = () => void;
@@ -118,7 +174,12 @@ declare class ModalStack {
     baseUrl: string | null;
     protected version: number;
     protected listeners: Set<Listener>;
-    protected localModals: Map<string, number>;
+    protected localModals: Map<string, {
+        count: number;
+        keepMounted: boolean;
+    }>;
+    /** The modal of each kept local modal, which opens again instead of a new one. */
+    protected keptModals: Map<string, Modal>;
     subscribe: (listener: Listener) => (() => void);
     getVersion: () => number;
     notify(): void;
@@ -134,8 +195,23 @@ declare class ModalStack {
      * Close every modal, top first.
      */
     closeAll(reason?: CloseReason, options?: CloseOptions): Promise<boolean>;
-    registerLocalModal(name: string): () => void;
+    /**
+     * Ask the before-close callbacks of the modals, top first, whether they may
+     * close, without closing them. False once one of them keeps its modal open.
+     */
+    allowClose(modals: Modal[], reason: CloseReason): boolean | Promise<boolean>;
+    registerLocalModal(name: string, { keepMounted }?: {
+        keepMounted?: boolean;
+    }): () => void;
     hasLocalModal(name: string): boolean;
+    /**
+     * Whether the declaration of a local modal keeps it mounted between opens.
+     */
+    keepsMounted(name: string): boolean;
+    /**
+     * The modal of a kept local modal, open or closed, once it opened.
+     */
+    keptModal(name: string): Modal | null;
     /**
      * Remove every modal at once, without transitions or callbacks. For tests and teardown.
      */

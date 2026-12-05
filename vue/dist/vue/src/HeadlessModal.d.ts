@@ -67,6 +67,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
+    /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
+    keepMounted: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
 }>, () => VNodeChild, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "close" | "focus" | "close-prevented" | "success" | "after-leave")[], "blur" | "close" | "focus" | "close-prevented" | "success" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     slideover: {
         readonly type: BooleanConstructor;
@@ -134,6 +139,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
+    /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
+    keepMounted: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
 }>> & Readonly<{
     onSuccess?: ((...args: any[]) => any) | undefined;
     onClose?: ((...args: any[]) => any) | undefined;
@@ -142,6 +152,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     "onClose-prevented"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
+    scroll: import('./inertiauiModal').ModalScroll;
+    keepMounted: boolean;
     closeExplicitly: boolean;
     closeOnEscape: boolean;
     closeOnClickOutside: boolean;
@@ -154,7 +166,6 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
-    scroll: import('./inertiauiModal').ModalScroll;
     initialFocus: string | HTMLElement | null;
     finalFocus: string | HTMLElement | null;
     blocking: boolean;

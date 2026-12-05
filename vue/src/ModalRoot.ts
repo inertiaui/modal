@@ -3,6 +3,7 @@ import { cloneVNode, defineComponent, h, isVNode, markRaw, onMounted, ref, type 
 import { getConfig, initialComponentFor, install, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
 import { renderBackdrop } from './backdrop'
 import { useStackVersion } from './context'
+import ModalLoading, { loadingWith } from './ModalLoading'
 import ModalScope from './ModalScope'
 
 type Resolver = (name: string, page?: PageResponse) => Component | Promise<Component>
@@ -19,7 +20,7 @@ export const ModalSkeleton = markRaw(
 )
 
 /**
- * The props a page modal's component receives: the page props it declares.
+ * The props a page modal's or component modal's component receives: the props it declares.
  */
 function componentProps(modal: Modal): Record<string, unknown> {
     const declared = (modal.component as { props?: string[] | Record<string, unknown> }).props
@@ -29,12 +30,16 @@ function componentProps(modal: Modal): Record<string, unknown> {
 }
 
 /**
- * Renders the backdrop and the modals opened from the server, as a flat list.
- * Local modals render where they're declared.
+ * Renders the backdrop, the modals opened from the server or from a component,
+ * and the loading panel of instant modals, as a flat list. Local modals render
+ * where they're declared.
  */
 const ModalRenderer = defineComponent({
     name: 'ModalRenderer',
-    setup() {
+    props: {
+        loading: { type: Function as PropType<() => Component>, required: true },
+    },
+    setup(props) {
         const version = useStackVersion()
         // Render nothing until mounted, so server-side rendering and hydration match
         const mounted = ref(false)
@@ -51,8 +56,12 @@ const ModalRenderer = defineComponent({
             return [
                 renderBackdrop(),
                 ...stack.modals
-                    .filter((modal) => modal.page && modal.component && modal.shouldRender)
-                    .map((modal) => h(ModalScope, { key: modal.id, modal }, () => h(modal.component as Component, componentProps(modal)))),
+                    .filter((modal) => (modal.loading || (modal.component && !modal.name)) && modal.shouldRender)
+                    .map((modal) =>
+                        h(ModalScope, { key: modal.id, modal }, () =>
+                            modal.loading ? h(props.loading()) : h(modal.component as Component, componentProps(modal)),
+                        ),
+                    ),
             ]
         }
     },
@@ -67,11 +76,16 @@ export const ModalRoot = defineComponent({
     props: {
         /** The component to render beneath a modal on a direct visit. Defaults to the skeleton config. */
         skeleton: { type: [Object, Function] as PropType<Component>, default: undefined },
+        /** The component an instant modal renders while it loads, with a Modal at its root. Defaults to the loading config. */
+        loading: { type: [Object, Function] as PropType<Component>, default: undefined },
     },
     setup(props, { slots }) {
         const slotSkeleton = markRaw(defineComponent({ name: 'ModalSkeletonSlot', render: () => slots.skeleton?.() }))
         const skeleton = (): Component =>
             props.skeleton ?? (slots.skeleton ? slotSkeleton : null) ?? (getConfig('skeleton') as Component | null) ?? ModalSkeleton
+        // The loading slot renders inside the styled modal of the built-in loading component
+        const slotLoading = loadingWith(() => slots.loading?.())
+        const loading = (): Component => props.loading ?? (slots.loading ? slotLoading : null) ?? (getConfig('loading') as Component | null) ?? ModalLoading
         const resolvers = new WeakMap<Resolver, Resolver>()
         let installed = false
 
@@ -132,7 +146,7 @@ export const ModalRoot = defineComponent({
             }
         })
 
-        return () => [findApp(slots.default?.() ?? []) as VNode[], h(ModalRenderer)]
+        return () => [findApp(slots.default?.() ?? []) as VNode[], h(ModalRenderer, { loading })]
     },
 })
 

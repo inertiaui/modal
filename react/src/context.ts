@@ -32,6 +32,7 @@ const views = new WeakMap<Modal, { key: unknown[]; view: Modal }>()
 export function viewOf(modal: Modal): Modal {
     const key = [
         modal.state,
+        modal.loading,
         modal.page,
         modal.props,
         modal.config,

@@ -29,7 +29,7 @@ export function renderApp(...siblings: Array<() => unknown>) {
     )
 }
 
-export async function open(href: string, options: VisitOptions = {}): Promise<Modal> {
+export async function open(href: string | object, options: VisitOptions = {}): Promise<Modal> {
     const modal = await visitModal(href, options)
     await flushPromises()
 

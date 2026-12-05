@@ -1,14 +1,14 @@
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, onMounted, ref, Teleport } from 'vue'
 
-import { putConfig, stack, type ClosePreventedEvent, type CloseReason } from '../../common'
+import { putConfig, stack, visitModal, type ClosePreventedEvent, type CloseReason } from '../../common'
 import { useModal, type HeadlessModalSlotProps } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
 import { ModalDescription, ModalTitle } from '../src/ModalParts'
 import { clickOn, dialogs, open, renderApp, settle } from './app'
-import { components, modalPage, respondWith } from './setup'
+import { components, modalPage, respondLater, respondWith } from './setup'
 
 components.EditUser = defineComponent({
     props: { name: String },
@@ -445,6 +445,80 @@ describe('Modal', () => {
         expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).toContain('min-h-full')
         expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).not.toContain('h-full')
         expect(outside.querySelector('.im-slideover-body')).toBeNull()
+    })
+
+    it('opens a component as a modal with its props, and resolves the opener with its result', async () => {
+        const Confirm = defineComponent({
+            props: { message: String },
+            setup(props) {
+                const modal = useModal()!
+
+                return () =>
+                    h(Modal, { maxWidth: 'sm' }, () => [h('p', props.message), h('button', { type: 'button', onClick: () => modal.resolve('yes') }, 'Yes')])
+            },
+        })
+
+        renderApp()
+        const modal = await open(Confirm, { props: { message: 'Delete Ann?' } })
+
+        expect(byText('Delete Ann?')).toBeDefined()
+        expect(dialogs()[0].querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-sm')
+
+        byText('Yes').click()
+
+        expect(await modal.closed).toEqual({ reason: 'programmatic', result: 'yes' })
+        await flushPromises()
+        expect(dialogs()).toEqual([])
+    })
+
+    it('shows the loading panel of an instant modal with the config of the visit, then its page in the same dialog', async () => {
+        renderApp()
+        const respond = respondLater()
+
+        const visit = visitModal('/users/1/edit', { instant: true, config: { maxWidth: 'xl' } })
+        await settle()
+
+        const [loading] = dialogs()
+        expect(loading.querySelector('.im-loading')).not.toBeNull()
+        expect(loading.querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-xl')
+
+        respond(modalPage('EditUser', '/users/1/edit', { name: 'Ann' }))
+        const modal = await visit
+        await settle()
+
+        expect(dialogs()).toHaveLength(1)
+        expect(dialogs()[0].dataset.inertiauiModalId).toBe(modal.id)
+        expect(document.querySelector('.im-loading')).toBeNull()
+        expect(document.querySelector<HTMLInputElement>('input[aria-label="Name"]')!.value).toBe('Ann')
+        expect(document.querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-xl')
+    })
+
+    it('keeps the content of a kept local modal mounted and hidden while it is closed', async () => {
+        mount(defineComponent({ setup: () => () => h(Modal, { name: 'filters', keepMounted: true }, () => h('input', { 'aria-label': 'Search' })) }), {
+            attachTo: document.body,
+        })
+
+        const first = await open('#filters')
+        const input = document.querySelector<HTMLInputElement>('input[aria-label="Search"]')!
+        input.value = 'ann'
+
+        await first.close()
+        await flushPromises()
+
+        const [dialog] = dialogs() as HTMLDialogElement[]
+        expect(stack.modals).toEqual([])
+        expect(dialog.hidden).toBe(true)
+        expect(dialog.open).toBe(false)
+        expect(document.querySelector('input[aria-label="Search"]')).toBe(input)
+
+        const second = await open('#filters')
+
+        expect(second).toBe(first)
+        expect(dialogs()).toEqual([dialog])
+        expect(dialog.hidden).toBe(false)
+        expect(dialog.open).toBe(true)
+        expect(input.value).toBe('ann')
+        expect(document.activeElement).toBe(input)
     })
 })
 

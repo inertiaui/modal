@@ -12,6 +12,7 @@ import {
     type ClosePreventedEvent,
     type HttpMethod,
     type Modal,
+    type ModalCloseEvent,
     type ModalEventListener,
     type ModalProps,
     type ModalRole,
@@ -59,6 +60,8 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     navigate?: boolean
     /** Replace the modal on top of the stack instead of stacking on it. */
     replace?: boolean
+    /** Open the modal at once, with a loading panel, and show the page once the server responds. */
+    instant?: boolean
     progress?: ProgressOption
     beforeClose?: BeforeCloseCallback
     prefetch?: PrefetchOption
@@ -67,7 +70,7 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     onStart?: () => void
     onSuccess?: () => void
     onError?: (error: unknown) => void
-    onClose?: () => void
+    onClose?: (event: ModalCloseEvent) => void
     onAfterLeave?: () => void
     /** The modal is on top of the stack again. */
     onFocus?: () => void
@@ -103,6 +106,7 @@ export default function ModalLink({
     as = 'a',
     navigate,
     replace,
+    instant = false,
     progress,
     beforeClose,
     prefetch = false,
@@ -172,21 +176,25 @@ export default function ModalLink({
             queryStringArrayFormat,
             navigate: navigate ?? (getConfig('navigate') as boolean),
             replace,
+            instant,
             progress,
             beforeClose,
             config: rejectNullValues(config) as ModalProps,
             // Read when the event fires, so a re-rendered link calls its current listeners
             listeners: Object.fromEntries(Object.keys(listeners).map((event) => [event, (...args: unknown[]) => latest.current.listeners[event]?.(...args)])),
             onStart,
-            onClose: () => latest.current.onClose?.(),
+            onClose: (event) => latest.current.onClose?.(event),
             onAfterLeave: () => {
                 setModal(null)
                 latest.current.onAfterLeave?.()
             },
         })
             .then((opened) => {
-                setModal(opened)
-                onSuccess?.()
+                // Unless it's an instant modal the user closed before its page arrived
+                if (opened.isOpen) {
+                    setModal(opened)
+                    onSuccess?.()
+                }
             })
             .catch((error) => onError?.(error))
             .finally(() => setLoading(false))

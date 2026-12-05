@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
-import { createRef } from 'react'
+import { createRef, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { stack, visitModal, type Modal as ModalInstance } from '../../common'
+import { putConfig, stack, visitModal, type Modal as ModalInstance } from '../../common'
 import { useModal, useModalStack } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
@@ -217,5 +217,58 @@ describe('HeadlessModal', () => {
 
         await act(async () => screen.getByText('Close all').click())
         expect(spy).toHaveBeenLastCalledWith(0)
+    })
+
+    it('gives its render function the loading state of an instant modal, from a loading component of the config', async () => {
+        const states: boolean[] = []
+
+        putConfig('loading', () => <HeadlessModal>{({ loading }) => (states.push(loading), (<p>Loading headless</p>))}</HeadlessModal>)
+        components.Headless = () => <HeadlessModal>{({ loading }) => (states.push(loading), (<p>Loaded headless</p>))}</HeadlessModal>
+
+        renderApp()
+        respondWith(modalPage('Headless', '/headless'))
+        await open('/headless', { instant: true })
+
+        expect(screen.getByText('Loaded headless')).toBeDefined()
+        expect(states[0]).toBe(true)
+        expect(states[states.length - 1]).toBe(false)
+    })
+
+    it('keeps the guard of a kept local modal between opens, and removes it once its component unmounts', async () => {
+        const confirm = vi.fn(() => false)
+        putConfig('confirm', confirm)
+        const unloadIsPrevented = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+        let dirty = false
+
+        function Guarded() {
+            const modal = useModal()!
+
+            useEffect(() => modal.guard(() => dirty), [modal.id])
+
+            return <p>Draft</p>
+        }
+
+        const { unmount } = render(
+            <Modal name="draft" keepMounted>
+                <Guarded />
+            </Modal>,
+        )
+
+        const modal = await open('#draft')
+        await act(async () => void (await modal.close('escape')))
+        expect(modal.state).toBe('closed')
+
+        await open('#draft')
+        dirty = true
+
+        expect(await act(() => modal.close('escape'))).toBe(false)
+        expect(confirm).toHaveBeenCalledOnce()
+        expect(unloadIsPrevented()).toBe(true)
+
+        unmount()
+        await act(async () => await new Promise((resolve) => setTimeout(resolve)))
+
+        expect(modal.isOpen).toBe(false)
+        expect(unloadIsPrevented()).toBe(false)
     })
 })

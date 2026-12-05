@@ -14,6 +14,11 @@ export declare const ModalRoot: import('vue').DefineComponent<import('vue').Extr
         type: PropType<Component>;
         default: undefined;
     };
+    /** The component an instant modal renders while it loads, with a Modal at its root. Defaults to the loading config. */
+    loading: {
+        type: PropType<Component>;
+        default: undefined;
+    };
 }>, () => (VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
 }> | VNode<import('vue').RendererNode, import('vue').RendererElement, {
@@ -24,8 +29,14 @@ export declare const ModalRoot: import('vue').DefineComponent<import('vue').Extr
         type: PropType<Component>;
         default: undefined;
     };
+    /** The component an instant modal renders while it loads, with a Modal at its root. Defaults to the loading config. */
+    loading: {
+        type: PropType<Component>;
+        default: undefined;
+    };
 }>> & Readonly<{}>, {
     skeleton: Component;
+    loading: Component;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
 /**
  * Set up Inertia Modal from the withApp option of createInertiaApp(), as

@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { Modal as ModalInstance, putConfig, stack } from '../../common'
+import Modal from '../src/Modal'
 import { ModalRoot, withModal } from '../src/ModalRoot'
 import DefaultSkeleton from '../src/Skeleton'
 import { modalPage, page } from './setup'
@@ -134,5 +135,20 @@ describe('ModalRoot', () => {
 
         expect(html).toContain('im-skeleton')
         expect(html).not.toContain('im-backdrop')
+    })
+
+    it('renders the loading panel of an instant modal with its config, or a loading component from its prop', () => {
+        const { unmount } = render(withModal(app()))
+        act(() => void stack.add(new ModalInstance({ loading: true, config: { maxWidth: 'sm' } })))
+
+        expect(document.querySelector('.im-modal-content .im-loading')).not.toBeNull()
+        expect(document.querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-sm')
+        unmount()
+        act(() => stack.reset())
+
+        render(<ModalRoot loading={() => <Modal slideover>Custom loading</Modal>}>{app()}</ModalRoot>)
+        act(() => void stack.add(new ModalInstance({ loading: true })))
+
+        expect(document.querySelector('.im-slideover-content')!.textContent).toContain('Custom loading')
     })
 })

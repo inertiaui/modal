@@ -89,6 +89,8 @@ var defaultConfig = () => ({
 	progress: { delay: 250 },
 	portal: "body",
 	skeleton: null,
+	loading: null,
+	confirm: (message) => window.confirm(message),
 	stack: "cascade",
 	role: "dialog",
 	closeLabel: "Close",
@@ -549,6 +551,7 @@ function showErrorDialog(data) {
 var prefetchCache = new ResponseCache();
 //#endregion
 //#region ../common/stack.ts
+var defaultGuardMessage = "You have unsaved changes. Do you want to discard them?";
 /**
 * Hooks the engine registers to keep the URL and history in step with the stack.
 */
@@ -566,12 +569,20 @@ var Modal$1 = class {
 	id;
 	name;
 	page;
-	/** The resolved component of a page modal, as the framework adapter renders it. */
+	/** The resolved component of a page modal or a component modal, as the framework adapter renders it. */
 	component;
 	props;
 	config;
 	navigate;
 	state = "open";
+	/** True while an instant modal waits for its page, and the adapter renders the loading panel. */
+	loading;
+	/** A local modal that stays mounted between opens, and opens as this same modal each time. */
+	keepMounted;
+	/** Resolves once the modal closes, after the before-close callbacks let it, with the reason and result. */
+	closed;
+	/** How the modal closed, from the moment it starts closing. */
+	closeEvent = null;
 	/** Set by the adapter while a component renders the modal and plays its transitions. */
 	mounted = false;
 	/** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
@@ -585,6 +596,11 @@ var Modal$1 = class {
 	closeCallbacks = [];
 	afterLeaveCallbacks = [];
 	polls = /* @__PURE__ */ new Set();
+	guards = /* @__PURE__ */ new Set();
+	guardRemovals = /* @__PURE__ */ new Set();
+	/** Removes the callbacks and listeners of the visit that opened the modal. */
+	visitCleanups = [];
+	resolveClosed = () => {};
 	constructor(options) {
 		this.id = options.id ?? generateId$1();
 		this.name = options.name ?? null;
@@ -593,11 +609,13 @@ var Modal$1 = class {
 		this.props = options.page ? pageProps(options.page) : options.props ?? {};
 		this.config = options.config ?? {};
 		this.navigate = options.navigate ?? false;
-		if (options.beforeClose) this.beforeCloseCallbacks.add(options.beforeClose);
-		if (options.onClose) this.closeCallbacks.push(options.onClose);
-		if (options.onAfterLeave) this.afterLeaveCallbacks.push(options.onAfterLeave);
+		this.loading = options.loading ?? false;
+		this.keepMounted = options.keepMounted ?? false;
+		this.startVisit(options);
 		Object.assign(this, {
 			close: this.close.bind(this),
+			resolve: this.resolve.bind(this),
+			guard: this.guard.bind(this),
 			setOpen: this.setOpen.bind(this),
 			afterLeave: this.afterLeave.bind(this),
 			on: this.on.bind(this),
@@ -647,27 +665,109 @@ var Modal$1 = class {
 		return () => this.beforeCloseCallbacks.delete(callback);
 	}
 	/**
+	* Protect unsaved changes. While the callback returns true, closing the
+	* modal or leaving the page asks the user with the confirm config, and
+	* reloading or closing the tab asks with the browser's own dialog.
+	* Returns a function that removes the guard.
+	*/
+	guard(isDirty, message = defaultGuardMessage) {
+		const check = () => isDirty();
+		const removeCallback = this.onBeforeClose(({ reason, cancelable }) => {
+			if (!cancelable || !check()) return;
+			return getConfig("confirm")(message, {
+				modal: this,
+				reason
+			});
+		});
+		const releaseUnload = guardUnload();
+		const remove = () => {
+			if (this.guardRemovals.delete(remove)) {
+				removeCallback();
+				this.guards.delete(check);
+				releaseUnload();
+			}
+		};
+		this.guards.add(check);
+		this.guardRemovals.add(remove);
+		return remove;
+	}
+	/**
+	* Whether a guard reports unsaved changes.
+	*/
+	isDirty() {
+		return [...this.guards].some((check) => check());
+	}
+	/**
 	* Close the modal and the modals stacked on it, top first. Resolves to
 	* false when a beforeClose callback kept one of them open. Without async
-	* callbacks, the state changes before this returns.
+	* callbacks, the state changes before this returns. The result goes to
+	* this modal alone: the modals stacked on it close without one.
 	*/
 	close(reason = "programmatic", options = {}) {
 		return Promise.resolve(this.closeNow(typeof reason === "string" ? reason : "programmatic", options));
 	}
+	/**
+	* Close the modal with a result for the opener, like close('programmatic', { result }).
+	*/
+	resolve(result, options = {}) {
+		return this.close("programmatic", {
+			...options,
+			result
+		});
+	}
 	closeNow(reason, options) {
 		if (this.state !== "open") return true;
 		const child = this.getChildModal();
-		if (child) return then(child.closeNow(reason, options), (closed) => closed && this.closeNow(reason, options));
+		if (child) return then(child.closeNow(reason, {
+			...options,
+			result: void 0
+		}), (closed) => closed && this.closeNow(reason, options));
+		return this.closeSelf(reason, options);
+	}
+	/**
+	* Close this modal on its own, leaving the modals stacked on it open, such
+	* as the modal an instant modal replaces once its page arrives.
+	*
+	* @internal
+	*/
+	closeSelf(reason, options = {}) {
 		return then(this.allowsClose(reason, !options.force), (allowed) => {
 			if (!allowed || this.state !== "open") return allowed;
+			const event = {
+				reason,
+				result: options.result
+			};
 			this.state = "closing";
+			this.closeEvent = event;
 			this.stopPolls();
-			this.closeCallbacks.splice(0).forEach((callback) => callback());
+			this.closeCallbacks.splice(0).forEach((callback) => callback(event));
+			this.resolveClosed(event);
 			stack.notify();
 			stackHooks.closing(this, reason);
 			if (options.immediate || !this.mounted) this.afterLeave();
 			return true;
 		});
+	}
+	/**
+	* Open a kept local modal again, with the props, config, and callbacks of the new visit.
+	*
+	* @internal
+	*/
+	reopen(options) {
+		if (this.state === "closing") this.afterLeave();
+		this.state = "open";
+		this.closeEvent = null;
+		this.props = options.props ?? {};
+		this.config = options.config ?? {};
+		this.startVisit(options);
+	}
+	startVisit(options) {
+		this.closed = new Promise((resolve) => this.resolveClosed = resolve);
+		if (options.beforeClose) this.visitCleanups.push(this.onBeforeClose(options.beforeClose));
+		if (options.onClose) this.closeCallbacks.push(options.onClose);
+		if (options.onAfterLeave) this.afterLeaveCallbacks.push(options.onAfterLeave);
+		if (options.onClosePrevented) this.visitCleanups.push(this.on("close-prevented", options.onClosePrevented));
+		Object.entries(options.listeners ?? {}).forEach(([event, listener]) => this.visitCleanups.push(this.on(event, listener)));
 	}
 	setOpen(open) {
 		if (!open) this.close();
@@ -678,7 +778,11 @@ var Modal$1 = class {
 	afterLeave() {
 		if (this.state !== "closing") return;
 		this.state = "closed";
-		this.listeners.clear();
+		this.visitCleanups.splice(0).forEach((cleanup) => cleanup());
+		if (!this.keepMounted) {
+			this.listeners.clear();
+			this.guardRemovals.forEach((remove) => remove());
+		}
 		stack.remove(this);
 		this.afterLeaveCallbacks.splice(0).forEach((callback) => callback());
 	}
@@ -793,6 +897,11 @@ var Modal$1 = class {
 		};
 		stack.notify();
 	}
+	/**
+	* Run the before-close callbacks without closing. False when one kept the modal open.
+	*
+	* @internal
+	*/
 	allowsClose(reason, cancelable) {
 		let cancelled = false;
 		const callbacks = [...this.beforeCloseCallbacks];
@@ -828,6 +937,22 @@ var Modal$1 = class {
 function then(value, callback) {
 	return value instanceof Promise ? value.then(callback) : callback(value);
 }
+var unloadGuards = 0;
+function onBeforeUnload(event) {
+	if (stack.modals.some((modal) => modal.isOpen && modal.isDirty())) {
+		event.preventDefault();
+		event.returnValue = true;
+	}
+}
+/**
+* Listen to beforeunload while a guard exists, so pages without one stay eligible for the back/forward cache.
+*/
+function guardUnload() {
+	if (unloadGuards++ === 0 && isBrowser) window.addEventListener("beforeunload", onBeforeUnload);
+	return () => {
+		if (--unloadGuards === 0 && isBrowser) window.removeEventListener("beforeunload", onBeforeUnload);
+	};
+}
 /**
 * The props a page modal's component receives: the page props without the modal metadata.
 */
@@ -846,6 +971,8 @@ var ModalStack$1 = class {
 	version = 0;
 	listeners = /* @__PURE__ */ new Set();
 	localModals = /* @__PURE__ */ new Map();
+	/** The modal of each kept local modal, which opens again instead of a new one. */
+	keptModals = /* @__PURE__ */ new Map();
 	subscribe = (listener) => {
 		this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
@@ -869,6 +996,7 @@ var ModalStack$1 = class {
 	}
 	add(modal, index = this.modals.length) {
 		this.modals.splice(index, 0, modal);
+		if (modal.keepMounted && modal.name) this.keptModals.set(modal.name, modal);
 		this.notify();
 		return modal;
 	}
@@ -889,16 +1017,45 @@ var ModalStack$1 = class {
 		const bottom = this.modals.find((modal) => modal.isOpen);
 		return bottom ? bottom.close(reason, options) : Promise.resolve(true);
 	}
-	registerLocalModal(name) {
-		this.localModals.set(name, (this.localModals.get(name) ?? 0) + 1);
+	/**
+	* Ask the before-close callbacks of the modals, top first, whether they may
+	* close, without closing them. False once one of them keeps its modal open.
+	*/
+	allowClose(modals, reason) {
+		const ask = (index) => index < 0 ? true : then(modals[index].allowsClose(reason, true), (allowed) => allowed && ask(index - 1));
+		return ask(modals.length - 1);
+	}
+	registerLocalModal(name, { keepMounted = false } = {}) {
+		this.localModals.set(name, {
+			count: (this.localModals.get(name)?.count ?? 0) + 1,
+			keepMounted
+		});
 		return () => {
-			const count = (this.localModals.get(name) ?? 1) - 1;
-			if (count > 0) this.localModals.set(name, count);
-			else this.localModals.delete(name);
+			const count = (this.localModals.get(name)?.count ?? 1) - 1;
+			if (count > 0) this.localModals.set(name, {
+				count,
+				keepMounted: this.localModals.get(name).keepMounted
+			});
+			else {
+				this.localModals.delete(name);
+				this.keptModals.delete(name);
+			}
 		};
 	}
 	hasLocalModal(name) {
 		return this.localModals.has(name);
+	}
+	/**
+	* Whether the declaration of a local modal keeps it mounted between opens.
+	*/
+	keepsMounted(name) {
+		return this.localModals.get(name)?.keepMounted ?? false;
+	}
+	/**
+	* The modal of a kept local modal, open or closed, once it opened.
+	*/
+	keptModal(name) {
+		return this.keptModals.get(name) ?? null;
 	}
 	/**
 	* Remove every modal at once, without transitions or callbacks. For tests and teardown.
@@ -906,6 +1063,7 @@ var ModalStack$1 = class {
 	reset() {
 		this.modals = [];
 		this.baseUrl = null;
+		this.keptModals.clear();
 		this.notify();
 	}
 };
@@ -1019,7 +1177,13 @@ var state = {
 	ownVisits: /* @__PURE__ */ new Set(),
 	pushedVisits: /* @__PURE__ */ new Set(),
 	/** The main page when each visit started, to tell whether the visit rendered a page. */
-	visitPages: /* @__PURE__ */ new Map()
+	visitPages: /* @__PURE__ */ new Map(),
+	/** A visit the user confirmed to leave guarded modals for, made again after an async confirm. */
+	approvedVisit: false,
+	/** Going forward again after the user chose to stay on Back, so the popstate it causes is skipped. */
+	restoringEntry: false,
+	/** A popstate the user confirmed after an async confirm, dispatched again for the router. */
+	replayingPopstate: false
 };
 /**
 * Connect the modal stack to the router: follow the main page, keep history
@@ -1055,11 +1219,13 @@ function install({ initialPage }) {
 	router.on("flash", (event) => handleCloseFlash(event.detail.flash));
 }
 /**
-* Open a modal from a URL, or a local modal from #name.
+* Open a modal from a URL, a local modal from #name, or a component with a
+* Modal or HeadlessModal at its root.
 */
 async function visitModal(href, options = {}) {
 	if (!isBrowser) throw new Error("Modals open in the browser only, so visitModal() can't run during server-side rendering.");
 	if (!state.installed) throw new Error("Inertia Modal is not set up. Pass withModal to the withApp option of createInertiaApp(), or render ModalRoot in your setup.");
+	if (typeof href !== "string") return openComponentModal(href, options);
 	if (href.startsWith("#")) return openLocalModal(href.substring(1), options);
 	const method = options.method ?? "get";
 	const [url, data] = prepareRequest(href, method, options.data ?? {}, options.queryStringArrayFormat);
@@ -1068,8 +1234,9 @@ async function visitModal(href, options = {}) {
 	const cached = prefetchCache.get(ResponseCache.key(method, url, data));
 	let page = cached?.response;
 	let isModal = true;
+	const loading = !page && options.instant ? openLoadingModal(id, options) : null;
 	if (!page) {
-		const result = await requestPage({
+		const request = requestPage({
 			url,
 			method,
 			data,
@@ -1079,19 +1246,22 @@ async function visitModal(href, options = {}) {
 				...baseUrlHeader()
 			},
 			page: state.page,
-			progress: options.progress ?? getConfig("progress")
+			progress: options.progress ?? (loading ? false : getConfig("progress"))
 		}).catch((error) => ({
 			type: "handled",
 			error
 		}));
+		const result = loading ? await Promise.race([request, loading.closed.then(() => null)]) : await request;
+		if (!result) return loading;
 		if (result.type === "handled") {
+			loading?.close("error", { force: true });
 			options.onError?.(result.error);
 			throw result.error;
 		}
 		page = result.page;
 		isModal = result.modal;
 	}
-	handleCloseFlash(page.flash);
+	handleCloseFlash(page.flash, loading);
 	if (!isModal) {
 		handOff(page);
 		const error = /* @__PURE__ */ new Error(`The response of ${url} is not a modal, so it was rendered as a page.`);
@@ -1099,7 +1269,7 @@ async function visitModal(href, options = {}) {
 		throw error;
 	}
 	options.onSuccess?.();
-	const modal = await openPage(page, {
+	const modal = loading ? await showLoadedPage(loading, page, options) : await openPage(page, {
 		...options,
 		id
 	});
@@ -1157,44 +1327,116 @@ async function openPage(page, options = {}) {
 	const navigate = options.navigate ?? getConfig("navigate");
 	rememberBaseUrl(meta.baseUrl);
 	const modal = new Modal$1({
+		...visitCallbacks(options),
 		id: options.id,
 		page,
 		component,
 		config: options.config,
-		navigate,
+		navigate
+	});
+	const replaced = options.index === void 0 && (options.replace ?? meta.replace) ? stack.top() : null;
+	if (replaced) {
+		replaceWith(replaced, modal);
+		replaced.close("replace", { force: true });
+	}
+	stack.add(modal, options.index);
+	modal.loadDeferredProps();
+	if (navigate && options.pushHistory !== false) scheduleHistorySync();
+	return modal;
+}
+/**
+* The callbacks and listeners of a visit, which the modal it opens calls.
+*/
+function visitCallbacks(options) {
+	return {
 		beforeClose: options.beforeClose,
 		onClose: options.onClose,
-		onAfterLeave: options.onAfterLeave
-	});
-	Object.entries(options.listeners ?? {}).forEach(([event, listener]) => modal.on(event, listener));
-	if (options.onClosePrevented) modal.on("close-prevented", options.onClosePrevented);
-	const replaced = options.index === void 0 && (options.replace ?? meta.replace) ? stack.top() : null;
-	if (replaced && navigate && replaced.navigate) {
+		onClosePrevented: options.onClosePrevented,
+		onAfterLeave: options.onAfterLeave,
+		listeners: options.listeners
+	};
+}
+/**
+* Let a navigate modal take over the history entry of the navigate modal it replaces.
+*/
+function replaceWith(replaced, modal) {
+	if (modal.navigate && replaced.navigate) {
 		state.history = state.history.map((link) => link.id === replaced.id ? {
 			...link,
 			id: modal.id
 		} : link);
 		state.historyDirty = true;
 	}
-	replaced?.close("replace", { force: true });
-	stack.add(modal, options.index);
+}
+/**
+* Put an instant modal on the stack, in its loading state, until its page arrives.
+*/
+function openLoadingModal(id, options) {
+	rememberBaseUrl(null);
+	return stack.add(new Modal$1({
+		...visitCallbacks(options),
+		id,
+		loading: true,
+		config: options.config,
+		navigate: options.navigate ?? getConfig("navigate")
+	}));
+}
+/**
+* Show the page of an instant modal in place of its loading panel. A modal
+* that replaces the top one does so now, as the modal it replaces stayed
+* open beneath the loading panel.
+*/
+async function showLoadedPage(modal, page, options) {
+	const component = await inertia.router.resolveComponent(page.component);
+	if (!modal.isOpen) return modal;
+	const meta = page.props["_inertiaui_modal"] ?? {
+		baseUrl: null,
+		replace: false
+	};
+	const replaced = options.replace ?? meta.replace ? modal.getParentModal() : null;
+	rememberBaseUrl(meta.baseUrl);
+	if (replaced) {
+		replaceWith(replaced, modal);
+		replaced.closeSelf("replace", { force: true });
+	}
+	modal.component = component;
+	modal.loading = false;
+	modal.updatePage(page);
 	modal.loadDeferredProps();
-	if (navigate && options.pushHistory !== false) scheduleHistorySync();
+	if (modal.navigate) scheduleHistorySync();
 	return modal;
 }
 function openLocalModal(name, options) {
 	if (!stack.hasLocalModal(name)) return Promise.reject(/* @__PURE__ */ new Error(`The local modal "${name}" has not been registered.`));
+	const kept = stack.keepsMounted(name) ? stack.keptModal(name) : null;
+	if (kept?.isOpen) return Promise.resolve(kept);
 	rememberBaseUrl(null);
-	const modal = new Modal$1({
+	const modal = kept ?? new Modal$1({
+		...visitCallbacks(options),
 		name,
 		props: options.props ?? {},
 		config: options.config,
-		beforeClose: options.beforeClose,
-		onClose: options.onClose,
-		onAfterLeave: options.onAfterLeave
+		keepMounted: stack.keepsMounted(name)
 	});
-	Object.entries(options.listeners ?? {}).forEach(([event, listener]) => modal.on(event, listener));
-	if (options.onClosePrevented) modal.on("close-prevented", options.onClosePrevented);
+	kept?.reopen({
+		...visitCallbacks(options),
+		props: options.props,
+		config: options.config
+	});
+	if (options.replace) stack.top()?.close("replace", { force: true });
+	return Promise.resolve(stack.add(modal));
+}
+/**
+* Open a component, with a Modal or HeadlessModal at its root, as a modal without a URL.
+*/
+function openComponentModal(component, options) {
+	rememberBaseUrl(null);
+	const modal = new Modal$1({
+		...visitCallbacks(options),
+		component,
+		props: options.props ?? {},
+		config: options.config
+	});
 	if (options.replace) stack.top()?.close("replace", { force: true });
 	return Promise.resolve(stack.add(modal));
 }
@@ -1224,12 +1466,20 @@ function trackPage(page) {
 	}
 }
 /**
-* Close modals as the server asked with closeModal().
+* Close modals as the server asked with closeModal(): the top modals, top
+* first, with the result for the lowest of them, whose opener continues.
+* An instant modal that the response is for stays open.
 */
-function handleCloseFlash(flash) {
-	const close = flash?.[CLOSE_FLASH];
-	if (close === "all") stack.closeAll("server", { force: true });
-	else if (close === "top") stack.top()?.close("server", { force: true });
+function handleCloseFlash(flash, keep = null) {
+	const instruction = flash?.[CLOSE_FLASH];
+	const close = instruction === "top" ? { levels: 1 } : instruction === "all" ? { all: true } : instruction;
+	if (!close || typeof close !== "object") return;
+	const open = stack.modals.filter((modal) => modal.isOpen && modal !== keep);
+	const closing = close.all ? open : open.slice(-Math.max(close.levels ?? 1, 1));
+	closing.reverse().forEach((modal, index) => modal.closeSelf("server", {
+		force: true,
+		result: index === closing.length - 1 ? close.result : void 0
+	}));
 }
 /**
 * Render a page the server returned to a modal request as the main page,
@@ -1250,6 +1500,14 @@ function handOff(page) {
 }
 function onBeforeVisit(visit) {
 	if (state.ownVisits.has(visit.id)) return;
+	if (leavesModals(visit)) {
+		const allowed = stack.allowClose(openModals(), "navigation");
+		if (allowed instanceof Promise) {
+			allowed.then((confirmed) => confirmed && replayVisit(visit));
+			return false;
+		}
+		if (!allowed) return false;
+	}
 	state.visitPages.set(visit.id, state.page);
 	if (visit.async) {
 		const baseUrl = currentBaseUrl();
@@ -1261,6 +1519,30 @@ function onBeforeVisit(visit) {
 	}
 	if (stack.modals.some((modal) => modal.isOpen && modal.navigate)) visit.replace = true;
 	if (!visit.replace && !sameUrl(visit.url, window.location.href)) state.pushedVisits.add(visit.id);
+}
+/**
+* Whether a visit leaves the page beneath the modals, so they close once it
+* lands. A visit that submits data may redirect back, so the server decides,
+* as it does for a visit to the URL of an open modal or the page beneath.
+*/
+function leavesModals(visit) {
+	if (state.approvedVisit || visit.async || visit.prefetch || visit.method !== "get" || !stack.hasOpenModals()) return false;
+	return !samePath(visit.url, currentBaseUrl()) && !openModals().some((modal) => samePath(modal.url, visit.url));
+}
+/**
+* Make a visit again, once the user confirmed to leave the guarded modals with an async confirm.
+*/
+function replayVisit(visit) {
+	const { id: _id, cancelled: _cancelled, completed: _completed, interrupted: _interrupted, url, ...options } = visit;
+	state.approvedVisit = true;
+	try {
+		inertia.router.visit(url, options);
+	} finally {
+		state.approvedVisit = false;
+	}
+}
+function openModals() {
+	return stack.modals.filter((modal) => modal.isOpen);
 }
 /**
 * After a visit by the router: open the modal it landed on, keep the modals
@@ -1458,6 +1740,15 @@ function reconcile(snapshot) {
 * the router rendering the props the entry holds from earlier.
 */
 function onPopstate(event) {
+	if (state.restoringEntry) {
+		state.restoringEntry = false;
+		event.stopImmediatePropagation();
+		return;
+	}
+	if (!state.expectingBack && !state.replayingPopstate && !allowsHistoryNavigation(event)) {
+		event.stopImmediatePropagation();
+		return;
+	}
 	const target = event.state?.page;
 	const current = state.page;
 	const expectingBack = state.expectingBack;
@@ -1478,6 +1769,53 @@ function onPopstate(event) {
 		stack.closeAll("back", { force: true });
 		state.history = [];
 	}
+}
+/**
+* Ask the before-close callbacks, such as guards, of the modals a history
+* entry closes. When they keep a modal open, go forward to the entry the
+* user left again. After an async confirm, dispatch the popstate again once
+* the user confirmed.
+*/
+function allowsHistoryNavigation(event) {
+	const closing = modalsClosedBy(event.state?.page);
+	const allowed = closing.length > 0 ? stack.allowClose(closing, "back") : true;
+	if (allowed === true) return true;
+	const stay = () => {
+		state.restoringEntry = true;
+		window.history.go(1);
+	};
+	if (allowed === false) stay();
+	else allowed.then((confirmed) => {
+		if (!confirmed) {
+			stay();
+			return;
+		}
+		state.replayingPopstate = true;
+		try {
+			window.dispatchEvent(new PopStateEvent("popstate", { state: event.state }));
+		} finally {
+			state.replayingPopstate = false;
+		}
+	});
+	return false;
+}
+/**
+* The open modals that restoring a history entry closes.
+*/
+function modalsClosedBy(target) {
+	const open = openModals();
+	if (open.length === 0 || target === void 0 || target === null) return [];
+	if (target instanceof ArrayBuffer || typeof target.component !== "string") return open;
+	const page = target;
+	if (isModalPage(page)) {
+		const meta = page.props[MODAL_PROP];
+		return meta.baseUrl !== null && samePath(meta.baseUrl, currentBaseUrl()) ? [] : open;
+	}
+	const snapshot = snapshotOf(page);
+	if (!snapshot || page.component !== state.page?.component || !samePath(snapshot.baseUrl, currentBaseUrl())) return open;
+	let matching = 0;
+	while (matching < open.length && matching < snapshot.modals.length && open[matching].id === snapshot.modals[matching].id) matching++;
+	return open.slice(matching);
 }
 function scheduleHistorySync() {
 	if (!state.historySyncScheduled) {
@@ -1710,6 +2048,7 @@ var views = /* @__PURE__ */ new WeakMap();
 function viewOf(modal) {
 	const key = [
 		modal.state,
+		modal.loading,
 		modal.page,
 		modal.props,
 		modal.config,
@@ -1873,8 +2212,9 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 			modal.mounted = false;
 			queueMicrotask(() => {
 				if (modal.mounted) return;
-				if (modal.state === "closed") propsRef.current.onAfterLeave?.();
-				else if (modal.state === "closing") modal.afterLeave();
+				if (modal.state === "closed") {
+					if (!modal.keepMounted) propsRef.current.onAfterLeave?.();
+				} else if (modal.state === "closing") modal.afterLeave();
 				else if (modal.name) modal.close("navigation", {
 					force: true,
 					immediate: true
@@ -1891,15 +2231,18 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 	const succeeded = useRef(false);
 	const wasOpen = useRef(modal.isOpen);
 	const wasOnTop = useRef(modal.onTopOfStack);
+	const wasClosed = useRef(modal.state === "closed");
 	useEffect(() => {
-		if (modal.isOpen && !succeeded.current) {
+		if (modal.isOpen && (!succeeded.current || !wasOpen.current)) {
 			succeeded.current = true;
 			propsRef.current.onSuccess?.();
 		}
-		if (wasOpen.current && !modal.isOpen) propsRef.current.onClose?.();
-		if (modal.isOpen && wasOnTop.current !== modal.onTopOfStack) (modal.onTopOfStack ? propsRef.current.onFocus : propsRef.current.onBlur)?.();
+		if (wasOpen.current && !modal.isOpen) propsRef.current.onClose?.(modal.closeEvent);
+		if (modal.isOpen && wasOpen.current && wasOnTop.current !== modal.onTopOfStack) (modal.onTopOfStack ? propsRef.current.onFocus : propsRef.current.onBlur)?.();
+		if (modal.keepMounted && !wasClosed.current && modal.state === "closed") propsRef.current.onAfterLeave?.();
 		wasOpen.current = modal.isOpen;
 		wasOnTop.current = modal.onTopOfStack;
+		wasClosed.current = modal.state === "closed";
 	});
 	const renderProps = {
 		...view.props,
@@ -1908,7 +2251,9 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		isOpen: view.isOpen,
 		onTopOfStack: view.onTopOfStack,
 		shouldRender: view.shouldRender,
+		loading: view.loading,
 		close: view.close,
+		resolve: view.resolve,
 		afterLeave: view.afterLeave,
 		setOpen: view.setOpen,
 		reload: view.reload,
@@ -1933,16 +2278,17 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 * modals opened with visitModal('#name'). Without UI of its own: the render
 * function gets the modal's state, config, and methods.
 */
-var HeadlessModal = forwardRef(function HeadlessModal({ name, children, ...props }, ref) {
+var HeadlessModal = forwardRef(function HeadlessModal({ name, keepMounted = false, children, ...props }, ref) {
 	const stackModals = useStackModals();
 	const context = useContext(ModalContext);
-	const modals = name ? stackModals.filter((modal) => modal.name === name && modal.shouldRender) : context && stackModals.includes(context) && context.shouldRender ? [context] : [];
+	const kept = name && keepMounted ? stack.keptModal(name) : null;
+	const modals = kept ? [kept] : name ? stackModals.filter((modal) => modal.name === name && modal.shouldRender) : context && stackModals.includes(context) && context.shouldRender ? [context] : [];
 	const current = useRef({
 		modal: null,
 		config: void 0
 	});
 	current.current.modal = modals[modals.length - 1] ?? (name ? null : context);
-	useEffect(() => name ? stack.registerLocalModal(name) : void 0, [name]);
+	useEffect(() => name ? stack.registerLocalModal(name, { keepMounted }) : void 0, [name, keepMounted]);
 	useImperativeHandle(ref, () => ({
 		get id() {
 			return current.current.modal?.id;
@@ -1965,7 +2311,8 @@ var HeadlessModal = forwardRef(function HeadlessModal({ name, children, ...props
 		get modalContext() {
 			return current.current.modal;
 		},
-		close: () => current.current.modal?.close(),
+		close: (reason, options) => current.current.modal?.close(reason, options),
+		resolve: (result, options) => current.current.modal?.resolve(result, options),
 		afterLeave: () => current.current.modal?.afterLeave(),
 		setOpen: (open) => current.current.modal?.setOpen(open),
 		reload: (options) => current.current.modal?.reload(options),
@@ -2267,6 +2614,11 @@ function ModalFooter({ className, ...props }) {
 */
 var blockingModals = /* @__PURE__ */ new Set();
 /**
+* The modals a dialog showed, so the dialog of an instant modal's page, which
+* replaces its loading panel, shows without playing the entrance again.
+*/
+var shownModals = /* @__PURE__ */ new WeakSet();
+/**
 * Every width a modal or slideover takes, written out in full so Tailwind finds the classes.
 */
 var maxWidthClasses = {
@@ -2347,6 +2699,7 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 	const panelRef = useRef(null);
 	const pointerDownOutside = useRef(false);
 	const returnsFocus = useRef(true);
+	const quiet = useRef(false);
 	const configRef = useRef(config);
 	configRef.current = config;
 	const [ready, setReady] = useState(false);
@@ -2370,7 +2723,8 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 			if (!wrapper) return;
 			cancelAnimations(wrapper);
 			if (!visible) setEntered(false);
-			if (prefersReducedMotion()) {
+			if (prefersReducedMotion() || visible && quiet.current) {
+				quiet.current = false;
 				setEntered(visible);
 				return visible ? void 0 : afterModalsAbove(modal);
 			}
@@ -2396,6 +2750,8 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 	}));
 	useLayoutEffect(() => {
 		if (!modal.isOpen) return;
+		quiet.current = shownModals.has(modal);
+		shownModals.add(modal);
 		controller.open();
 		controller.mount();
 		setReady(true);
@@ -2417,6 +2773,12 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 		};
 	}, []);
 	useEffect(() => {
+		if (modal.isOpen && ready && !controller.isOpen) {
+			controller.open();
+			controller.mount();
+			focusInitialElement(panelRef.current, configRef.current.initialFocus);
+			return;
+		}
 		if (modal.state !== "closing") return;
 		returnsFocus.current = config.blocking || Boolean(dialogRef.current?.contains(document.activeElement));
 		if (controller.isOpen) controller.close();
@@ -2444,6 +2806,7 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 		"aria-describedby": view.describedBy ?? void 0,
 		"data-inertiaui-modal-id": view.id,
 		"data-inertiaui-modal-index": view.index,
+		hidden: view.state === "closed",
 		onPointerDown: (event) => {
 			pointerDownOutside.current = isOutside(event.target);
 		},
@@ -2572,7 +2935,7 @@ function prefetchModes(prefetch) {
 * A link that opens its URL, or a local modal with #name, in a modal. Clicks
 * with a modifier key or the middle button open the URL in a new tab.
 */
-function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringArrayFormat = "brackets", as = "a", navigate, replace, progress, beforeClose, prefetch: prefetch$1 = false, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }) {
+function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringArrayFormat = "brackets", as = "a", navigate, replace, instant = false, progress, beforeClose, prefetch: prefetch$1 = false, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }) {
 	const [loading, setLoading] = useState(false);
 	const [modal, setModal] = useState(null);
 	const hoverTimeout = useRef(null);
@@ -2625,19 +2988,22 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 			queryStringArrayFormat,
 			navigate: navigate ?? getConfig("navigate"),
 			replace,
+			instant,
 			progress,
 			beforeClose,
 			config: rejectNullValues(config),
 			listeners: Object.fromEntries(Object.keys(listeners).map((event) => [event, (...args) => latest.current.listeners[event]?.(...args)])),
 			onStart,
-			onClose: () => latest.current.onClose?.(),
+			onClose: (event) => latest.current.onClose?.(event),
 			onAfterLeave: () => {
 				setModal(null);
 				latest.current.onAfterLeave?.();
 			}
 		}).then((opened) => {
-			setModal(opened);
-			onSuccess?.();
+			if (opened.isOpen) {
+				setModal(opened);
+				onSuccess?.();
+			}
 		}).catch((error) => onError?.(error)).finally(() => setLoading(false));
 	};
 	const elementProps = {
@@ -2678,6 +3044,35 @@ function useOnTopOfStack(modal, callback) {
 		if (onTop !== null && previous.current !== null && onTop !== previous.current) callback(onTop);
 		previous.current = onTop;
 	}, [onTop]);
+}
+//#endregion
+//#region src/ModalLoading.tsx
+/**
+* The default content of the loading panel: a few lines that pulse while the page loads.
+*/
+function LoadingSkeleton() {
+	return /* @__PURE__ */ jsxs("div", {
+		className: "im-loading animate-pulse space-y-3",
+		role: "status",
+		"aria-live": "polite",
+		children: [
+			/* @__PURE__ */ jsx("div", { className: "bg-iui-modal-foreground/10 h-5 w-1/3 rounded-sm" }),
+			/* @__PURE__ */ jsx("div", { className: "bg-iui-modal-foreground/10 h-4 w-full rounded-sm" }),
+			/* @__PURE__ */ jsx("div", { className: "bg-iui-modal-foreground/10 h-4 w-5/6 rounded-sm" }),
+			/* @__PURE__ */ jsx("div", { className: "bg-iui-modal-foreground/10 h-4 w-2/3 rounded-sm" }),
+			/* @__PURE__ */ jsx("span", {
+				className: "sr-only",
+				children: "Loading"
+			})
+		]
+	});
+}
+/**
+* What an instant modal renders while it waits for its page: the styled
+* modal, with the config of the link or visit, around the skeleton.
+*/
+function ModalLoading() {
+	return /* @__PURE__ */ jsx(Modal, { children: /* @__PURE__ */ jsx(LoadingSkeleton, {}) });
 }
 //#endregion
 //#region src/renderPage.ts
@@ -2746,7 +3141,7 @@ var installed = false;
 * element of a custom setup in it, or pass withModal to createInertiaApp's
 * withApp option.
 */
-function ModalRoot({ skeleton, children }) {
+function ModalRoot({ skeleton, loading, children }) {
 	const app = mapInertiaApp(children, (element) => {
 		const { initialPage, initialComponent, resolveComponent, defaultLayout, children: renderChildren } = element.props;
 		const resolveSkeleton = () => skeleton ?? getConfig("skeleton") ?? Skeleton;
@@ -2760,7 +3155,7 @@ function ModalRoot({ skeleton, children }) {
 			children: (options) => /* @__PURE__ */ jsxs(Fragment, { children: [renderChildren ? renderChildren(options) : options.renderDefault ? options.renderDefault() : /* @__PURE__ */ jsx(InertiaPage, {
 				options,
 				defaultLayout
-			}), /* @__PURE__ */ jsx(ModalStack, {})] })
+			}), /* @__PURE__ */ jsx(ModalStack, { loading: loading ?? getConfig("loading") ?? ModalLoading })] })
 		});
 	});
 	if (!app) throw new Error("ModalRoot didn't find Inertia's App in its children. Render it around <App {...props} />, or pass withModal to the withApp option of createInertiaApp().");
@@ -2786,12 +3181,18 @@ function mapInertiaApp(node, map) {
 function InertiaPage({ options, defaultLayout }) {
 	return renderPage(options, usePage(), defaultLayout);
 }
+var noProps = {};
 /**
-* The page modals of the stack, as a flat list, and the backdrop they share.
-* Local modals render where their component declares them.
+* The page modals and component modals of the stack, and the loading panel of
+* instant modals, as a flat list, and the backdrop they share. Local modals
+* render where their component declares them.
 */
-function ModalStack() {
-	return /* @__PURE__ */ jsxs(Fragment, { children: [useStackModals().map((modal) => modal.page && modal.component ? /* @__PURE__ */ jsx(PageModal, {
+function ModalStack({ loading }) {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [useStackModals().map((modal) => modal.loading ? /* @__PURE__ */ jsx(PageModal, {
+		modal,
+		component: loading,
+		props: noProps
+	}, modal.id) : modal.component && !modal.name ? /* @__PURE__ */ jsx(PageModal, {
 		modal,
 		component: modal.component,
 		props: modal.props

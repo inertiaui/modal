@@ -21,6 +21,8 @@ export default defineComponent({
         title: String,
         /** The description beneath the title, which describes the dialog. */
         description: String,
+        /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
+        keepMounted: { type: Boolean, default: false },
         ...modalOptionProps,
     },
     slots: Object as SlotsType<{ default?: ModalSlot; header?: ModalSlot; footer?: ModalSlot }>,
@@ -32,7 +34,7 @@ export default defineComponent({
         return () =>
             h(
                 HeadlessModal as Component,
-                { ...attrs, ...modalOptions(props), name: props.name, ref: headless },
+                { ...attrs, ...modalOptions(props), name: props.name, keepMounted: props.keepMounted, ref: headless },
                 {
                     default: (slotProps: HeadlessModalSlotProps) =>
                         h(
