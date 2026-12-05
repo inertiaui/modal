@@ -405,7 +405,7 @@ export default function CreateRole() {
 
 :::
 
-The `onBeforeClose` method returns a function that removes the callback again, which React's `useEffect` calls before the effect runs again and when the component unmounts. The effect runs again whenever the form or the modal changes, which only swaps the callback for a new one. See [Effects in React](/v4/modal-props#effects-in-react) for effects that reload the modal. The callback may also return a promise, such as one from your own confirmation dialog. The modal then waits for the promise before it closes, and stays open once it resolves to `false`.
+The `onBeforeClose` method returns a function that removes the callback again, which React's `useEffect` calls before the effect runs again and when the component unmounts. The effect runs again whenever the form or the modal changes, which only swaps the callback for a new one. See [Effects in React](/v4/modal-props#effects-in-react) for effects that reload the modal. The callback may also return a promise, such as the one of the [`confirm`](/v4/confirm-dialogs) function. The modal then waits for the promise before it closes, and stays open once it resolves to `false`.
 
 The page that opens the modal may pass a callback as well, with the `before-close` prop of the `ModalLink` component, or `beforeClose` in React:
 
@@ -443,8 +443,8 @@ visitModal('/roles/create', {
 
 A form with unsaved changes may get lost in more ways than closing the modal: a reload, closing the tab, a visit to another page, or the browser's Back button. The `guard` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function protects the changes from all of them. It takes a function that tells whether there are unsaved changes, and while that function returns `true`:
 
-- Closing the modal asks the user first, for every [close reason](#close-reasons) that may keep it open.
-- A visit to another page asks the user first. When the user stays, the visit is canceled.
+- Closing the modal asks the user first, in a [confirm dialog](/v4/confirm-dialogs), for every [close reason](#close-reasons) that may keep it open.
+- A visit to another page asks the user first. When the user stays, the visit is canceled, and when they confirm, it starts again.
 - The Back and Forward buttons ask the user first. When the user stays, the browser returns to the modal's history entry.
 - A reload, or closing the tab, shows the browser's own confirmation.
 
@@ -500,7 +500,7 @@ The browser shows its own message on a reload or when the tab closes, as browser
 
 #### Custom Confirmation
 
-The guard asks the user with `window.confirm` by default. To ask with a dialog of your own, set the `confirm` option of the [configuration](/v4/configuration#confirming-unsaved-changes) to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
+The guard asks the user with the [confirm dialog](/v4/confirm-dialogs) of the package by default, with the message as its title. To ask with a dialog of your own, or with the browser's `window.confirm`, set the `confirm` option of the [configuration](/v4/configuration#confirming-unsaved-changes) to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
 
 ```js
 import { putConfig } from '@inertiaui/modal-vue'

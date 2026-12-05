@@ -1,6 +1,6 @@
 ---
 name: inertia-modal-development
-description: Build and change modal and slideover features with inertiaui/modal 4: opening Laravel routes in modals with Inertia::modal(), ModalLink and visitModal, closing modals after form submissions, base routes and browser history, nested, replaced, and local modals, prefetching, before-close callbacks, configuration, theme tokens, headless mode, and tests. Supports Vue and React.
+description: Build and change modal and slideover features with inertiaui/modal 4: opening Laravel routes in modals with Inertia::modal(), ModalLink and visitModal, closing modals after form submissions, base routes and browser history, nested, replaced, and local modals, prefetching, before-close callbacks, confirm and alert dialogs, configuration, theme tokens, headless mode, and tests. Supports Vue and React.
 license: MIT
 metadata:
   author: Inertia UI
@@ -15,8 +15,8 @@ Inertia Modal opens any Laravel route in a modal or slideover. The controller re
 ## When to Activate
 
 - Code uses `Inertia::modal()`, `closeModal()`, `Inertia::closeModal()`, `assertModal()`, `ModalConfig`, or `ModalVisit`.
-- Code imports from `@inertiaui/modal-vue` or `@inertiaui/modal-react`, such as `ModalLink`, `Modal`, `HeadlessModal`, `useModal`, `useModalStack`, `visitModal`, `withModal`, or `ModalRoot`.
-- The user wants to open a page in a modal or slideover, close a modal after a form submission, stack or replace modals, keep a form open with unsaved changes, or style the modals.
+- Code imports from `@inertiaui/modal-vue` or `@inertiaui/modal-react`, such as `ModalLink`, `Modal`, `HeadlessModal`, `useModal`, `useModalStack`, `visitModal`, `confirm`, `alert`, `withModal`, or `ModalRoot`.
+- The user wants to open a page in a modal or slideover, close a modal after a form submission, stack or replace modals, keep a form open with unsaved changes, ask for confirmation in a styled dialog, or style the modals.
 
 Out of scope: Inertia routing and pages without modals, and non-Laravel backends.
 
@@ -117,6 +117,7 @@ Do:
 - In Vue, read the state of `useModal()` with `.value` in script, such as `modal.isOpen.value`. `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs.
 - Import `Deferred`, `WhenVisible`, and `InfiniteScroll` from the modal package in components that render inside modals.
 - Change colors, radius, shadow, padding, and widths with the `--*-iui-modal-*` tokens in CSS instead of replacing `panelClasses`.
+- Ask with `await confirm(...)` from the package, or the `confirm` prop of `ModalLink`, instead of `window.confirm` or a hand-built confirm modal.
 
 Don't:
 - Don't use any API listed under Version 4 Rules as gone.

@@ -115,7 +115,7 @@ Import the theme after Tailwind. Apps on a Laravel starter kit also import `shad
 
 Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the Sheet. Dark mode follows the app's `dark` variant. Customize the look with these tokens:
 
-- Colors: `--color-iui-modal-surface`, `-foreground`, `-muted-foreground` (the description), `-border`, `-backdrop`, `-close`, `-close-hover`, `-ring`, and `-ring-offset`, each with the `--color-iui-modal-` prefix.
+- Colors: `--color-iui-modal-surface`, `-foreground`, `-muted-foreground` (the description), `-border`, `-backdrop`, `-close`, `-close-hover`, `-ring`, `-ring-offset`, and `-destructive` (the red button of `confirm` and `alert`), each with the `--color-iui-modal-` prefix.
 - `--radius-iui-modal` and `--shadow-iui-modal`.
 - `--spacing-iui-modal-padding` for modals and `--spacing-iui-modal-slideover-padding` for slideovers.
 - `--container-iui-modal-sm` through `--container-iui-modal-7xl`, and `--container-iui-modal-full` (`100%`), the widths of the `maxWidth` values. Redefining a token changes what that value means for every modal.
@@ -130,7 +130,7 @@ Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the She
 }
 ```
 
-All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. Inside the panel, `.im-{type}-header`, `.im-{type}-title`, `.im-{type}-description`, `.im-{type}-body`, and `.im-{type}-footer` render once the modal has a header, footer, or inside scroll. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, `aria-labelledby` and `aria-describedby` while a title or description renders, and a `role` on the div dialog or for `alertdialog`. The panel has `data-position`, `data-inertiaui-modal-entered`, `data-state` (`open`, or `closed` while it leaves, which the backdrop has too), `data-stack` with its stack style, `data-stack-depth` while other modals are open on top of it, and `data-close-prevented` while it pulses because the Esc key or an outside click didn't close it. The theme pulses it with a keyframe animation of `transform`, and not for reduced motion. A custom style of `[data-close-prevented]` needs an animation, as the attribute goes once the panel's animations finish. While a blocking modal is open, the `<html>` element has `data-inertiaui-modal-open`, such as for `html[data-inertiaui-modal-open] #chat-widget { display: none }`. It stays while a nested modal closes, goes once the last one closes, and non-blocking modals don't set it. The panel also gets the `--iui-modal-stack-depth` and `--iui-modal-stack-offset` variables, for custom stack styles in CSS.
+All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. Inside the panel, `.im-{type}-header`, `.im-{type}-title`, `.im-{type}-description`, `.im-{type}-body`, and `.im-{type}-footer` render once the modal has a header, footer, or inside scroll. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The buttons of the `confirm` and `alert` dialog are `.im-alert-dialog-action` and `.im-alert-dialog-cancel`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, `aria-labelledby` and `aria-describedby` while a title or description renders, and a `role` on the div dialog or for `alertdialog`. The panel has `data-position`, `data-inertiaui-modal-entered`, `data-state` (`open`, or `closed` while it leaves, which the backdrop has too), `data-stack` with its stack style, `data-stack-depth` while other modals are open on top of it, and `data-close-prevented` while it pulses because the Esc key or an outside click didn't close it. The theme pulses it with a keyframe animation of `transform`, and not for reduced motion. A custom style of `[data-close-prevented]` needs an animation, as the attribute goes once the panel's animations finish. While a blocking modal is open, the `<html>` element has `data-inertiaui-modal-open`, such as for `html[data-inertiaui-modal-open] #chat-widget { display: none }`. It stays while a nested modal closes, goes once the last one closes, and non-blocking modals don't set it. The panel also gets the `--iui-modal-stack-depth` and `--iui-modal-stack-offset` variables, for custom stack styles in CSS.
 
 Prefer tokens over replacing `panelClasses` or `paddingClasses`: a custom value replaces the default classes, including their token utilities.
 
@@ -253,7 +253,8 @@ Works like Inertia's `Link`, but opens the URL in a modal. It renders an `<a>` b
 ```
 
 - Request props: `method` (default `get`), `data`, `headers`, and `queryStringArrayFormat` (`brackets` or `indices`).
-- Behavior props: `navigate`, `replace`, `instant`, `progress` (`{ delay }` in milliseconds, or `false`), `beforeClose`, and `as` for another element or component.
+- Behavior props: `navigate`, `replace`, `instant`, `progress` (`{ delay }` in milliseconds, or `false`), `beforeClose`, `confirm`, and `as` for another element or component.
+- `confirm` asks with the [`confirm` function](#confirm-and-alert) before the modal opens, as a title string or an options object. When the user cancels, the link sends no request and the modal stays closed.
 - `instant` opens the modal on click with a loading panel, in the link's config, and shows the page in the same modal once it arrives. It closes the modal when the request fails (reason `error`) or the server responds with a page that isn't a modal. The page's own `Modal` props aren't known while loading, so put `maxWidth` and `slideover` on the link.
 - Prefetch props: `prefetch` (`true` for `hover`, `hover` after 75 ms, `click` on mousedown, `mount`, or an array), `cacheFor` (default 30 seconds, in milliseconds, a duration such as `'1m'`, or a `[stale, expire]` pair), and `cacheTags`.
 - Every [configuration](#configuration) prop, such as `slideover` or `maxWidth`. Props on `ModalLink` win over props on `Modal`, which win over the defaults.
@@ -425,6 +426,34 @@ if (result) {
 - `flushPrefetchedModals('users')` flushes the prefetched modals with that tag, and without arguments every prefetched modal. A visit with Inertia's `invalidateCacheTags` option flushes them as well.
 - `useModalStack()` returns `{ stack, visitModal, prefetch, flushPrefetchedModals, closeAll }`, with the modals from bottom to top in `stack`. In Vue, `stack` is a computed ref of the modal instances, so read `stack.value`. In React, `stack` is a new array whenever the stack or one of its modals changes. `closeAll()` runs the before-close callbacks, and `closeAll(true)` skips them and the leave transitions. It needs no provider.
 
+## Confirm and Alert
+
+`confirm` and `alert` open a styled alert dialog, in the look of the starter kits' shadcn/ui AlertDialog, on top of any open modals. Import them from the package, not the browser globals:
+
+```js
+import { alert, confirm } from '@inertiaui/modal-vue' // or '@inertiaui/modal-react'
+
+if (await confirm('Delete Wade Warren?')) {
+    router.delete(`/users/${user.id}`)
+}
+
+const confirmed = await confirm({
+    title: 'Delete Wade Warren?',
+    description: 'This permanently deletes the user and their posts.',
+    confirmText: 'Delete',      // defaults to the confirmText config, 'Confirm'
+    cancelText: 'Keep',         // defaults to the cancelText config, 'Cancel'
+    variant: 'destructive',     // or 'default'
+})
+
+await alert({ title: 'Export started', description: "We'll email you once it's ready.", okText: 'OK' })
+```
+
+- `confirm` resolves to `true` once the user clicks the confirm button, and to `false` on Cancel, the Esc key, or a click outside. `alert` resolves once the user dismisses it in any of these ways.
+- Both are built on `visitModal(Component)`: the dialog is a component modal with `role="alertdialog"`, the title and description as its `aria-labelledby` and `aria-describedby`, no close button, and the `lg` width. It never opens as a slideover or fullscreen, and Esc and outside clicks always close it, whatever the config.
+- Focus starts on the cancel button of a confirm, and on the only button of an alert.
+- They need the app set up with `withModal` or `ModalRoot`, and reject before that.
+- For anything beyond a title, a description, and buttons, open your own component with `visitModal(Component)` and await `modal.closed`.
+
 ## Local Modals
 
 A local modal lives in the page instead of behind a URL, such as a confirmation dialog. Declare it with a `name`, and open it with a `#` in front of the name:
@@ -484,7 +513,7 @@ The `skeleton` prop of `ModalRoot` takes precedence over the option. In Vue, a `
 - `closeModal()` on the server closes the top modal after a redirect, or more with `levels` or `all`. See [Closing From the Server](#closing-from-the-server).
 - `resolve(value)`, or `close(reason, { result: value })`, closes with a result for the opener.
 
-For unsaved changes, use `guard`. While its callback returns `true`, closing the modal, a visit to another page, and Back or Forward ask the user with the `confirm` config, and a reload or closing the tab shows the browser's own dialog (`beforeunload`). Vue removes a guard added during setup when the component unmounts. In React, return it from an effect:
+For unsaved changes, use `guard`. While its callback returns `true`, closing the modal, a visit to another page, and Back or Forward ask the user with the `confirm` config, which defaults to the styled [`confirm` dialog](#confirm-and-alert) with the guard's message as its title, and a reload or closing the tab shows the browser's own dialog (`beforeunload`). A visit the user confirms starts again, and on Back the address bar shows the previous URL while the dialog asks, then returns to the modal's URL when the user stays. Vue removes a guard added during setup when the component unmounts. In React, return it from an effect:
 
 ```vue
 <script setup>
@@ -610,10 +639,13 @@ putConfig({
     portal: 'body',             // a selector or an element
     skeleton: null,             // a page component
     loading: null,              // the loading panel of instant modals: a component whose root is Modal or HeadlessModal
-    confirm: (message, { modal, reason }) => window.confirm(message), // asks for guards, may return a promise
+    confirm: (message, { modal, reason }) => confirm(message), // asks for guards, may return a promise; the styled confirm dialog by default
     stack: 'cascade',           // how modals beneath another look: cascade, dim, hide, blur, or your own name
     role: 'dialog',             // or 'alertdialog'
     closeLabel: 'Close',        // the close button's text for screen readers
+    confirmText: 'Confirm',     // the default button texts of confirm() and alert()
+    cancelText: 'Cancel',
+    okText: 'OK',
     modal: {
         closeButton: true,
         closeExplicitly: false,
@@ -697,3 +729,5 @@ it('edits a user in a modal', function () {
         ->assertSeeIn(PestModalHelpers::modalContentSelector(), 'Edit User');
 });
 ```
+
+The dialog of `confirm`, `alert`, and guards is a modal in the stack too, so answer it with `PestModalHelpers::modalSelector($index).' .im-alert-dialog-action'` or `' .im-alert-dialog-cancel'`. A guard's dialog opens one position above the guarded modal. Don't stub `window.confirm` for guards, as they no longer ask with it by default.

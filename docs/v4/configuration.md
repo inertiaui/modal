@@ -586,10 +586,13 @@ putConfig({
     portal: 'body',
     skeleton: null,
     loading: null,
-    confirm: (message) => window.confirm(message),
+    confirm: (message) => confirm(message), // the confirm function of the package
     stack: 'cascade',
     role: 'dialog',
     closeLabel: 'Close',
+    confirmText: 'Confirm',
+    cancelText: 'Cancel',
+    okText: 'OK',
     modal: {
         closeButton: true,
         closeExplicitly: false,
@@ -619,7 +622,7 @@ putConfig({
 })
 ```
 
-The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option the [role](#role) of every dialog. The `closeLabel` option is covered in [Close Button Label](#close-button-label). The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton). The `loading` and `confirm` options are covered in [Loading Panel](#loading-panel) and [Confirming Unsaved Changes](#confirming-unsaved-changes).
+The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option the [role](#role) of every dialog. The `closeLabel` option is covered in [Close Button Label](#close-button-label), and the `confirmText`, `cancelText`, and `okText` options, the default texts of the buttons of the `confirm` and `alert` functions, in [Confirm and Alert Dialogs](/v4/confirm-dialogs#button-texts). The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton). The `loading` and `confirm` options are covered in [Loading Panel](#loading-panel) and [Confirming Unsaved Changes](#confirming-unsaved-changes).
 
 You don't need to pass the whole object. The keys you leave out get their default values, even when an earlier `putConfig` call set them:
 
@@ -728,7 +731,7 @@ Only the props of the link or the visit reach the loading panel, as the page's `
 
 ### Confirming Unsaved Changes
 
-A [guard](/v4/close-modal#unsaved-changes) asks the user before unsaved changes get lost, with `window.confirm` by default. To ask with a dialog of your own, set the `confirm` option to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
+A [guard](/v4/close-modal#unsaved-changes) asks the user before unsaved changes get lost, with the [`confirm`](/v4/confirm-dialogs) function of the package by default. To ask with a dialog of your own, set the `confirm` option to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
 
 ```js
 putConfig('confirm', (message, { modal, reason }) => {
@@ -738,7 +741,13 @@ putConfig('confirm', (message, { modal, reason }) => {
 })
 ```
 
-The function receives the message of the guard, the modal, and the [reason](/v4/close-modal#close-reasons) it would close. A reload or closing the tab always asks with the browser's own dialog, as browsers allow no other.
+The function receives the message of the guard, the modal, and the [reason](/v4/close-modal#close-reasons) it would close. To ask with the browser's own dialog instead, return the answer of `window.confirm`:
+
+```js
+putConfig('confirm', (message) => window.confirm(message))
+```
+
+A reload or closing the tab always asks with the browser's own dialog, as browsers allow no other.
 
 ### Reading Configuration
 

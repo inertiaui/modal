@@ -173,6 +173,7 @@ const v4Sidebar = [
             { text: 'Load When Visible', link: '/v4/load-when-visible' },
             { text: 'Infinite Scroll', link: '/v4/infinite-scroll' },
             { text: 'Local Modals', link: '/v4/local-modals' },
+            { text: 'Confirm and Alert Dialogs', link: '/v4/confirm-dialogs' },
             { text: 'Styling', link: '/v4/styling' },
         ],
     },
@@ -255,6 +256,7 @@ function sectionFor(slug) {
         'load-when-visible',
         'infinite-scroll',
         'local-modals',
+        'confirm-dialogs',
         'styling',
     ]
 

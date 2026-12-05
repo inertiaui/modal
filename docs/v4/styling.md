@@ -28,7 +28,7 @@ The theme tells Tailwind to scan the package's built components, so your CSS nee
 
 ### Laravel Starter Kits
 
-Apps built on a Laravel starter kit should also import `shadcn.css`, after the theme. It maps the tokens onto the kit's `--background`, `--foreground`, `--muted-foreground`, `--border`, and `--radius` variables, so the modals follow the kit's colors, radius, and dark mode:
+Apps built on a Laravel starter kit should also import `shadcn.css`, after the theme. It maps the tokens onto the kit's `--background`, `--foreground`, `--muted-foreground`, `--border`, `--destructive`, and `--radius` variables, so the modals follow the kit's colors, radius, and dark mode:
 
 ::: code-group
 
@@ -71,6 +71,7 @@ The theme defines the following tokens:
 | `--color-iui-modal-close-hover` | The foreground | The foreground |
 | `--color-iui-modal-ring` | `blue-500` | `blue-400` |
 | `--color-iui-modal-ring-offset` | The surface | The surface |
+| `--color-iui-modal-destructive` | `red-600` | `red-900` |
 | `--radius-iui-modal` | `0.625rem` | `0.625rem` |
 | `--shadow-iui-modal` | Tailwind's `shadow-lg` | Tailwind's `shadow-lg` |
 | `--spacing-iui-modal-padding` | `1.5rem` | `1.5rem` |
