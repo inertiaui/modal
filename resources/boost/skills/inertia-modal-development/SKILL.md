@@ -113,7 +113,8 @@ Do:
 - Return `Inertia::modal()` from routes that open in a modal, and give them a `baseRoute()` or `baseUrl()` so direct visits show the right page beneath.
 - Use the `navigate` option for modals that should get a URL and a history entry.
 - Read the modal's props from the component's props or from `useModal()`. Inside a modal, Inertia's `usePage()` returns the page beneath the modals.
-- Render popovers and dropdowns in a modal into `useModal()?.portalContainer`, so they show above the native dialog.
+- Render popovers and dropdowns in a modal into `useModal()?.portalContainer`, so they show above the native dialog. In Vue, it's a computed ref: `modal?.portalContainer.value`.
+- In Vue, read the state of `useModal()` with `.value` in script, such as `modal.isOpen.value`. `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs.
 - Import `Deferred`, `WhenVisible`, and `InfiniteScroll` from the modal package in components that render inside modals.
 - Change colors, radius, shadow, padding, and widths with the `--*-iui-modal-*` tokens in CSS instead of replacing `panelClasses`.
 

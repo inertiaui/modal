@@ -2,8 +2,6 @@
 
 Like [regular Inertia pages](https://inertiajs.com/docs/v3/data-props/partial-reloads), a modal may reload its props without a full page refresh. The request goes to the modal's own URL, and the page beneath the modals stays as it is. To reload the props, use the `reload` slot prop of the `Modal` component:
 
-<!-- TODO(adapter): confirm the reload slot prop in Vue. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -191,8 +189,6 @@ A child component of the modal may call the `reload` method of the [`useModal`](
 ## Polling
 
 To reload a modal's props on an interval, such as the status of an export, you may use the `poll` method of the `useModal` function. It takes the interval in milliseconds and the same options as `reload`, and returns an object with `start` and `stop` functions:
-
-<!-- TODO(adapter): confirm poll() on the Vue useModal(). -->
 
 ::: code-group
 

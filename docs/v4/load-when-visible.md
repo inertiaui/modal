@@ -21,8 +21,6 @@ return Inertia::modal('Invoices/Show', [
 
 In your modal, you may use the `WhenVisible` component to load a prop once the component scrolls into view. It works the same as Inertia's [built-in component](https://inertiajs.com/docs/v3/data-props/load-when-visible), but reloads the modal's props from the modal's URL, so import it from the Modal package instead of Inertia. Outside a modal, the package's `WhenVisible` is Inertia's own:
 
-<!-- TODO(adapter): confirm the Vue WhenVisible falls back to Inertia's own outside a modal. -->
-
 ::: code-group
 
 ```vue [Vue]

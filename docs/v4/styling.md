@@ -128,13 +128,9 @@ The animations follow the starter kits as well. A modal fades in and scales up f
 
 Modals and the backdrop sit at a z-index of 50. The modals beneath the top one get a slight blur. For users who prefer reduced motion, modals open and close without animations.
 
-<!-- TODO(adapter): confirm the same animations, z-index, and blur in Vue. -->
-
 ## Available Classes
 
 The elements of a modal have their own class names, so you may target them in your CSS. All classes have the `im-` prefix to avoid conflicts with your own classes:
-
-<!-- TODO(adapter): confirm that the Vue markup uses the same class names and data attributes. -->
 
 | Class | Description |
 | --- | --- |

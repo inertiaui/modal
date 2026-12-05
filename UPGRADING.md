@@ -20,7 +20,7 @@ Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `
 - [Default Widths and Animations](#default-widths-and-animations)
 - [Redirecting Back From a Modal](#redirecting-back-from-a-modal)
 - [Direct Visits to Modal URLs](#direct-visits-to-modal-urls)
-- [Programmatic Usage in React](#programmatic-usage-in-react)
+- [The `useModalStack` Function](#the-usemodalstack-function)
 
 #### Low Impact Changes
 
@@ -105,8 +105,6 @@ Modals and slideovers now look like the Dialog and Sheet of the Laravel starter 
 
 Styles you wrote for 3.x may need an update. The colors, radius, shadow, padding, and widths now come from `--*-iui-modal-*` tokens, which you may override in your CSS. The `im-*` class names of 3.x remain. All modals now share one `im-backdrop` element, also with the native dialog, whose own `::backdrop` stays transparent. To change the backdrop, set the `--color-iui-modal-backdrop` token instead of styling `dialog.im-dialog::backdrop`. See [Styling](https://inertiaui.com/inertia-modal/docs/v4/styling) for the tokens and the class names you may target.
 
-<!-- TODO(adapter): confirm that the Vue markup keeps the im-* class names of 3.x and renders the shared im-backdrop element. -->
-
 <a name="closing-modals-after-form-submissions"></a>
 ### Closing Modals After Form Submissions
 
@@ -142,8 +140,6 @@ putConfig('slideover.maxWidth', 'md')
 
 The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms, while its backdrop fades over 150 ms. A slideover slides in over 500 ms and out over 300 ms. Modals sit at a z-index of 50.
 
-<!-- TODO(adapter): confirm the same animations in Vue. -->
-
 <a name="redirecting-back-from-a-modal"></a>
 ### Redirecting Back From a Modal
 
@@ -170,12 +166,15 @@ The `Modal::beforeBaseRerender` and `Modal::excludeMiddlewareOnBaseUrl` methods 
 
 The Referer header now counts as the base URL only on Inertia requests from the same origin. A direct visit, such as a refresh, a bookmark, or a link from another site, uses the URL from `baseRoute` or `baseUrl`. See [Direct Visits](https://inertiaui.com/inertia-modal/docs/v4/base-route-url#direct-visits) to customize the skeleton.
 
+<a name="the-usemodalstack-function"></a>
 <a name="programmatic-usage-in-react"></a>
-### Programmatic Usage in React
+### The `useModalStack` Function
 
 **Likelihood Of Impact: Medium**
 
-The `useModalStack` hook no longer needs a `ModalStackProvider`. You may also import `visitModal` from the package directly, like in Vue:
+The `useModalStack` function now returns the same members in Vue and React: the `stack` of open modals, `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, and `reset`, are gone. Use `visitModal` to open a modal, and the length of `stack` to count the modals. In Vue, `stack` is a computed ref, so read `stack.value` in your script. See [The Modal Stack](https://inertiaui.com/inertia-modal/docs/v4/basic-usage#the-modal-stack) for more.
+
+In React, the `useModalStack` hook no longer needs a `ModalStackProvider`. You may also import `visitModal` from the package directly, like in Vue:
 
 ```jsx
 import { visitModal } from '@inertiaui/modal-react'
@@ -185,18 +184,14 @@ export default function UserIndex() {
 }
 ```
 
-The `useModalStack` hook still returns `visitModal`, along with the `stack` of open modals, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, `length`, and `reset`, are gone. Use `visitModal` to open a modal, and `stack.length` to count the modals. See [The Modal Stack](https://inertiaui.com/inertia-modal/docs/v4/basic-usage#the-modal-stack) for more.
-
 <a name="removed-exports"></a>
 ### Removed Exports
 
 **Likelihood Of Impact: Low**
 
-The `modalPropNames`, `useModalIndex`, and `dialogUtils` exports are gone. To read a modal's position in the stack, use the `index` property of the [`useModal`](https://inertiaui.com/inertia-modal/docs/v4/modal-props#accessing-props-using-usemodal) function. The dialog utilities live in the `@inertiaui/vanilla` package.
+The `modalPropNames` and `dialogUtils` exports are gone, as is the React `useModalIndex` hook. To read a modal's position in the stack, use the `index` property of the [`useModal`](https://inertiaui.com/inertia-modal/docs/v4/modal-props#accessing-props-using-usemodal) function. The dialog utilities live in the `@inertiaui/vanilla` package. Import the `CleanupFunction`, `FocusTrapOptions`, and `EscapeKeyOptions` types from that package as well, as Inertia Modal no longer re-exports them.
 
-The `ModalInstance` export is now a type. Types that described the 3.x stack, such as `ModalResponseData`, `ModalStackContextValue`, and `LocalModal`, are gone.
-
-<!-- TODO(adapter): confirm the same removals in the Vue package, and that its ModalInstance is a type export as well. -->
+The Vue `ModalInstance` export is now only a type, as in React, so it no longer works as a value, such as in an `instanceof` check. Types that described the 3.x stack, such as `ModalResponseData`, `ModalStackContextValue`, and `LocalModal`, are gone.
 
 <a name="es-modules-only"></a>
 ### ES Modules Only

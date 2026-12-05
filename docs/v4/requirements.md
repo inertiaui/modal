@@ -29,8 +29,6 @@ Inertia Modal 4.x doesn't work with Inertia.js v2. For Inertia.js v2, use [Inert
 
 Both the React and Vue packages include TypeScript type definitions, and ship as ES modules only. You may import the types from the packages:
 
-<!-- TODO(adapter): confirm that the Vue package exports the same types as the React package. -->
-
 ::: code-group
 
 ```ts [Vue]
@@ -42,3 +40,5 @@ import type { BeforeCloseEvent, ModalConfig, ModalTypeConfig, VisitOptions } fro
 ```
 
 :::
+
+The `ModalInstance` type describes the modal that `visitModal` resolves to. Each package also exports the types of its own components, such as `HeadlessModalSlotProps` in Vue and `HeadlessModalRenderProps` in React.

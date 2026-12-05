@@ -2,8 +2,6 @@
 
 Sometimes a modal needs to tell the page that opened it about something, such as a record it created. The `Modal` component provides an `emit` slot prop for this. Like [emitting events in Vue](https://vuejs.org/guide/components/events), it takes an event name and a payload:
 
-<!-- TODO(adapter): confirm the emit slot prop in Vue. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -80,8 +78,6 @@ A child component of the modal may emit events with the `emit` method of the [`u
 
 The page that opened the modal listens to its events on the `ModalLink` component:
 
-<!-- TODO(adapter): confirm that the Vue ModalLink forwards unknown event listeners to the modal. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -108,7 +104,7 @@ export default function MyPage() {
 
 :::
 
-Event names are matched in kebab case, so `emit('increaseBy')` reaches both an `increaseBy` and an `increase-by` listener.
+Event names are matched in kebab case, so `emit('increaseBy')` reaches both an `increaseBy` and an `increase-by` listener. Listeners named like a standard DOM event, such as `@change` or `onChange`, stay on the link's element and don't receive modal events, so give your modal events other names.
 
 To add listeners to a modal you [open programmatically](/v4/basic-usage#programmatic-usage), use the `listeners` option:
 

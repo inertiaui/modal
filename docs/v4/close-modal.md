@@ -130,8 +130,6 @@ Both methods send the instruction as [Inertia flash data](https://inertiajs.com/
 
 To keep a modal open, such as when a form has unsaved changes, you may register a before-close callback with the `onBeforeClose` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function. The callback receives an event with the `reason` the modal is closing, a `cancelable` flag, and a `cancel` function. Returning `false` or calling `cancel` keeps the modal open:
 
-<!-- TODO(adapter): confirm the Vue useModal() returns the modal instance in the page component, so modal.onBeforeClose works as shown. -->
-
 ::: code-group
 
 ```vue [Vue]

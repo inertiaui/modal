@@ -45,9 +45,7 @@ export default function Edit({ roles, user }) {
 
 `Inertia::modal` accepts everything `Inertia::render` accepts, such as `Arrayable` props, a class that implements `ProvidesInertiaProperties`, and an enum as the component name. Shared data from your `HandleInertiaRequests` middleware reaches the modal as well.
 
-Inside a modal, Inertia's `usePage` function returns the page beneath the modals, not the modal itself. Read the modal's props from the component's props or from the `useModal` function instead.
-
-<!-- TODO(adapter): confirm that the Vue usePage() returns the page beneath the modals as well. -->
+Inside a modal, Inertia's `usePage` function, and `$page` in Vue templates, return the page beneath the modals, not the modal itself. Read the modal's props from the component's props or from the `useModal` function instead.
 
 ## Accessing Props Using `useModal`
 
@@ -81,28 +79,32 @@ export default function UserStatus() {
 
 :::
 
-The `useModal` function works in every modal, including [local modals](/v4/local-modals), and in every component the modal renders. Besides `props`, the object it returns holds the modal's state and methods:
-
-<!-- TODO(adapter): confirm that the Vue useModal() returns the same object, whether its values are reactive, and that it returns null outside a modal. -->
+The `useModal` function works in every modal, including [local modals](/v4/local-modals), and in every component the modal renders. Outside a modal, it returns `null`. Besides `props`, the object it returns holds the modal's state and methods:
 
 | Property | Description |
 | --- | --- |
 | `id` | The modal's unique ID |
+| `name` | The name of a [local modal](/v4/local-modals), or `null` |
 | `props` | The modal's props |
 | `config` | The [configuration](/v4/configuration) of the modal |
 | `index` | The modal's position in the stack |
 | `isOpen` | Whether the modal is open |
 | `onTopOfStack` | Whether the modal is the top modal |
+| `shouldRender` | Whether the modal still renders, which stays `true` until it has left the stack |
+| `portalContainer` | The element that [popovers and dropdowns](/v4/basic-usage#popovers-and-dropdowns) may render into |
 | `close` | Function to [close](/v4/close-modal) the modal |
 | `onBeforeClose` | Function to register a [before-close callback](/v4/close-modal#before-close) |
 | `emit` | Function to [emit an event](/v4/event-bus) to the page that opened the modal |
 | `on` | Function to listen to an event |
+| `off` | Function to stop listening to an event |
 | `reload` | Function to [reload](/v4/reload-props) the modal's props |
 | `poll` | Function to [poll](/v4/reload-props#polling) the modal's props |
 | `getParentModal` | Function to get the modal beneath this one |
 | `getChildModal` | Function to get the modal on top of this one |
 
-The modal instance that [`visitModal`](/v4/basic-usage#the-modal-instance) resolves to has the same properties and methods.
+In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs, so they stay up to date, also once you destructure them. Read their `value` in your script, such as `modal.isOpen.value`. A template unwraps a ref you destructured, like `props` in the example above, but not a ref you read from the object.
+
+The modal instance that [`visitModal`](/v4/basic-usage#the-modal-instance) resolves to has the same properties and methods. In Vue, its state values are plain values instead of computed refs.
 
 ### Effects in React
 

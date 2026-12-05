@@ -106,5 +106,3 @@ it('edits a user in a modal', function () {
 ```
 
 A modal stacked on top of it has position `1`, so `PestModalHelpers::waitForModalSelector(1)` waits for the second modal.
-
-<!-- TODO(adapter): confirm that the Vue markup keeps the selectors of PestModalHelpers: .im-dialog with data-inertiaui-modal-index, a div panel with data-inertiaui-modal-entered, .im-close-button, .im-modal-content, and .im-slideover-content. -->

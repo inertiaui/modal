@@ -20,8 +20,6 @@ import { Modal, ModalLink } from '@inertiaui/modal-react'
 
 In a Vue app, you may also register the components globally from the `withApp` function in your `app.js` file:
 
-<!-- TODO(adapter): confirm the Vue withModal signature, (app, options). -->
-
 ```js
 import { Modal, ModalLink, withModal } from '@inertiaui/modal-vue'
 
@@ -107,8 +105,6 @@ You may add props to the `Modal` component to customize its behavior and style, 
 
 A blocking modal uses the native `<dialog>` element, which the browser shows above the rest of the page. A popover, dropdown, or select that renders its content into `body`, as the shadcn/ui components of the Laravel starter kits do, then ends up behind the modal. To show it above the modal, render it into the modal's portal container instead. The `portalContainer` property of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function holds that element:
 
-<!-- TODO(adapter): confirm how the Vue useModal() exposes portalContainer, such as a ref. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -122,7 +118,7 @@ const modal = useModal()
 <template>
     <PopoverRoot>
         <PopoverTrigger>Choose a role</PopoverTrigger>
-        <PopoverPortal :to="modal?.portalContainer ?? 'body'">
+        <PopoverPortal :to="modal?.portalContainer.value ?? 'body'">
             <PopoverContent>
                 <!-- ... -->
             </PopoverContent>
@@ -151,7 +147,7 @@ export default function RoleSelect() {
 
 :::
 
-Outside a modal, `useModal` returns `null`, so the popover renders into `body` as usual. The shadcn/ui components render their portal themselves, so add a container prop to your `PopoverContent`, `SelectContent`, or `DropdownMenuContent` component and pass it to the portal. Clicks inside the portal container don't count as clicks outside the modal.
+In Vue, `portalContainer` is a computed ref, so the template reads its `value`. Outside a modal, `useModal` returns `null`, so the popover renders into `body` as usual. The shadcn/ui components render their portal themselves, so add a container prop to your `PopoverContent`, `SelectContent`, or `DropdownMenuContent` component and pass it to the portal. Clicks inside the portal container don't count as clicks outside the modal.
 
 ## `ModalLink` Component
 
@@ -664,7 +660,7 @@ The `config` option customizes the behavior and style of the modal, and takes th
 
 ### The Modal Instance
 
-The `visitModal` function returns a promise that resolves to the modal once it opens. The modal has the same properties and methods as the object the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function returns:
+The `visitModal` function returns a promise that resolves to the modal once it opens. The modal has the same properties and methods as the object the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function returns, though in Vue its state values are plain values instead of computed refs:
 
 ```js
 const modal = await visitModal('/users/create')
@@ -702,8 +698,6 @@ A later `visitModal` call with the same method, URL, and data opens the prefetch
 
 The `useModalStack` function gives any component access to the open modals. It needs no provider, and returns the modals from bottom to top as `stack`, together with the `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll` functions:
 
-<!-- TODO(adapter): confirm what the Vue useModalStack() returns, and whether stack is reactive. -->
-
 ::: code-group
 
 ```js [Vue]
@@ -720,7 +714,7 @@ const { stack, closeAll } = useModalStack()
 
 :::
 
-In React, `stack` is a new array whenever the stack or one of its modals changes, so the components that read it re-render.
+The `stack` holds modal instances, like the one `visitModal` resolves to. In Vue, `stack` is a computed ref, so read `stack.value` in your script. In React, `stack` is a new array whenever the stack or one of its modals changes, so the components that read it re-render.
 
 The `closeAll` function closes every modal, top first, and runs their [before-close callbacks](/v4/close-modal#before-close). To skip the callbacks and the leave transitions, pass `true`:
 

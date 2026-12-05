@@ -19,9 +19,7 @@ return Inertia::modal('Teams/Members', [
 
 ## `InfiniteScroll` Component
 
-In your modal, use the `InfiniteScroll` component from the Modal package instead of the one from Inertia. It accepts the same props and slots as Inertia's component. Outside a modal, the package's `InfiniteScroll` is Inertia's own:
-
-<!-- TODO(adapter): confirm the Vue package exports InfiniteScroll with the same behavior. -->
+In your modal, use the `InfiniteScroll` component from the Modal package instead of the one from Inertia. It accepts the same props and slots as Inertia's component, and exposes the same methods, such as `fetchNext`. Outside a modal, the package's `InfiniteScroll` is Inertia's own:
 
 ::: code-group
 

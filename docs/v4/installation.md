@@ -84,8 +84,6 @@ createInertiaApp({
 
 Your app may already have a `withApp` function, such as one that registers a plugin or wraps the app in a provider. In that case, call `withModal` from it:
 
-<!-- TODO(adapter): confirm the Vue withModal signature, (app, options). -->
-
 ::: code-group
 
 ```js [Vue]
@@ -110,7 +108,9 @@ createInertiaApp({
 
 In React, `withModal` finds Inertia's app inside the element you pass it, so the app may sit inside providers or `StrictMode`. The React package also works with the React Compiler, which the Laravel React starter kit turns on, without extra setup.
 
-<!-- TODO(adapter): on Inertia 3.11, setLayoutProps() values don't reach the layouts of pages rendered under withModal (React). Document the limitation, or the Inertia version that lifts it, once that's settled. -->
+Modals render next to your pages, inside Inertia's app. Anything you provide around the app, such as the `ThemeProvider` above or a Vue plugin, reaches the modals as well. A provider in a persistent layout doesn't, as the modals render outside the layout.
+
+<!-- TODO(adapter): on Inertia 3.11, setLayoutProps() values don't reach the layouts of pages rendered under withModal in React. Vue should work but is untested. Document the limitation, or the Inertia version that lifts it, once that's settled. -->
 
 The `withApp` option also runs during server-side rendering, so `withModal` covers SSR as well. To mount the app with your own `setup` function instead, use the `ModalRoot` component, as described in [Custom App Mounting](/v4/custom-app-mounting).
 

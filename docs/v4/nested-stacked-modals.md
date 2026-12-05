@@ -34,8 +34,6 @@ Only the top modal handles the `Esc` key, outside clicks, and focus. Closing a m
 
 To swap the top modal for a new one instead of stacking on it, such as for the steps of a wizard, you may add the `replace` prop to the `ModalLink` component. The top modal closes with the `replace` [close reason](/v4/close-modal#close-reasons), and the new modal opens in its place:
 
-<!-- TODO(adapter): confirm that the Vue ModalLink leaves replace undefined when the prop is unset, so the server's replace() applies. -->
-
 ::: code-group
 
 ```vue [Vue]
@@ -89,8 +87,6 @@ This also applies when a form in a modal redirects to a modal route. The modal t
 ## Communicating Between Modals
 
 The `Modal` slot props contain the `getParentModal` and `getChildModal` functions, which return the modal beneath and the modal on top of the current one. Both return `null` when there's no such modal. Here is an example of emitting an event to the parent modal from the child modal:
-
-<!-- TODO(adapter): confirm the getParentModal and getChildModal slot props in Vue, and that listeners on a Vue <Modal> receive events emitted on its modal instance. -->
 
 ::: code-group
 
@@ -198,8 +194,6 @@ Instead of emitting your own events, you may listen to these built-in events on 
 - `after-leave`: Triggered after the modal has closed, its transition has ended, and it has been removed from the DOM.
 - `blur`: Triggered when another modal opens on top of the modal, so it's no longer the top modal.
 - `focus`: Triggered when the child modal closes and the modal is the top modal again.
-
-<!-- TODO(adapter): confirm the blur and focus events on the Vue ModalLink. -->
 
 This is useful to update the parent modal once the child modal closes:
 
