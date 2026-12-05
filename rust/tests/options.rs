@@ -63,6 +63,11 @@ fn options(name: &str) -> Value {
         "a modal that never fills the screen" => {
             json!(ModalConfig::new().without_fullscreen_below())
         }
+        "a slideover that does not close on a swipe" => {
+            json!(ModalConfig::new().slideover().swipe_to_close(false))
+        }
+        "a modal that shows as a sheet below md" => json!(ModalConfig::new().sheet_below("md")),
+        "a modal that never shows as a sheet" => json!(ModalConfig::new().without_sheet_below()),
         "a visit with every frontend default" => json!(ModalVisit::new()),
         "a visit with every option" => json!(
             ModalVisit::new()
@@ -104,7 +109,7 @@ fn options_match_the_shared_fixtures() {
         "../../demo-app/tests/Fixtures/modal-options.json"
     ))
     .unwrap();
-    assert_eq!(fixtures.len(), 21);
+    assert_eq!(fixtures.len(), 24);
 
     for fixture in fixtures {
         let name = fixture["name"].as_str().unwrap();
@@ -125,7 +130,7 @@ fn the_options_keep_the_order_of_laravel_php() {
 
     assert_eq!(
         config,
-        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null}"#
+        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null}"#
     );
 }
 
@@ -163,4 +168,28 @@ fn every_tailwind_breakpoint_fills_the_screen_below_it() {
             breakpoint
         );
     }
+}
+
+#[test]
+#[should_panic(expected = "Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl.")]
+fn a_sheet_breakpoint_outside_tailwinds_names_panics() {
+    let _ = ModalConfig::new().sheet_below("3xl");
+}
+
+#[test]
+fn every_tailwind_breakpoint_shows_a_sheet_below_it() {
+    for breakpoint in ["sm", "md", "lg", "xl", "2xl"] {
+        assert_eq!(
+            json!(ModalConfig::new().sheet_below(breakpoint))["sheetBelow"],
+            breakpoint
+        );
+    }
+}
+
+#[test]
+fn swipe_to_close_sends_the_value_it_takes() {
+    assert_eq!(
+        json!(ModalConfig::new().swipe_to_close(true))["swipeToClose"],
+        true
+    );
 }

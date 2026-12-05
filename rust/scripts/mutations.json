@@ -218,8 +218,50 @@
     {
         "name": "the fullscreen keys come before the role",
         "file": "src/config.rs",
-        "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a FullscreenBelow>,\n",
-        "new": "            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a FullscreenBelow>,\n            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n"
+        "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a Below>,\n",
+        "new": "            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a Below>,\n            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n"
+    },
+    {
+        "name": "swipe to close is always on",
+        "file": "src/config.rs",
+        "old": "self.swipe_to_close = Some(swipe);",
+        "new": "self.swipe_to_close = Some(true);"
+    },
+    {
+        "name": "swipe to close is always off",
+        "file": "src/config.rs",
+        "old": "self.swipe_to_close = Some(swipe);",
+        "new": "self.swipe_to_close = Some(false);"
+    },
+    {
+        "name": "the sheet breakpoint is dropped",
+        "file": "src/config.rs",
+        "old": "sheet_below: self.sheet_below.as_ref(),",
+        "new": "sheet_below: None,"
+    },
+    {
+        "name": "the sheet breakpoint goes to fullscreenBelow",
+        "file": "src/config.rs",
+        "old": "self.sheet_below = Some(Below::breakpoint(breakpoint));",
+        "new": "self.fullscreen_below = Some(Below::breakpoint(breakpoint));"
+    },
+    {
+        "name": "any sheet breakpoint is accepted",
+        "file": "src/config.rs",
+        "old": "self.sheet_below = Some(Below::breakpoint(breakpoint));",
+        "new": "self.sheet_below = Some(Below::Breakpoint(breakpoint.to_owned()));"
+    },
+    {
+        "name": "never showing a sheet sends null",
+        "file": "src/config.rs",
+        "old": "self.sheet_below = Some(Below::Never);",
+        "new": "self.sheet_below = None;"
+    },
+    {
+        "name": "the sheet key comes before the swipe key",
+        "file": "src/config.rs",
+        "old": "            swipe_to_close: Option<bool>,\n            sheet_below: Option<&'a Below>,\n",
+        "new": "            sheet_below: Option<&'a Below>,\n            swipe_to_close: Option<bool>,\n"
     },
     {
         "name": "instant is always on",

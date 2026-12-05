@@ -51,17 +51,29 @@ const MAX_WIDTHS: [&str; 11] = [
     "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "full",
 ];
 
-/// The Tailwind breakpoints that `fullscreen_below` accepts.
+/// The Tailwind breakpoints that `fullscreen_below` and `sheet_below` accept.
 const BREAKPOINTS: [&str; 5] = ["sm", "md", "lg", "xl", "2xl"];
 
-/// Where a modal starts to fill the screen: below a breakpoint, or never.
+/// The width below which a modal fills the screen or shows as a sheet: a breakpoint, or never.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum FullscreenBelow {
+enum Below {
     Breakpoint(String),
     Never,
 }
 
-impl Serialize for FullscreenBelow {
+impl Below {
+    #[track_caller]
+    fn breakpoint(breakpoint: &str) -> Self {
+        assert!(
+            BREAKPOINTS.contains(&breakpoint),
+            "Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl."
+        );
+
+        Self::Breakpoint(breakpoint.to_owned())
+    }
+}
+
+impl Serialize for Below {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
             Self::Breakpoint(breakpoint) => serializer.serialize_str(breakpoint),
@@ -106,7 +118,9 @@ pub struct ModalConfig {
     role: Option<ModalRole>,
     scroll: Option<ModalScroll>,
     fullscreen: Option<bool>,
-    fullscreen_below: Option<FullscreenBelow>,
+    fullscreen_below: Option<Below>,
+    swipe_to_close: Option<bool>,
+    sheet_below: Option<Below>,
 }
 
 impl ModalConfig {
@@ -204,19 +218,40 @@ impl ModalConfig {
     /// Panics when the breakpoint isn't one of `sm`, `md`, `lg`, `xl`, and `2xl`.
     #[track_caller]
     pub fn fullscreen_below(mut self, breakpoint: &str) -> Self {
-        assert!(
-            BREAKPOINTS.contains(&breakpoint),
-            "Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl."
-        );
-
-        self.fullscreen_below = Some(FullscreenBelow::Breakpoint(breakpoint.to_owned()));
+        self.fullscreen_below = Some(Below::breakpoint(breakpoint));
         self
     }
 
     /// Keep the modal from filling the screen at any width, even when the frontend's
     /// configuration sets a breakpoint for every modal. It sends `false` for `fullscreenBelow`.
     pub fn without_fullscreen_below(mut self) -> Self {
-        self.fullscreen_below = Some(FullscreenBelow::Never);
+        self.fullscreen_below = Some(Below::Never);
+        self
+    }
+
+    /// Whether swiping the slideover toward its edge, or a bottom sheet down, closes it on touch
+    /// screens.
+    pub fn swipe_to_close(mut self, swipe: bool) -> Self {
+        self.swipe_to_close = Some(swipe);
+        self
+    }
+
+    /// Show the modal or slideover as a bottom sheet below a Tailwind breakpoint, from `sm` to
+    /// `2xl`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the breakpoint isn't one of `sm`, `md`, `lg`, `xl`, and `2xl`.
+    #[track_caller]
+    pub fn sheet_below(mut self, breakpoint: &str) -> Self {
+        self.sheet_below = Some(Below::breakpoint(breakpoint));
+        self
+    }
+
+    /// Keep the modal from showing as a sheet at any width, even when the frontend's
+    /// configuration sets a breakpoint for every modal. It sends `false` for `sheetBelow`.
+    pub fn without_sheet_below(mut self) -> Self {
+        self.sheet_below = Some(Below::Never);
         self
     }
 
@@ -309,7 +344,9 @@ impl Serialize for ModalConfig {
             role: Option<ModalRole>,
             scroll: Option<ModalScroll>,
             fullscreen: Option<bool>,
-            fullscreen_below: Option<&'a FullscreenBelow>,
+            fullscreen_below: Option<&'a Below>,
+            swipe_to_close: Option<bool>,
+            sheet_below: Option<&'a Below>,
         }
 
         Config {
@@ -332,6 +369,8 @@ impl Serialize for ModalConfig {
             scroll: self.scroll,
             fullscreen: self.fullscreen,
             fullscreen_below: self.fullscreen_below.as_ref(),
+            swipe_to_close: self.swipe_to_close,
+            sheet_below: self.sheet_below.as_ref(),
         }
         .serialize(serializer)
     }
