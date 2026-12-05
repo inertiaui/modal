@@ -2,6 +2,7 @@ export { ResponseCache, toMilliseconds } from './cache';
 export { getConfig, getConfigByType, putConfig, resetConfig } from './config';
 export type { ModalConfig, ModalTypeConfig } from './config';
 export { dismiss, focusTarget, trackBlockingModal } from './dialog';
+export { alert, alertDialogClasses, confirm, registerAlertDialog } from './dialogs';
 export { flushPrefetchedModals, install, prefetch, visitModal } from './engine';
 export { except, generateIdUsing, kebabCase, only, rejectNullValues } from './helpers';
 export { configureInertia } from './inertia';

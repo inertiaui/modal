@@ -1,6 +1,6 @@
 /**
  * Maps the Modal tokens to the shadcn/ui variables of the Laravel starter kits:
- * --background, --foreground, --muted-foreground, --border, and --radius.
+ * --background, --foreground, --muted-foreground, --border, --destructive, and --radius.
  * Import after theme.css. The variables switch under .dark, so the tokens
  * switch with them, and an override in :root still wins, as :where() has no
  * specificity. The close and ring offset colors follow the mapped foreground
@@ -12,6 +12,7 @@
     --color-iui-modal-foreground: var(--foreground);
     --color-iui-modal-muted-foreground: var(--muted-foreground);
     --color-iui-modal-border: var(--border);
+    --color-iui-modal-destructive: var(--destructive);
 
     --radius-iui-modal: var(--radius);
 }

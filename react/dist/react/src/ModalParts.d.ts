@@ -1,6 +1,6 @@
 import { ComponentProps } from 'react';
 /**
- * The title of the modal, in the look of the DialogTitle or SheetTitle, which names the dialog.
+ * The title of the modal, in the look of the DialogTitle, AlertDialogTitle, or SheetTitle, which names the dialog.
  */
 export declare function ModalTitle({ className, ...props }: ComponentProps<'h2'>): import("react/jsx-runtime").JSX.Element;
 /**

@@ -29,11 +29,11 @@ function useReference(modal: Modal | null, key: 'labelledBy' | 'describedBy', id
 }
 
 /**
- * The title of the modal, in the look of the DialogTitle or SheetTitle, which names the dialog.
+ * The title of the modal, in the look of the DialogTitle, AlertDialogTitle, or SheetTitle, which names the dialog.
  */
 export function ModalTitle({ className, ...props }: ComponentProps<'h2'>) {
     const modal = useContext(ModalContext)
-    const slideover = useContext(ModalConfigContext)?.slideover
+    const config = useContext(ModalConfigContext)
     const id = modal?.titleId
 
     useReference(modal, 'labelledBy', id)
@@ -42,7 +42,14 @@ export function ModalTitle({ className, ...props }: ComponentProps<'h2'>) {
         <h2
             {...props}
             id={id ?? props.id}
-            className={withClasses(slideover ? 'im-slideover-title font-semibold' : 'im-modal-title text-lg leading-none font-semibold', className)}
+            className={withClasses(
+                config?.slideover
+                    ? 'im-slideover-title font-semibold'
+                    : config?.role === 'alertdialog'
+                      ? 'im-modal-title text-lg font-semibold'
+                      : 'im-modal-title text-lg leading-none font-semibold',
+                className,
+            )}
         />
     )
 }

@@ -82,6 +82,11 @@ var ResponseCache = class {
 };
 //#endregion
 //#region ../common/config.ts
+/**
+* What the confirm option asks with by default. The adapter's ModalRoot sets
+* it to the styled confirm dialog, and the browser's own dialog asks before.
+*/
+var configHooks = { confirm: ((message) => window.confirm(message)) };
 var defaultConfig = () => ({
 	type: "modal",
 	navigate: false,
@@ -90,10 +95,13 @@ var defaultConfig = () => ({
 	portal: "body",
 	skeleton: null,
 	loading: null,
-	confirm: (message) => window.confirm(message),
+	confirm: (message, context) => configHooks.confirm(message, context),
 	stack: "cascade",
 	role: "dialog",
 	closeLabel: "Close",
+	confirmText: "Confirm",
+	cancelText: "Cancel",
+	okText: "OK",
 	modal: {
 		closeButton: true,
 		closeExplicitly: false,
@@ -1921,6 +1929,63 @@ function snapshotOf(page) {
 	return snapshot?.modals?.length ? snapshot : null;
 }
 //#endregion
+//#region ../common/dialogs.ts
+var button = "im-alert-dialog-button inline-flex h-9 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium whitespace-nowrap shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-iui-modal-ring focus-visible:ring-offset-2 focus-visible:ring-offset-iui-modal-ring-offset";
+/**
+* The buttons of the alert dialog, in the look of the shadcn/ui Button: the
+* outline button cancels, and the default or destructive button confirms.
+*/
+var alertDialogClasses = {
+	cancel: `im-alert-dialog-cancel ${button} border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground hover:bg-iui-modal-foreground/5`,
+	default: `im-alert-dialog-action ${button} bg-iui-modal-foreground text-iui-modal-surface hover:bg-iui-modal-foreground/90`,
+	destructive: `im-alert-dialog-action ${button} bg-iui-modal-destructive text-white hover:bg-iui-modal-destructive/90`
+};
+var dialog = null;
+/**
+* Set the component that confirm() and alert() open, and let guards ask with
+* it unless the confirm config says otherwise. The adapter's ModalRoot calls it.
+*
+* @internal
+*/
+function registerAlertDialog(component) {
+	dialog = component;
+	configHooks.confirm = (message) => confirm(message);
+}
+/**
+* Ask the user in an alert dialog. Resolves to true once they confirm, and to
+* false once they cancel, press Escape, or click outside the dialog.
+*/
+async function confirm(options) {
+	const { title, description, confirmText, cancelText, variant } = typeof options === "string" ? { title: options } : options;
+	const { result } = await openAlertDialog({
+		title,
+		description,
+		actionText: confirmText ?? getConfig("confirmText"),
+		cancelText: cancelText ?? getConfig("cancelText"),
+		variant: variant ?? "default"
+	});
+	return result === true;
+}
+/**
+* Tell the user something in an alert dialog. Resolves once they dismiss it.
+*/
+async function alert(options) {
+	const { title, description, okText, variant } = typeof options === "string" ? { title: options } : options;
+	await openAlertDialog({
+		title,
+		description,
+		actionText: okText ?? getConfig("okText"),
+		variant: variant ?? "default"
+	});
+}
+/**
+* Open the alert dialog as a component modal, and wait for it to close. Its action button resolves the modal with true.
+*/
+async function openAlertDialog(props) {
+	if (!dialog) throw new Error("Inertia Modal is not set up. Pass withModal to the withApp option of createInertiaApp(), or render ModalRoot in your setup.");
+	return (await visitModal(dialog, { props: Object.fromEntries(Object.entries(props).filter(([, value]) => value !== void 0)) })).closed;
+}
+//#endregion
 //#region ../common/motion.ts
 /**
 * The easing of the stack, which front-loads the motion and settles softly.
@@ -2695,17 +2760,17 @@ function useReference(modal, key, id) {
 	}, [modal, id]);
 }
 /**
-* The title of the modal, in the look of the DialogTitle or SheetTitle, which names the dialog.
+* The title of the modal, in the look of the DialogTitle, AlertDialogTitle, or SheetTitle, which names the dialog.
 */
 function ModalTitle({ className, ...props }) {
 	const modal = useContext(ModalContext);
-	const slideover = useContext(ModalConfigContext)?.slideover;
+	const config = useContext(ModalConfigContext);
 	const id = modal?.titleId;
 	useReference(modal, "labelledBy", id);
 	return /* @__PURE__ */ jsx("h2", {
 		...props,
 		id: id ?? props.id,
-		className: withClasses(slideover ? "im-slideover-title font-semibold" : "im-modal-title text-lg leading-none font-semibold", className)
+		className: withClasses(config?.slideover ? "im-slideover-title font-semibold" : config?.role === "alertdialog" ? "im-modal-title text-lg font-semibold" : "im-modal-title text-lg leading-none font-semibold", className)
 	});
 }
 /**
@@ -3116,7 +3181,7 @@ function prefetchModes(prefetch) {
 * A link that opens its URL, or a local modal with #name, in a modal. Clicks
 * with a modifier key or the middle button open the URL in a new tab.
 */
-function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringArrayFormat = "brackets", as = "a", navigate, replace, instant = false, progress, beforeClose, prefetch: prefetch$1 = false, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }) {
+function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringArrayFormat = "brackets", as = "a", navigate, replace, instant = false, progress, beforeClose, confirm: confirmation, prefetch: prefetch$1 = false, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }) {
 	const [loading, setLoading] = useState(false);
 	const [modal, setModal] = useState(null);
 	const hoverTimeout = useRef(null);
@@ -3162,7 +3227,8 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 		};
 	}, []);
 	useOnTopOfStack(modal, (onTop) => (onTop ? latest.current.onFocus : latest.current.onBlur)?.());
-	const open = () => {
+	const open = async () => {
+		if (confirmation && !await confirm(confirmation)) return;
 		if (!href.startsWith("#")) setLoading(true);
 		let resolved = false;
 		let entered = false;
@@ -3235,6 +3301,42 @@ function useOnTopOfStack(modal, callback) {
 		if (onTop !== null && previous.current !== null && onTop !== previous.current) callback(onTop);
 		previous.current = onTop;
 	}, [onTop]);
+}
+//#endregion
+//#region src/AlertDialog.tsx
+/**
+* The dialog of confirm() and alert(), in the look of the shadcn/ui
+* AlertDialog: a title, a description, and a cancel and an action button.
+* The action resolves the modal with true. Cancel, Escape, and a click
+* outside close it without a result. Without cancelText, the dialog is an
+* alert, with the action button alone.
+*/
+function AlertDialog({ title, description, actionText, cancelText, variant = "default" }) {
+	return /* @__PURE__ */ jsx(Modal, {
+		role: "alertdialog",
+		slideover: false,
+		maxWidth: "lg",
+		fullscreen: false,
+		fullscreenBelow: false,
+		closeButton: false,
+		closeExplicitly: false,
+		closeOnEscape: true,
+		closeOnClickOutside: true,
+		initialFocus: cancelText === void 0 ? ".im-alert-dialog-action" : ".im-alert-dialog-cancel",
+		title,
+		description,
+		footer: ({ close, resolve }) => /* @__PURE__ */ jsxs(Fragment, { children: [cancelText !== void 0 && /* @__PURE__ */ jsx("button", {
+			type: "button",
+			className: alertDialogClasses.cancel,
+			onClick: () => close(),
+			children: cancelText
+		}), /* @__PURE__ */ jsx("button", {
+			type: "button",
+			className: alertDialogClasses[variant] ?? alertDialogClasses.default,
+			onClick: () => resolve(true),
+			children: actionText
+		})] })
+	});
 }
 //#endregion
 //#region src/ModalLoading.tsx
@@ -3338,6 +3440,7 @@ function ModalRoot({ skeleton, loading, children }) {
 		const resolveSkeleton = () => skeleton ?? getConfig("skeleton") ?? Skeleton;
 		if (!installed && typeof window !== "undefined") {
 			installed = true;
+			registerAlertDialog(AlertDialog);
 			install({ initialPage });
 		}
 		return cloneElement(element, {
@@ -3502,6 +3605,6 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = "div", a
 }
 WhenVisible.displayName = "InertiaModalWhenVisible";
 //#endregion
-export { Deferred, HeadlessModal, InfiniteScroll, Modal, ModalDescription, ModalFooter, ModalHeader, ModalLink, ModalRoot, ModalTitle, WhenVisible, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
+export { Deferred, HeadlessModal, InfiniteScroll, Modal, ModalDescription, ModalFooter, ModalHeader, ModalLink, ModalRoot, ModalTitle, WhenVisible, alert, confirm, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
 
 //# sourceMappingURL=inertiaui-modal.js.map

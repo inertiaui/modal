@@ -1,4 +1,4 @@
-export { flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, visitModal } from '../../common'
+export { alert, confirm, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, visitModal } from '../../common'
 export { useModal, useModalStack } from './context'
 export { default as Deferred } from './Deferred'
 export { default as HeadlessModal } from './HeadlessModal'

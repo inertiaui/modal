@@ -23,7 +23,7 @@ function useReference(modal: Modal | undefined, key: 'labelledBy' | 'describedBy
 }
 
 /**
- * The title of the modal, in the look of the DialogTitle or SheetTitle, which names the dialog.
+ * The title of the modal, in the look of the DialogTitle, AlertDialogTitle, or SheetTitle, which names the dialog.
  */
 export const ModalTitle = defineComponent({
     name: 'ModalTitle',
@@ -39,7 +39,11 @@ export const ModalTitle = defineComponent({
                 'h2',
                 mergeProps(
                     {
-                        class: modal?.config.value.slideover ? 'im-slideover-title font-semibold' : 'im-modal-title text-lg leading-none font-semibold',
+                        class: modal?.config.value.slideover
+                            ? 'im-slideover-title font-semibold'
+                            : modal?.config.value.role === 'alertdialog'
+                              ? 'im-modal-title text-lg font-semibold'
+                              : 'im-modal-title text-lg leading-none font-semibold',
                     },
                     attrs,
                     { id: id ?? attrs.id },

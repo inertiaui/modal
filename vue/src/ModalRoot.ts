@@ -1,6 +1,7 @@
 import { cloneVNode, defineComponent, h, isVNode, markRaw, onMounted, ref, type App, type Component, type PropType, type Slots, type VNode } from 'vue'
 
-import { getConfig, initialComponentFor, install, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
+import { getConfig, initialComponentFor, install, registerAlertDialog, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
+import AlertDialog from './AlertDialog'
 import { renderBackdrop } from './backdrop'
 import { useStackVersion } from './context'
 import ModalLoading, { loadingWith } from './ModalLoading'
@@ -103,6 +104,7 @@ export const ModalRoot = defineComponent({
             if (!installed && typeof window !== 'undefined') {
                 // Before the App mounts, so the stack sees the router's initial navigate event
                 installed = true
+                registerAlertDialog(AlertDialog)
                 install({ initialPage })
             }
 

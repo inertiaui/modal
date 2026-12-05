@@ -80,6 +80,11 @@ var ResponseCache = class {
 };
 //#endregion
 //#region ../common/config.ts
+/**
+* What the confirm option asks with by default. The adapter's ModalRoot sets
+* it to the styled confirm dialog, and the browser's own dialog asks before.
+*/
+var configHooks = { confirm: ((message) => window.confirm(message)) };
 var defaultConfig = () => ({
 	type: "modal",
 	navigate: false,
@@ -88,10 +93,13 @@ var defaultConfig = () => ({
 	portal: "body",
 	skeleton: null,
 	loading: null,
-	confirm: (message) => window.confirm(message),
+	confirm: (message, context) => configHooks.confirm(message, context),
 	stack: "cascade",
 	role: "dialog",
 	closeLabel: "Close",
+	confirmText: "Confirm",
+	cancelText: "Cancel",
+	okText: "OK",
 	modal: {
 		closeButton: true,
 		closeExplicitly: false,
@@ -1925,6 +1933,63 @@ function snapshotOf(page) {
 	return snapshot?.modals?.length ? snapshot : null;
 }
 //#endregion
+//#region ../common/dialogs.ts
+var button = "im-alert-dialog-button inline-flex h-9 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium whitespace-nowrap shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-iui-modal-ring focus-visible:ring-offset-2 focus-visible:ring-offset-iui-modal-ring-offset";
+/**
+* The buttons of the alert dialog, in the look of the shadcn/ui Button: the
+* outline button cancels, and the default or destructive button confirms.
+*/
+var alertDialogClasses = {
+	cancel: `im-alert-dialog-cancel ${button} border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground hover:bg-iui-modal-foreground/5`,
+	default: `im-alert-dialog-action ${button} bg-iui-modal-foreground text-iui-modal-surface hover:bg-iui-modal-foreground/90`,
+	destructive: `im-alert-dialog-action ${button} bg-iui-modal-destructive text-white hover:bg-iui-modal-destructive/90`
+};
+var dialog = null;
+/**
+* Set the component that confirm() and alert() open, and let guards ask with
+* it unless the confirm config says otherwise. The adapter's ModalRoot calls it.
+*
+* @internal
+*/
+function registerAlertDialog(component) {
+	dialog = component;
+	configHooks.confirm = (message) => confirm(message);
+}
+/**
+* Ask the user in an alert dialog. Resolves to true once they confirm, and to
+* false once they cancel, press Escape, or click outside the dialog.
+*/
+async function confirm(options) {
+	const { title, description, confirmText, cancelText, variant } = typeof options === "string" ? { title: options } : options;
+	const { result } = await openAlertDialog({
+		title,
+		description,
+		actionText: confirmText ?? getConfig("confirmText"),
+		cancelText: cancelText ?? getConfig("cancelText"),
+		variant: variant ?? "default"
+	});
+	return result === true;
+}
+/**
+* Tell the user something in an alert dialog. Resolves once they dismiss it.
+*/
+async function alert(options) {
+	const { title, description, okText, variant } = typeof options === "string" ? { title: options } : options;
+	await openAlertDialog({
+		title,
+		description,
+		actionText: okText ?? getConfig("okText"),
+		variant: variant ?? "default"
+	});
+}
+/**
+* Open the alert dialog as a component modal, and wait for it to close. Its action button resolves the modal with true.
+*/
+async function openAlertDialog(props) {
+	if (!dialog) throw new Error("Inertia Modal is not set up. Pass withModal to the withApp option of createInertiaApp(), or render ModalRoot in your setup.");
+	return (await visitModal(dialog, { props: Object.fromEntries(Object.entries(props).filter(([, value]) => value !== void 0)) })).closed;
+}
+//#endregion
 //#region ../common/motion.ts
 /**
 * The easing of the stack, which front-loads the motion and settles softly.
@@ -3010,7 +3075,7 @@ function useReference(modal, key, id) {
 	});
 }
 /**
-* The title of the modal, in the look of the DialogTitle or SheetTitle, which names the dialog.
+* The title of the modal, in the look of the DialogTitle, AlertDialogTitle, or SheetTitle, which names the dialog.
 */
 var ModalTitle = defineComponent({
 	name: "ModalTitle",
@@ -3019,7 +3084,7 @@ var ModalTitle = defineComponent({
 		const modal = useModal();
 		const id = modal?.titleId;
 		useReference(modal?.instance, "labelledBy", id);
-		return () => h("h2", mergeProps({ class: modal?.config.value.slideover ? "im-slideover-title font-semibold" : "im-modal-title text-lg leading-none font-semibold" }, attrs, { id: id ?? attrs.id }), slots.default?.());
+		return () => h("h2", mergeProps({ class: modal?.config.value.slideover ? "im-slideover-title font-semibold" : modal?.config.value.role === "alertdialog" ? "im-modal-title text-lg font-semibold" : "im-modal-title text-lg leading-none font-semibold" }, attrs, { id: id ?? attrs.id }), slots.default?.());
 	}
 });
 /**
@@ -3580,6 +3645,11 @@ var ModalLink_default = defineComponent({
 			type: Function,
 			default: void 0
 		},
+		/** Ask with confirm() first, as a title or the options, and leave the modal closed when the user cancels. */
+		confirm: {
+			type: [String, Object],
+			default: void 0
+		},
 		prefetch: {
 			type: [
 				Boolean,
@@ -3637,8 +3707,8 @@ var ModalLink_default = defineComponent({
 			onPrefetching: () => emit("prefetching"),
 			onPrefetched: () => emit("prefetched")
 		});
-		function open() {
-			if (loading.value) return;
+		async function open() {
+			if (loading.value || props.confirm && !await confirm(props.confirm)) return;
 			if (!props.href.startsWith("#")) {
 				loading.value = true;
 				emit("start");
@@ -3712,6 +3782,64 @@ var ModalLink_default = defineComponent({
 		}), { default: () => slots.default?.({ loading: loading.value }) });
 	}
 });
+//#endregion
+//#region src/AlertDialog.ts
+/**
+* The dialog of confirm() and alert(), in the look of the shadcn/ui
+* AlertDialog: a title, a description, and a cancel and an action button.
+* The action resolves the modal with true. Cancel, Escape, and a click
+* outside close it without a result.
+*/
+var AlertDialog_default = markRaw(defineComponent({
+	name: "AlertDialog",
+	props: {
+		title: {
+			type: String,
+			required: true
+		},
+		description: {
+			type: String,
+			default: void 0
+		},
+		actionText: {
+			type: String,
+			required: true
+		},
+		/** Without it, the dialog is an alert, with the action button alone. */
+		cancelText: {
+			type: String,
+			default: void 0
+		},
+		variant: {
+			type: String,
+			default: "default"
+		}
+	},
+	setup(props) {
+		return () => h(Modal_default, {
+			role: "alertdialog",
+			slideover: false,
+			maxWidth: "lg",
+			fullscreen: false,
+			fullscreenBelow: false,
+			closeButton: false,
+			closeExplicitly: false,
+			closeOnEscape: true,
+			closeOnClickOutside: true,
+			initialFocus: props.cancelText === void 0 ? ".im-alert-dialog-action" : ".im-alert-dialog-cancel",
+			title: props.title,
+			description: props.description
+		}, { footer: ({ close, resolve }) => [props.cancelText !== void 0 && h("button", {
+			type: "button",
+			class: alertDialogClasses.cancel,
+			onClick: () => close()
+		}, props.cancelText), h("button", {
+			type: "button",
+			class: alertDialogClasses[props.variant] ?? alertDialogClasses.default,
+			onClick: () => resolve(true)
+		}, props.actionText)] });
+	}
+}));
 //#endregion
 //#region src/ModalLoading.ts
 /**
@@ -3820,6 +3948,7 @@ var ModalRoot = defineComponent({
 			if (!initialPage) return insideOf(vnode);
 			if (!installed && typeof window !== "undefined") {
 				installed = true;
+				registerAlertDialog(AlertDialog_default);
 				install({ initialPage });
 			}
 			if (resolveComponent && !resolvers.has(resolveComponent)) resolvers.set(resolveComponent, resolveWithSkeleton(resolveComponent, skeleton));
@@ -3950,6 +4079,6 @@ configureInertia({
 	progress
 });
 //#endregion
-export { Deferred_default as Deferred, HeadlessModal_default as HeadlessModal, InfiniteScroll_default as InfiniteScroll, Modal_default as Modal, ModalDescription, ModalFooter, ModalHeader, ModalLink_default as ModalLink, ModalRoot, ModalTitle, WhenVisible_default as WhenVisible, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
+export { Deferred_default as Deferred, HeadlessModal_default as HeadlessModal, InfiniteScroll_default as InfiniteScroll, Modal_default as Modal, ModalDescription, ModalFooter, ModalHeader, ModalLink_default as ModalLink, ModalRoot, ModalTitle, WhenVisible_default as WhenVisible, alert, confirm, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
 
 //# sourceMappingURL=inertiaui-modal.js.map

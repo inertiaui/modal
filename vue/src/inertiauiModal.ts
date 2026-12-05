@@ -5,7 +5,7 @@ import { configureInertia } from '../../common'
 // Work with the router the Vue adapter initializes, even when the app resolves another copy of @inertiajs/core
 configureInertia({ router, http, progress })
 
-export { flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, visitModal } from '../../common'
+export { alert, confirm, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, visitModal } from '../../common'
 export { useModal, useModalStack } from './context'
 export { default as Deferred } from './Deferred'
 export { default as HeadlessModal } from './HeadlessModal'

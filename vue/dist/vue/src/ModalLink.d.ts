@@ -1,6 +1,6 @@
 import { RequestPayload } from '@inertiajs/core';
 import { PropType } from 'vue';
-import { BeforeCloseCallback, HttpMethod, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
+import { BeforeCloseCallback, ConfirmOptions, HttpMethod, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
 /**
  * A link that opens its URL in a modal, or a local modal when it starts with #.
  */
@@ -122,6 +122,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     beforeClose: {
         type: PropType<BeforeCloseCallback>;
+        default: undefined;
+    };
+    /** Ask with confirm() first, as a title or the options, and leave the modal closed when the user cancels. */
+    confirm: {
+        type: PropType<string | ConfirmOptions>;
         default: undefined;
     };
     prefetch: {
@@ -258,6 +263,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         type: PropType<BeforeCloseCallback>;
         default: undefined;
     };
+    /** Ask with confirm() first, as a title or the options, and leave the modal closed when the user cancels. */
+    confirm: {
+        type: PropType<string | ConfirmOptions>;
+        default: undefined;
+    };
     prefetch: {
         type: PropType<PrefetchOption>;
         default: boolean;
@@ -287,6 +297,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     data: RequestPayload;
     scroll: import('./inertiauiModal').ModalScroll;
     replace: boolean;
+    confirm: string | ConfirmOptions;
     closeExplicitly: boolean;
     closeOnEscape: boolean;
     closeOnClickOutside: boolean;

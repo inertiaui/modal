@@ -22,6 +22,7 @@
     --color-iui-modal-close-hover: var(--color-iui-modal-foreground);
     --color-iui-modal-ring: var(--color-blue-500);
     --color-iui-modal-ring-offset: var(--color-iui-modal-surface);
+    --color-iui-modal-destructive: var(--color-red-600);
 
     --radius-iui-modal: 0.625rem;
 
@@ -92,6 +93,7 @@
                 --color-iui-modal-close-hover: var(--color-iui-modal-foreground);
                 --color-iui-modal-ring: var(--color-blue-400);
                 --color-iui-modal-ring-offset: var(--color-iui-modal-surface);
+                --color-iui-modal-destructive: var(--color-red-900);
             }
         }
     }

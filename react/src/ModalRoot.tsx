@@ -17,7 +17,18 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
-import { backdropMotion, getConfig, initialComponentFor, install, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
+import {
+    backdropMotion,
+    getConfig,
+    initialComponentFor,
+    install,
+    registerAlertDialog,
+    resolveWithSkeleton,
+    stack,
+    type Modal,
+    type PageResponse,
+} from '../../common'
+import AlertDialog from './AlertDialog'
 import { ModalContext, useStackModals } from './context'
 import { blockingModals, portalTarget } from './ModalDialog'
 import ModalLoading from './ModalLoading'
@@ -56,6 +67,7 @@ export function ModalRoot({ skeleton, loading, children }: ModalRootProps): Reac
         if (!installed && typeof window !== 'undefined') {
             // Before the router initializes, so the modal stack sees the initial page
             installed = true
+            registerAlertDialog(AlertDialog)
             install({ initialPage: initialPage as unknown as PageResponse })
         }
 

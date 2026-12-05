@@ -670,3 +670,191 @@ describe('the modal engine', () => {
         window.removeEventListener('popstate', router)
     })
 })
+
+describe('confirm and alert', () => {
+    const AlertDialog = { name: 'AlertDialog' }
+
+    beforeEach(() => {
+        window.history.replaceState(null, '', '/users')
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        vi.unstubAllGlobals()
+        cleanups.splice(0).forEach((cleanup) => cleanup())
+    })
+
+    async function bootWithDialog() {
+        const booted = await boot(page('Users/Index', '/users'))
+        const dialogs = await import('../dialogs')
+        const { putConfig } = await import('../config')
+
+        dialogs.registerAlertDialog(AlertDialog)
+
+        /**
+         * The alert dialog on top of the stack, once it opened.
+         */
+        const openDialog = async () => {
+            await flush()
+            const top = booted.stack.top()!
+            expect(top.component).toBe(AlertDialog)
+
+            return top
+        }
+
+        return { ...booted, ...dialogs, putConfig, openDialog }
+    }
+
+    it('opens the alert dialog as a component modal, and resolves confirm() to true only when its action resolves it', async () => {
+        const { stack, confirm, openDialog } = await bootWithDialog()
+
+        const deleting = confirm('Delete Ann?')
+        const dialog = await openDialog()
+
+        expect(dialog.props).toEqual({ title: 'Delete Ann?', actionText: 'Confirm', cancelText: 'Cancel', variant: 'default' })
+        dialog.resolve(true)
+        expect(await deleting).toBe(true)
+
+        // The cancel button closes the dialog without a result, like Escape and a click outside
+        for (const reason of ['programmatic', 'escape', 'outside'] as const) {
+            const answer = confirm({ title: 'Delete Ann?' })
+            ;(await openDialog()).close(reason)
+
+            expect(await answer).toBe(false)
+        }
+
+        await flush()
+        expect(stack.modals).toEqual([])
+    })
+
+    it('passes the options to the dialog, with the button texts of the config for the ones left out', async () => {
+        const { confirm, alert, putConfig, openDialog } = await bootWithDialog()
+        putConfig({ confirmText: 'Bevestigen', cancelText: 'Annuleren', okText: 'Begrepen' })
+
+        confirm({ title: 'Delete Ann?', description: 'Her posts go too.', variant: 'destructive' })
+        expect((await openDialog()).props).toEqual({
+            title: 'Delete Ann?',
+            description: 'Her posts go too.',
+            actionText: 'Bevestigen',
+            cancelText: 'Annuleren',
+            variant: 'destructive',
+        })
+
+        confirm({ title: 'Delete Ann?', confirmText: 'Delete', cancelText: 'Keep' })
+        expect((await openDialog()).props).toMatchObject({ actionText: 'Delete', cancelText: 'Keep' })
+
+        // An alert has the action button alone, and resolves however it closes
+        const alerting = alert('Ann was deleted.')
+        const dialog = await openDialog()
+
+        expect(dialog.props).toEqual({ title: 'Ann was deleted.', actionText: 'Begrepen', variant: 'default' })
+        dialog.close('escape')
+        expect(await alerting).toBeUndefined()
+
+        alert({ title: 'Ann was deleted.', okText: 'Close', variant: 'destructive' })
+        expect((await openDialog()).props).toMatchObject({ actionText: 'Close', variant: 'destructive' })
+    })
+
+    it('refuses to open before an adapter registers its dialog', async () => {
+        await boot(page('Users/Index', '/users'))
+        const { confirm, alert } = await import('../dialogs')
+
+        await expect(confirm('Delete Ann?')).rejects.toThrow('Inertia Modal is not set up')
+        await expect(alert('Ann was deleted.')).rejects.toThrow('Inertia Modal is not set up')
+    })
+
+    it('asks guards with the browser dialog until the alert dialog is registered, and with the alert dialog after', async () => {
+        const { engine, stack, respondWith } = await boot(page('Users/Index', '/users'))
+        const { registerAlertDialog } = await import('../dialogs')
+        const windowConfirm = vi.fn(() => false)
+        vi.stubGlobal('confirm', windowConfirm)
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+        modal.guard(() => true, 'Discard the role?')
+
+        expect(await modal.close('escape')).toBe(false)
+        expect(windowConfirm).toHaveBeenCalledWith('Discard the role?')
+
+        registerAlertDialog(AlertDialog)
+        const staying = modal.close('escape')
+        await flush()
+        const [, dialog] = stack.modals
+
+        expect(dialog.props).toMatchObject({ title: 'Discard the role?', cancelText: 'Cancel' })
+        expect(modal.isOpen).toBe(true)
+
+        dialog.close('escape')
+        expect(await staying).toBe(false)
+        expect(modal.isOpen).toBe(true)
+
+        const leaving = modal.close('close-button')
+        await flush()
+        stack.top()!.resolve(true)
+
+        expect(await leaving).toBe(true)
+        expect(await modal.closed).toEqual({ reason: 'close-button', result: undefined })
+        expect(windowConfirm).toHaveBeenCalledOnce()
+    })
+
+    it('keeps a guarded navigate modal open on Back while the alert dialog asks, goes forward when the user cancels, and back once they confirm', async () => {
+        const { engine, stack, respondWith, openDialog } = await bootWithDialog()
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+        modal.guard(() => true)
+        const router = vi.fn()
+        window.addEventListener('popstate', router)
+        const back = (target: PageResponse) => window.dispatchEvent(new PopStateEvent('popstate', { state: { page: target } }))
+
+        back(page('Users/Index', '/users'))
+        const staying = await openDialog()
+
+        // The router doesn't see Back while the dialog asks
+        expect(staying.props).toMatchObject({ title: 'You have unsaved changes. Do you want to discard them?' })
+        expect(router).not.toHaveBeenCalled()
+        expect(go).not.toHaveBeenCalled()
+
+        staying.close('escape')
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(1)
+        expect(modal.isOpen).toBe(true)
+
+        // The popstate of going forward again
+        back(page('Users/Index', '/users/1/edit'))
+        expect(router).not.toHaveBeenCalled()
+
+        back(page('Roles/Index', '/roles'))
+        ;(await openDialog()).resolve(true)
+        await flush()
+
+        // The router gets the popstate again, and restores the entry
+        expect(router).toHaveBeenCalledOnce()
+        expect(router.mock.calls[0][0].state.page).toMatchObject({ component: 'Roles/Index' })
+        expect(go).toHaveBeenCalledOnce()
+        window.removeEventListener('popstate', router)
+    })
+
+    it('cancels a visit to another page while the alert dialog asks, and makes it again once the user confirms', async () => {
+        const { engine, router, fire, respondWith, openDialog } = await bootWithDialog()
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+        modal.guard(() => true, 'Discard the role?')
+        const visit = (id: string) => ({ id, url: new URL('http://localhost/roles'), method: 'get', async: false, replace: false, preserveUrl: false })
+
+        expect(fire('before', { visit: visit('a') })).toEqual([false])
+        ;(await openDialog()).close()
+        await flush()
+
+        expect(router.visit).not.toHaveBeenCalled()
+
+        expect(fire('before', { visit: visit('b') })).toEqual([false])
+        ;(await openDialog()).resolve(true)
+        await flush()
+
+        expect(router.visit).toHaveBeenCalledOnce()
+        expect(router.visit).toHaveBeenCalledWith(new URL('http://localhost/roles'), expect.objectContaining({ method: 'get' }))
+        expect(modal.isOpen).toBe(true)
+    })
+})

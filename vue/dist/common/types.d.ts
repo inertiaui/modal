@@ -45,6 +45,41 @@ export type ConfirmCallback = (message: string, context: {
     modal: Modal;
     reason: CloseReason;
 }) => boolean | Promise<boolean>;
+/**
+ * The look of the action button of confirm() and alert(): the primary button, or a red one for an action that destroys something.
+ */
+export type DialogVariant = 'default' | 'destructive';
+export interface ConfirmOptions {
+    /** The question, which names the dialog. */
+    title: string;
+    /** More about what happens, beneath the title. */
+    description?: string;
+    /** The text of the button that confirms. Defaults to the confirmText config. */
+    confirmText?: string;
+    /** The text of the button that cancels. Defaults to the cancelText config. */
+    cancelText?: string;
+    variant?: DialogVariant;
+}
+export interface AlertOptions {
+    /** The message, which names the dialog. */
+    title: string;
+    /** More about the message, beneath the title. */
+    description?: string;
+    /** The text of the button that dismisses the alert. Defaults to the okText config. */
+    okText?: string;
+    variant?: DialogVariant;
+}
+/**
+ * The props of the alert dialog that confirm() and alert() open. Without
+ * cancelText, the dialog has the action button alone, as an alert.
+ */
+export interface AlertDialogProps {
+    title: string;
+    description?: string;
+    actionText: string;
+    cancelText?: string;
+    variant: DialogVariant;
+}
 export type ModalState = 'open' | 'closing' | 'closed';
 /**
  * The metadata the server adds to a modal page under the _inertiaui_modal prop.

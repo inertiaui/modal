@@ -3,6 +3,7 @@ import { isStandardDomEvent } from '@inertiaui/vanilla'
 import { createElement, useEffect, useRef, useState, useSyncExternalStore, type ElementType, type MouseEvent, type ReactNode } from 'react'
 
 import {
+    confirm,
     getConfig,
     prefetch as prefetchModal,
     rejectNullValues,
@@ -10,6 +11,7 @@ import {
     visitModal,
     type BeforeCloseCallback,
     type ClosePreventedEvent,
+    type ConfirmOptions,
     type HttpMethod,
     type Modal,
     type ModalCloseEvent,
@@ -66,6 +68,8 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     instant?: boolean
     progress?: ProgressOption
     beforeClose?: BeforeCloseCallback
+    /** Ask with confirm() first, as a title or the options, and leave the modal closed when the user cancels. */
+    confirm?: string | ConfirmOptions
     prefetch?: PrefetchOption
     cacheFor?: PrefetchOptions['cacheFor']
     cacheTags?: PrefetchOptions['cacheTags']
@@ -113,6 +117,7 @@ export default function ModalLink({
     instant = false,
     progress,
     beforeClose,
+    confirm: confirmation,
     prefetch = false,
     cacheFor,
     cacheTags,
@@ -167,7 +172,11 @@ export default function ModalLink({
 
     useOnTopOfStack(modal, (onTop) => (onTop ? latest.current.onFocus : latest.current.onBlur)?.())
 
-    const open = () => {
+    const open = async () => {
+        if (confirmation && !(await confirm(confirmation))) {
+            return
+        }
+
         const local = href.startsWith('#')
 
         if (!local) {

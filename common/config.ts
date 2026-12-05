@@ -23,14 +23,28 @@ export interface ModalConfig {
     skeleton: unknown
     /** The component an instant modal renders while it loads, with a Modal or HeadlessModal at its root. */
     loading: unknown
-    /** Asks whether to discard the unsaved changes of a guarded modal. */
+    /** Asks whether to discard the unsaved changes of a guarded modal. Defaults to the styled confirm dialog. */
     confirm: ConfirmCallback
     stack: StackStyle
     role: ModalRole
     /** The text screen readers announce for the close button. */
     closeLabel: string
+    /** The text of the confirm button of confirm(). */
+    confirmText: string
+    /** The text of the cancel button of confirm(). */
+    cancelText: string
+    /** The text of the button of alert(). */
+    okText: string
     modal: ModalTypeConfig
     slideover: ModalTypeConfig
+}
+
+/**
+ * What the confirm option asks with by default. The adapter's ModalRoot sets
+ * it to the styled confirm dialog, and the browser's own dialog asks before.
+ */
+export const configHooks = {
+    confirm: ((message) => window.confirm(message)) as ConfirmCallback,
 }
 
 const defaultConfig = (): ModalConfig => ({
@@ -41,10 +55,13 @@ const defaultConfig = (): ModalConfig => ({
     portal: 'body',
     skeleton: null,
     loading: null,
-    confirm: (message) => window.confirm(message),
+    confirm: (message, context) => configHooks.confirm(message, context),
     stack: 'cascade',
     role: 'dialog',
     closeLabel: 'Close',
+    confirmText: 'Confirm',
+    cancelText: 'Cancel',
+    okText: 'OK',
     modal: {
         closeButton: true,
         closeExplicitly: false,

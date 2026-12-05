@@ -1,10 +1,11 @@
 import { shouldIntercept, type RequestPayload } from '@inertiajs/core'
 import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
 
-import { prefetch, visitModal } from '../../common'
+import { confirm, prefetch, visitModal } from '../../common'
 import type {
     BeforeCloseCallback,
     ClosePreventedEvent,
+    ConfirmOptions,
     HttpMethod,
     Modal,
     ModalCloseEvent,
@@ -45,6 +46,8 @@ export default defineComponent({
         instant: { type: Boolean, default: false },
         progress: { type: [Boolean, Object] as PropType<ProgressOption>, default: undefined },
         beforeClose: { type: Function as PropType<BeforeCloseCallback>, default: undefined },
+        /** Ask with confirm() first, as a title or the options, and leave the modal closed when the user cancels. */
+        confirm: { type: [String, Object] as PropType<string | ConfirmOptions>, default: undefined },
         prefetch: { type: [Boolean, String, Array] as PropType<PrefetchOption>, default: false },
         cacheFor: { type: [Number, String, Array] as PropType<PrefetchOptions['cacheFor']>, default: 30000 },
         cacheTags: { type: [String, Array] as PropType<string | string[]>, default: undefined },
@@ -75,8 +78,8 @@ export default defineComponent({
                 onPrefetched: () => emit('prefetched'),
             })
 
-        function open(): void {
-            if (loading.value) {
+        async function open(): Promise<void> {
+            if (loading.value || (props.confirm && !(await confirm(props.confirm)))) {
                 return
             }
 

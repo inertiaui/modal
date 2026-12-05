@@ -1,5 +1,5 @@
 /**
- * The title of the modal, in the look of the DialogTitle or SheetTitle, which names the dialog.
+ * The title of the modal, in the look of the DialogTitle, AlertDialogTitle, or SheetTitle, which names the dialog.
  */
 export declare const ModalTitle: import('vue').DefineComponent<{}, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
