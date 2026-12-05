@@ -30,7 +30,16 @@ class ModalVisitTest extends TestCase
             'config' => null,
             'queryStringArrayFormat' => null,
             'progress' => null,
+            'instant' => null,
         ], $visit->toArray());
+    }
+
+    #[Test]
+    public function it_can_open_the_modal_at_once()
+    {
+        $this->assertTrue(ModalVisit::new()->instant()->toArray()['instant']);
+        $this->assertFalse(ModalVisit::new()->instant(false)->toArray()['instant']);
+        $this->assertNull(ModalVisit::new()->instant()->instant(null)->toArray()['instant']);
     }
 
     #[Test]
@@ -177,6 +186,7 @@ class ModalVisitTest extends TestCase
             'config' => $config->toArray(),
             'queryStringArrayFormat' => QueryStringArrayFormat::Brackets->value,
             'progress' => null,
+            'instant' => null,
         ], $visit->toArray());
     }
 }

@@ -839,7 +839,7 @@ On the page, pass the prop to `visitModal` as its options. Options you didn't se
 visitModal(`/users/${user.id}/edit`, props.editModal)
 ```
 
-The `ModalVisit` class has the `method`, `navigate`, `replace`, `progress`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. On Laravel Rust, the `ModalVisit` struct has the same methods in snake case, and its `navigate` and `replace` methods take the boolean to send. The `config` method accepts a `ModalConfig` instance or a closure that receives one. On Laravel Rust, it accepts a `ModalConfig`:
+The `ModalVisit` class has the `method`, `navigate`, `replace`, `instant`, `progress`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. On Laravel Rust, the `ModalVisit` struct has the same methods in snake case, and its `navigate`, `replace`, and `instant` methods take the boolean to send. The `config` method accepts a `ModalConfig` instance or a closure that receives one. On Laravel Rust, it accepts a `ModalConfig`:
 
 ::: code-group
 

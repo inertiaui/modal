@@ -220,5 +220,17 @@
         "file": "src/config.rs",
         "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a FullscreenBelow>,\n",
         "new": "            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a FullscreenBelow>,\n            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n"
+    },
+    {
+        "name": "instant is always on",
+        "file": "src/visit.rs",
+        "old": "self.instant = Some(instant);",
+        "new": "self.instant = Some(true);"
+    },
+    {
+        "name": "instant comes before progress",
+        "file": "src/visit.rs",
+        "old": "    progress: Option<Progress>,\n    instant: Option<bool>,\n",
+        "new": "    instant: Option<bool>,\n    progress: Option<Progress>,\n"
     }
 ]

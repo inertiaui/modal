@@ -17,6 +17,7 @@ class ModalVisit implements Arrayable
         protected ?ModalConfig $config = null,
         protected ?QueryStringArrayFormat $queryStringArrayFormat = null,
         protected array|false|null $progress = null,
+        protected ?bool $instant = null,
     ) {
         //
     }
@@ -63,6 +64,17 @@ class ModalVisit implements Arrayable
     public function replace(?bool $replace = true): self
     {
         $this->replace = $replace;
+
+        return $this;
+    }
+
+    /**
+     * Configures whether the modal opens at once with a loading panel, and
+     * shows its page once the server responds.
+     */
+    public function instant(?bool $instant = true): self
+    {
+        $this->instant = $instant;
 
         return $this;
     }
@@ -140,6 +152,7 @@ class ModalVisit implements Arrayable
             'config' => $this->config?->toArray(),
             'queryStringArrayFormat' => $this->queryStringArrayFormat?->value,
             'progress' => $this->progress,
+            'instant' => $this->instant,
         ];
     }
 }

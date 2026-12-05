@@ -72,12 +72,14 @@ class ModalOptionsFixturesTest extends TestCase
                 ->headers(['X-Team' => '7'])
                 ->config(ModalConfig::new()->slideover()->right()->stack('dim')->role(ModalRole::AlertDialog)->scroll(ModalScroll::Inside))
                 ->queryStringArrayFormat(QueryStringArrayFormat::Indices)
-                ->progress(delay: 500),
+                ->progress(delay: 500)
+                ->instant(),
             'a visit without a progress bar' => fn () => ModalVisit::new()->progress(false),
             'a visit with empty data and headers' => fn () => ModalVisit::new()->data([])->headers([]),
-            'a visit that turns off navigate and replace' => fn () => ModalVisit::new()
+            'a visit that turns off navigate, replace, and instant' => fn () => ModalVisit::new()
                 ->navigate(false)
                 ->replace(false)
+                ->instant(false)
                 ->queryStringArrayFormat(QueryStringArrayFormat::Brackets),
         ];
     }

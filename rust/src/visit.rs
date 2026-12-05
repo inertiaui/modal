@@ -67,6 +67,7 @@ pub struct ModalVisit {
     config: Option<ModalConfig>,
     query_string_array_format: Option<QueryStringArrayFormat>,
     progress: Option<Progress>,
+    instant: Option<bool>,
 }
 
 impl ModalVisit {
@@ -90,6 +91,13 @@ impl ModalVisit {
     /// Whether the modal replaces the modal it is opened from, instead of stacking on top of it.
     pub fn replace(mut self, replace: bool) -> Self {
         self.replace = Some(replace);
+        self
+    }
+
+    /// Whether the modal opens at once with a loading panel, and shows its page once the server
+    /// responds.
+    pub fn instant(mut self, instant: bool) -> Self {
+        self.instant = Some(instant);
         self
     }
 

@@ -393,7 +393,8 @@
             "headers": null,
             "config": null,
             "queryStringArrayFormat": null,
-            "progress": null
+            "progress": null,
+            "instant": null
         }
     },
     {
@@ -433,7 +434,8 @@
             "queryStringArrayFormat": "indices",
             "progress": {
                 "delay": 500
-            }
+            },
+            "instant": true
         }
     },
     {
@@ -446,7 +448,8 @@
             "headers": null,
             "config": null,
             "queryStringArrayFormat": null,
-            "progress": false
+            "progress": false,
+            "instant": null
         }
     },
     {
@@ -459,11 +462,12 @@
             "headers": null,
             "config": null,
             "queryStringArrayFormat": null,
-            "progress": null
+            "progress": null,
+            "instant": null
         }
     },
     {
-        "name": "a visit that turns off navigate and replace",
+        "name": "a visit that turns off navigate, replace, and instant",
         "options": {
             "method": null,
             "navigate": false,
@@ -472,7 +476,8 @@
             "headers": null,
             "config": null,
             "queryStringArrayFormat": "brackets",
-            "progress": null
+            "progress": null,
+            "instant": false
         }
     }
 ]

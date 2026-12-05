@@ -81,15 +81,17 @@ fn options(name: &str) -> Value {
                 )
                 .query_string_array_format(QueryStringArrayFormat::Indices)
                 .progress_delay(Duration::from_millis(500))
+                .instant(true)
         ),
         "a visit without a progress bar" => json!(ModalVisit::new().without_progress()),
         "a visit with empty data and headers" => {
             json!(ModalVisit::new().data(json!({})).headers::<&str, &str>([]))
         }
-        "a visit that turns off navigate and replace" => json!(
+        "a visit that turns off navigate, replace, and instant" => json!(
             ModalVisit::new()
                 .navigate(false)
                 .replace(false)
+                .instant(false)
                 .query_string_array_format(QueryStringArrayFormat::Brackets)
         ),
         name => panic!("the fixture `{name}` has no options in this test"),
@@ -117,7 +119,7 @@ fn the_options_keep_the_order_of_laravel_php() {
 
     assert_eq!(
         visit,
-        r#"{"method":null,"navigate":null,"replace":null,"data":null,"headers":null,"config":null,"queryStringArrayFormat":null,"progress":null}"#
+        r#"{"method":null,"navigate":null,"replace":null,"data":null,"headers":null,"config":null,"queryStringArrayFormat":null,"progress":null,"instant":null}"#
     );
     let config = serde_json::to_string(&ModalConfig::new()).unwrap();
 

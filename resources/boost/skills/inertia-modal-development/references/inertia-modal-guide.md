@@ -229,7 +229,7 @@ return Inertia::render('Users/Index', [
 ]);
 ```
 
-- `ModalVisit` methods: `method`, `navigate`, `replace`, `progress(bool $show = true, ?int $delay = null)`, `data`, `headers`, `config` (a `ModalConfig` or a closure that receives one), and `queryStringArrayFormat`.
+- `ModalVisit` methods: `method`, `navigate`, `replace`, `instant` (open at once with a loading panel), `progress(bool $show = true, ?int $delay = null)`, `data`, `headers`, `config` (a `ModalConfig` or a closure that receives one), and `queryStringArrayFormat`.
 - `ModalConfig` methods: `modal`, `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `closeOnEscape`, `blocking`, `fullscreen`, `initialFocus` and `finalFocus` with a CSS selector, `maxWidth` (`sm` to `7xl` or `full`, anything else throws), `fullscreenBelow` (`sm` to `2xl` or `false`, any other breakpoint throws), `position` with a `ModalPosition` enum or the `top`, `center`, `bottom`, `left`, and `right` shortcuts (slideovers take all but `center`), `paddingClasses`, `panelClasses`, `stack`, `role` with a `ModalRole` enum (`Dialog` or `AlertDialog`), and `scroll` with a `ModalScroll` enum (`Outside` or `Inside`).
 
 ## Components

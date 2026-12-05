@@ -689,6 +689,29 @@ export default function UserIndex() {
 
 While it loads, the modal only knows the props of the `ModalLink`, not the ones the page's `Modal` component declares. Set the size and type on the link, such as `max-width` or `slideover`, so the loading panel already has the size of the page that replaces it. The loading panel replaces the progress bar, unless you pass the `progress` prop yourself.
 
+To open an instant modal from options you build on the server, as described in [Server-Side Configuration](/v4/configuration#server-side-configuration), chain the `instant` method to a `ModalVisit`:
+
+::: code-group
+
+```php [Laravel PHP]
+use InertiaUI\Modal\ModalConfig;
+use InertiaUI\Modal\ModalVisit;
+
+$visit = ModalVisit::make()
+    ->instant()
+    ->config(ModalConfig::make()->maxWidth('2xl'));
+```
+
+```rust [Laravel Rust]
+use inertiaui_modal::{ModalConfig, ModalVisit};
+
+let visit = ModalVisit::new()
+    .instant(true)
+    .config(ModalConfig::new().max_width("2xl"));
+```
+
+:::
+
 The user may close the loading panel like any modal, and the page that arrives later is then left out. When the request fails, the modal closes with the `error` [close reason](/v4/close-modal#close-reasons). When the server responds with a page that isn't a modal, such as the login page after the session expired, the modal closes and the page renders as usual. In both cases, the `error` event fires.
 
 The loading panel shows a few pulsing lines in the styled modal. To show something else, see [Loading Panel](/v4/configuration#loading-panel) in the configuration. A [`HeadlessModal`](/v4/headless-mode#loading-state) receives a `loading` slot prop instead.
