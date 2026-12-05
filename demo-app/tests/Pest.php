@@ -98,6 +98,17 @@ function clickOutsideModal(Webpage|AwaitableWebpage $page, int $index = 0): Webp
 }
 
 /**
+ * Press the Escape key.
+ */
+function pressEscape(Webpage|AwaitableWebpage $page): Webpage|AwaitableWebpage
+{
+    $page->page()->keyDown('Escape');
+    $page->page()->keyUp('Escape');
+
+    return $page;
+}
+
+/**
  * Dataset for navigate parameter testing.
  */
 dataset('navigate', [

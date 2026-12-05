@@ -58,6 +58,24 @@ class ModalTest extends TestCase
     }
 
     #[Test]
+    public function it_takes_the_referer_as_the_base_url_without_rendering_it()
+    {
+        // The Referer of #273 pointed at a Blade route, which the base route subrequest of 3.x couldn't render
+        Route::get('/tests/blade-page', fn () => '<p>A page without Inertia</p>')->middleware('web');
+
+        $user = UserFactory::new()->create();
+
+        $this->getJson(route('users.edit', $user), [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()),
+            'Referer' => url('/tests/blade-page'),
+        ])
+            ->assertOk()
+            ->assertJsonPath('component', 'EditUser')
+            ->assertJsonPath('props.'.Modal::PROP.'.baseUrl', '/tests/blade-page');
+    }
+
+    #[Test]
     public function it_renders_without_a_base_url_when_none_is_known()
     {
         $this->get(route('roles.create'))

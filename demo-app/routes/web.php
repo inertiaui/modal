@@ -168,6 +168,8 @@ Route::post('/test-modal-header-check', function () {
 // so it returns the modal component as the Inertia page. HeadlessModal must not crash.
 Route::get('/standalone-modal', fn () => Inertia::modal('StandaloneModal'))->name('standalone-modal');
 
+require __DIR__.'/issues.php';
+
 // General pages
 Route::get('{page}', function ($page) use ($deferred) {
     if (request()->query('slow')) {
