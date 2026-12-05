@@ -19,7 +19,7 @@ import { createPortal } from 'react-dom'
 
 import { getConfig, initialComponentFor, install, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
 import { ModalContext, useStackModals } from './context'
-import { blockingModals } from './ModalDialog'
+import { blockingModals, portalTarget } from './ModalDialog'
 import { renderPage, type DefaultLayout, type PageRenderOptions } from './renderPage'
 import Skeleton from './Skeleton'
 
@@ -197,6 +197,9 @@ function Backdrop(): ReactNode {
     }, [visible, shown, mounted])
 
     return mounted
-        ? createPortal(<div ref={ref} className="im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50" hidden={!shown} aria-hidden="true" />, document.body)
+        ? createPortal(
+              <div ref={ref} className="im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50" hidden={!shown} aria-hidden="true" />,
+              portalTarget(getConfig('portal') as string | HTMLElement),
+          )
         : null
 }

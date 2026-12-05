@@ -5,6 +5,7 @@ import { ResolvedModalConfig } from './types';
  * The open modals whose dialog blocks the page, which share one backdrop.
  */
 export declare const blockingModals: Set<Modal>;
+export declare function portalTarget(portal: string | HTMLElement): HTMLElement;
 interface ModalDialogProps {
     /** The view of the modal, from the render props of HeadlessModal. */
     modal: Modal;

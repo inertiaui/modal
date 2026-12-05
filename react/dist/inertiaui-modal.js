@@ -2584,7 +2584,7 @@ function Backdrop() {
 		className: "im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50",
 		hidden: !shown,
 		"aria-hidden": "true"
-	}), document.body) : null;
+	}), portalTarget(getConfig("portal"))) : null;
 }
 //#endregion
 //#region src/WhenVisible.tsx

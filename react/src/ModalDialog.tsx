@@ -47,7 +47,7 @@ function cx(...classes: Array<string | false | null | undefined>): string {
     return classes.filter(Boolean).join(' ')
 }
 
-function portalTarget(portal: string | HTMLElement): HTMLElement {
+export function portalTarget(portal: string | HTMLElement): HTMLElement {
     return typeof portal === 'string' ? (document.querySelector<HTMLElement>(portal) ?? document.body) : portal
 }
 
