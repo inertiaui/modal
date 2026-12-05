@@ -1,6 +1,6 @@
 # Nested / Stacked Modals
 
-Inertia Modal supports opening modals from within other modals. There's nothing special you need to do: use the `ModalLink` component inside the `Modal` component, and the new modal opens on top of the current one:
+A modal may open other modals. Place a `ModalLink` component inside the `Modal` component, and the new modal opens on top of the current one:
 
 ::: code-group
 
@@ -22,7 +22,7 @@ export default function EditUser() {
                 Add Role
             </ModalLink>
         </Modal>
-    );
+    )
 }
 ```
 
@@ -60,7 +60,7 @@ export default function StepOne() {
                 Next Step
             </ModalLink>
         </Modal>
-    );
+    )
 }
 ```
 
@@ -104,7 +104,7 @@ This also applies when a form in a modal redirects to a modal route. The modal t
 
 ## Communicating Between Modals
 
-The `Modal` slot props contain the `getParentModal` and `getChildModal` functions, which return the modal beneath and the modal on top of the current one. Both return `null` when there's no such modal. Here is an example of emitting an event to the parent modal from the child modal:
+The `Modal` slot props contain the `getParentModal` and `getChildModal` functions, which return the modal beneath and the modal on top of the current one. Both return `null` when there's no such modal. For example, a child modal may emit an event to its parent modal:
 
 ::: code-group
 
@@ -128,7 +128,7 @@ export default function CreateRole() {
                 </button>
             )}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -170,13 +170,13 @@ export default function CreateRole() {
         <Modal ref={modalRef}>
             {/* ... */}
         </Modal>
-    );
+    )
 }
 ```
 
 :::
 
-The parent modal listens to the event like to any other event:
+The parent modal listens to the event like any other event:
 
 ::: code-group
 
@@ -191,14 +191,14 @@ The parent modal listens to the event like to any other event:
 ```jsx [React]
 export default function EditUser() {
     function handleMessage(message) {
-        console.log(message);
+        console.log(message)
     }
 
     return (
         <Modal onMessage={handleMessage}>
             {/* ... */}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -214,7 +214,7 @@ Instead of emitting your own events, you may listen to these built-in events on 
 - `blur`: Triggered when another modal opens on top of the modal, so it's no longer the top modal.
 - `focus`: Triggered when the child modal closes and the modal is the top modal again.
 
-This is useful to update the parent modal once the child modal closes:
+For example, the parent modal may react once the child modal closes:
 
 ::: code-group
 
@@ -237,7 +237,7 @@ function handleClosedChildModal() {
 ```jsx [React]
 export default function EditUser() {
     function handleClosedChildModal() {
-        console.log('Child modal closed');
+        console.log('Child modal closed')
     }
 
     return (
@@ -246,7 +246,7 @@ export default function EditUser() {
                 Add Role
             </ModalLink>
         </Modal>
-    );
+    )
 }
 ```
 
@@ -288,7 +288,7 @@ export default function EditUser() {
                 Add Role
             </ModalLink>
         </Modal>
-    );
+    )
 }
 ```
 
@@ -383,7 +383,7 @@ export default function CreateRole() {
                 <button type="submit" disabled={form.processing}>Save</button>
             </form>
         </Modal>
-    );
+    )
 }
 ```
 

@@ -1,6 +1,6 @@
 # Modal Props
 
-Modals receive props like regular Inertia pages. Say you have a modal for editing a user:
+Modals receive props like regular Inertia pages. For example, a route may return a modal for editing a user:
 
 ::: code-group
 
@@ -66,7 +66,7 @@ Inside a modal, Inertia's `usePage` function, and `$page` in Vue templates, retu
 
 ## Accessing Props Using `useModal`
 
-A child component of the modal may receive the props from the modal component, but it may also read them with the `useModal` function:
+Instead of receiving the props from the modal component, a child component of the modal may read them with the `useModal` function:
 
 ::: code-group
 
@@ -125,7 +125,7 @@ The `useModal` function works in every modal, including [local modals](/v4/local
 | `getParentModal` | Function to get the modal beneath this one |
 | `getChildModal` | Function to get the modal on top of this one |
 
-In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `loading`, and `portalContainer` are computed refs, so they stay up to date, also once you destructure them. The `id`, `name`, `titleId`, and `descriptionId` are plain values. Read their `value` in your script, such as `modal.isOpen.value`. A template unwraps a ref you destructured, like `props` in the example above, but not a ref you read from the object.
+In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `loading`, and `portalContainer` are computed refs, so they stay up to date, even after you destructure them. Read their `value` in your script, such as `modal.isOpen.value`. A template unwraps a ref you destructured, like `props` in the example above, but not a ref you read from the object. The `id`, `name`, `titleId`, and `descriptionId` properties are plain values.
 
 The modal instance that [`visitModal`](/v4/basic-usage#the-modal-instance) resolves to has the same properties and methods. In Vue, its state values are plain values instead of computed refs.
 

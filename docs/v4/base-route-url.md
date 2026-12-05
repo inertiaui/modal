@@ -2,13 +2,13 @@
 
 By default, opening a modal doesn't change the URL. The page stays where it is, and the modal opens on top of it. You may also show the modal's own URL in the address bar while it's open, which has a few benefits:
 
-* Users may bookmark the modal and share its URL with others.
-* The modal becomes part of the browser history, so the back and forward buttons close and reopen it.
-* The modal URL opens in a new tab, with the modal over the page it belongs to.
+- Users may bookmark the modal and share its URL with others.
+- The modal becomes part of the browser history, so the Back and Forward buttons close and reopen it.
+- Opening the modal URL in a new tab shows the modal over the page it belongs to.
 
 ## Define a Base Route
 
-The base route is the page beneath the modal on a direct visit, such as a refresh, a bookmark, or a link from another site. To define it, return `Inertia::modal` from your controller instead of `Inertia::render`. On Laravel Rust, return the `modal` function from your handler instead of `inertia::render`. Each accepts the same arguments as the function it replaces. On Laravel PHP, that includes `Arrayable` props, a `ProvidesInertiaProperties` class, and an enum as the component name. On Laravel Rust, it includes props built with `props!` and any `Serialize` value:
+The base route is the page beneath the modal on a direct visit, such as a refresh, a bookmark, or a link from another site. To define it, return `Inertia::modal` from your controller instead of `Inertia::render`. On Laravel Rust, call the `modal` function in your handler instead of `inertia::render`. Each accepts the same arguments as the function it replaces. On Laravel PHP, that includes `Arrayable` props, a `ProvidesInertiaProperties` class, and an enum as the component name. On Laravel Rust, it includes props built with `props!` and any `Serialize` value:
 
 ::: code-group
 
@@ -109,7 +109,7 @@ export default function UserIndex() {
         <ModalLink navigate href="/users/create">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 

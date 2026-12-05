@@ -170,7 +170,7 @@ putConfig('slideover.maxWidth', 'md')
 
 A modal fades in and scales up from 95% over 200 ms, like the Dialog of the starter kits, while its backdrop fades over 150 ms. A slideover slides in over 300 ms and out over 200 ms, quicker than the Sheet of the starter kits. You may change the durations and easing with the [animation variables](/v4/styling#animations) of the theme. Modals sit at a z-index of 50.
 
-When the `Esc` key or an outside click doesn't close a modal, such as one with `closeExplicitly`, its panel now pulses briefly. To turn the pulse off, see [Styling the Pulse](/v4/close-modal#styling-the-pulse), or remove its animation:
+A modal that the `Esc` key or an outside click doesn't close, such as one with `closeExplicitly`, now pulses its panel briefly. To turn the pulse off, see [Styling the Pulse](/v4/close-modal#styling-the-pulse), or remove its animation:
 
 ```css
 :is(.im-modal-content, .im-slideover-content)[data-close-prevented] {

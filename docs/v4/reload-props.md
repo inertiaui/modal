@@ -28,7 +28,7 @@ export default function EditRole({ permissions, roles }) {
                 </button>
             )}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -57,7 +57,7 @@ reload({ reset: ['activities'] })
 
 ## Lifecycle Events
 
-The `reload` method accepts Inertia-style lifecycle callbacks that you may use to track the state of the reload:
+To track the state of a reload, you may pass Inertia-style lifecycle callbacks to the `reload` method:
 
 ::: code-group
 
@@ -133,12 +133,12 @@ export default function EditRole({ permissions }) {
 
 :::
 
-The available lifecycle callbacks are:
+The `reload` method accepts the following lifecycle callbacks:
 
 - `onStart`: Called when the reload request starts.
 - `onSuccess`: Called when the reload succeeds. It receives the modal's props after the reload.
 - `onError`: Called when the reload fails. It receives the error.
-- `onFinish`: Called when the reload completes, whether it succeeded or failed.
+- `onFinish`: Called once the reload completes, after it succeeded or failed.
 
 The `reload` method also returns a promise, which resolves once the reload has finished.
 
@@ -178,7 +178,7 @@ export default function EditRole({ permissions, roles }) {
         <Modal ref={modalRef}>
             {/* ... */}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -229,7 +229,7 @@ const { start, stop } = modal.poll(2000, { only: ['export'] }, { autoStart: fals
 
 ## Example With Nested / Stacked Modal
 
-The `reload` function pairs well with [nested modals](/v4/nested-stacked-modals). For example, you may reload the parent modal once the child modal closes:
+The `reload` function also helps with [nested modals](/v4/nested-stacked-modals). For example, you may reload the parent modal once the child modal closes:
 
 ::: code-group
 
@@ -273,7 +273,7 @@ export default function EditUser({ roles }) {
                 </>
             )}
         </Modal>
-    );
+    )
 }
 ```
 

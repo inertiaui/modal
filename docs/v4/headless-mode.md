@@ -1,6 +1,6 @@
 # Headless Mode
 
-The package comes with a styled `Modal` component, with a slideover variant, but you may also build your own UI with the `HeadlessModal` component. It gives you the modal's state and methods, and leaves the markup and styling to you. The styled `Modal` component is built on it. Note that we can't provide support for custom UIs, as there are endless ways to build one.
+The package comes with a styled `Modal` component, with a slideover variant, but you may also build your own UI with the `HeadlessModal` component. It gives you the modal's state and methods, and leaves the markup and styling to you. The styled `Modal` component is built on it. We can't provide support for custom UIs, as there are endless ways to build one.
 
 ## `HeadlessModal` Component
 
@@ -28,7 +28,7 @@ The `HeadlessModal` component provides the following slot props:
 | `shouldRender` | Whether the modal should render its content, which stays `true` until it has left the stack |
 | `titleId` | The ID for the element that names the dialog |
 
-The modal's own props are passed along with these, so a page modal may read its props from the same object. Here is an example of the `HeadlessModal` component:
+The slot props also hold the modal's own props, so a page modal may read its props from the same object. The following example receives every slot prop:
 
 ::: code-group
 
@@ -121,7 +121,7 @@ You may also call the methods through a ref, as the `closeModal` function in the
 
 The `HeadlessModal` component keeps the modal in the stack, and the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works in everything it renders. It renders no dialog and adds no behavior to the page, though. Your UI renders the dialog and its backdrop, moves focus into it, locks the page's scroll, and closes the modal on the `Esc` key and on outside clicks.
 
-Only the top modal should respond to the `Esc` key and outside clicks, which `onTopOfStack` tells you, and only as far as the `closeExplicitly`, `closeOnEscape`, and `closeOnClickOutside` options of `config` allow. Pass the matching [close reason](/v4/close-modal#close-reasons) to `close`, such as `close('escape')`, so [before-close callbacks](/v4/close-modal#before-close) know why the modal closes. When your UI keeps the modal open, you may let listeners know with `emit('close-prevented', { reason: 'escape', preventedBy: 'closeOnEscape' })`, the event of [Prevented Closes](/v4/close-modal#prevented-closes).
+Only the top modal should respond to the `Esc` key and outside clicks, which `onTopOfStack` tells you, and only as far as the `closeExplicitly`, `closeOnEscape`, and `closeOnClickOutside` options of `config` allow. Pass the matching [close reason](/v4/close-modal#close-reasons) to `close`, such as `close('escape')`, so [before-close callbacks](/v4/close-modal#before-close) know why the modal closes. To let listeners know that your UI kept the modal open, you may emit the `close-prevented` event of [Prevented Closes](/v4/close-modal#prevented-closes), such as `emit('close-prevented', { reason: 'escape', preventedBy: 'closeOnEscape' })`.
 
 The `initialFocus` and `finalFocus` options of `config` hold the [elements to focus](/v4/configuration#initial-focus) once the modal opens and closes, as a selector or an element, or `null`. The `data-inertiaui-modal-open` attribute of the [`<html>` element](/v4/styling#open-modals) needs nothing from your UI, as `HeadlessModal` sets it.
 

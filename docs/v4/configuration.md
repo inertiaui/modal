@@ -8,7 +8,7 @@ You may use the following props on both the `ModalLink` and `Modal` components. 
 
 ### `blocking`
 
-A modal blocks the page beneath it by default: the page doesn't respond to clicks or the keyboard until the modal closes. To leave the page interactive, you may set `blocking` to `false`. Inertia Modal then opens the native dialog with `show` instead of `showModal`, so the user may keep working with the page while the dialog stays open:
+A modal blocks the page beneath it by default, so the page doesn't respond to clicks or the keyboard until the modal closes. To leave the page interactive, you may set `blocking` to `false`. Inertia Modal then opens the native dialog with `show` instead of `showModal`, so the user may keep working with the page while the dialog stays open:
 
 ::: code-group
 
@@ -26,7 +26,7 @@ export default function NotesIndex() {
         <ModalLink href="/notes/create" blocking={false}>
             New Note
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -36,7 +36,7 @@ A non-blocking modal has no backdrop, and leaves the page scrollable. Focus may 
 
 ### `close-button`
 
-The `close-button` prop shows or hides the close button of the modal. The close button is shown by default. To render your own close button, see [Close Modal](/v4/close-modal). To translate the text screen readers announce for it, see [Close Button Label](#close-button-label).
+The `close-button` prop shows or hides the close button of the modal. The close button is shown by default:
 
 ::: code-group
 
@@ -54,15 +54,17 @@ export default function UserIndex() {
         <ModalLink href="/users/create" closeButton={false}>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
+To render your own close button, see [Close Modal](/v4/close-modal). To translate the text screen readers announce for the close button, see [Close Button Label](#close-button-label).
+
 ### `close-explicitly`
 
-By default, a modal closes when the user clicks outside of it or presses the `Esc` key. Once you set `close-explicitly` to `true`, the modal only closes through the close button or your own code:
+By default, a modal closes when the user clicks outside of it, presses the `Esc` key, or [swipes](#swipe-to-close) a slideover or sheet away. To turn all three off, you may set `close-explicitly` to `true`. The user then closes the modal with the close button or with your own code:
 
 ::: code-group
 
@@ -80,7 +82,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" closeExplicitly={true}>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -108,7 +110,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" closeOnClickOutside={false}>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -134,14 +136,14 @@ export default function UserIndex() {
         <ModalLink href="/users/create" closeOnEscape={false}>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
 > [!TIP] closeExplicitly, closeOnClickOutside, and closeOnEscape
-> Use `closeExplicitly` to turn off **both** outside clicks and the `Esc` key, whatever the other two props say. Use `closeOnClickOutside` or `closeOnEscape` to turn off one of them while the other still closes the modal. When one of them keeps the modal open, the panel pulses and the modal emits a `close-prevented` event, as described in [Prevented Closes](/v4/close-modal#prevented-closes).
+> Use `closeExplicitly` to turn off outside clicks, the `Esc` key, **and** swipes, whatever the other two props say. Use `closeOnClickOutside` or `closeOnEscape` to turn off one of them while the other still closes the modal. Once one of them keeps the modal open, the panel pulses and the modal emits a `close-prevented` event, as described in [Prevented Closes](/v4/close-modal#prevented-closes).
 
 ### `final-focus`
 
@@ -163,13 +165,13 @@ export default function UserRow({ user }) {
         <ModalLink href={`/users/${user.id}/delete`} finalFocus="#users-heading">
             Delete
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
-Inertia Modal looks up the selector on the whole page once the modal has closed. When nothing matches, focus stays where the browser put it. An element that isn't focusable by itself, such as a heading, needs a `tabindex="-1"` attribute. A modal that doesn't [block](#blocking) the page leaves focus alone when the user already moved it to the page.
+Inertia Modal looks up the selector on the whole page once the modal has closed. A selector that matches nothing leaves focus where the browser put it. An element that isn't focusable by itself, such as a heading, needs a `tabindex="-1"` attribute. A modal that doesn't [block](#blocking) the page leaves focus alone when the user already moved it to the page.
 
 ### `fullscreen`
 
@@ -191,7 +193,7 @@ export default function PostIndex() {
         <ModalLink href="/posts/create" fullscreen scroll="inside">
             New Post
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -219,17 +221,19 @@ export default function UserIndex() {
         <ModalLink href="/users/create" fullscreenBelow="md">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
-The switch happens in CSS, with Tailwind's `max-*` variants, so the modal changes as soon as the screen crosses the breakpoint, such as when a phone turns sideways. To let every modal fill the screen on phones, set it in the [default configuration](#default-configuration). A modal may then pass `false` to stay a dialog at every width:
+The switch happens in CSS, with Tailwind's `max-*` variants, so the modal changes as soon as the screen crosses the breakpoint, such as when a phone turns sideways. To let every modal fill the screen on phones, you may set it in the [default configuration](#default-configuration):
 
 ```js
 putConfig('modal.fullscreenBelow', 'sm')
 ```
+
+A modal may then pass `false` to stay a dialog at every width.
 
 ### `initial-focus`
 
@@ -251,13 +255,13 @@ export default function UserShow() {
         <ModalLink href="/users/1/edit" initialFocus="#email">
             Change Email
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
-The content of a modal renders once the modal opens, so a selector is the way to point to an element in it. When the selector matches nothing, the `autofocus` element or the first control gets focus as usual.
+The content of a modal renders once the modal opens, so a selector is the way to point to an element in it. A selector that matches nothing leaves focus to the `autofocus` element or the first control, as usual.
 
 ### `max-width`
 
@@ -279,7 +283,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" maxWidth="2xl">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -309,7 +313,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" paddingClasses="p-8">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -349,7 +353,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" panelClasses="rounded-2xl bg-blue-50 text-blue-950 shadow-xl">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -375,7 +379,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" portal="#modals">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -403,7 +407,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" position="top">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -427,7 +431,7 @@ export default function ProductIndex() {
         <ModalLink href="/products/filters" slideover position="bottom">
             Filters
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -453,7 +457,7 @@ export default function UserIndex() {
         <ModalLink href="/users/1/delete" role="alertdialog">
             Delete User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -481,7 +485,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" scroll="inside">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -489,7 +493,7 @@ export default function UserIndex() {
 
 ### `sheet-below`
 
-The `sheet-below` prop shows the modal as a bottom sheet on screens narrower than a breakpoint: across the width of the screen, anchored to its bottom, with rounded top corners and a grab handle. The sheet slides up from the bottom, and the user may [swipe it down](#swipe-to-close) to close it. On wider screens, it stays a modal. Valid values are Tailwind's breakpoints: `sm`, `md`, `lg`, `xl`, and `2xl`. It's `false` by default:
+The `sheet-below` prop shows the modal as a bottom sheet on screens narrower than a breakpoint: across the width of the screen, anchored to its bottom, with rounded top corners. The sheet slides up from the bottom, and the user may [swipe it down](#swipe-to-close) to close it. A grab handle at its top shows that the sheet swipes, unless `swipe-to-close` is off. On wider screens, it stays a modal. Valid values are Tailwind's breakpoints: `sm`, `md`, `lg`, `xl`, and `2xl`. It's `false` by default:
 
 ::: code-group
 
@@ -507,7 +511,7 @@ export default function PostShow() {
         <ModalLink href="/posts/1/share" sheetBelow="sm">
             Share
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -515,13 +519,15 @@ export default function PostShow() {
 
 A sheet is as tall as its content, up to 85% of the screen, which the `--iui-modal-sheet-max-height` [variable](/v4/styling#sheet-height) sets. Beyond that, its body scrolls between its [header and footer](/v4/basic-usage#header-and-footer), whatever its [`scroll`](#scroll) prop. A sheet without a header or footer scrolls as a whole. A slideover may show as a sheet as well, and a sheet opened on top of another moves the one beneath up, like a [stacked](#stack) slideover at the bottom.
 
-The switch follows a media query, so an open modal turns into a sheet and back as the screen crosses the breakpoint, such as when a phone turns sideways. When the modal also fills the screen, filling the screen wins: a [`fullscreen`](#fullscreen) modal never shows as a sheet, and a modal with [`fullscreen-below`](#fullscreen-below) fills the screen below that breakpoint and shows as a sheet from there up to its `sheet-below` breakpoint.
+The switch follows a media query, so an open modal turns into a sheet and back as the screen crosses the breakpoint, such as when a phone turns sideways. Filling the screen wins over the sheet. A [`fullscreen`](#fullscreen) modal never shows as a sheet, and a modal with [`fullscreen-below`](#fullscreen-below) fills the screen below that breakpoint and shows as a sheet from there up to its `sheet-below` breakpoint.
 
-To show every modal as a sheet on phones, set it in the [default configuration](#default-configuration). The [confirm and alert dialogs](/v4/confirm-dialogs) stay in the middle of the screen at every width:
+To show every modal as a sheet on phones, set it in the [default configuration](#default-configuration):
 
 ```js
 putConfig('modal.sheetBelow', 'sm')
 ```
+
+The [confirm and alert dialogs](/v4/confirm-dialogs) still stay in the middle of the screen at every width.
 
 ### `slideover`
 
@@ -543,7 +549,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" slideover>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -571,7 +577,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" stack="dim">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -605,13 +611,13 @@ export default function UserIndex() {
         <ModalLink href="/users/create" slideover swipeToClose={false}>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
-A swipe works with touch and a pen, but not with a mouse, so dragging with a mouse keeps selecting text, like it does on the rest of the page. A swipe doesn't start on a field, such as an input, textarea, or select, on a slider, on editable content, or while text in the panel is selected. While the content under the finger can still scroll toward the edge, the finger scrolls it, and the swipe takes over once the content reaches its end. To keep a swipe from starting on an element of your own, such as a carousel, give it the `data-inertiaui-no-swipe` attribute.
+A swipe works with touch and a pen, but not with a mouse, so dragging with a mouse keeps selecting text, like it does on the rest of the page. A swipe doesn't start on a field, such as an input, textarea, or select, or on a slider, a video or audio element, a draggable element, or editable content. It doesn't start while text in the panel is selected either. While the content under the finger can still scroll toward the edge, the finger scrolls it, and the swipe takes over once the content reaches its end. To keep a swipe from starting on an element of your own, such as a carousel, give it the `data-inertiaui-no-swipe` attribute.
 
 A swipe closes the modal with the `swipe` [close reason](/v4/close-modal#close-reasons), so [`close-explicitly`](#close-explicitly) and a [before-close callback](/v4/close-modal#before-close) may keep it open. The panel then springs back, and the modal emits [`close-prevented`](/v4/close-modal#prevented-closes). The `close-on-escape` and `close-on-click-outside` props don't apply to a swipe. Only the modal on top of the stack swipes, and as it moves away, the modal beneath moves back toward where it was before.
 
@@ -643,7 +649,7 @@ import { putConfig } from '@inertiaui/modal-react'
 
 :::
 
-You may call `putConfig` with an object of the defaults you want to set. Here is an example with the default configuration. Note that modals and slideovers have separate keys:
+You may call `putConfig` with an object of the defaults you want to set. The following example sets every option to its default value. Modals and slideovers have separate keys:
 
 ```js
 putConfig({
@@ -694,7 +700,9 @@ putConfig({
 })
 ```
 
-The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option the [role](#role) of every dialog. The `closeLabel` option is covered in [Close Button Label](#close-button-label), and the `confirmText`, `cancelText`, and `okText` options, the default texts of the buttons of the `confirm` and `alert` functions, in [Confirm and Alert Dialogs](/v4/confirm-dialogs#button-texts). The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton). The `loading` and `confirm` options are covered in [Loading Panel](#loading-panel) and [Confirming Unsaved Changes](#confirming-unsaved-changes).
+The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option sets the [role](#role) of every dialog. The `confirmText`, `cancelText`, and `okText` options hold the default texts of the buttons of the `confirm` and `alert` functions, as described in [Button Texts](/v4/confirm-dialogs#button-texts).
+
+The other options have their own sections: `closeLabel` in [Close Button Label](#close-button-label), `loading` in [Loading Panel](#loading-panel), and `confirm` in [Confirming Unsaved Changes](#confirming-unsaved-changes). The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton).
 
 You don't need to pass the whole object. The keys you leave out get their default values, even when an earlier `putConfig` call set them:
 
@@ -778,7 +786,7 @@ export default function LoadingModal() {
         <Modal>
             <p className="text-sm text-gray-500">Loading...</p>
         </Modal>
-    );
+    )
 }
 ```
 
