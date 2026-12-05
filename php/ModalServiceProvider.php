@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace InertiaUI\Modal;
 
 use Illuminate\Contracts\Support\Arrayable;
