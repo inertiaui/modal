@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use InertiaUI\Modal\Testing\PestModalHelpers;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Api\Webpage;
 use Tests\BrowserTestCase;
@@ -15,19 +16,19 @@ pest()->extend(BrowserTestCase::class)
     ->in('Browser');
 
 /**
- * Get the selector for waiting for a modal to be fully entered.
+ * Get the selector of a modal that finished its enter animation.
  */
 function waitForModalSelector(int $index = 0): string
 {
-    return ".im-dialog[data-inertiaui-modal-index=\"{$index}\"] div[data-inertiaui-modal-entered=\"true\"]";
+    return PestModalHelpers::waitForModalSelector($index);
 }
 
 /**
- * Get the modal container selector.
+ * Get the selector of a modal.
  */
 function modalSelector(int $index = 0): string
 {
-    return ".im-dialog[data-inertiaui-modal-index=\"{$index}\"]";
+    return PestModalHelpers::modalSelector($index);
 }
 
 /**
@@ -39,38 +40,50 @@ function alertDialogSelector(int $index = 0): string
 }
 
 /**
- * Get the close button selector for a modal.
+ * Get the selector of the close button of a modal.
  */
 function closeButtonSelector(int $index = 0): string
 {
-    return ".im-dialog[data-inertiaui-modal-index=\"{$index}\"] .im-close-button";
+    return PestModalHelpers::closeButtonSelector($index);
 }
 
 /**
- * Get a user by offset (0-indexed), ordered by ID.
- * Using ID ordering ensures consistent results when tests modify user names in parallel.
- * Different tests should use different offsets to avoid conflicts in parallel execution.
+ * Get the path with the navigate query string when the modals of the test navigate.
+ */
+function withNavigate(string $path, bool $navigate): string
+{
+    if (! $navigate) {
+        return $path;
+    }
+
+    return "{$path}?navigate=1";
+}
+
+/**
+ * Get the user at the given offset, or one of its attributes, ordered by ID.
  */
 function nthUser(int $offset = 0, ?string $attribute = null): mixed
 {
+    // Tests that change a user run in parallel, so each of them takes a user at an offset
+    // of its own, and the order by ID keeps that offset pointing at the same user while
+    // other tests change the names that the users would otherwise be ordered by.
     $user = User::query()->orderBy('id')->offset($offset)->first();
 
     return $user && $attribute ? $user->{$attribute} : $user;
 }
 
 /**
- * Get the first user ordered by ID.
- * Using ID ordering (not name) ensures consistent results when tests modify user names in parallel.
+ * Get the first user, or one of its attributes, ordered by ID.
  *
  * @deprecated Use nthUser() with different offsets for tests that modify data
  */
-function firstUser(?string $attribute = null, string $orderBy = 'id'): mixed
+function firstUser(?string $attribute = null): mixed
 {
     return nthUser(0, $attribute);
 }
 
 /**
- * Wait for a modal to be visible and fully entered (uses assertPresent which auto-waits).
+ * Wait until the modal is visible and finished its enter animation.
  */
 function waitForModal(Webpage|AwaitableWebpage $page, int $index = 0): Webpage|AwaitableWebpage
 {
@@ -78,7 +91,7 @@ function waitForModal(Webpage|AwaitableWebpage $page, int $index = 0): Webpage|A
 }
 
 /**
- * Wait for a modal to be removed (uses assertNotPresent which auto-waits).
+ * Wait until the modal is removed.
  */
 function waitUntilMissingModal(Webpage|AwaitableWebpage $page, int $index = 0): Webpage|AwaitableWebpage
 {
@@ -86,7 +99,7 @@ function waitUntilMissingModal(Webpage|AwaitableWebpage $page, int $index = 0): 
 }
 
 /**
- * Click the modal close button.
+ * Click the close button of the modal.
  */
 function clickModalCloseButton(Webpage|AwaitableWebpage $page, int $index = 0): Webpage|AwaitableWebpage
 {
@@ -94,15 +107,27 @@ function clickModalCloseButton(Webpage|AwaitableWebpage $page, int $index = 0): 
 }
 
 /**
- * Click outside the modal content: a real click in the top-left corner of
- * the dialog, which covers the viewport, so both pointerdown and click land
- * outside the panel.
+ * Click outside the content of the modal.
  */
 function clickOutsideModal(Webpage|AwaitableWebpage $page, int $index = 0): Webpage|AwaitableWebpage
 {
+    // A real click in the top-left corner of the dialog, which covers the viewport,
+    // so both the pointerdown and the click events land outside the panel.
     $page->page()->locator(modalSelector($index))->click(['position' => ['x' => 5, 'y' => 5]]);
 
     return $page;
+}
+
+/**
+ * Try to dismiss the modal by pressing Escape or by clicking outside it.
+ */
+function dismissModal(Webpage|AwaitableWebpage $page, string $attempt, int $index = 0): Webpage|AwaitableWebpage
+{
+    if ($attempt === 'escape') {
+        return pressEscape($page);
+    }
+
+    return clickOutsideModal($page, $index);
 }
 
 /**
@@ -117,7 +142,7 @@ function pressEscape(Webpage|AwaitableWebpage $page): Webpage|AwaitableWebpage
 }
 
 /**
- * Dataset for navigate parameter testing.
+ * The dataset that runs a test with modals that navigate and with modals that don't.
  */
 dataset('navigate', [
     'navigate' => [true],
