@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 
 import { getConfig, stack, trackPanel, type Modal } from '../../common'
 import { toModal } from './context'
+import { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
 import type { ResolvedModalConfig } from './types'
 
 /**
@@ -96,6 +97,10 @@ interface ModalDialogProps {
     /** The view of the modal, from the render props of HeadlessModal. */
     modal: Modal
     config: ResolvedModalConfig
+    title?: ReactNode
+    description?: ReactNode
+    header?: ReactNode
+    footer?: ReactNode
     children?: ReactNode
 }
 
@@ -103,7 +108,7 @@ interface ModalDialogProps {
  * The dialog of the styled Modal: a native <dialog>, or a div where the
  * config disables it, with the panel of the shadcn/ui Dialog or Sheet.
  */
-export default function ModalDialog({ modal: view, config, children }: ModalDialogProps) {
+export default function ModalDialog({ modal: view, config, title, description, header, footer, children }: ModalDialogProps) {
     // The modal itself for the dialog's behavior, the view, a new object when the modal changes, to render
     const modal = toModal(view)
     const dialogRef = useRef<HTMLElement | null>(null)
@@ -239,6 +244,10 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
     const { slideover, position, blocking } = config
     const type = slideover ? 'slideover' : 'modal'
     const Element = controller.native ? 'dialog' : 'div'
+    const inside = config.scroll === 'inside'
+    // The header, title, and footer go in their own parts of the panel, around the body, which scrolls on its own inside
+    const hasHeader = Boolean(title || description || header)
+    const hasParts = inside || hasHeader || Boolean(footer)
 
     return createPortal(
         <Element
@@ -247,8 +256,10 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
                 `im-dialog im-${type}-dialog fixed inset-0 z-50 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 outline-none backdrop:bg-transparent`,
                 !blocking && 'pointer-events-none',
             )}
-            role={controller.native ? undefined : 'dialog'}
+            role={controller.native && config.role === 'dialog' ? undefined : config.role}
             aria-modal={!controller.native && blocking ? true : undefined}
+            aria-labelledby={view.labelledBy ?? undefined}
+            aria-describedby={view.describedBy ?? undefined}
             data-inertiaui-modal-id={view.id}
             data-inertiaui-modal-index={view.index}
             onPointerDown={(event) => {
@@ -274,7 +285,8 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
             >
                 <div
                     className={cx(
-                        `im-${type}-positioner flex min-h-full`,
+                        `im-${type}-positioner flex`,
+                        inside ? 'h-full' : 'min-h-full',
                         slideover
                             ? position === 'left'
                                 ? 'justify-start'
@@ -287,6 +299,7 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
                         className={cx(
                             `im-${type}-wrapper`,
                             slideover ? 'flex w-3/4' : 'w-full',
+                            inside && !slideover && 'flex max-h-full flex-col',
                             maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? 'sm' : 'lg'],
                             !blocking && 'pointer-events-auto',
                         )}
@@ -294,12 +307,34 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
                         <div
                             ref={panelRef}
                             tabIndex={-1}
-                            className={cx(`im-${type}-content relative outline-none`, slideover && 'w-full', config.paddingClasses, config.panelClasses)}
+                            className={cx(
+                                `im-${type}-content relative outline-none`,
+                                slideover && 'w-full',
+                                hasParts && 'flex min-h-0 flex-col gap-4',
+                                config.paddingClasses,
+                                config.panelClasses,
+                            )}
                             data-position={position}
                             data-stack={config.stack}
                             data-inertiaui-modal-entered={entered}
                         >
-                            {ready && children}
+                            {ready && !hasParts && children}
+                            {ready && hasParts && (
+                                <>
+                                    {hasHeader && (
+                                        <ModalHeader className="shrink-0">
+                                            {title && <ModalTitle>{title}</ModalTitle>}
+                                            {description && <ModalDescription>{description}</ModalDescription>}
+                                            {header}
+                                        </ModalHeader>
+                                    )}
+                                    {/* The negative margin and padding leave room for the focus rings of fields at its edges */}
+                                    {children != null && (
+                                        <div className={cx(`im-${type}-body`, inside && '-m-1 min-h-0 flex-auto overflow-y-auto p-1')}>{children}</div>
+                                    )}
+                                    {footer && <ModalFooter className="shrink-0">{footer}</ModalFooter>}
+                                </>
+                            )}
                             {ready && config.closeButton && <CloseButton onClick={() => modal.close('close-button')} />}
                         </div>
                     </div>
@@ -332,7 +367,7 @@ function CloseButton({ onClick }: { onClick: () => void }) {
                 <path d="M18 6 6 18" />
                 <path d="m6 6 12 12" />
             </svg>
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{getConfig('closeLabel') as string}</span>
         </button>
     )
 }

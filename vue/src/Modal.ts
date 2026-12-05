@@ -5,9 +5,11 @@ import HeadlessModal from './HeadlessModal'
 import ModalDialog from './ModalDialog.vue'
 import { modalOptionProps, modalOptions } from './props'
 
+type ModalSlot = (props: HeadlessModalSlotProps) => VNodeChild
+
 /**
  * The styled modal: a dialog in the look of the shadcn/ui Dialog, or of the
- * Sheet when it's a slideover. Its slot receives the props of HeadlessModal.
+ * Sheet when it's a slideover. Its slots receive the props of HeadlessModal.
  */
 export default defineComponent({
     name: 'Modal',
@@ -15,9 +17,13 @@ export default defineComponent({
     props: {
         /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
         name: String,
+        /** The title in the header, which names the dialog. */
+        title: String,
+        /** The description beneath the title, which describes the dialog. */
+        description: String,
         ...modalOptionProps,
     },
-    slots: Object as SlotsType<{ default?: (props: HeadlessModalSlotProps) => VNodeChild }>,
+    slots: Object as SlotsType<{ default?: ModalSlot; header?: ModalSlot; footer?: ModalSlot }>,
     setup(props, { slots, attrs, expose }) {
         const headless = shallowRef<{ modalContext: InternalModalContext | null } | null>(null)
 
@@ -29,7 +35,15 @@ export default defineComponent({
                 { ...attrs, ...modalOptions(props), name: props.name, ref: headless },
                 {
                     default: (slotProps: HeadlessModalSlotProps) =>
-                        h(ModalDialog, { key: slotProps.id, context: slotProps.modalContext as InternalModalContext }, () => slots.default?.(slotProps)),
+                        h(
+                            ModalDialog,
+                            { key: slotProps.id, context: slotProps.modalContext as InternalModalContext, title: props.title, description: props.description },
+                            {
+                                ...(slots.default && { default: () => slots.default!(slotProps) }),
+                                ...(slots.header && { header: () => slots.header!(slotProps) }),
+                                ...(slots.footer && { footer: () => slots.footer!(slotProps) }),
+                            },
+                        ),
                 },
             )
     },

@@ -174,6 +174,12 @@ The modals beneath the top one no longer blur. They cascade instead: they shrink
 putConfig('stack', 'blur')
 ```
 
+Slideovers now stay within the screen and scroll their content inside, so a [header and footer](/v4/basic-usage#header-and-footer) stay in view. To let the screen scroll the whole slideover again, set the [`scroll`](/v4/configuration#scroll) option:
+
+```js
+putConfig('slideover.scroll', 'outside')
+```
+
 ### Redirecting Back From a Modal
 
 **Likelihood Of Impact: Medium**

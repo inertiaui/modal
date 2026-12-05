@@ -1,12 +1,19 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 
 import { flushPrefetchedModals, prefetch, stack, visitModal, type CloseReason, type Modal } from '../../common'
+import type { ResolvedModalConfig } from './types'
 
 /**
  * The modal a component renders in, a page modal or a local modal, as the stack holds it.
  */
 export const ModalContext = createContext<Modal | null>(null)
 ModalContext.displayName = 'InertiaUIModalContext'
+
+/**
+ * The resolved config of the modal a component renders in, so its parts know the type.
+ */
+export const ModalConfigContext = createContext<ResolvedModalConfig | null>(null)
+ModalConfigContext.displayName = 'InertiaUIModalConfigContext'
 
 /*
  * The core changes the stack and its modals in place. Components memoize on
@@ -23,7 +30,18 @@ const views = new WeakMap<Modal, { key: unknown[]; view: Modal }>()
  * changes. It reads, writes, and calls through to the modal itself.
  */
 export function viewOf(modal: Modal): Modal {
-    const key = [modal.state, modal.page, modal.props, modal.config, modal.component, modal.portalContainer, modal.index, modal.onTopOfStack]
+    const key = [
+        modal.state,
+        modal.page,
+        modal.props,
+        modal.config,
+        modal.component,
+        modal.portalContainer,
+        modal.labelledBy,
+        modal.describedBy,
+        modal.index,
+        modal.onTopOfStack,
+    ]
     const cached = views.get(modal)
 
     if (cached && cached.key.every((value, index) => value === key[index])) {

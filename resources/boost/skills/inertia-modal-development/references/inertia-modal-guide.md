@@ -115,7 +115,7 @@ Import the theme after Tailwind. Apps on a Laravel starter kit also import `shad
 
 Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the Sheet. Dark mode follows the app's `dark` variant. Customize the look with these tokens:
 
-- Colors: `--color-iui-modal-surface`, `-foreground`, `-border`, `-backdrop`, `-close`, `-close-hover`, `-ring`, and `-ring-offset`, each with the `--color-iui-modal-` prefix.
+- Colors: `--color-iui-modal-surface`, `-foreground`, `-muted-foreground` (the description), `-border`, `-backdrop`, `-close`, `-close-hover`, `-ring`, and `-ring-offset`, each with the `--color-iui-modal-` prefix.
 - `--radius-iui-modal` and `--shadow-iui-modal`.
 - `--spacing-iui-modal-padding` for modals and `--spacing-iui-modal-slideover-padding` for slideovers.
 - `--container-iui-modal-sm` through `--container-iui-modal-7xl`, the widths of the `maxWidth` values. Redefining a token changes what that value means for every modal.
@@ -128,7 +128,7 @@ Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the She
 }
 ```
 
-All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, and the panel has `data-position`, `data-inertiaui-modal-entered`, `data-stack` with its stack style, and `data-stack-depth` while other modals are open on top of it. The panel also gets the `--iui-modal-stack-depth` and `--iui-modal-stack-offset` variables, for custom stack styles in CSS.
+All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. Inside the panel, `.im-{type}-header`, `.im-{type}-title`, `.im-{type}-description`, `.im-{type}-body`, and `.im-{type}-footer` render once the modal has a header, footer, or inside scroll. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, `aria-labelledby` and `aria-describedby` while a title or description renders, and a `role` on the div dialog or for `alertdialog`. The panel has `data-position`, `data-inertiaui-modal-entered`, `data-stack` with its stack style, and `data-stack-depth` while other modals are open on top of it. The panel also gets the `--iui-modal-stack-depth` and `--iui-modal-stack-offset` variables, for custom stack styles in CSS.
 
 Prefer tokens over replacing `panelClasses` or `paddingClasses`: a custom value replaces the default classes, including their token utilities.
 
@@ -226,11 +226,11 @@ return Inertia::render('Users/Index', [
 ```
 
 - `ModalVisit` methods: `method`, `navigate`, `replace`, `progress(bool $show = true, ?int $delay = null)`, `data`, `headers`, `config` (a `ModalConfig` or a closure that receives one), and `queryStringArrayFormat`.
-- `ModalConfig` methods: `modal`, `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `blocking`, `maxWidth` (`sm` to `7xl`, anything else throws), `position` with a `ModalPosition` enum or the `top`, `center`, `bottom`, `left`, and `right` shortcuts, `paddingClasses`, `panelClasses`, and `stack`.
+- `ModalConfig` methods: `modal`, `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `blocking`, `maxWidth` (`sm` to `7xl`, anything else throws), `position` with a `ModalPosition` enum or the `top`, `center`, `bottom`, `left`, and `right` shortcuts, `paddingClasses`, `panelClasses`, `stack`, `role` with a `ModalRole` enum (`Dialog` or `AlertDialog`), and `scroll` with a `ModalScroll` enum (`Outside` or `Inside`).
 
 ## Components
 
-Import everything from `@inertiaui/modal-vue` or `@inertiaui/modal-react`: `ModalLink`, `Modal`, `HeadlessModal`, `Deferred`, `WhenVisible`, `InfiniteScroll`, `useModal`, `useModalStack`, `visitModal`, `prefetch`, `flushPrefetchedModals`, `putConfig`, `getConfig`, `resetConfig`, `withModal`, and `ModalRoot`. Types include `ModalInstance`, `ModalConfig`, `ModalTypeConfig`, `VisitOptions`, `ReloadOptions`, `BeforeCloseEvent`, and `CloseReason`, plus `HeadlessModalSlotProps` and `ModalContext` in Vue, or `HeadlessModalRenderProps` in React. `ModalInstance` is a type only.
+Import everything from `@inertiaui/modal-vue` or `@inertiaui/modal-react`: `ModalLink`, `Modal`, `HeadlessModal`, `ModalTitle`, `ModalDescription`, `ModalHeader`, `ModalFooter`, `Deferred`, `WhenVisible`, `InfiniteScroll`, `useModal`, `useModalStack`, `visitModal`, `prefetch`, `flushPrefetchedModals`, `putConfig`, `getConfig`, `resetConfig`, `withModal`, and `ModalRoot`. Types include `ModalInstance`, `ModalConfig`, `ModalTypeConfig`, `VisitOptions`, `ReloadOptions`, `BeforeCloseEvent`, and `CloseReason`, plus `HeadlessModalSlotProps` and `ModalContext` in Vue, or `HeadlessModalRenderProps` and `StyledModalProps` in React. `ModalInstance` is a type only.
 
 ### `ModalLink`
 
@@ -258,7 +258,7 @@ Works like Inertia's `Link`, but opens the URL in a modal. It renders an `<a>` b
 
 ### `Modal`
 
-Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props plus `close`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, and `modalContext`, the same object `useModal()` returns:
+Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props plus `close`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, `titleId`, `descriptionId`, and `modalContext`, the same object `useModal()` returns:
 
 ```vue
 <Modal v-slot="{ close, reload }">
@@ -275,18 +275,50 @@ Wraps the content of a modal page component. Add `slideover` for a slideover. It
 - Events: `success`, `close`, `focus`, `blur`, and `after-leave`, as `onSuccess` and so on in React. Other listeners receive the events the modal emits.
 - A ref on `Modal` has the same methods and state, such as `modalRef.value.close()` in Vue or `modalRef.current.close()` in React.
 - `Modal` also takes every [configuration](#configuration) prop.
+- `title` and `description` props render a header with the title and description, and the dialog's `aria-labelledby` and `aria-describedby` point to them. For your own markup, use `<ModalTitle>` (an `h2`) and `<ModalDescription>` (a `p`) anywhere in the modal instead. One of each per modal.
+- `role="alertdialog"` for confirmations and other urgent messages. Give an alert dialog a title and description.
+- For a long form, set `scroll="inside"` and pass the header and footer separately: the `header` and `footer` slots in Vue, which receive the slot props, or the `header` and `footer` props in React, which take an element or a function of the render props. The modal stays within the screen and only the body scrolls, so the footer's buttons stay in view. Slideovers scroll inside by default. A submit button in the footer sits outside the form, so give the form an `id` and the button `form="that-id"`:
+
+```vue
+<Modal scroll="inside" title="Edit profile">
+    <form id="profile-form" @submit.prevent="submit"><!-- many fields --></form>
+
+    <template #footer="{ close }">
+        <button type="button" @click="close">Cancel</button>
+        <button type="submit" form="profile-form">Save</button>
+    </template>
+</Modal>
+```
+
+```jsx
+<Modal
+    scroll="inside"
+    title="Edit profile"
+    footer={({ close }) => (
+        <>
+            <button type="button" onClick={close}>Cancel</button>
+            <button type="submit" form="profile-form">Save</button>
+        </>
+    )}
+>
+    <form id="profile-form" onSubmit={submit}>{/* many fields */}</form>
+</Modal>
+```
+
+- `ModalHeader` and `ModalFooter` render the look of the header and footer anywhere in the default slot, but scroll along with the body.
+- `putConfig('closeLabel', '...')` translates the close button's screen reader text.
 
 ### `HeadlessModal`
 
-Has the same props, slot props, events, and ref as `Modal`, but renders no dialog. A custom UI renders the dialog and backdrop, moves focus, locks scrolling, and handles the Esc key and outside clicks itself, only while `onTopOfStack` is true and as far as `config.closeExplicitly` and `config.closeOnClickOutside` allow. Pass the reason to `close`, such as `close('escape')`. Once `isOpen` turns `false`, play the leave transition, then call `afterLeave` to remove the modal from the stack.
+Has the same props, slot props, events, and ref as `Modal`, but renders no dialog. A custom UI renders the dialog and backdrop, moves focus, locks scrolling, and handles the Esc key and outside clicks itself, only while `onTopOfStack` is true and as far as `config.closeExplicitly` and `config.closeOnClickOutside` allow. Pass the reason to `close`, such as `close('escape')`. Once `isOpen` turns `false`, play the leave transition, then call `afterLeave` to remove the modal from the stack. Set the dialog's `role` from `config.role`, and its `aria-labelledby` and `aria-describedby` to the `titleId` and `descriptionId` slot props. `ModalTitle` and `ModalDescription` render with those ids.
 
 ### `useModal`
 
 Returns the modal from any component rendered inside a modal, including local modals, and `null` outside a modal. The component that declares a local `<Modal name>` sits outside it, so use the slot props or a ref there. In React, it returns a new object whenever the modal changes, such as after a reload or once it starts closing, and the component re-renders. An effect with `modal` in its dependencies therefore runs again after every reload, so an effect that calls `modal.reload()` must depend on `modal.id` instead, or it loops. Compare modals by `id`, not by identity.
 
-In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs. Read `.value` in script, such as `modal.isOpen.value`. Templates unwrap only refs you destructured, such as `const { props } = useModal()`. The `id` and `name` are plain values, and `instance` holds the modal instance that `visitModal` resolves to.
+In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs. Read `.value` in script, such as `modal.isOpen.value`. Templates unwrap only refs you destructured, such as `const { props } = useModal()`. The `id`, `name`, `titleId`, and `descriptionId` are plain values, and `instance` holds the modal instance that `visitModal` resolves to.
 
-- State: `id`, `name`, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer`.
+- State: `id`, `name`, `titleId`, `descriptionId`, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer`.
 - Methods: `close(reason?)`, which resolves to `false` when a before-close callback kept the modal open; `onBeforeClose(callback)`, which returns a function that removes the callback; `emit`, `on`, `off`, `reload`, `poll`, `getParentModal`, and `getChildModal`.
 
 Inside a modal, Inertia's `usePage()`, and `$page` in Vue templates, return the page beneath the modals. Read the modal's props from the component's props or `useModal().props`.
@@ -517,6 +549,8 @@ putConfig({
     portal: 'body',             // a selector or an element
     skeleton: null,             // a page component
     stack: 'cascade',           // how modals beneath another look: cascade, dim, hide, blur, or your own name
+    role: 'dialog',             // or 'alertdialog'
+    closeLabel: 'Close',        // the close button's text for screen readers
     modal: {
         closeButton: true,
         closeExplicitly: false,
@@ -525,6 +559,7 @@ putConfig({
         paddingClasses: 'p-iui-modal-padding',
         panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
         position: 'center',     // top, center, or bottom
+        scroll: 'outside',      // the screen scrolls the whole modal
     },
     slideover: {
         closeButton: true,
@@ -534,6 +569,7 @@ putConfig({
         paddingClasses: 'p-iui-modal-slideover-padding',
         panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
         position: 'right',      // left or right
+        scroll: 'inside',       // only the body scrolls, between the header and footer
     },
 })
 
@@ -542,7 +578,7 @@ putConfig('modal.maxWidth', 'xl')
 
 `getConfig('modal.maxWidth')` reads an option, and `resetConfig()` restores the defaults. There is no `appElement` option.
 
-The per-modal props, on `ModalLink`, `Modal`, `HeadlessModal`, or the `config` option of `visitModal`, are `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `maxWidth` (`sm` to `7xl`), `position`, `paddingClasses`, `panelClasses`, `portal`, `blocking`, and `stack`. Vue templates may write them in kebab case, such as `:close-explicitly="true"`.
+The per-modal props, on `ModalLink`, `Modal`, `HeadlessModal`, or the `config` option of `visitModal`, are `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `maxWidth` (`sm` to `7xl`), `position`, `paddingClasses`, `panelClasses`, `portal`, `blocking`, `stack`, `role` (`dialog` or `alertdialog`), and `scroll` (`outside` or `inside`). On `ModalLink`, a `role` other than these two stays on the link element. Vue templates may write them in kebab case, such as `:close-explicitly="true"`.
 
 `blocking: false` makes a non-modal dialog. The page stays interactive and scrollable, there is no backdrop, the Esc key works only while focus is inside the dialog, and outside clicks never close it.
 

@@ -6,6 +6,8 @@ namespace Tests\Unit;
 
 use InertiaUI\Modal\ModalConfig;
 use InertiaUI\Modal\ModalPosition;
+use InertiaUI\Modal\ModalRole;
+use InertiaUI\Modal\ModalScroll;
 use InertiaUI\Modal\ModalType;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,6 +35,8 @@ class ModalConfigTest extends TestCase
             'panelClasses' => null,
             'position' => null,
             'stack' => null,
+            'role' => null,
+            'scroll' => null,
         ], $config->toArray());
     }
 
@@ -61,6 +65,22 @@ class ModalConfigTest extends TestCase
     {
         $this->assertSame('dim', ModalConfig::new()->stack('dim')->toArray()['stack']);
         $this->assertNull(ModalConfig::new()->stack('dim')->stack(null)->toArray()['stack']);
+    }
+
+    #[Test]
+    public function it_can_set_the_role()
+    {
+        $this->assertSame('alertdialog', ModalConfig::new()->role(ModalRole::AlertDialog)->toArray()['role']);
+        $this->assertSame('dialog', ModalConfig::new()->role(ModalRole::Dialog)->toArray()['role']);
+        $this->assertNull(ModalConfig::new()->role(ModalRole::AlertDialog)->role(null)->toArray()['role']);
+    }
+
+    #[Test]
+    public function it_can_set_the_scroll_behavior()
+    {
+        $this->assertSame('inside', ModalConfig::new()->scroll(ModalScroll::Inside)->toArray()['scroll']);
+        $this->assertSame('outside', ModalConfig::new()->scroll(ModalScroll::Outside)->toArray()['scroll']);
+        $this->assertNull(ModalConfig::new()->scroll(ModalScroll::Inside)->scroll(null)->toArray()['scroll']);
     }
 
     #[Test]
@@ -180,7 +200,9 @@ class ModalConfigTest extends TestCase
             ->paddingClasses('p-4')
             ->panelClasses('bg-white')
             ->center()
-            ->stack('hide');
+            ->stack('hide')
+            ->role(ModalRole::AlertDialog)
+            ->scroll(ModalScroll::Inside);
 
         $this->assertEquals([
             'type' => ModalType::Modal->value,
@@ -195,6 +217,8 @@ class ModalConfigTest extends TestCase
             'panelClasses' => 'bg-white',
             'position' => ModalPosition::Center->value,
             'stack' => 'hide',
+            'role' => 'alertdialog',
+            'scroll' => 'inside',
         ], $config->toArray());
     }
 }

@@ -3,7 +3,17 @@ import { computed, inject, markRaw, shallowRef, type ComputedRef, type Injection
 
 import { flushPrefetchedModals, getConfig, getConfigByType, prefetch, stack, visitModal, type Modal } from '../../common'
 import type { CloseOptions, ModalTypeConfig } from '../../common'
-import type { BeforeCloseCallback, CloseReason, ModalEventListener, ModalProps, PollOptions, ReloadOptions, StackStyle } from '../../common'
+import type {
+    BeforeCloseCallback,
+    CloseReason,
+    ModalEventListener,
+    ModalProps,
+    ModalRole,
+    ModalScroll,
+    PollOptions,
+    ReloadOptions,
+    StackStyle,
+} from '../../common'
 
 /**
  * The options of a modal once the component, the link or visit, and the config are combined.
@@ -20,6 +30,8 @@ export interface ResolvedModalConfig {
     panelClasses: string
     portal: string | HTMLElement
     stack: StackStyle
+    role: ModalRole
+    scroll: ModalScroll
 }
 
 /**
@@ -31,6 +43,10 @@ export interface ModalContext {
     readonly id: string
     /** The name of a local modal. */
     readonly name: string | null
+    /** The id for the element that names the dialog, for its aria-labelledby. */
+    readonly titleId: string
+    /** The id for the element that describes the dialog, for its aria-describedby. */
+    readonly descriptionId: string
     /** The modal in the stack, as visitModal() resolves it. */
     readonly instance: Modal
     readonly props: ComputedRef<Record<string, unknown>>
@@ -75,6 +91,10 @@ export interface HeadlessModalSlotProps {
     emit: ModalContext['emit']
     getParentModal: ModalContext['getParentModal']
     getChildModal: ModalContext['getChildModal']
+    /** The id for the element that names the dialog, for its aria-labelledby. */
+    titleId: string
+    /** The id for the element that describes the dialog, for its aria-describedby. */
+    descriptionId: string
     /** The props of the page modal, or of the local modal as passed to visitModal(). */
     [prop: string]: unknown
 }
@@ -164,6 +184,8 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
         panelClasses: classes('panelClasses'),
         portal: options.portal ?? component.portal ?? (getConfig('portal') as string | HTMLElement),
         stack: options.stack ?? component.stack ?? (getConfig('stack') as StackStyle),
+        role: options.role ?? component.role ?? (getConfig('role') as ModalRole),
+        scroll: pick('scroll'),
     }
 }
 
@@ -186,6 +208,8 @@ export function contextFor(modal: Modal): InternalModalContext {
     const context: InternalModalContext = {
         id: modal.id,
         name: modal.name,
+        titleId: modal.titleId,
+        descriptionId: modal.descriptionId,
         instance: markRaw(modal),
         props: live(() => modal.props),
         config: computed(() => resolveConfig(declared.value(), modal.config)),

@@ -6,6 +6,7 @@ import { stack, visitModal, type Modal as ModalInstance } from '../../common'
 import { useModal, useModalStack } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
+import { ModalDescription, ModalTitle } from '../src/ModalParts'
 import type { HeadlessModalRenderProps, ModalRef } from '../src/types'
 import { open, renderApp } from './app'
 import { components, modalPage, page, respondWith } from './setup'
@@ -56,6 +57,30 @@ describe('HeadlessModal', () => {
 
         await act(async () => received!.afterLeave())
         expect(stack.modals).toEqual([])
+    })
+
+    it('gives its render function the ids of the title and description, which ModalTitle and ModalDescription render with', async () => {
+        components.HeadlessTitled = () => (
+            <HeadlessModal>
+                {({ titleId, descriptionId }) => (
+                    <div role="dialog" aria-labelledby={titleId} aria-describedby={descriptionId}>
+                        <ModalTitle>Invite member</ModalTitle>
+                        <ModalDescription>They get an email.</ModalDescription>
+                    </div>
+                )}
+            </HeadlessModal>
+        )
+
+        renderApp()
+        respondWith(modalPage('HeadlessTitled', '/headless-titled'))
+        const modal = await open('/headless-titled')
+        const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+
+        expect(dialog.getAttribute('aria-labelledby')).toBe(`${modal.id}-title`)
+        expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)!.outerHTML).toBe(
+            `<h2 id="${modal.id}-title" class="im-modal-title text-lg leading-none font-semibold">Invite member</h2>`,
+        )
+        expect(document.getElementById(dialog.getAttribute('aria-describedby')!)!.textContent).toBe('They get an email.')
     })
 
     it('renders local modals with their props, and useModal() inside them (#203)', async () => {

@@ -1,10 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { putConfig, stack, type CloseReason } from '../../common'
 import { useModal } from '../src/context'
 import Modal from '../src/Modal'
+import { ModalDescription, ModalTitle } from '../src/ModalParts'
 import type { HeadlessModalProps } from '../src/types'
 import { open, renderApp } from './app'
 import { components, modalPage, respondWith } from './setup'
@@ -46,10 +48,19 @@ describe('Modal', () => {
         expect(dialog.dataset.inertiauiModalIndex).toBe('0')
         expect(dialog.querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-lg')
 
+        // The native dialog has the dialog role of its own, and nothing names it without a title
+        expect(['role', 'aria-labelledby', 'aria-describedby'].filter((attribute) => dialog.hasAttribute(attribute))).toEqual([])
+        expect(dialog.querySelector('.im-modal-positioner')!.className).toBe('im-modal-positioner flex min-h-full justify-center items-center')
+        expect(dialog.querySelector('.im-modal-wrapper')!.className).toBe('im-modal-wrapper w-full sm:max-w-iui-modal-lg')
+
         const content = dialog.querySelector<HTMLElement>('.im-modal-content')!
         expect(content.dataset.inertiauiModalEntered).toBe('true')
-        expect(content.className).toContain('p-iui-modal-padding rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface')
-        expect(content.querySelector('.im-close-button')).not.toBeNull()
+        expect(content.className).toBe(
+            'im-modal-content relative outline-none p-iui-modal-padding rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+        )
+        // The content sits in the panel itself, without a body around it
+        expect([...content.children].map((child) => child.tagName)).toEqual(['BUTTON', 'INPUT', 'BUTTON'])
+        expect(content.querySelector('.im-close-button')!.textContent).toBe('Close')
         expect(document.activeElement).toBe(screen.getByText('First'))
     })
 
@@ -239,5 +250,177 @@ describe('Modal', () => {
         await open('/search')
 
         expect(document.activeElement).toBe(screen.getByLabelText('Search'))
+    })
+    it('names and describes the dialog with the title and description props, by ids of each modal', async () => {
+        components.Titled = () => (
+            <Modal title="Edit user" description="Change the name of Ann.">
+                <input aria-label="Name" />
+            </Modal>
+        )
+
+        renderApp()
+        respondWith(modalPage('Titled', '/titled'))
+        respondWith(modalPage('Titled', '/titled'))
+        const first = await open('/titled')
+        const second = await open('/titled')
+        const [bottom, top] = dialogs()
+        const referenced = (dialog: HTMLElement, attribute: string) => document.getElementById(dialog.getAttribute(attribute) ?? '')
+
+        expect(referenced(top, 'aria-labelledby')!.outerHTML).toBe(
+            `<h2 id="${second.id}-title" class="im-modal-title text-lg leading-none font-semibold">Edit user</h2>`,
+        )
+        expect(referenced(top, 'aria-describedby')!.outerHTML).toBe(
+            `<p id="${second.id}-description" class="im-modal-description text-iui-modal-muted-foreground text-sm">Change the name of Ann.</p>`,
+        )
+        expect(referenced(bottom, 'aria-labelledby')!.closest('.im-dialog')).toBe(bottom)
+        expect([bottom.getAttribute('aria-labelledby'), bottom.getAttribute('aria-describedby')]).toEqual([first.titleId, first.descriptionId])
+        expect(top.hasAttribute('role')).toBe(false)
+
+        const content = top.querySelector('.im-modal-content')!
+        expect(content.className).toContain('im-modal-content relative outline-none flex min-h-0 flex-col gap-4 p-iui-modal-padding')
+        expect(content.firstElementChild!.className).toBe('im-modal-header flex flex-col gap-2 text-center sm:text-left shrink-0')
+        // Outside, the body doesn't scroll on its own, and the positioner keeps its height
+        expect(content.querySelector('.im-modal-body')!.className).toBe('im-modal-body')
+        expect(content.querySelector('.im-modal-body > input')).not.toBeNull()
+        expect(top.querySelector('.im-modal-positioner')!.className).toContain('min-h-full')
+    })
+
+    it('points the dialog to a ModalTitle and ModalDescription in its content only while they render', async () => {
+        function Toggled() {
+            const [shown, setShown] = useState(true)
+
+            return (
+                <Modal>
+                    {shown ? (
+                        <>
+                            <ModalTitle>Invite</ModalTitle>
+                            <ModalDescription className="mt-1">They get an email.</ModalDescription>
+                        </>
+                    ) : (
+                        <p>Invited</p>
+                    )}
+                    <button type="button" onClick={() => setShown(false)}>
+                        Send
+                    </button>
+                </Modal>
+            )
+        }
+
+        components.Toggled = Toggled
+
+        renderApp()
+        respondWith(modalPage('Toggled', '/toggled'))
+        const modal = await open('/toggled')
+        const [dialog] = dialogs()
+
+        expect(dialog.getAttribute('aria-labelledby')).toBe(modal.titleId)
+        expect(dialog.getAttribute('aria-describedby')).toBe(modal.descriptionId)
+        expect(document.getElementById(modal.descriptionId)!.className).toBe('im-modal-description text-iui-modal-muted-foreground text-sm mt-1')
+
+        await act(async () => fireEvent.click(screen.getByText('Send')))
+
+        expect(dialog.hasAttribute('aria-labelledby')).toBe(false)
+        expect(dialog.hasAttribute('aria-describedby')).toBe(false)
+        expect([modal.labelledBy, modal.describedBy]).toEqual([null, null])
+    })
+
+    it('takes the alertdialog role from the component, the visit, or the config, also on the div dialog', async () => {
+        components.Confirm = () => <Modal role="alertdialog" title="Delete Ann?" />
+
+        renderApp()
+        respondWith(modalPage('Confirm', '/confirm'))
+        respondWith(modalPage('Confirm', '/confirm'))
+        await open('/confirm')
+        await open('/confirm', { config: { role: 'dialog' } })
+
+        expect(dialogs().map((dialog) => dialog.getAttribute('role'))).toEqual(['alertdialog', null])
+
+        await act(async () => stack.reset())
+        putConfig({ useNativeDialog: false, role: 'alertdialog' })
+        await openEditUser()
+        await openEditUser({ config: { role: 'dialog' } })
+
+        expect(dialogs().map((dialog) => [dialog.tagName, dialog.getAttribute('role')])).toEqual([
+            ['DIV', 'alertdialog'],
+            ['DIV', 'dialog'],
+        ])
+    })
+
+    it('reads the label of the close button from the config', async () => {
+        putConfig('closeLabel', 'Sluiten')
+        renderApp()
+        await openEditUser()
+
+        expect(document.querySelector('.im-close-button')!.textContent).toBe('Sluiten')
+    })
+
+    it('scrolls only the body inside, between the header and footer, and gives the render functions its props', async () => {
+        components.LongForm = () => (
+            <Modal
+                scroll="inside"
+                header={<ModalTitle>Edit profile</ModalTitle>}
+                footer={({ close }) => (
+                    <button type="button" onClick={close}>
+                        Cancel
+                    </button>
+                )}
+            >
+                <input aria-label="Name" />
+            </Modal>
+        )
+
+        renderApp()
+        respondWith(modalPage('LongForm', '/long-form'))
+        const modal = await open('/long-form')
+        const [dialog] = dialogs()
+        const content = dialog.querySelector<HTMLElement>('.im-modal-content')!
+
+        expect(dialog.querySelector('.im-modal-positioner')!.className).toBe('im-modal-positioner flex h-full justify-center items-center')
+        expect(dialog.querySelector('.im-modal-wrapper')!.className).toBe('im-modal-wrapper w-full flex max-h-full flex-col sm:max-w-iui-modal-lg')
+        expect(content.className).toContain('flex min-h-0 flex-col gap-4 p-iui-modal-padding rounded-iui-modal')
+        expect([...content.children].map((child) => child.className)).toEqual([
+            'im-modal-header flex flex-col gap-2 text-center sm:text-left shrink-0',
+            'im-modal-body -m-1 min-h-0 flex-auto overflow-y-auto p-1',
+            'im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end shrink-0',
+            expect.stringContaining('im-close-button'),
+        ])
+        expect(dialog.getAttribute('aria-labelledby')).toBe(modal.titleId)
+        expect(document.activeElement).toBe(content.querySelector('.im-modal-body > input'))
+
+        await act(async () => fireEvent.click(screen.getByText('Cancel')))
+
+        expect(modal.state).toBe('closed')
+    })
+
+    it('scrolls a slideover inside by default, with the header and footer of the Sheet', async () => {
+        components.Sheet = () => (
+            <Modal title="Edit profile" description="Change your details." footer="Save">
+                <input aria-label="Name" />
+            </Modal>
+        )
+
+        renderApp()
+        respondWith(modalPage('Sheet', '/sheet'))
+        await open('/sheet', { config: { slideover: true } })
+        const [inside] = dialogs()
+
+        expect(inside.querySelector('.im-slideover-positioner')!.className.split(' ')).toContain('h-full')
+        expect([...inside.querySelector('.im-slideover-content')!.children].map((child) => child.className)).toEqual([
+            'im-slideover-header flex flex-col gap-1.5 shrink-0',
+            'im-slideover-body -m-1 min-h-0 flex-auto overflow-y-auto p-1',
+            'im-slideover-footer mt-auto flex flex-col gap-2 shrink-0',
+            expect.stringContaining('im-close-button'),
+        ])
+        expect(inside.querySelector('h2')!.className).toBe('im-slideover-title font-semibold')
+        expect(inside.querySelector('p')!.className).toBe('im-slideover-description text-iui-modal-muted-foreground text-sm')
+
+        await act(async () => stack.reset())
+        putConfig('slideover.scroll', 'outside')
+        await openEditUser({ config: { slideover: true } })
+        const [outside] = dialogs()
+
+        expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).toContain('min-h-full')
+        expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).not.toContain('h-full')
+        expect(outside.querySelector('.im-slideover-body')).toBeNull()
     })
 })

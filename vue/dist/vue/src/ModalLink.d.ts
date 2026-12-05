@@ -1,10 +1,14 @@
 import { RequestPayload } from '@inertiajs/core';
 import { PropType } from 'vue';
-import { BeforeCloseCallback, HttpMethod, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
+import { BeforeCloseCallback, HttpMethod, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
 /**
  * A link that opens its URL in a modal, or a local modal when it starts with #.
  */
 declare const _default: import('vue').DefineComponent<import('vue').ExtractPropTypes<{
+    role: {
+        type: PropType<ModalRole | (string & {})>;
+        default: undefined;
+    };
     slideover: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -47,6 +51,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     stack: {
         readonly type: PropType<import('./inertiauiModal').StackStyle>;
+        readonly default: undefined;
+    };
+    scroll: {
+        readonly type: PropType<import('./inertiauiModal').ModalScroll>;
         readonly default: undefined;
     };
     href: {
@@ -106,6 +114,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
 }>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "error" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "blur" | "error" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+    role: {
+        type: PropType<ModalRole | (string & {})>;
+        default: undefined;
+    };
     slideover: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -148,6 +160,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     stack: {
         readonly type: PropType<import('./inertiauiModal').StackStyle>;
+        readonly default: undefined;
+    };
+    scroll: {
+        readonly type: PropType<import('./inertiauiModal').ModalScroll>;
         readonly default: undefined;
     };
     href: {
@@ -210,8 +226,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     onError?: ((...args: any[]) => any) | undefined;
     onPrefetched?: ((...args: any[]) => any) | undefined;
     onPrefetching?: ((...args: any[]) => any) | undefined;
-    onBlur?: ((...args: any[]) => any) | undefined;
     onClose?: ((...args: any[]) => any) | undefined;
+    onBlur?: ((...args: any[]) => any) | undefined;
     onFocus?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
@@ -221,6 +237,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     progress: ProgressOption;
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
+    role: (string & {}) | ModalRole;
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;
@@ -228,6 +245,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
+    scroll: import('./inertiauiModal').ModalScroll;
     data: RequestPayload;
     method: import('@inertiajs/core').Method;
     headers: Record<string, string>;

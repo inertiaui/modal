@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use InertiaUI\Modal\ModalConfig;
+use InertiaUI\Modal\ModalRole;
+use InertiaUI\Modal\ModalScroll;
 use InertiaUI\Modal\ModalVisit;
 use InertiaUI\Modal\QueryStringArrayFormat;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -116,7 +118,7 @@ class ModalVisitTest extends TestCase
     public function it_can_set_a_modal_config_from_a_callable()
     {
         $visit = ModalVisit::new()->config(function (ModalConfig $config) {
-            $config->slideover()->maxWidth('3xl');
+            $config->slideover()->maxWidth('3xl')->role(ModalRole::AlertDialog)->scroll(ModalScroll::Outside);
         });
 
         $this->assertEquals([
@@ -132,6 +134,8 @@ class ModalVisitTest extends TestCase
             'panelClasses' => null,
             'position' => null,
             'stack' => null,
+            'role' => 'alertdialog',
+            'scroll' => 'outside',
         ], $visit->toArray()['config']);
     }
 

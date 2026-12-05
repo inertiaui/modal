@@ -1,6 +1,6 @@
 import type { PropType } from 'vue'
 
-import type { ModalProps, StackStyle } from '../../common'
+import type { ModalProps, ModalRole, ModalScroll, StackStyle } from '../../common'
 
 /**
  * The modal options that Modal, HeadlessModal, and ModalLink accept as props.
@@ -19,6 +19,8 @@ export const modalOptionProps = {
     panelClasses: { type: [String, Boolean] as PropType<string | false>, default: undefined },
     portal: { type: [String, Object] as PropType<string | HTMLElement | null>, default: undefined },
     stack: { type: String as PropType<StackStyle>, default: undefined },
+    role: { type: String as PropType<ModalRole>, default: undefined },
+    scroll: { type: String as PropType<ModalScroll>, default: undefined },
 } as const
 
 /**

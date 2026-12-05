@@ -5,7 +5,6 @@ By default, opening a modal doesn't change the URL. The page stays where it is, 
 * Users may bookmark the modal and share its URL with others.
 * The modal becomes part of the browser history, so the back and forward buttons close and reopen it.
 * The modal URL opens in a new tab, with the modal over the page it belongs to.
-* With [server-side rendering](https://inertiajs.com/docs/v3/advanced/server-side-rendering), search engines may index the modal content.
 
 ## Define a Base Route
 

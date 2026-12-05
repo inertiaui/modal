@@ -85,6 +85,8 @@ The `useModal` function works in every modal, including [local modals](/v4/local
 | --- | --- |
 | `id` | The modal's unique ID |
 | `name` | The name of a [local modal](/v4/local-modals), or `null` |
+| `titleId` | The ID of the modal's [title](/v4/basic-usage#title-and-description), which names the dialog |
+| `descriptionId` | The ID of the modal's description, which describes the dialog |
 | `props` | The modal's props |
 | `config` | The [configuration](/v4/configuration) of the modal |
 | `index` | The modal's position in the stack |
@@ -102,7 +104,7 @@ The `useModal` function works in every modal, including [local modals](/v4/local
 | `getParentModal` | Function to get the modal beneath this one |
 | `getChildModal` | Function to get the modal on top of this one |
 
-In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs, so they stay up to date, also once you destructure them. Read their `value` in your script, such as `modal.isOpen.value`. A template unwraps a ref you destructured, like `props` in the example above, but not a ref you read from the object.
+In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs, so they stay up to date, also once you destructure them. The `id`, `name`, `titleId`, and `descriptionId` are plain values. Read their `value` in your script, such as `modal.isOpen.value`. A template unwraps a ref you destructured, like `props` in the example above, but not a ref you read from the object.
 
 The modal instance that [`visitModal`](/v4/basic-usage#the-modal-instance) resolves to has the same properties and methods. In Vue, its state values are plain values instead of computed refs.
 

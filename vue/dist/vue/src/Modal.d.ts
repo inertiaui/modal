@@ -1,8 +1,9 @@
 import { SlotsType, VNodeChild } from 'vue';
 import { HeadlessModalSlotProps } from './context';
+type ModalSlot = (props: HeadlessModalSlotProps) => VNodeChild;
 /**
  * The styled modal: a dialog in the look of the shadcn/ui Dialog, or of the
- * Sheet when it's a slideover. Its slot receives the props of HeadlessModal.
+ * Sheet when it's a slideover. Its slots receive the props of HeadlessModal.
  */
 declare const _default: import('vue').DefineComponent<import('vue').ExtractPropTypes<{
     slideover: {
@@ -49,8 +50,20 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').StackStyle>;
         readonly default: undefined;
     };
+    role: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalRole>;
+        readonly default: undefined;
+    };
+    scroll: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalScroll>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
+    /** The title in the header, which names the dialog. */
+    title: StringConstructor;
+    /** The description beneath the title, which describes the dialog. */
+    description: StringConstructor;
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
 }>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
@@ -98,12 +111,25 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').StackStyle>;
         readonly default: undefined;
     };
+    role: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalRole>;
+        readonly default: undefined;
+    };
+    scroll: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalScroll>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
+    /** The title in the header, which names the dialog. */
+    title: StringConstructor;
+    /** The description beneath the title, which describes the dialog. */
+    description: StringConstructor;
 }>> & Readonly<{}>, {
     slideover: boolean;
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
+    role: import('./inertiauiModal').ModalRole;
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;
@@ -111,8 +137,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
+    scroll: import('./inertiauiModal').ModalScroll;
     blocking: boolean;
 }, SlotsType<{
-    default?: (props: HeadlessModalSlotProps) => VNodeChild;
+    default?: ModalSlot;
+    header?: ModalSlot;
+    footer?: ModalSlot;
 }>, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
 export default _default;

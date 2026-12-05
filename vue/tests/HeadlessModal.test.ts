@@ -6,6 +6,7 @@ import { stack, visitModal } from '../../common'
 import { useModal, useModalStack, type HeadlessModalSlotProps, type ModalContext, type ModalRef } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
+import { ModalDescription, ModalTitle } from '../src/ModalParts'
 import { open, renderApp } from './app'
 import { components, modalPage, respondWith } from './setup'
 
@@ -68,6 +69,30 @@ describe('HeadlessModal', () => {
         received.afterLeave()
         await flushPromises()
         expect(stack.modals).toEqual([])
+    })
+
+    it('gives its slot the ids of the title and description, which ModalTitle and ModalDescription render with', async () => {
+        components.HeadlessTitled = defineComponent({
+            setup: () => () =>
+                h(HeadlessModal, null, {
+                    default: ({ titleId, descriptionId }: HeadlessModalSlotProps) =>
+                        h('div', { role: 'dialog', 'aria-labelledby': titleId, 'aria-describedby': descriptionId }, [
+                            h(ModalTitle, null, () => 'Invite member'),
+                            h(ModalDescription, null, () => 'They get an email.'),
+                        ]),
+                }),
+        })
+
+        renderApp()
+        respondWith(modalPage('HeadlessTitled', '/headless-titled'))
+        const modal = await open('/headless-titled')
+        const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+
+        expect(dialog.getAttribute('aria-labelledby')).toBe(`${modal.id}-title`)
+        expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)!.outerHTML).toBe(
+            `<h2 class="im-modal-title text-lg leading-none font-semibold" id="${modal.id}-title">Invite member</h2>`,
+        )
+        expect(document.getElementById(dialog.getAttribute('aria-describedby')!)!.textContent).toBe('They get an email.')
     })
 
     it('renders local modals with their props, and useModal() inside them (#203)', async () => {

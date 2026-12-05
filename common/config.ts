@@ -1,4 +1,4 @@
-import type { ProgressOption, StackStyle } from './types'
+import type { ModalRole, ModalScroll, ProgressOption, StackStyle } from './types'
 
 export interface ModalTypeConfig {
     closeButton: boolean
@@ -8,6 +8,7 @@ export interface ModalTypeConfig {
     paddingClasses: string
     panelClasses: string
     position: string
+    scroll: ModalScroll
 }
 
 export interface ModalConfig {
@@ -18,6 +19,9 @@ export interface ModalConfig {
     portal: string | HTMLElement
     skeleton: unknown
     stack: StackStyle
+    role: ModalRole
+    /** The text screen readers announce for the close button. */
+    closeLabel: string
     modal: ModalTypeConfig
     slideover: ModalTypeConfig
 }
@@ -30,6 +34,8 @@ const defaultConfig = (): ModalConfig => ({
     portal: 'body',
     skeleton: null,
     stack: 'cascade',
+    role: 'dialog',
+    closeLabel: 'Close',
     modal: {
         closeButton: true,
         closeExplicitly: false,
@@ -38,6 +44,7 @@ const defaultConfig = (): ModalConfig => ({
         paddingClasses: 'p-iui-modal-padding',
         panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
         position: 'center',
+        scroll: 'outside',
     },
     slideover: {
         closeButton: true,
@@ -48,6 +55,7 @@ const defaultConfig = (): ModalConfig => ({
         panelClasses:
             'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
         position: 'right',
+        scroll: 'inside',
     },
 })
 

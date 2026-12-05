@@ -1,4 +1,4 @@
-import { ProgressOption, StackStyle } from './types';
+import { ModalRole, ModalScroll, ProgressOption, StackStyle } from './types';
 export interface ModalTypeConfig {
     closeButton: boolean;
     closeExplicitly: boolean;
@@ -7,6 +7,7 @@ export interface ModalTypeConfig {
     paddingClasses: string;
     panelClasses: string;
     position: string;
+    scroll: ModalScroll;
 }
 export interface ModalConfig {
     type: 'modal' | 'slideover';
@@ -16,6 +17,9 @@ export interface ModalConfig {
     portal: string | HTMLElement;
     skeleton: unknown;
     stack: StackStyle;
+    role: ModalRole;
+    /** The text screen readers announce for the close button. */
+    closeLabel: string;
     modal: ModalTypeConfig;
     slideover: ModalTypeConfig;
 }

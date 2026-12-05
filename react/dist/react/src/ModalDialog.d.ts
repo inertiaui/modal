@@ -10,11 +10,15 @@ interface ModalDialogProps {
     /** The view of the modal, from the render props of HeadlessModal. */
     modal: Modal;
     config: ResolvedModalConfig;
+    title?: ReactNode;
+    description?: ReactNode;
+    header?: ReactNode;
+    footer?: ReactNode;
     children?: ReactNode;
 }
 /**
  * The dialog of the styled Modal: a native <dialog>, or a div where the
  * config disables it, with the panel of the shadcn/ui Dialog or Sheet.
  */
-export default function ModalDialog({ modal: view, config, children }: ModalDialogProps): import('react').ReactPortal;
+export default function ModalDialog({ modal: view, config, title, description, header, footer, children }: ModalDialogProps): import('react').ReactPortal;
 export {};

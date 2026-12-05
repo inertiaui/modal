@@ -1,8 +1,13 @@
 import { flushPrefetchedModals, prefetch, visitModal, Modal } from '../../common';
+import { ResolvedModalConfig } from './types';
 /**
  * The modal a component renders in, a page modal or a local modal, as the stack holds it.
  */
 export declare const ModalContext: import('react').Context<Modal | null>;
+/**
+ * The resolved config of the modal a component renders in, so its parts know the type.
+ */
+export declare const ModalConfigContext: import('react').Context<ResolvedModalConfig | null>;
 /**
  * The modal behind a new object whenever one of the fields components render
  * changes. It reads, writes, and calls through to the modal itself.

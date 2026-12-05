@@ -28,7 +28,7 @@ The theme tells Tailwind to scan the package's built components, so your CSS nee
 
 ### Laravel Starter Kits
 
-Apps built on a Laravel starter kit should also import `shadcn.css`, after the theme. It maps the tokens onto the kit's `--background`, `--foreground`, `--border`, and `--radius` variables, so the modals follow the kit's colors, radius, and dark mode:
+Apps built on a Laravel starter kit should also import `shadcn.css`, after the theme. It maps the tokens onto the kit's `--background`, `--foreground`, `--muted-foreground`, `--border`, and `--radius` variables, so the modals follow the kit's colors, radius, and dark mode:
 
 ::: code-group
 
@@ -65,6 +65,7 @@ The theme defines the following tokens:
 | `--color-iui-modal-backdrop` | `rgb(0 0 0 / 0.8)` | `rgb(0 0 0 / 0.8)` |
 | `--color-iui-modal-surface` | white | `neutral-950` |
 | `--color-iui-modal-foreground` | `neutral-950` | `neutral-50` |
+| `--color-iui-modal-muted-foreground` | `neutral-500` | `neutral-400` |
 | `--color-iui-modal-border` | `neutral-200` | `neutral-800` |
 | `--color-iui-modal-close` | The foreground at 70% | The foreground at 70% |
 | `--color-iui-modal-close-hover` | The foreground | The foreground |
@@ -183,16 +184,26 @@ The elements of a modal have their own class names, so you may target them in yo
 | `im-modal-positioner` | The container that positions the modal |
 | `im-modal-wrapper` | The container that sets the maximum width of the modal |
 | `im-modal-content` | The modal panel |
+| `im-modal-header` | The [header](/v4/basic-usage#header-and-footer) of the modal |
+| `im-modal-title` | The [title](/v4/basic-usage#title-and-description) of the modal |
+| `im-modal-description` | The description of the modal |
+| `im-modal-body` | The element around the content of a modal with a header, a footer, or [inside scroll](/v4/configuration#scroll), which scrolls inside |
+| `im-modal-footer` | The footer of the modal |
 | `im-slideover-container` | The screen-filling container for the slideover |
 | `im-slideover-positioner` | The container that positions the slideover |
 | `im-slideover-wrapper` | The container that sets the maximum width of the slideover |
 | `im-slideover-content` | The slideover panel |
+| `im-slideover-header` | The header of the slideover |
+| `im-slideover-title` | The title of the slideover |
+| `im-slideover-description` | The description of the slideover |
+| `im-slideover-body` | The element around the content of a slideover with a header, a footer, or inside scroll, which slideovers have by default |
+| `im-slideover-footer` | The footer of the slideover |
 | `im-close-button` | The close button |
 | `im-modal-portal` | The element in the dialog that [popovers and dropdowns](/v4/basic-usage#popovers-and-dropdowns) may render into |
 | `im-backdrop` | The backdrop behind the modals |
 | `im-skeleton` | The default [skeleton](/v4/base-route-url#skeleton) beneath a modal you open with its URL |
 
-The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished.
+The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. While the modal has a title or description, its `aria-labelledby` and `aria-describedby` attributes point to them. The `<div>` dialog has a `role` attribute with the modal's [role](/v4/configuration#role), and the native `<dialog>` has one for `alertdialog` only. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished.
 
 ### Backdrop
 

@@ -142,6 +142,8 @@ export default defineComponent({
                       getParentModal: context.getParentModal,
                       reload: context.reload,
                       setOpen: context.setOpen,
+                      titleId: context.titleId,
+                      descriptionId: context.descriptionId,
                   })
                 : null
     },

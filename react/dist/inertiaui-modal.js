@@ -90,6 +90,8 @@ var defaultConfig = () => ({
 	portal: "body",
 	skeleton: null,
 	stack: "cascade",
+	role: "dialog",
+	closeLabel: "Close",
 	modal: {
 		closeButton: true,
 		closeExplicitly: false,
@@ -97,7 +99,8 @@ var defaultConfig = () => ({
 		maxWidth: "lg",
 		paddingClasses: "p-iui-modal-padding",
 		panelClasses: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal",
-		position: "center"
+		position: "center",
+		scroll: "outside"
 	},
 	slideover: {
 		closeButton: true,
@@ -106,7 +109,8 @@ var defaultConfig = () => ({
 		maxWidth: "sm",
 		paddingClasses: "p-iui-modal-slideover-padding",
 		panelClasses: "min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l",
-		position: "right"
+		position: "right",
+		scroll: "inside"
 	}
 });
 var config = defaultConfig();
@@ -570,6 +574,10 @@ var Modal$1 = class {
 	mounted = false;
 	/** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
 	portalContainer = null;
+	/** Set by the adapter while a ModalTitle renders: the id the aria-labelledby of the dialog points to. */
+	labelledBy = null;
+	/** Set by the adapter while a ModalDescription renders: the id the aria-describedby of the dialog points to. */
+	describedBy = null;
 	listeners = /* @__PURE__ */ new Map();
 	beforeCloseCallbacks = /* @__PURE__ */ new Set();
 	closeCallbacks = [];
@@ -614,6 +622,14 @@ var Modal$1 = class {
 	}
 	get url() {
 		return this.page?.url ?? null;
+	}
+	/** The id of the modal's title, which names the dialog. */
+	get titleId() {
+		return `${this.id}-title`;
+	}
+	/** The id of the modal's description, which describes the dialog. */
+	get descriptionId() {
+		return `${this.id}-description`;
 	}
 	getParentModal() {
 		return stack.modals.slice(0, Math.max(this.index, 0)).reverse().find((modal) => modal.isOpen) ?? null;
@@ -1589,6 +1605,11 @@ function layoutRect(element) {
 */
 var ModalContext = createContext(null);
 ModalContext.displayName = "InertiaUIModalContext";
+/**
+* The resolved config of the modal a component renders in, so its parts know the type.
+*/
+var ModalConfigContext = createContext(null);
+ModalConfigContext.displayName = "InertiaUIModalConfigContext";
 var RAW = Symbol("modal");
 var views = /* @__PURE__ */ new WeakMap();
 /**
@@ -1603,6 +1624,8 @@ function viewOf(modal) {
 		modal.config,
 		modal.component,
 		modal.portalContainer,
+		modal.labelledBy,
+		modal.describedBy,
 		modal.index,
 		modal.onTopOfStack
 	];
@@ -1739,7 +1762,9 @@ function resolveConfig(modal, props) {
 		position: pick("position"),
 		blocking: options.blocking ?? props.blocking ?? true,
 		portal: options.portal ?? props.portal ?? getConfig("portal"),
-		stack: options.stack ?? props.stack ?? getConfig("stack")
+		stack: options.stack ?? props.stack ?? getConfig("stack"),
+		role: options.role ?? props.role ?? getConfig("role"),
+		scroll: pick("scroll")
 	};
 }
 function HeadlessModalEntry({ modal, props, children, onConfig }) {
@@ -1796,11 +1821,16 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		getParentModal: view.getParentModal,
 		getChildModal: view.getChildModal,
 		config,
-		modalContext: view
+		modalContext: view,
+		titleId: view.titleId,
+		descriptionId: view.descriptionId
 	};
 	return /* @__PURE__ */ jsx(ModalContext, {
 		value: modal,
-		children: typeof children === "function" ? children(renderProps) : children
+		children: /* @__PURE__ */ jsx(ModalConfigContext, {
+			value: config,
+			children: typeof children === "function" ? children(renderProps) : children
+		})
 	});
 }
 /**
@@ -2067,6 +2097,75 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 	return /* @__PURE__ */ jsx(Fragment, { children: reverse ? rendered.reverse() : rendered });
 }
 //#endregion
+//#region src/ModalParts.tsx
+function withClasses(classes, className) {
+	return className ? `${classes} ${className}` : classes;
+}
+/**
+* Point the aria-labelledby or aria-describedby of the dialog to the element while it's mounted.
+*/
+function useReference(modal, key, id) {
+	useLayoutEffect(() => {
+		if (!modal || !id) return;
+		modal[key] = id;
+		stack.notify();
+		return () => {
+			if (modal[key] === id) {
+				modal[key] = null;
+				stack.notify();
+			}
+		};
+	}, [modal, id]);
+}
+/**
+* The title of the modal, in the look of the DialogTitle or SheetTitle, which names the dialog.
+*/
+function ModalTitle({ className, ...props }) {
+	const modal = useContext(ModalContext);
+	const slideover = useContext(ModalConfigContext)?.slideover;
+	const id = modal?.titleId;
+	useReference(modal, "labelledBy", id);
+	return /* @__PURE__ */ jsx("h2", {
+		...props,
+		id: id ?? props.id,
+		className: withClasses(slideover ? "im-slideover-title font-semibold" : "im-modal-title text-lg leading-none font-semibold", className)
+	});
+}
+/**
+* The description of the modal, in the look of the DialogDescription or SheetDescription, which describes the dialog.
+*/
+function ModalDescription({ className, ...props }) {
+	const modal = useContext(ModalContext);
+	const slideover = useContext(ModalConfigContext)?.slideover;
+	const id = modal?.descriptionId;
+	useReference(modal, "describedBy", id);
+	return /* @__PURE__ */ jsx("p", {
+		...props,
+		id: id ?? props.id,
+		className: withClasses(slideover ? "im-slideover-description text-iui-modal-muted-foreground text-sm" : "im-modal-description text-iui-modal-muted-foreground text-sm", className)
+	});
+}
+/**
+* The header of the modal, in the look of the DialogHeader or SheetHeader.
+*/
+function ModalHeader({ className, ...props }) {
+	const slideover = useContext(ModalConfigContext)?.slideover;
+	return /* @__PURE__ */ jsx("div", {
+		...props,
+		className: withClasses(slideover ? "im-slideover-header flex flex-col gap-1.5" : "im-modal-header flex flex-col gap-2 text-center sm:text-left", className)
+	});
+}
+/**
+* The footer of the modal, in the look of the DialogFooter or SheetFooter.
+*/
+function ModalFooter({ className, ...props }) {
+	const slideover = useContext(ModalConfigContext)?.slideover;
+	return /* @__PURE__ */ jsx("div", {
+		...props,
+		className: withClasses(slideover ? "im-slideover-footer mt-auto flex flex-col gap-2" : "im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)
+	});
+}
+//#endregion
 //#region src/ModalDialog.tsx
 /**
 * The open modals whose dialog blocks the page, which share one backdrop.
@@ -2137,7 +2236,7 @@ function afterModalsAbove(modal) {
 * The dialog of the styled Modal: a native <dialog>, or a div where the
 * config disables it, with the panel of the shadcn/ui Dialog or Sheet.
 */
-function ModalDialog({ modal: view, config, children }) {
+function ModalDialog({ modal: view, config, title, description, header, footer, children }) {
 	const modal = toModal(view);
 	const dialogRef = useRef(null);
 	const wrapperRef = useRef(null);
@@ -2224,11 +2323,17 @@ function ModalDialog({ modal: view, config, children }) {
 	};
 	const { slideover, position, blocking } = config;
 	const type = slideover ? "slideover" : "modal";
-	return createPortal(/* @__PURE__ */ jsxs(controller.native ? "dialog" : "div", {
+	const Element = controller.native ? "dialog" : "div";
+	const inside = config.scroll === "inside";
+	const hasHeader = Boolean(title || description || header);
+	const hasParts = inside || hasHeader || Boolean(footer);
+	return createPortal(/* @__PURE__ */ jsxs(Element, {
 		ref: (element) => void (dialogRef.current = element),
 		className: cx(`im-dialog im-${type}-dialog fixed inset-0 z-50 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 outline-none backdrop:bg-transparent`, !blocking && "pointer-events-none"),
-		role: controller.native ? void 0 : "dialog",
+		role: controller.native && config.role === "dialog" ? void 0 : config.role,
 		"aria-modal": !controller.native && blocking ? true : void 0,
+		"aria-labelledby": view.labelledBy ?? void 0,
+		"aria-describedby": view.describedBy ?? void 0,
 		"data-inertiaui-modal-id": view.id,
 		"data-inertiaui-modal-index": view.index,
 		onPointerDown: (event) => {
@@ -2243,18 +2348,39 @@ function ModalDialog({ modal: view, config, children }) {
 		children: [/* @__PURE__ */ jsx("div", {
 			className: slideover ? "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto" : "im-modal-container fixed inset-0 overflow-y-auto p-4",
 			children: /* @__PURE__ */ jsx("div", {
-				className: cx(`im-${type}-positioner flex min-h-full`, slideover ? position === "left" ? "justify-start" : "justify-end" : cx("justify-center", modalPositionClasses[position] ?? "items-center")),
+				className: cx(`im-${type}-positioner flex`, inside ? "h-full" : "min-h-full", slideover ? position === "left" ? "justify-start" : "justify-end" : cx("justify-center", modalPositionClasses[position] ?? "items-center")),
 				children: /* @__PURE__ */ jsx("div", {
 					ref: wrapperRef,
-					className: cx(`im-${type}-wrapper`, slideover ? "flex w-3/4" : "w-full", maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"], !blocking && "pointer-events-auto"),
+					className: cx(`im-${type}-wrapper`, slideover ? "flex w-3/4" : "w-full", inside && !slideover && "flex max-h-full flex-col", maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"], !blocking && "pointer-events-auto"),
 					children: /* @__PURE__ */ jsxs("div", {
 						ref: panelRef,
 						tabIndex: -1,
-						className: cx(`im-${type}-content relative outline-none`, slideover && "w-full", config.paddingClasses, config.panelClasses),
+						className: cx(`im-${type}-content relative outline-none`, slideover && "w-full", hasParts && "flex min-h-0 flex-col gap-4", config.paddingClasses, config.panelClasses),
 						"data-position": position,
 						"data-stack": config.stack,
 						"data-inertiaui-modal-entered": entered,
-						children: [ready && children, ready && config.closeButton && /* @__PURE__ */ jsx(CloseButton, { onClick: () => modal.close("close-button") })]
+						children: [
+							ready && !hasParts && children,
+							ready && hasParts && /* @__PURE__ */ jsxs(Fragment, { children: [
+								hasHeader && /* @__PURE__ */ jsxs(ModalHeader, {
+									className: "shrink-0",
+									children: [
+										title && /* @__PURE__ */ jsx(ModalTitle, { children: title }),
+										description && /* @__PURE__ */ jsx(ModalDescription, { children: description }),
+										header
+									]
+								}),
+								children != null && /* @__PURE__ */ jsx("div", {
+									className: cx(`im-${type}-body`, inside && "-m-1 min-h-0 flex-auto overflow-y-auto p-1"),
+									children
+								}),
+								footer && /* @__PURE__ */ jsx(ModalFooter, {
+									className: "shrink-0",
+									children: footer
+								})
+							] }),
+							ready && config.closeButton && /* @__PURE__ */ jsx(CloseButton, { onClick: () => modal.close("close-button") })
+						]
 					})
 				})
 			})
@@ -2282,7 +2408,7 @@ function CloseButton({ onClick }) {
 			children: [/* @__PURE__ */ jsx("path", { d: "M18 6 6 18" }), /* @__PURE__ */ jsx("path", { d: "m6 6 12 12" })]
 		}), /* @__PURE__ */ jsx("span", {
 			className: "sr-only",
-			children: "Close"
+			children: getConfig("closeLabel")
 		})]
 	});
 }
@@ -2291,13 +2417,17 @@ function CloseButton({ onClick }) {
 /**
 * The styled modal: the shadcn/ui Dialog, or the Sheet when it's a slideover.
 */
-var Modal = forwardRef(function Modal({ children, ...props }, ref) {
+var Modal = forwardRef(function Modal({ children, title, description, header, footer, ...props }, ref) {
 	return /* @__PURE__ */ jsx(HeadlessModal, {
 		ref,
 		...props,
 		children: (renderProps) => /* @__PURE__ */ jsx(ModalDialog, {
 			modal: renderProps.modalContext,
 			config: renderProps.config,
+			title,
+			description,
+			header: typeof header === "function" ? header(renderProps) : header,
+			footer: typeof footer === "function" ? footer(renderProps) : footer,
 			children: typeof children === "function" ? children(renderProps) : children
 		})
 	});
@@ -2316,8 +2446,14 @@ var configProps = [
 	"portal",
 	"paddingClasses",
 	"panelClasses",
-	"stack"
+	"stack",
+	"role",
+	"scroll"
 ];
+/**
+* Whether the role is one of a dialog. Any other role, such as menuitem, belongs to the link itself.
+*/
+var isDialogRole = (role) => role === "dialog" || role === "alertdialog";
 function prefetchModes(prefetch) {
 	if (prefetch === true) return ["hover"];
 	return prefetch === false ? [] : Array.isArray(prefetch) ? prefetch : [prefetch];
@@ -2335,7 +2471,7 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 	const listeners = {};
 	const attributes = {};
 	Object.entries(rest).forEach(([key, value]) => {
-		if (configProps.includes(key)) config[key] = value;
+		if (configProps.includes(key) && (key !== "role" || isDialogRole(value))) config[key] = value;
 		else if (/^on[A-Z]/.test(key) && typeof value === "function" && !isStandardDomEvent(key)) listeners[key.substring(2)] = value;
 		else attributes[key] = value;
 	});
@@ -2662,6 +2798,6 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = "div", a
 }
 WhenVisible.displayName = "InertiaModalWhenVisible";
 //#endregion
-export { Deferred, HeadlessModal, InfiniteScroll, Modal, ModalLink, ModalRoot, WhenVisible, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
+export { Deferred, HeadlessModal, InfiniteScroll, Modal, ModalDescription, ModalFooter, ModalHeader, ModalLink, ModalRoot, ModalTitle, WhenVisible, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
 
 //# sourceMappingURL=inertiaui-modal.js.map

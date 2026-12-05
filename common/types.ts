@@ -78,12 +78,24 @@ export interface ModalProps {
     panelClasses?: string | null
     /** How the modal looks while another modal is open above it. */
     stack?: StackStyle | null
+    /** The role of the dialog, 'alertdialog' for an urgent message that needs a response, such as a confirmation. */
+    role?: ModalRole | null
+    /** What scrolls once the modal is taller than the screen: the screen around it, or only its body, between the header and footer. */
+    scroll?: ModalScroll | null
 }
 
 /**
  * The stack styles of the theme. Any other name only sets data-stack on the panel, for your own CSS.
  */
 export type StackStyle = 'cascade' | 'dim' | 'hide' | 'blur' | (string & {})
+
+export type ModalRole = 'dialog' | 'alertdialog'
+
+/**
+ * Outside, the screen scrolls the whole modal. Inside, the modal stays within
+ * the screen and only its body scrolls, so the header and footer stay in view.
+ */
+export type ModalScroll = 'outside' | 'inside'
 
 export interface ReloadOptions {
     only?: string[]

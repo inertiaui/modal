@@ -2,11 +2,16 @@ import { shouldIntercept, type RequestPayload } from '@inertiajs/core'
 import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
 
 import { prefetch, visitModal } from '../../common'
-import type { BeforeCloseCallback, HttpMethod, Modal, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common'
+import type { BeforeCloseCallback, HttpMethod, Modal, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common'
 import { elementAttrs, modalListeners, watchModal } from './context'
 import { modalOptionProps, modalOptions } from './props'
 
 type PrefetchMode = 'hover' | 'click' | 'mount'
+
+/**
+ * Whether the role is one of a dialog. Any other role, such as menuitem, belongs to the link itself.
+ */
+const isDialogRole = (role: unknown): role is ModalRole => role === 'dialog' || role === 'alertdialog'
 
 /**
  * A link that opens its URL in a modal, or a local modal when it starts with #.
@@ -31,6 +36,7 @@ export default defineComponent({
         cacheFor: { type: [Number, String, Array] as PropType<PrefetchOptions['cacheFor']>, default: 30000 },
         cacheTags: { type: [String, Array] as PropType<string | string[]>, default: undefined },
         ...modalOptionProps,
+        role: { type: String as PropType<ModalRole | (string & {})>, default: undefined },
     },
     emits: ['after-leave', 'blur', 'close', 'error', 'focus', 'start', 'success', 'prefetching', 'prefetched'],
     setup(props, { slots, attrs, emit }) {
@@ -68,12 +74,14 @@ export default defineComponent({
                 emit('start')
             }
 
+            const { role, ...options } = modalOptions(props)
+
             visitModal(props.href, {
                 method: props.method,
                 data: props.data,
                 headers: props.headers,
                 queryStringArrayFormat: props.queryStringArrayFormat,
-                config: modalOptions(props),
+                config: isDialogRole(role) ? { ...options, role } : options,
                 navigate: props.navigate,
                 replace: props.replace,
                 progress: props.progress,
@@ -146,6 +154,7 @@ export default defineComponent({
                 props.as,
                 mergeProps(elementAttrs(attrs), {
                     ...(props.as === 'a' || typeof props.as !== 'string' ? { href: props.href } : {}),
+                    ...(props.role && !isDialogRole(props.role) ? { role: props.role } : {}),
                     onClick,
                     onMouseenter,
                     onMouseleave,

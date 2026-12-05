@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { Modal, ModalProps, ReloadOptions, StackStyle } from '../../common'
+import type { Modal, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common'
 
 /**
  * The options of a modal after combining the visit's config, the component's
@@ -18,6 +18,8 @@ export interface ResolvedModalConfig {
     position: string
     portal: string | HTMLElement
     stack: StackStyle
+    role: ModalRole
+    scroll: ModalScroll
 }
 
 export interface HeadlessModalRenderProps {
@@ -35,6 +37,10 @@ export interface HeadlessModalRenderProps {
     getChildModal: () => Modal | null
     config: ResolvedModalConfig
     modalContext: Modal
+    /** The id for the element that names the dialog, for its aria-labelledby. */
+    titleId: string
+    /** The id for the element that describes the dialog, for its aria-describedby. */
+    descriptionId: string
     /** The props of the page modal, or of the local modal as passed to visitModal(). */
     [prop: string]: unknown
 }
@@ -50,6 +56,17 @@ export interface HeadlessModalProps extends ModalProps {
     onAfterLeave?: () => void
     /** Listeners for events the modal emits, such as onUserUpdated for 'user-updated'. */
     [listener: `on${string}`]: unknown
+}
+
+export interface StyledModalProps extends HeadlessModalProps {
+    /** The title in the header, which names the dialog. */
+    title?: ReactNode
+    /** The description beneath the title, which describes the dialog. */
+    description?: ReactNode
+    /** Content for the header, which stays in view while the body scrolls. */
+    header?: ReactNode | ((props: HeadlessModalRenderProps) => ReactNode)
+    /** Content for the footer, such as the buttons of a form, which stays in view while the body scrolls. */
+    footer?: ReactNode | ((props: HeadlessModalRenderProps) => ReactNode)
 }
 
 /**

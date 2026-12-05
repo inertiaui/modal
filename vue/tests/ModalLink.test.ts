@@ -64,6 +64,26 @@ describe('ModalLink', () => {
         expect(requests[0].headers).toMatchObject({ 'X-InertiaUI-Modal': modal.id })
     })
 
+    it('opens the modal with a dialog role, and leaves any other role on the link', async () => {
+        renderApp(
+            () => h(ModalLink, { href: '/users/1/edit', role: 'alertdialog', scroll: 'inside' }, () => 'Delete'),
+            () => h(ModalLink, { href: '/users/2/edit', as: 'button', role: 'menuitem' }, () => 'Rename'),
+        )
+
+        expect(byText('Delete')!.hasAttribute('role')).toBe(false)
+        expect(byText('Rename')!.getAttribute('role')).toBe('menuitem')
+
+        respondWith(modalPage('EditUser', '/users/1/edit'))
+        click(byText('Delete')!)
+        await settle()
+        respondWith(modalPage('EditUser', '/users/2/edit'))
+        click(byText('Rename')!)
+        await settle()
+
+        expect(stack.modals.map((modal) => modal.config)).toEqual([{ role: 'alertdialog', scroll: 'inside' }, {}])
+        expect([...document.querySelectorAll('.im-dialog')].map((dialog) => dialog.getAttribute('role'))).toEqual(['alertdialog', null])
+    })
+
     it('passes navigate, replace, and beforeClose to the visit', async () => {
         const beforeClose = vi.fn(() => false)
 

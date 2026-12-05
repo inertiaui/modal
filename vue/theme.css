@@ -16,6 +16,7 @@
     --color-iui-modal-backdrop: rgb(0 0 0 / 0.8);
     --color-iui-modal-surface: #ffffff;
     --color-iui-modal-foreground: var(--color-neutral-950);
+    --color-iui-modal-muted-foreground: var(--color-neutral-500);
     --color-iui-modal-border: var(--color-neutral-200);
     --color-iui-modal-close: color-mix(in oklab, var(--color-iui-modal-foreground) 70%, transparent);
     --color-iui-modal-close-hover: var(--color-iui-modal-foreground);
@@ -72,6 +73,7 @@
             :host:has(> &) {
                 --color-iui-modal-surface: var(--color-neutral-950);
                 --color-iui-modal-foreground: var(--color-neutral-50);
+                --color-iui-modal-muted-foreground: var(--color-neutral-400);
                 --color-iui-modal-border: var(--color-neutral-800);
                 --color-iui-modal-close: color-mix(in oklab, var(--color-iui-modal-foreground) 70%, transparent);
                 --color-iui-modal-close-hover: var(--color-iui-modal-foreground);

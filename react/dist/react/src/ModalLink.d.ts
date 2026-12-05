@@ -1,6 +1,8 @@
 import { ElementType, ReactNode } from 'react';
-import { BeforeCloseCallback, HttpMethod, ModalProps, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
-export interface ModalLinkProps extends ModalProps {
+import { BeforeCloseCallback, HttpMethod, ModalProps, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
+export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
+    /** The role of the modal's dialog, or any other role for the link itself. */
+    role?: ModalRole | (string & {}) | null;
     href: string;
     method?: HttpMethod;
     data?: PrefetchOptions['data'];

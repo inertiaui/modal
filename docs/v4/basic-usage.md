@@ -101,6 +101,140 @@ export default function CreateUserModal() {
 
 You may add props to the `Modal` component to customize its behavior and style, such as `slideover` to open the page as a slideover. See [Configuration](/v4/configuration) for all available props.
 
+### Title and Description
+
+Screen readers announce a dialog by its name and description. You may pass a `title` and a `description` to the `Modal` component, which renders them in a header at the top of the modal, in the look of the Dialog of the Laravel starter kits:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <Modal title="Edit User" description="Change the name and email address of the user.">
+        <form>
+            <!-- Form fields -->
+        </form>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function EditUserModal() {
+    return (
+        <Modal title="Edit User" description="Change the name and email address of the user.">
+            <form>
+                {/* Form fields */}
+            </form>
+        </Modal>
+    );
+}
+```
+
+:::
+
+The `aria-labelledby` and `aria-describedby` attributes of the dialog point to the title and description, so screen readers announce them once the modal opens.
+
+To render the title and description yourself, such as with a badge next to the title, you may use the `ModalTitle` and `ModalDescription` components. They may sit anywhere in the modal, and they name and describe the dialog the same way:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { Modal, ModalDescription, ModalTitle } from '@inertiaui/modal-vue'
+</script>
+
+<template>
+    <Modal>
+        <ModalTitle>Edit User <span class="badge">Admin</span></ModalTitle>
+        <ModalDescription>Change the name and email address of the user.</ModalDescription>
+        <!-- ... -->
+    </Modal>
+</template>
+```
+
+```jsx [React]
+import { Modal, ModalDescription, ModalTitle } from '@inertiaui/modal-react'
+
+export default function EditUserModal() {
+    return (
+        <Modal>
+            <ModalTitle>Edit User <span className="badge">Admin</span></ModalTitle>
+            <ModalDescription>Change the name and email address of the user.</ModalDescription>
+            {/* ... */}
+        </Modal>
+    )
+}
+```
+
+:::
+
+`ModalTitle` renders an `h2`, and `ModalDescription` a `p` in the muted color of the `--color-iui-modal-muted-foreground` token. You may pass classes and other attributes to both. Each modal has one title and one description. They also work inside a [`HeadlessModal`](/v4/headless-mode#title-and-description).
+
+### Header and Footer
+
+By default, the screen around a modal scrolls, so a long form pushes its buttons below the fold. To keep the header and the buttons in view, set the [`scroll`](/v4/configuration#scroll) prop to `inside` and pass the content of the header and footer separately. The modal then stays within the screen, and only the body between the header and footer scrolls. In Vue, use the `header` and `footer` slots. In React, use the `header` and `footer` props:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { Modal, ModalDescription, ModalTitle } from '@inertiaui/modal-vue'
+</script>
+
+<template>
+    <Modal scroll="inside">
+        <template #header>
+            <ModalTitle>Edit Profile</ModalTitle>
+            <ModalDescription>Change your contact details.</ModalDescription>
+        </template>
+
+        <form id="profile-form" @submit.prevent="submit">
+            <!-- Many form fields -->
+        </form>
+
+        <template #footer="{ close }">
+            <button type="button" @click="close">Cancel</button>
+            <button type="submit" form="profile-form">Save</button>
+        </template>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+import { Modal, ModalDescription, ModalTitle } from '@inertiaui/modal-react'
+
+export default function EditProfileModal() {
+    return (
+        <Modal
+            scroll="inside"
+            header={
+                <>
+                    <ModalTitle>Edit Profile</ModalTitle>
+                    <ModalDescription>Change your contact details.</ModalDescription>
+                </>
+            }
+            footer={({ close }) => (
+                <>
+                    <button type="button" onClick={close}>Cancel</button>
+                    <button type="submit" form="profile-form">Save</button>
+                </>
+            )}
+        >
+            <form id="profile-form" onSubmit={submit}>
+                {/* Many form fields */}
+            </form>
+        </Modal>
+    )
+}
+```
+
+:::
+
+The footer sits outside the form, so the example gives the form an `id` and points the submit button to it with the `form` attribute.
+
+The `header` and `footer` slots receive the same props as the default slot. In React, the `header` and `footer` props accept an element or a function that receives the render props. The header looks like the DialogHeader of the starter kits and the footer like the DialogFooter, or like the SheetHeader and SheetFooter in a slideover. The `title` and `description` props render in the same header, above the `header` slot.
+
+Slideovers scroll inside by default, so their header and footer stay in view without the `scroll` prop. You may use the header and footer with `scroll` set to `outside` too, such as for their look alone. The `ModalHeader` and `ModalFooter` components render the same look anywhere in the default slot, but they scroll along with the body.
+
 ### Popovers and Dropdowns
 
 A blocking modal uses the native `<dialog>` element, which the browser shows above the rest of the page. A popover, dropdown, or select that renders its content into `body`, as the shadcn/ui components of the Laravel starter kits do, then ends up behind the modal. To show it above the modal, render it into the modal's portal container instead. The `portalContainer` property of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function holds that element:

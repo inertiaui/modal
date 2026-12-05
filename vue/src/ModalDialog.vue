@@ -19,21 +19,32 @@ const focusableSelector = [
 
 <script setup lang="ts">
 import { animate, cancelAnimations, createDialogController, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 
 import { getConfig, stack, trackPanel } from '../../common'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
-import type { InternalModalContext } from './context'
+import { useStackVersion, type InternalModalContext } from './context'
+import { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
 import { maxWidthClass, motion, positionClass } from './styles'
 
-const props = defineProps<{ context: InternalModalContext }>()
+const props = defineProps<{ context: InternalModalContext; title?: string; description?: string }>()
+const slots = useSlots()
 
 const context = props.context
 const modal = context.instance
 const config = context.config
 const slideover = computed(() => config.value.slideover)
 const type = computed(() => (slideover.value ? 'slideover' : 'modal'))
+const inside = computed(() => config.value.scroll === 'inside')
+const version = useStackVersion()
+const labelledBy = computed(() => (version.value, modal.labelledBy ?? undefined))
+const describedBy = computed(() => (version.value, modal.describedBy ?? undefined))
+
+// The header, title, and footer go in their own parts of the panel, around the body, which scrolls on its own inside
+const hasHeader = () => Boolean(props.title || props.description || slots.header)
+const hasParts = () => inside.value || hasHeader() || Boolean(slots.footer)
+
 // Whether the modal blocks the page beneath it, which can't change once it's open
 const blocking = config.value.blocking
 
@@ -270,8 +281,10 @@ onBeforeUnmount(() => {
         <component
             :is="native ? 'dialog' : 'div'"
             ref="dialogEl"
-            :role="native ? undefined : 'dialog'"
+            :role="native && config.role === 'dialog' ? undefined : config.role"
             :aria-modal="!native && blocking ? 'true' : undefined"
+            :aria-labelledby="labelledBy"
+            :aria-describedby="describedBy"
             :class="[
                 `im-dialog im-${type}-dialog fixed inset-0 z-50 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit outline-none backdrop:bg-transparent`,
                 !blocking && 'pointer-events-none',
@@ -291,12 +304,13 @@ onBeforeUnmount(() => {
                         : 'im-modal-container fixed inset-0 overflow-y-auto p-4'
                 "
             >
-                <div :class="[`im-${type}-positioner flex min-h-full`, positionClass(slideover, config.position)]">
+                <div :class="[`im-${type}-positioner flex`, inside ? 'h-full' : 'min-h-full', positionClass(slideover, config.position)]">
                     <div
                         ref="wrapperEl"
                         :class="[
                             `im-${type}-wrapper`,
                             slideover ? 'flex w-3/4' : 'w-full',
+                            inside && !slideover && 'flex max-h-full flex-col',
                             maxWidthClass(config.maxWidth, slideover ? 'sm' : 'lg'),
                             !blocking && 'pointer-events-auto',
                         ]"
@@ -304,13 +318,36 @@ onBeforeUnmount(() => {
                         <div
                             ref="panelEl"
                             tabindex="-1"
-                            :class="[`im-${type}-content relative outline-none`, slideover && 'w-full', config.paddingClasses, config.panelClasses]"
+                            :class="[
+                                `im-${type}-content relative outline-none`,
+                                slideover && 'w-full',
+                                hasParts() && 'flex min-h-0 flex-col gap-4',
+                                config.paddingClasses,
+                                config.panelClasses,
+                            ]"
                             :data-position="config.position"
                             :data-stack="config.stack"
                             :data-inertiaui-modal-entered="entered"
                         >
                             <template v-if="ready">
-                                <slot />
+                                <template v-if="hasParts()">
+                                    <ModalHeader v-if="hasHeader()" class="shrink-0">
+                                        <ModalTitle v-if="title">{{ title }}</ModalTitle>
+                                        <ModalDescription v-if="description">{{ description }}</ModalDescription>
+                                        <slot name="header" />
+                                    </ModalHeader>
+
+                                    <!-- The negative margin and padding leave room for the focus rings of fields at its edges -->
+                                    <div v-if="slots.default" :class="[`im-${type}-body`, inside && '-m-1 min-h-0 flex-auto overflow-y-auto p-1']">
+                                        <slot />
+                                    </div>
+
+                                    <ModalFooter v-if="slots.footer" class="shrink-0">
+                                        <slot name="footer" />
+                                    </ModalFooter>
+                                </template>
+
+                                <slot v-else />
 
                                 <CloseButton v-if="config.closeButton" @click="modal.close('close-button')" />
                             </template>

@@ -36,7 +36,7 @@ A non-blocking modal has no backdrop, and leaves the page scrollable. Focus may 
 
 ### `close-button`
 
-The `close-button` prop shows or hides the close button of the modal. The close button is shown by default. To render your own close button, see [Close Modal](/v4/close-modal).
+The `close-button` prop shows or hides the close button of the modal. The close button is shown by default. To render your own close button, see [Close Modal](/v4/close-modal). To translate the text screen readers announce for it, see [Close Button Label](#close-button-label).
 
 ::: code-group
 
@@ -265,6 +265,60 @@ export default function UserIndex() {
 
 :::
 
+### `role`
+
+The `role` prop sets the role of the dialog element, which tells screen readers what kind of dialog it is. The default is `dialog`. For an urgent message that needs a response, such as a confirmation before deleting something, you may set it to `alertdialog`:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/1/delete" role="alertdialog">
+        Delete User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/1/delete" role="alertdialog">
+            Delete User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+The native `<dialog>` element has the `dialog` role of its own, so it only gets a `role` attribute for `alertdialog`. An alert dialog should have a title and a description, as described in [Title and Description](/v4/basic-usage#title-and-description). On `ModalLink`, any other `role`, such as `menuitem`, stays on the link element itself.
+
+### `scroll`
+
+The `scroll` prop sets what scrolls once a modal is taller than the screen. With `outside`, the screen around the modal scrolls, along with the whole modal. With `inside`, the modal stays within the screen and only its body scrolls, so its [header and footer](/v4/basic-usage#header-and-footer) stay in view. Modals default to `outside`, and slideovers to `inside`:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" scroll="inside">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" scroll="inside">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
 ### `slideover`
 
 The `slideover` prop opens the page as a slideover instead of a modal. It's `false` by default:
@@ -363,6 +417,8 @@ putConfig({
     portal: 'body',
     skeleton: null,
     stack: 'cascade',
+    role: 'dialog',
+    closeLabel: 'Close',
     modal: {
         closeButton: true,
         closeExplicitly: false,
@@ -371,6 +427,7 @@ putConfig({
         paddingClasses: 'p-iui-modal-padding',
         panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
         position: 'center',
+        scroll: 'outside',
     },
     slideover: {
         closeButton: true,
@@ -380,11 +437,12 @@ putConfig({
         paddingClasses: 'p-iui-modal-slideover-padding',
         panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
         position: 'right',
+        scroll: 'inside',
     },
 })
 ```
 
-The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal. The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton).
+The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option the [role](#role) of every dialog. The `closeLabel` option is covered in [Close Button Label](#close-button-label). The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton).
 
 You don't need to pass the whole object. The keys you leave out get their default values, even when an earlier `putConfig` call set them:
 
@@ -430,6 +488,14 @@ Modals render into `body` by default. To render every modal into another element
 
 ```js
 putConfig('portal', '#modals')
+```
+
+### Close Button Label
+
+The close button shows an icon, with the text `Close` for screen readers. To translate the text, set the `closeLabel` option:
+
+```js
+putConfig('closeLabel', 'Sluiten')
 ```
 
 ### Reading Configuration
@@ -533,3 +599,5 @@ The `ModalConfig` class has the following methods:
 - `position` accepts a `ModalPosition` enum. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for it.
 - `paddingClasses` and `panelClasses` accept a string of classes.
 - `stack` accepts the name of a [stack style](#stack).
+- `role` accepts a `ModalRole` enum: `ModalRole::Dialog` or `ModalRole::AlertDialog`.
+- `scroll` accepts a `ModalScroll` enum: `ModalScroll::Outside` or `ModalScroll::Inside`.

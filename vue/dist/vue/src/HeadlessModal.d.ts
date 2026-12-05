@@ -45,6 +45,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').StackStyle>;
         readonly default: undefined;
     };
+    role: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalRole>;
+        readonly default: undefined;
+    };
+    scroll: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalScroll>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
 }>, () => VNodeChild, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "close" | "focus" | "success" | "after-leave")[], "blur" | "close" | "focus" | "success" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
@@ -92,18 +100,27 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').StackStyle>;
         readonly default: undefined;
     };
+    role: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalRole>;
+        readonly default: undefined;
+    };
+    scroll: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalScroll>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
 }>> & Readonly<{
     onSuccess?: ((...args: any[]) => any) | undefined;
-    onBlur?: ((...args: any[]) => any) | undefined;
     onClose?: ((...args: any[]) => any) | undefined;
+    onBlur?: ((...args: any[]) => any) | undefined;
     onFocus?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
     slideover: boolean;
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
+    role: import('./inertiauiModal').ModalRole;
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;
@@ -111,6 +128,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
+    scroll: import('./inertiauiModal').ModalScroll;
     blocking: boolean;
 }, SlotsType<{
     default?: (props: HeadlessModalSlotProps) => VNodeChild;

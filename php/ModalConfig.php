@@ -20,6 +20,8 @@ class ModalConfig implements Arrayable
         protected ?bool $closeOnClickOutside = null,
         protected ?bool $blocking = null,
         protected ?string $stack = null,
+        protected ?ModalRole $role = null,
+        protected ?ModalScroll $scroll = null,
     ) {
         //
     }
@@ -158,6 +160,28 @@ class ModalConfig implements Arrayable
     }
 
     /**
+     * Sets the role of the dialog. An alert dialog interrupts the user with an
+     * urgent message that needs a response, such as a confirmation.
+     */
+    public function role(?ModalRole $role): self
+    {
+        $this->role = $role;
+
+        return $this;
+    }
+
+    /**
+     * Sets what scrolls once the modal is taller than the screen: the screen
+     * around the modal, or only its body, so the header and footer stay in view.
+     */
+    public function scroll(?ModalScroll $scroll): self
+    {
+        $this->scroll = $scroll;
+
+        return $this;
+    }
+
+    /**
      * Positions the modal at the bottom of the screen
      */
     public function bottom(): self
@@ -215,6 +239,8 @@ class ModalConfig implements Arrayable
             'panelClasses' => $this->panelClasses,
             'position' => $this->position?->value,
             'stack' => $this->stack,
+            'role' => $this->role?->value,
+            'scroll' => $this->scroll?->value,
         ];
     }
 }

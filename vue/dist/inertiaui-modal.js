@@ -1,7 +1,7 @@
 import { Deferred, InfiniteScroll, WhenVisible, http, progress, router } from "@inertiajs/vue3";
 import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, prefersReducedMotion, supportsWebAnimations } from "@inertiaui/vanilla";
 import { getScrollableParent, http as http$1, mergeDataIntoQueryString, progress as progress$1, router as router$1, shouldIntercept } from "@inertiajs/core";
-import { Fragment, Teleport, Transition, cloneVNode, computed, createBlock, createCommentVNode, createElementBlock, createElementVNode, defineComponent, getCurrentInstance, h, inject, isVNode, markRaw, mergeProps, nextTick, normalizeClass, normalizeStyle, onBeforeUnmount, onMounted, onUnmounted, openBlock, provide, reactive, ref, renderSlot, resolveDynamicComponent, shallowRef, unref, watch, watchEffect, withCtx } from "vue";
+import { Fragment, Teleport, Transition, cloneVNode, computed, createBlock, createCommentVNode, createElementBlock, createElementVNode, createTextVNode, defineComponent, getCurrentInstance, h, inject, isVNode, markRaw, mergeProps, nextTick, normalizeClass, normalizeStyle, onBeforeUnmount, onMounted, onUnmounted, openBlock, provide, reactive, ref, renderSlot, resolveDynamicComponent, shallowRef, toDisplayString, unref, useSlots, watch, watchEffect, withCtx } from "vue";
 //#region ../common/cache.ts
 var units = {
 	ms: 1,
@@ -88,6 +88,8 @@ var defaultConfig = () => ({
 	portal: "body",
 	skeleton: null,
 	stack: "cascade",
+	role: "dialog",
+	closeLabel: "Close",
 	modal: {
 		closeButton: true,
 		closeExplicitly: false,
@@ -95,7 +97,8 @@ var defaultConfig = () => ({
 		maxWidth: "lg",
 		paddingClasses: "p-iui-modal-padding",
 		panelClasses: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal",
-		position: "center"
+		position: "center",
+		scroll: "outside"
 	},
 	slideover: {
 		closeButton: true,
@@ -104,7 +107,8 @@ var defaultConfig = () => ({
 		maxWidth: "sm",
 		paddingClasses: "p-iui-modal-slideover-padding",
 		panelClasses: "min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l",
-		position: "right"
+		position: "right",
+		scroll: "inside"
 	}
 });
 var config = defaultConfig();
@@ -574,6 +578,10 @@ var Modal = class {
 	mounted = false;
 	/** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
 	portalContainer = null;
+	/** Set by the adapter while a ModalTitle renders: the id the aria-labelledby of the dialog points to. */
+	labelledBy = null;
+	/** Set by the adapter while a ModalDescription renders: the id the aria-describedby of the dialog points to. */
+	describedBy = null;
 	listeners = /* @__PURE__ */ new Map();
 	beforeCloseCallbacks = /* @__PURE__ */ new Set();
 	closeCallbacks = [];
@@ -618,6 +626,14 @@ var Modal = class {
 	}
 	get url() {
 		return this.page?.url ?? null;
+	}
+	/** The id of the modal's title, which names the dialog. */
+	get titleId() {
+		return `${this.id}-title`;
+	}
+	/** The id of the modal's description, which describes the dialog. */
+	get descriptionId() {
+		return `${this.id}-description`;
 	}
 	getParentModal() {
 		return stack.modals.slice(0, Math.max(this.index, 0)).reverse().find((modal) => modal.isOpen) ?? null;
@@ -1635,7 +1651,9 @@ function resolveConfig(declared, visit) {
 		paddingClasses: classes("paddingClasses"),
 		panelClasses: classes("panelClasses"),
 		portal: options.portal ?? component.portal ?? getConfig("portal"),
-		stack: options.stack ?? component.stack ?? getConfig("stack")
+		stack: options.stack ?? component.stack ?? getConfig("stack"),
+		role: options.role ?? component.role ?? getConfig("role"),
+		scroll: pick("scroll")
 	};
 }
 var contexts = /* @__PURE__ */ new WeakMap();
@@ -1651,6 +1669,8 @@ function contextFor(modal) {
 	const context = {
 		id: modal.id,
 		name: modal.name,
+		titleId: modal.titleId,
+		descriptionId: modal.descriptionId,
 		instance: markRaw(modal),
 		props: live(() => modal.props),
 		config: computed(() => resolveConfig(declared.value(), modal.config)),
@@ -1870,6 +1890,14 @@ var modalOptionProps = {
 	stack: {
 		type: String,
 		default: void 0
+	},
+	role: {
+		type: String,
+		default: void 0
+	},
+	scroll: {
+		type: String,
+		default: void 0
 	}
 };
 /**
@@ -1978,7 +2006,9 @@ var HeadlessModal_default = defineComponent({
 			getChildModal: context.getChildModal,
 			getParentModal: context.getParentModal,
 			reload: context.reload,
-			setOpen: context.setOpen
+			setOpen: context.setOpen,
+			titleId: context.titleId,
+			descriptionId: context.descriptionId
 		}) : null;
 	}
 });
@@ -2277,33 +2307,98 @@ function renderBackdrop() {
 	}) : null)]);
 }
 //#endregion
-//#region \0plugin-vue:export-helper
-var _plugin_vue_export_helper_default = (sfc, props) => {
-	const target = sfc.__vccOpts || sfc;
-	for (const [key, val] of props) target[key] = val;
-	return target;
-};
-//#endregion
-//#region src/CloseButton.vue
-var _sfc_main = {};
+//#region src/CloseButton.vue?vue&type=script&setup=true&lang.ts
 var _hoisted_1$1 = {
 	type: "button",
 	class: "im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
 };
-function _sfc_render(_ctx, _cache) {
-	return openBlock(), createElementBlock("button", _hoisted_1$1, [..._cache[0] || (_cache[0] = [createElementVNode("svg", {
-		class: "size-4",
-		xmlns: "http://www.w3.org/2000/svg",
-		viewBox: "0 0 24 24",
-		fill: "none",
-		stroke: "currentColor",
-		"stroke-width": "2",
-		"stroke-linecap": "round",
-		"stroke-linejoin": "round",
-		"aria-hidden": "true"
-	}, [createElementVNode("path", { d: "M18 6 6 18" }), createElementVNode("path", { d: "m6 6 12 12" })], -1), createElementVNode("span", { class: "sr-only" }, "Close", -1)])]);
+var _hoisted_2 = { class: "sr-only" };
+//#endregion
+//#region src/CloseButton.vue
+var CloseButton_default = /* @__PURE__ */ defineComponent({
+	__name: "CloseButton",
+	setup(__props) {
+		const label = getConfig("closeLabel");
+		return (_ctx, _cache) => {
+			return openBlock(), createElementBlock("button", _hoisted_1$1, [_cache[0] || (_cache[0] = createElementVNode("svg", {
+				class: "size-4",
+				xmlns: "http://www.w3.org/2000/svg",
+				viewBox: "0 0 24 24",
+				fill: "none",
+				stroke: "currentColor",
+				"stroke-width": "2",
+				"stroke-linecap": "round",
+				"stroke-linejoin": "round",
+				"aria-hidden": "true"
+			}, [createElementVNode("path", { d: "M18 6 6 18" }), createElementVNode("path", { d: "m6 6 12 12" })], -1)), createElementVNode("span", _hoisted_2, toDisplayString(unref(label)), 1)]);
+		};
+	}
+});
+//#endregion
+//#region src/ModalParts.ts
+/**
+* Point the aria-labelledby or aria-describedby of the dialog to the element while it's mounted.
+*/
+function useReference(modal, key, id) {
+	onMounted(() => {
+		if (modal && id) {
+			modal[key] = id;
+			stack.notify();
+		}
+	});
+	onBeforeUnmount(() => {
+		if (modal && modal[key] === id) {
+			modal[key] = null;
+			stack.notify();
+		}
+	});
 }
-var CloseButton_default = /* @__PURE__ */ _plugin_vue_export_helper_default(_sfc_main, [["render", _sfc_render]]);
+/**
+* The title of the modal, in the look of the DialogTitle or SheetTitle, which names the dialog.
+*/
+var ModalTitle = defineComponent({
+	name: "ModalTitle",
+	inheritAttrs: false,
+	setup(_, { attrs, slots }) {
+		const modal = useModal();
+		const id = modal?.titleId;
+		useReference(modal?.instance, "labelledBy", id);
+		return () => h("h2", mergeProps({ class: modal?.config.value.slideover ? "im-slideover-title font-semibold" : "im-modal-title text-lg leading-none font-semibold" }, attrs, { id: id ?? attrs.id }), slots.default?.());
+	}
+});
+/**
+* The description of the modal, in the look of the DialogDescription or SheetDescription, which describes the dialog.
+*/
+var ModalDescription = defineComponent({
+	name: "ModalDescription",
+	inheritAttrs: false,
+	setup(_, { attrs, slots }) {
+		const modal = useModal();
+		const id = modal?.descriptionId;
+		useReference(modal?.instance, "describedBy", id);
+		return () => h("p", mergeProps({ class: modal?.config.value.slideover ? "im-slideover-description text-iui-modal-muted-foreground text-sm" : "im-modal-description text-iui-modal-muted-foreground text-sm" }, attrs, { id: id ?? attrs.id }), slots.default?.());
+	}
+});
+/**
+* The header of the modal, in the look of the DialogHeader or SheetHeader.
+*/
+var ModalHeader = defineComponent({
+	name: "ModalHeader",
+	setup(_, { slots }) {
+		const modal = useModal();
+		return () => h("div", { class: modal?.config.value.slideover ? "im-slideover-header flex flex-col gap-1.5" : "im-modal-header flex flex-col gap-2 text-center sm:text-left" }, slots.default?.());
+	}
+});
+/**
+* The footer of the modal, in the look of the DialogFooter or SheetFooter.
+*/
+var ModalFooter = defineComponent({
+	name: "ModalFooter",
+	setup(_, { slots }) {
+		const modal = useModal();
+		return () => h("div", { class: modal?.config.value.slideover ? "im-slideover-footer mt-auto flex flex-col gap-2" : "im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" }, slots.default?.());
+	}
+});
 //#endregion
 //#region src/styles.ts
 /**
@@ -2380,13 +2475,25 @@ var focusableSelector = [
 //#region src/ModalDialog.vue
 var ModalDialog_default = /* @__PURE__ */ defineComponent({
 	__name: "ModalDialog",
-	props: { context: {} },
+	props: {
+		context: {},
+		title: {},
+		description: {}
+	},
 	setup(__props) {
-		const context = __props.context;
+		const props = __props;
+		const slots = useSlots();
+		const context = props.context;
 		const modal = context.instance;
 		const config = context.config;
 		const slideover = computed(() => config.value.slideover);
 		const type = computed(() => slideover.value ? "slideover" : "modal");
+		const inside = computed(() => config.value.scroll === "inside");
+		const version = useStackVersion();
+		const labelledBy = computed(() => (version.value, modal.labelledBy ?? void 0));
+		const describedBy = computed(() => (version.value, modal.describedBy ?? void 0));
+		const hasHeader = () => Boolean(props.title || props.description || slots.header);
+		const hasParts = () => inside.value || hasHeader() || Boolean(slots.footer);
 		const blocking = config.value.blocking;
 		const portalTarget = computed(() => {
 			const portal = config.value.portal;
@@ -2541,8 +2648,10 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 			return openBlock(), createBlock(Teleport, { to: portalTarget.value }, [(openBlock(), createBlock(resolveDynamicComponent(unref(native) ? "dialog" : "div"), {
 				ref_key: "dialogEl",
 				ref: dialogEl,
-				role: unref(native) ? void 0 : "dialog",
+				role: unref(native) && unref(config).role === "dialog" ? void 0 : unref(config).role,
 				"aria-modal": !unref(native) && unref(blocking) ? "true" : void 0,
+				"aria-labelledby": labelledBy.value,
+				"aria-describedby": describedBy.value,
 				class: normalizeClass([`im-dialog im-${type.value}-dialog fixed inset-0 z-50 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit outline-none backdrop:bg-transparent`, !unref(blocking) && "pointer-events-none"]),
 				style: normalizeStyle({ zIndex: 50 + Math.max(unref(context).index.value, 0) }),
 				"data-inertiaui-modal-id": unref(modal).id,
@@ -2552,12 +2661,17 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 				onClick,
 				onClose: onNativeClose
 			}, {
-				default: withCtx(() => [createElementVNode("div", { class: normalizeClass(slideover.value ? "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto" : "im-modal-container fixed inset-0 overflow-y-auto p-4") }, [createElementVNode("div", { class: normalizeClass([`im-${type.value}-positioner flex min-h-full`, unref(positionClass)(slideover.value, unref(config).position)]) }, [createElementVNode("div", {
+				default: withCtx(() => [createElementVNode("div", { class: normalizeClass(slideover.value ? "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto" : "im-modal-container fixed inset-0 overflow-y-auto p-4") }, [createElementVNode("div", { class: normalizeClass([
+					`im-${type.value}-positioner flex`,
+					inside.value ? "h-full" : "min-h-full",
+					unref(positionClass)(slideover.value, unref(config).position)
+				]) }, [createElementVNode("div", {
 					ref_key: "wrapperEl",
 					ref: wrapperEl,
 					class: normalizeClass([
 						`im-${type.value}-wrapper`,
 						slideover.value ? "flex w-3/4" : "w-full",
+						inside.value && !slideover.value && "flex max-h-full flex-col",
 						unref(maxWidthClass)(unref(config).maxWidth, slideover.value ? "sm" : "lg"),
 						!unref(blocking) && "pointer-events-auto"
 					])
@@ -2568,14 +2682,44 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 					class: normalizeClass([
 						`im-${type.value}-content relative outline-none`,
 						slideover.value && "w-full",
+						hasParts() && "flex min-h-0 flex-col gap-4",
 						unref(config).paddingClasses,
 						unref(config).panelClasses
 					]),
 					"data-position": unref(config).position,
 					"data-stack": unref(config).stack,
 					"data-inertiaui-modal-entered": entered.value
-				}, [ready.value ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [renderSlot(_ctx.$slots, "default"), unref(config).closeButton ? (openBlock(), createBlock(CloseButton_default, {
-					key: 0,
+				}, [ready.value ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [hasParts() ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
+					hasHeader() ? (openBlock(), createBlock(unref(ModalHeader), {
+						key: 0,
+						class: "shrink-0"
+					}, {
+						default: withCtx(() => [
+							__props.title ? (openBlock(), createBlock(unref(ModalTitle), { key: 0 }, {
+								default: withCtx(() => [createTextVNode(toDisplayString(__props.title), 1)]),
+								_: 1
+							})) : createCommentVNode("", true),
+							__props.description ? (openBlock(), createBlock(unref(ModalDescription), { key: 1 }, {
+								default: withCtx(() => [createTextVNode(toDisplayString(__props.description), 1)]),
+								_: 1
+							})) : createCommentVNode("", true),
+							renderSlot(_ctx.$slots, "header")
+						]),
+						_: 3
+					})) : createCommentVNode("", true),
+					unref(slots).default ? (openBlock(), createElementBlock("div", {
+						key: 1,
+						class: normalizeClass([`im-${type.value}-body`, inside.value && "-m-1 min-h-0 flex-auto overflow-y-auto p-1"])
+					}, [renderSlot(_ctx.$slots, "default")], 2)) : createCommentVNode("", true),
+					unref(slots).footer ? (openBlock(), createBlock(unref(ModalFooter), {
+						key: 2,
+						class: "shrink-0"
+					}, {
+						default: withCtx(() => [renderSlot(_ctx.$slots, "footer")]),
+						_: 3
+					})) : createCommentVNode("", true)
+				], 64)) : renderSlot(_ctx.$slots, "default", { key: 1 }), unref(config).closeButton ? (openBlock(), createBlock(CloseButton_default, {
+					key: 2,
 					onClick: _cache[0] || (_cache[0] = ($event) => unref(modal).close("close-button"))
 				})) : createCommentVNode("", true)], 64)) : createCommentVNode("", true)], 10, _hoisted_1)], 2)], 2)], 2), createElementVNode("div", {
 					ref: setPortalContainer,
@@ -2585,6 +2729,8 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 			}, 40, [
 				"role",
 				"aria-modal",
+				"aria-labelledby",
+				"aria-describedby",
 				"class",
 				"style",
 				"data-inertiaui-modal-id",
@@ -2597,7 +2743,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 //#region src/Modal.ts
 /**
 * The styled modal: a dialog in the look of the shadcn/ui Dialog, or of the
-* Sheet when it's a slideover. Its slot receives the props of HeadlessModal.
+* Sheet when it's a slideover. Its slots receive the props of HeadlessModal.
 */
 var Modal_default = defineComponent({
 	name: "Modal",
@@ -2605,6 +2751,10 @@ var Modal_default = defineComponent({
 	props: {
 		/** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
 		name: String,
+		/** The title in the header, which names the dialog. */
+		title: String,
+		/** The description beneath the title, which describes the dialog. */
+		description: String,
 		...modalOptionProps
 	},
 	slots: Object,
@@ -2618,12 +2768,22 @@ var Modal_default = defineComponent({
 			ref: headless
 		}, { default: (slotProps) => h(ModalDialog_default, {
 			key: slotProps.id,
-			context: slotProps.modalContext
-		}, () => slots.default?.(slotProps)) });
+			context: slotProps.modalContext,
+			title: props.title,
+			description: props.description
+		}, {
+			...slots.default && { default: () => slots.default(slotProps) },
+			...slots.header && { header: () => slots.header(slotProps) },
+			...slots.footer && { footer: () => slots.footer(slotProps) }
+		}) });
 	}
 });
 //#endregion
 //#region src/ModalLink.ts
+/**
+* Whether the role is one of a dialog. Any other role, such as menuitem, belongs to the link itself.
+*/
+var isDialogRole = (role) => role === "dialog" || role === "alertdialog";
 /**
 * A link that opens its URL in a modal, or a local modal when it starts with #.
 */
@@ -2697,7 +2857,11 @@ var ModalLink_default = defineComponent({
 			type: [String, Array],
 			default: void 0
 		},
-		...modalOptionProps
+		...modalOptionProps,
+		role: {
+			type: String,
+			default: void 0
+		}
 	},
 	emits: [
 		"after-leave",
@@ -2734,12 +2898,16 @@ var ModalLink_default = defineComponent({
 				loading.value = true;
 				emit("start");
 			}
+			const { role, ...options } = modalOptions(props);
 			visitModal(props.href, {
 				method: props.method,
 				data: props.data,
 				headers: props.headers,
 				queryStringArrayFormat: props.queryStringArrayFormat,
-				config: modalOptions(props),
+				config: isDialogRole(role) ? {
+					...options,
+					role
+				} : options,
 				navigate: props.navigate,
 				replace: props.replace,
 				progress: props.progress,
@@ -2786,6 +2954,7 @@ var ModalLink_default = defineComponent({
 		});
 		return () => h(props.as, mergeProps(elementAttrs(attrs), {
 			...props.as === "a" || typeof props.as !== "string" ? { href: props.href } : {},
+			...props.role && !isDialogRole(props.role) ? { role: props.role } : {},
 			onClick,
 			onMouseenter,
 			onMouseleave,
@@ -2985,6 +3154,6 @@ configureInertia({
 	progress
 });
 //#endregion
-export { Deferred_default as Deferred, HeadlessModal_default as HeadlessModal, InfiniteScroll_default as InfiniteScroll, Modal_default as Modal, ModalLink_default as ModalLink, ModalRoot, WhenVisible_default as WhenVisible, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
+export { Deferred_default as Deferred, HeadlessModal_default as HeadlessModal, InfiniteScroll_default as InfiniteScroll, Modal_default as Modal, ModalDescription, ModalFooter, ModalHeader, ModalLink_default as ModalLink, ModalRoot, ModalTitle, WhenVisible_default as WhenVisible, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, useModal, useModalStack, visitModal, withModal };
 
 //# sourceMappingURL=inertiaui-modal.js.map

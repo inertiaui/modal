@@ -11,6 +11,7 @@ The `HeadlessModal` component provides the following slot props:
 | `afterLeave` | Function to call once your leave transition has finished, which removes the modal from the stack |
 | `close` | Function to [close](/v4/close-modal) the modal |
 | `config` | The [configuration](/v4/configuration) of the modal |
+| `descriptionId` | The ID for the element that describes the dialog, as described in [Title and Description](#title-and-description) |
 | `emit` | Function to [emit an event](/v4/event-bus) |
 | `getChildModal` | Function to get the modal on top of this one |
 | `getParentModal` | Function to get the modal beneath this one |
@@ -22,6 +23,7 @@ The `HeadlessModal` component provides the following slot props:
 | `reload` | Function to [reload](/v4/reload-props) the modal's props |
 | `setOpen` | Function to toggle the modal's open state |
 | `shouldRender` | Whether the modal should render its content, which stays `true` until it has left the stack |
+| `titleId` | The ID for the element that names the dialog |
 
 The modal's own props are passed along with these, so a page modal may read its props from the same object. Here is an example of the `HeadlessModal` component:
 
@@ -46,6 +48,7 @@ function closeModal() {
             afterLeave,
             close,
             config,
+            descriptionId,
             emit,
             getChildModal,
             getParentModal,
@@ -57,6 +60,7 @@ function closeModal() {
             reload,
             setOpen,
             shouldRender,
+            titleId,
         }"
     >
         <!-- Your custom modal here -->
@@ -81,6 +85,7 @@ export default function EditUser() {
                 afterLeave,
                 close,
                 config,
+                descriptionId,
                 emit,
                 getChildModal,
                 getParentModal,
@@ -92,6 +97,7 @@ export default function EditUser() {
                 reload,
                 setOpen,
                 shouldRender,
+                titleId,
             }) => (
                 <div>{/* Your custom modal here */}</div>
             )}
@@ -111,3 +117,43 @@ The `HeadlessModal` component keeps the modal in the stack, and the [`useModal`]
 Only the top modal should respond to the `Esc` key and outside clicks, which `onTopOfStack` tells you, and only as far as the `closeExplicitly` and `closeOnClickOutside` options of `config` allow. Pass the matching [close reason](/v4/close-modal#close-reasons) to `close`, such as `close('escape')`, so [before-close callbacks](/v4/close-modal#before-close) know why the modal closes.
 
 Once the modal closes, `isOpen` turns `false`, so your UI may play its leave transition. The modal keeps rendering until you call `afterLeave`, once the transition has finished. The modal then leaves the stack, and `shouldRender` turns `false`.
+
+### Title and Description
+
+Give your dialog element the role from `config.role`, and point its `aria-labelledby` and `aria-describedby` attributes to the `titleId` and `descriptionId` slot props, so screen readers announce the title and description. The `ModalTitle` and `ModalDescription` components render with these IDs, or you may give them to your own elements:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { HeadlessModal, ModalDescription, ModalTitle } from '@inertiaui/modal-vue'
+</script>
+
+<template>
+    <HeadlessModal v-slot="{ config, descriptionId, titleId }">
+        <div :role="config.role" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="descriptionId">
+            <ModalTitle>Edit User</ModalTitle>
+            <ModalDescription>Change the name and email address of the user.</ModalDescription>
+        </div>
+    </HeadlessModal>
+</template>
+```
+
+```jsx [React]
+import { HeadlessModal, ModalDescription, ModalTitle } from '@inertiaui/modal-react'
+
+export default function EditUser() {
+    return (
+        <HeadlessModal>
+            {({ config, descriptionId, titleId }) => (
+                <div role={config.role} aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
+                    <ModalTitle>Edit User</ModalTitle>
+                    <ModalDescription>Change the name and email address of the user.</ModalDescription>
+                </div>
+            )}
+        </HeadlessModal>
+    )
+}
+```
+
+:::

@@ -62,6 +62,10 @@ export class Modal {
     mounted = false
     /** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
     portalContainer: HTMLElement | null = null
+    /** Set by the adapter while a ModalTitle renders: the id the aria-labelledby of the dialog points to. */
+    labelledBy: string | null = null
+    /** Set by the adapter while a ModalDescription renders: the id the aria-describedby of the dialog points to. */
+    describedBy: string | null = null
 
     protected listeners = new Map<string, Set<ModalEventListener>>()
     protected beforeCloseCallbacks = new Set<BeforeCloseCallback>()
@@ -124,6 +128,16 @@ export class Modal {
 
     get url(): string | null {
         return this.page?.url ?? null
+    }
+
+    /** The id of the modal's title, which names the dialog. */
+    get titleId(): string {
+        return `${this.id}-title`
+    }
+
+    /** The id of the modal's description, which describes the dialog. */
+    get descriptionId(): string {
+        return `${this.id}-description`
     }
 
     getParentModal(): Modal | null {

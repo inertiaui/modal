@@ -54,6 +54,33 @@ describe('ModalLink', () => {
         expect(requests[0].headers).toMatchObject({ 'X-InertiaUI-Modal': modal.id })
     })
 
+    it('opens the modal with a dialog role, and leaves any other role on the link', async () => {
+        renderApp()
+        render(
+            <>
+                <ModalLink href="/users/1/edit" role="alertdialog" scroll="inside">
+                    Delete
+                </ModalLink>
+                <ModalLink href="/users/2/edit" as="button" role="menuitem">
+                    Rename
+                </ModalLink>
+            </>,
+        )
+
+        expect(screen.getByText('Delete').hasAttribute('role')).toBe(false)
+        expect(screen.getByText('Rename').getAttribute('role')).toBe('menuitem')
+
+        respondWith(modalPage('EditUser', '/users/1/edit'))
+        fireEvent.click(screen.getByText('Delete'))
+        await settle()
+        respondWith(modalPage('EditUser', '/users/2/edit'))
+        fireEvent.click(screen.getByText('Rename'))
+        await settle()
+
+        expect(stack.modals.map((modal) => modal.config)).toEqual([{ role: 'alertdialog', scroll: 'inside' }, {}])
+        expect([...document.querySelectorAll('.im-dialog')].map((dialog) => dialog.getAttribute('role'))).toEqual(['alertdialog', null])
+    })
+
     it('leaves clicks with a modifier key or the middle button to the browser (#209)', async () => {
         renderApp()
         render(<ModalLink href="/users/1/edit">Edit</ModalLink>)

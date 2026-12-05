@@ -8,10 +8,11 @@ import {
     stack,
     type Modal,
     type ModalProps,
+    type ModalRole,
     type ModalTypeConfig,
     type StackStyle,
 } from '../../common'
-import { ModalContext, useModalView, useStackModals } from './context'
+import { ModalConfigContext, ModalContext, useModalView, useStackModals } from './context'
 import type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig } from './types'
 
 const lifecycleProps = new Set(['onSuccess', 'onClose', 'onFocus', 'onBlur', 'onAfterLeave'])
@@ -47,6 +48,8 @@ export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalCon
         blocking: options.blocking ?? props.blocking ?? true,
         portal: options.portal ?? props.portal ?? (getConfig('portal') as string | HTMLElement),
         stack: options.stack ?? props.stack ?? (getConfig('stack') as StackStyle),
+        role: options.role ?? props.role ?? (getConfig('role') as ModalRole),
+        scroll: pick('scroll'),
     }
 }
 
@@ -139,9 +142,15 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
         getChildModal: view.getChildModal,
         config,
         modalContext: view,
+        titleId: view.titleId,
+        descriptionId: view.descriptionId,
     }
 
-    return <ModalContext value={modal}>{typeof children === 'function' ? children(renderProps) : children}</ModalContext>
+    return (
+        <ModalContext value={modal}>
+            <ModalConfigContext value={config}>{typeof children === 'function' ? children(renderProps) : children}</ModalConfigContext>
+        </ModalContext>
+    )
 }
 
 /**

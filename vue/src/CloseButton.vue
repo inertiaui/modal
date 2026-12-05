@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import { getConfig } from '../../common'
+
+const label = getConfig('closeLabel') as string
+</script>
+
 <template>
     <button
         type="button"
@@ -17,6 +23,6 @@
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
         </svg>
-        <span class="sr-only">Close</span>
+        <span class="sr-only">{{ label }}</span>
     </button>
 </template>
