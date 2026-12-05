@@ -27,6 +27,8 @@ class ModalConfig implements Arrayable
         protected ?string $finalFocus = null,
         protected ?bool $fullscreen = null,
         protected string|false|null $fullscreenBelow = null,
+        protected ?bool $swipeToClose = null,
+        protected string|false|null $sheetBelow = null,
     ) {
         //
     }
@@ -180,6 +182,33 @@ class ModalConfig implements Arrayable
     }
 
     /**
+     * Determines if swiping the slideover toward its edge, or a bottom sheet
+     * down, closes it on touch screens.
+     */
+    public function swipeToClose(?bool $swipeToClose = true): self
+    {
+        $this->swipeToClose = $swipeToClose;
+
+        return $this;
+    }
+
+    /**
+     * Shows the modal or slideover as a bottom sheet below a Tailwind
+     * breakpoint, from sm to 2xl. False keeps it from showing as a sheet at
+     * any width.
+     */
+    public function sheetBelow(string|false|null $breakpoint): self
+    {
+        if (is_string($breakpoint) && ! in_array($breakpoint, ['sm', 'md', 'lg', 'xl', '2xl'], true)) {
+            throw new InvalidArgumentException('Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl.');
+        }
+
+        $this->sheetBelow = $breakpoint;
+
+        return $this;
+    }
+
+    /**
      * Defines custom padding classes for the modal content
      */
     public function paddingClasses(?string $paddingClasses): self
@@ -307,6 +336,8 @@ class ModalConfig implements Arrayable
             'scroll' => $this->scroll?->value,
             'fullscreen' => $this->fullscreen,
             'fullscreenBelow' => $this->fullscreenBelow,
+            'swipeToClose' => $this->swipeToClose,
+            'sheetBelow' => $this->sheetBelow,
         ];
     }
 }

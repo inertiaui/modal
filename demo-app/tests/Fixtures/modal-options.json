@@ -20,7 +20,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -44,7 +46,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -68,7 +72,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -92,7 +98,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -116,7 +124,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -140,7 +150,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -164,7 +176,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -188,7 +202,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -212,7 +228,9 @@
             "role": "alertdialog",
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -236,7 +254,9 @@
             "role": "dialog",
             "scroll": "inside",
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -260,7 +280,9 @@
             "role": null,
             "scroll": "outside",
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -284,7 +306,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -308,7 +332,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -332,7 +358,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": true,
-            "fullscreenBelow": null
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -356,7 +384,9 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": "md"
+            "fullscreenBelow": "md",
+            "swipeToClose": null,
+            "sheetBelow": null
         }
     },
     {
@@ -380,7 +410,87 @@
             "role": null,
             "scroll": null,
             "fullscreen": null,
-            "fullscreenBelow": false
+            "fullscreenBelow": false,
+            "swipeToClose": null,
+            "sheetBelow": null
+        }
+    },
+    {
+        "name": "a slideover that does not close on a swipe",
+        "options": {
+            "type": "slideover",
+            "modal": false,
+            "slideover": true,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null,
+            "swipeToClose": false,
+            "sheetBelow": null
+        }
+    },
+    {
+        "name": "a modal that shows as a sheet below md",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": "md"
+        }
+    },
+    {
+        "name": "a modal that never shows as a sheet",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": false
         }
     },
     {
@@ -429,7 +539,9 @@
                 "role": "alertdialog",
                 "scroll": "inside",
                 "fullscreen": null,
-                "fullscreenBelow": null
+                "fullscreenBelow": null,
+                "swipeToClose": null,
+                "sheetBelow": null
             },
             "queryStringArrayFormat": "indices",
             "progress": {

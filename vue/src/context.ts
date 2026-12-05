@@ -39,6 +39,8 @@ export interface ResolvedModalConfig {
     scroll: ModalScroll
     fullscreen: boolean
     fullscreenBelow: ModalBreakpoint | false
+    swipeToClose: boolean
+    sheetBelow: ModalBreakpoint | false
 }
 
 /**
@@ -216,6 +218,8 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
         scroll: pick('scroll'),
         fullscreen: pick('fullscreen'),
         fullscreenBelow: pick('fullscreenBelow'),
+        swipeToClose: pick('swipeToClose'),
+        sheetBelow: pick('sheetBelow'),
     }
 }
 

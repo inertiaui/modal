@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { backdropMotion, motion } from '../motion'
+import { backdropMotion, motion, swipeMotion } from '../motion'
 
 const element = (css = '') => {
     const style = document.createElement('style')
@@ -83,5 +83,38 @@ describe('motion', () => {
 
         const tokens = element('--iui-modal-stack-duration: 250ms; --iui-modal-stack-easing: linear;')
         expect([motion(tokens, false, 'center', true, true).duration, motion(tokens, false, 'center', true, true).easing]).toEqual([250, 'linear'])
+    })
+
+    it('moves a swiped panel on from where the user let go, keeping the speed of a swipe that closes it', () => {
+        const panel = element()
+        const easing = 'cubic-bezier(0.32, 0.72, 0, 1)'
+
+        expect(swipeMotion(panel, { edge: 'bottom', offset: 120, size: 600, speed: 2 }, true)).toEqual({
+            keyframes: [{ transform: 'translateY(120px)' }, { transform: 'translateY(0px)' }],
+            duration: 300,
+            easing,
+        })
+
+        // 300 pixels to go at 4.5 pixels per millisecond, with an easing that starts at 2.25 times its average speed
+        expect(swipeMotion(panel, { edge: 'left', offset: 100, size: 400, speed: 4.5 }, false)).toEqual({
+            keyframes: [{ transform: 'translateX(-100px)' }, { transform: 'translateX(-100%)' }],
+            duration: 150,
+            easing,
+        })
+        expect(swipeMotion(panel, { edge: 'top', offset: 100, size: 400, speed: 0.5 }, false).duration).toBe(300)
+        expect(swipeMotion(panel, { edge: 'right', offset: 390, size: 400, speed: 8 }, false).duration).toBe(100)
+
+        const tokens = element('--iui-modal-slideover-duration-out: 200ms; --iui-modal-stack-easing: linear;')
+        expect([
+            swipeMotion(tokens, { edge: 'right', offset: 10, size: 400, speed: 0 }, false).duration,
+            swipeMotion(tokens, { edge: 'right', offset: 10, size: 400, speed: 0 }, false).easing,
+        ]).toEqual([200, 'linear'])
+    })
+
+    it('fades the backdrop out from where it is', () => {
+        const backdrop = element('opacity: 0.4;')
+
+        expect(backdropMotion(backdrop, false).keyframes).toEqual([{ opacity: 0.4 }, { opacity: 0 }])
+        expect(backdropMotion(backdrop, true).keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }])
     })
 })

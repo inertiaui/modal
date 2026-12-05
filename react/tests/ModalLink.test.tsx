@@ -21,6 +21,8 @@ describe('ModalLink', () => {
                 href="/users/1/edit"
                 slideover
                 maxWidth="2xl"
+                sheetBelow="sm"
+                swipeToClose={false}
                 className="link"
                 onStart={() => events.push('start')}
                 onSuccess={() => events.push('success')}
@@ -45,7 +47,7 @@ describe('ModalLink', () => {
 
         const [modal] = stack.modals
         expect(screen.getByText('Edit user')).toBeDefined()
-        expect(modal.config).toMatchObject({ slideover: true, maxWidth: '2xl' })
+        expect(modal.config).toMatchObject({ slideover: true, maxWidth: '2xl', sheetBelow: 'sm', swipeToClose: false })
         expect(document.querySelector('.im-slideover-content')).not.toBeNull()
 
         modal.emit('userSaved', 'Ann')

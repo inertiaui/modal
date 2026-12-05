@@ -78,6 +78,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').ModalBreakpoint | false>;
         readonly default: undefined;
     };
+    swipeToClose: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    sheetBelow: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
     /** The title in the header, which names the dialog. */
@@ -164,6 +172,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').ModalBreakpoint | false>;
         readonly default: undefined;
     };
+    swipeToClose: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    sheetBelow: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
     /** The title in the header, which names the dialog. */
@@ -192,6 +208,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     position: string;
     fullscreen: boolean;
     fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
+    swipeToClose: boolean;
+    sheetBelow: false | import('./inertiauiModal').ModalBreakpoint;
     initialFocus: string | HTMLElement | null;
     finalFocus: string | HTMLElement | null;
     blocking: boolean;

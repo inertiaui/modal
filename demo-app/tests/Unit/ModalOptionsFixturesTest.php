@@ -63,6 +63,9 @@ class ModalOptionsFixturesTest extends TestCase
             'a fullscreen modal at the full width' => fn () => ModalConfig::new()->modal()->maxWidth('full')->fullscreen(),
             'a modal that fills the screen below md' => fn () => ModalConfig::new()->fullscreenBelow('md'),
             'a modal that never fills the screen' => fn () => ModalConfig::new()->fullscreenBelow(false),
+            'a slideover that does not close on a swipe' => fn () => ModalConfig::new()->slideover()->swipeToClose(false),
+            'a modal that shows as a sheet below md' => fn () => ModalConfig::new()->sheetBelow('md'),
+            'a modal that never shows as a sheet' => fn () => ModalConfig::new()->sheetBelow(false),
             'a visit with every frontend default' => fn () => ModalVisit::new(),
             'a visit with every option' => fn () => ModalVisit::new()
                 ->method('post')

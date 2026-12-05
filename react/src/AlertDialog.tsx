@@ -16,6 +16,7 @@ export default function AlertDialog({ title, description, actionText, cancelText
             maxWidth="lg"
             fullscreen={false}
             fullscreenBelow={false}
+            sheetBelow={false}
             closeButton={false}
             closeExplicitly={false}
             closeOnEscape

@@ -42,6 +42,8 @@ class ModalConfigTest extends TestCase
             'scroll' => null,
             'fullscreen' => null,
             'fullscreenBelow' => null,
+            'swipeToClose' => null,
+            'sheetBelow' => null,
         ], $config->toArray());
     }
 
@@ -208,6 +210,29 @@ class ModalConfigTest extends TestCase
     }
 
     #[Test]
+    public function it_can_close_on_a_swipe()
+    {
+        $this->assertTrue(ModalConfig::new()->swipeToClose()->toArray()['swipeToClose']);
+        $this->assertFalse(ModalConfig::new()->swipeToClose(false)->toArray()['swipeToClose']);
+        $this->assertNull(ModalConfig::new()->swipeToClose()->swipeToClose(null)->toArray()['swipeToClose']);
+    }
+
+    #[Test]
+    #[DataProvider('validBreakpointProvider')]
+    public function it_can_show_as_a_sheet_below_a_breakpoint(string|false|null $breakpoint)
+    {
+        $this->assertSame($breakpoint, ModalConfig::new()->sheetBelow($breakpoint)->toArray()['sheetBelow']);
+    }
+
+    #[Test]
+    public function it_throws_an_exception_for_an_invalid_sheet_breakpoint()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ModalConfig::new()->sheetBelow('3xl');
+    }
+
+    #[Test]
     public function it_can_set_padding_classes()
     {
         $config = ModalConfig::new()->paddingClasses('p-4');
@@ -274,7 +299,9 @@ class ModalConfigTest extends TestCase
             ->role(ModalRole::AlertDialog)
             ->scroll(ModalScroll::Inside)
             ->fullscreen()
-            ->fullscreenBelow('md');
+            ->fullscreenBelow('md')
+            ->swipeToClose(false)
+            ->sheetBelow('sm');
 
         $this->assertEquals([
             'type' => ModalType::Modal->value,
@@ -296,6 +323,8 @@ class ModalConfigTest extends TestCase
             'scroll' => 'inside',
             'fullscreen' => true,
             'fullscreenBelow' => 'md',
+            'swipeToClose' => false,
+            'sheetBelow' => 'sm',
         ], $config->toArray());
     }
 }

@@ -7,7 +7,7 @@ import { useModal, type HeadlessModalSlotProps } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
 import { ModalDescription, ModalTitle } from '../src/ModalParts'
-import { clickOn, dialogs, open, renderApp, settle } from './app'
+import { clickOn, dialogs, matchScreen, open, renderApp, settle } from './app'
 import { components, modalPage, respondLater, respondWith } from './setup'
 
 components.EditUser = defineComponent({
@@ -216,6 +216,43 @@ describe('Modal', () => {
         expect(always[2]).toMatch(/shadow-iui-modal grow rounded-none! border-0! shadow-none!$/)
         expect(never.slice(0, 2)).toEqual(['fixed inset-0 overflow-y-auto p-4', 'w-full sm:max-w-iui-modal-lg'])
         expect(never[2]).toMatch(/shadow-iui-modal$/)
+    })
+
+    it('shows a modal or slideover as a bottom sheet below sheetBelow, unless it fills the screen, and follows the screen while open', async () => {
+        const narrow = matchScreen(true)
+        renderApp()
+        await openEditUser({ config: { sheetBelow: 'md' } })
+        await openEditUser({ config: { slideover: true, sheetBelow: 'md', swipeToClose: false } })
+        await openEditUser({ config: { sheetBelow: 'md', fullscreenBelow: 'md' } })
+        const [modal, slideover, fills] = dialogs()
+        const part = (dialog: HTMLElement, name: string) => dialog.querySelector<HTMLElement>(`.im-modal-${name}, .im-slideover-${name}`)!
+        const shown = (dialog: HTMLElement) => [part(dialog, 'content').hasAttribute('data-sheet'), part(dialog, 'content').dataset.position]
+
+        expect(part(modal, 'container').className).toBe('im-modal-container fixed inset-0 overflow-y-auto')
+        expect(part(modal, 'positioner').className).toBe('im-modal-positioner flex h-full items-end overflow-clip')
+        expect(part(modal, 'wrapper').className).toBe('im-modal-wrapper flex w-full max-h-(--iui-modal-sheet-max-height)')
+        expect(part(modal, 'content').className).toMatch(/overflow-y-auto .* rounded-t-iui-modal rounded-b-none! border-x-0! border-b-0!$/)
+        expect(shown(modal)).toEqual([true, 'bottom'])
+        expect(modal.querySelector('.im-sheet-handle')!.getAttribute('aria-hidden')).toBe('true')
+        // Without swiping, there's nothing to grab
+        expect(shown(slideover)).toEqual([true, 'bottom'])
+        expect(slideover.querySelector('.im-sheet-handle')).toBeNull()
+        // Fullscreen wins below its breakpoint, which covers all of the sheet's
+        expect(shown(fills)).toEqual([false, 'center'])
+
+        narrow(false)
+        await flushPromises()
+
+        expect(stack.modals.map((open) => open.isOpen)).toEqual([true, true, true])
+        expect(part(modal, 'container').className).toBe('im-modal-container fixed inset-0 overflow-y-auto p-4')
+        expect(shown(modal)).toEqual([false, 'center'])
+        expect(modal.querySelector('.im-sheet-handle')).toBeNull()
+        expect(shown(slideover)).toEqual([false, 'right'])
+
+        narrow(true)
+        await flushPromises()
+
+        expect(shown(modal)).toEqual([true, 'bottom'])
     })
 
     it('takes the config of the visit over the props of the component, over the defaults', async () => {

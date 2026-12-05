@@ -1,8 +1,21 @@
-import { animate, cancelAnimations, createDialogController, prefersReducedMotion } from '@inertiaui/vanilla'
+import { animate, cancelAnimations, createDialogController, observeMediaQuery, prefersReducedMotion } from '@inertiaui/vanilla'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import { dismiss, focusTarget, getConfig, motion, stack, trackPanel, type Modal } from '../../common'
+import {
+    createSwipe,
+    dismiss,
+    focusTarget,
+    getConfig,
+    motion,
+    sheetClasses,
+    sheetQuery,
+    stack,
+    swipeEdge,
+    swipeExit,
+    trackPanel,
+    type Modal,
+} from '../../common'
 import { toModal } from './context'
 import { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
 import type { ResolvedModalConfig } from './types'
@@ -193,6 +206,14 @@ export default function ModalDialog({ modal: view, config, title, description, h
     const configRef = useRef(config)
     configRef.current = config
 
+    // Below its sheetBelow breakpoint, the modal shows as a bottom sheet, which spans the screen like a slideover at the bottom
+    const query = sheetQuery(config)
+    const [sheet, setSheet] = useState(() => query !== null && Boolean(window.matchMedia?.(query).matches))
+    const sheetRef = useRef(sheet)
+    sheetRef.current = sheet
+
+    useLayoutEffect(() => (query ? observeMediaQuery(query, setSheet) : setSheet(false)), [query])
+
     // The content renders once the dialog is open, so autoFocus works inside a native dialog
     const [ready, setReady] = useState(false)
     const [entered, setEntered] = useState(false)
@@ -221,6 +242,9 @@ export default function ModalDialog({ modal: view, config, title, description, h
                     return
                 }
 
+                // A swipe that closed the modal leaves it where the user let go
+                const swiped = visible ? null : swipeExit(wrapper, panelRef.current ?? wrapper)
+
                 cancelAnimations(wrapper)
 
                 if (!visible) {
@@ -238,13 +262,15 @@ export default function ModalDialog({ modal: view, config, title, description, h
                     return visible ? undefined : afterModalsAbove(modal)
                 }
 
-                const { keyframes, duration, easing } = motion(
-                    panelRef.current ?? wrapper,
-                    configRef.current.slideover,
-                    configRef.current.position,
-                    visible,
-                    modal.getParentModal() !== null,
-                )
+                const { keyframes, duration, easing } =
+                    swiped ??
+                    motion(
+                        panelRef.current ?? wrapper,
+                        configRef.current.slideover || sheetRef.current,
+                        sheetRef.current ? 'bottom' : configRef.current.position,
+                        visible,
+                        modal.getParentModal() !== null,
+                    )
                 const animation = animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
 
                 if (!visible) {
@@ -272,9 +298,17 @@ export default function ModalDialog({ modal: view, config, title, description, h
         controller.mount()
         setReady(true)
         const untrackPanel = trackPanel(modal, panelRef.current!, configRef.current.slideover)
+        const stopSwipe = createSwipe({
+            modal,
+            panel: panelRef.current!,
+            wrapper: wrapperRef.current!,
+            edge: () => swipeEdge(configRef.current, sheetRef.current),
+            options: () => configRef.current,
+        })
 
         return () => {
             untrackPanel()
+            stopSwipe()
             controller.cleanup()
         }
     }, [])
@@ -335,12 +369,14 @@ export default function ModalDialog({ modal: view, config, title, description, h
         }
     }
 
-    const { slideover, position, blocking } = config
+    const { slideover, blocking } = config
     const type = slideover ? 'slideover' : 'modal'
     const Element = controller.native ? 'dialog' : 'div'
     const inside = config.scroll === 'inside'
+    const spans = slideover || sheet
+    const position = sheet ? 'bottom' : config.position
     // A slideover at the top or bottom spans the width of the screen, and takes its height from its content
-    const vertical = slideover && (position === 'top' || position === 'bottom')
+    const vertical = spans && (position === 'top' || position === 'bottom')
     const fullscreen: Partial<FullscreenClasses> =
         (config.fullscreen ? fullscreenClasses.always : config.fullscreenBelow ? fullscreenClasses[config.fullscreenBelow] : null) ?? {}
     // The header, title, and footer go in their own parts of the panel, around the body, which scrolls on its own inside
@@ -378,15 +414,15 @@ export default function ModalDialog({ modal: view, config, title, description, h
                 className={cx(
                     slideover
                         ? 'im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto'
-                        : 'im-modal-container fixed inset-0 overflow-y-auto p-4',
+                        : cx('im-modal-container fixed inset-0 overflow-y-auto', !sheet && 'p-4'),
                     fullscreen.container,
                 )}
             >
                 <div
                     className={cx(
                         `im-${type}-positioner flex`,
-                        inside ? 'h-full' : 'min-h-full',
-                        slideover
+                        inside || sheet ? 'h-full' : 'min-h-full',
+                        spans
                             ? (slideoverPositionClasses[position] ?? slideoverPositionClasses.right)
                             : cx('justify-center', modalPositionClasses[position] ?? 'items-center'),
                     )}
@@ -395,9 +431,9 @@ export default function ModalDialog({ modal: view, config, title, description, h
                         ref={wrapperRef}
                         className={cx(
                             `im-${type}-wrapper`,
-                            slideover ? (vertical ? 'flex w-full' : 'flex w-3/4') : 'w-full',
-                            inside && !slideover && 'flex max-h-full flex-col',
-                            inside && vertical && 'max-h-(--iui-modal-slideover-max-height)',
+                            spans ? (vertical ? 'flex w-full' : 'flex w-3/4') : 'w-full',
+                            inside && !spans && 'flex max-h-full flex-col',
+                            sheet ? sheetClasses.wrapper : inside && vertical && 'max-h-(--iui-modal-slideover-max-height)',
                             !vertical && (maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? 'sm' : 'lg']),
                             fullscreen.wrapper,
                             !blocking && 'pointer-events-auto',
@@ -408,17 +444,20 @@ export default function ModalDialog({ modal: view, config, title, description, h
                             tabIndex={-1}
                             className={cx(
                                 `im-${type}-content relative outline-none`,
-                                slideover && 'w-full',
-                                hasParts && 'flex min-h-0 flex-col gap-4',
+                                spans && 'w-full',
+                                hasParts ? 'flex min-h-0 flex-col gap-4' : sheet && 'overflow-y-auto',
                                 config.paddingClasses,
                                 config.panelClasses,
                                 fullscreen.panel,
+                                sheet && sheetClasses.panel,
                             )}
                             data-position={position}
+                            data-sheet={sheet ? '' : undefined}
                             data-state={view.isOpen ? 'open' : 'closed'}
                             data-stack={config.stack}
                             data-inertiaui-modal-entered={entered}
                         >
+                            {sheet && config.swipeToClose && <div className={sheetClasses.handle} aria-hidden="true" />}
                             {ready && !hasParts && children}
                             {ready && hasParts && (
                                 <>
@@ -431,7 +470,9 @@ export default function ModalDialog({ modal: view, config, title, description, h
                                     )}
                                     {/* The negative margin and padding leave room for the focus rings of fields at its edges */}
                                     {children != null && (
-                                        <div className={cx(`im-${type}-body`, inside && '-m-1 min-h-0 flex-auto overflow-y-auto p-1')}>{children}</div>
+                                        <div className={cx(`im-${type}-body`, (inside || sheet) && '-m-1 min-h-0 flex-auto overflow-y-auto p-1')}>
+                                            {children}
+                                        </div>
                                     )}
                                     {footer && <ModalFooter className="shrink-0">{footer}</ModalFooter>}
                                 </>

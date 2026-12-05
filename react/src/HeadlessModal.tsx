@@ -56,6 +56,8 @@ export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalCon
         scroll: pick('scroll'),
         fullscreen: pick('fullscreen'),
         fullscreenBelow: pick('fullscreenBelow'),
+        swipeToClose: pick('swipeToClose'),
+        sheetBelow: pick('sheetBelow'),
     }
 }
 

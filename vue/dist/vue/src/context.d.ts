@@ -22,6 +22,8 @@ export interface ResolvedModalConfig {
     scroll: ModalScroll;
     fullscreen: boolean;
     fullscreenBelow: ModalBreakpoint | false;
+    swipeToClose: boolean;
+    sheetBelow: ModalBreakpoint | false;
 }
 /**
  * A modal as its components see it, from useModal(), the slot props of

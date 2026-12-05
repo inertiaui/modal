@@ -12,6 +12,8 @@ export interface ModalTypeConfig {
     scroll: ModalScroll
     fullscreen: boolean
     fullscreenBelow: ModalBreakpoint | false
+    swipeToClose: boolean
+    sheetBelow: ModalBreakpoint | false
 }
 
 export interface ModalConfig {
@@ -74,6 +76,8 @@ const defaultConfig = (): ModalConfig => ({
         scroll: 'outside',
         fullscreen: false,
         fullscreenBelow: false,
+        swipeToClose: true,
+        sheetBelow: false,
     },
     slideover: {
         closeButton: true,
@@ -88,6 +92,8 @@ const defaultConfig = (): ModalConfig => ({
         scroll: 'inside',
         fullscreen: false,
         fullscreenBelow: false,
+        swipeToClose: true,
+        sheetBelow: false,
     },
 })
 

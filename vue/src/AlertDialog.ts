@@ -31,6 +31,7 @@ export default markRaw(
                         maxWidth: 'lg',
                         fullscreen: false,
                         fullscreenBelow: false,
+                        sheetBelow: false,
                         closeButton: false,
                         closeExplicitly: false,
                         closeOnEscape: true,

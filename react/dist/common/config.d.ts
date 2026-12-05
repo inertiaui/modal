@@ -11,6 +11,8 @@ export interface ModalTypeConfig {
     scroll: ModalScroll;
     fullscreen: boolean;
     fullscreenBelow: ModalBreakpoint | false;
+    swipeToClose: boolean;
+    sheetBelow: ModalBreakpoint | false;
 }
 export interface ModalConfig {
     type: 'modal' | 'slideover';

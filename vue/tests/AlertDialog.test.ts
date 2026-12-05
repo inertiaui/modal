@@ -6,7 +6,7 @@ import { alert, confirm, putConfig, stack } from '../../common'
 import { useModal } from '../src/context'
 import Modal from '../src/Modal'
 import ModalLink from '../src/ModalLink'
-import { clickOn, dialogs, open, renderApp, settle } from './app'
+import { clickOn, dialogs, matchScreen, open, renderApp, settle } from './app'
 import { components, modalPage, requests, respondWith } from './setup'
 
 components.EditUser = defineComponent({ setup: () => () => h(Modal, null, () => h('p', 'Edit user')) })
@@ -60,7 +60,9 @@ describe('confirm and alert', () => {
     })
 
     it('resolves to false on Cancel, Escape, and a click outside, whatever the config of other modals', async () => {
-        putConfig({ type: 'slideover', modal: { closeExplicitly: true, maxWidth: '4xl', fullscreen: true, fullscreenBelow: 'md' } })
+        putConfig({ type: 'slideover', modal: { closeExplicitly: true, maxWidth: '4xl', fullscreen: true, fullscreenBelow: 'md', sheetBelow: 'lg' } })
+        // An alert stays a dialog in the middle of a phone's screen, like the browser's own
+        matchScreen(true)
         renderApp()
 
         const dismissals = [() => button('Cancel').click(), () => pressEscape(dialogs()[0]), () => clickOn(document.querySelector('.im-modal-container')!)]

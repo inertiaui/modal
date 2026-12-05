@@ -197,6 +197,9 @@ function Backdrop(): ReactNode {
             return
         }
 
+        // Read before the running animations go, so it fades out from where they left it, such as from a swipe
+        const { keyframes, duration, easing } = backdropMotion(element, visible)
+
         cancelAnimations(element)
 
         if (prefersReducedMotion()) {
@@ -204,8 +207,6 @@ function Backdrop(): ReactNode {
 
             return
         }
-
-        const { keyframes, duration, easing } = backdropMotion(element, visible)
 
         animate(element, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' }).then(() => {
             if (!backdropVisible()) {

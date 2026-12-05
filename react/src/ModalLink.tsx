@@ -43,6 +43,8 @@ const configProps = [
     'scroll',
     'fullscreen',
     'fullscreenBelow',
+    'swipeToClose',
+    'sheetBelow',
 ] as const satisfies ReadonlyArray<keyof ModalProps>
 
 /**

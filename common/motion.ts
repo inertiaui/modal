@@ -67,13 +67,56 @@ export function motion(panel: Element, slideover: boolean, position: string, sho
     }
 }
 
+export interface SwipeRelease {
+    /** The edge the panel closes toward. */
+    edge: string
+    /** How far the user dragged the panel toward its edge, in pixels. */
+    offset: number
+    /** The size of the panel toward its edge, in pixels. */
+    size: number
+    /** How fast it moved toward its edge as the user let go, in pixels per millisecond. */
+    speed: number
+}
+
 /**
- * The keyframes, duration, and easing of the backdrop fading in or out.
+ * How a swiped panel moves on once the user lets go: back into place, or out
+ * past its edge when the swipe closes it. It eases out with the easing of the
+ * stack, so it starts as fast as it moves. Leaving, it takes as long as it
+ * needs to keep the speed of the swipe, at most the leave duration of a
+ * slideover.
+ */
+export function swipeMotion(panel: Element, { edge, offset, size, speed }: SwipeRelease, show: boolean): Motion {
+    const style = getComputedStyle(panel)
+    const duration = durationToken(style, '--iui-modal-slideover-duration-out', 300)
+
+    return {
+        keyframes: [{ transform: towardEdge(edge, offset) }, { transform: towardEdge(edge, show ? 0 : '100%') }],
+        // The stack easing starts at 2.25 times its average speed
+        duration: show || speed <= 0 ? duration : Math.round(Math.min(duration, Math.max(100, (2.25 * (size - offset)) / speed))),
+        easing: style.getPropertyValue('--iui-modal-stack-easing').trim() || stackEasing,
+    }
+}
+
+/**
+ * The transform that moves a panel toward its edge, by pixels or a share of its size.
+ */
+export function towardEdge(edge: string, distance: number | `${number}%`): string {
+    const axis = edge === 'left' || edge === 'right' ? 'X' : 'Y'
+    const sign = edge === 'left' || edge === 'top' ? -1 : 1
+
+    return `translate${axis}(${typeof distance === 'number' ? `${sign * distance}px` : `${sign * parseFloat(distance)}%`})`
+}
+
+/**
+ * The keyframes, duration, and easing of the backdrop fading in or out. It
+ * fades out from where it is, such as from where a swipe faded it to.
  */
 export function backdropMotion(backdrop: Element, show: boolean): Motion {
+    const style = getComputedStyle(backdrop)
+
     return {
-        keyframes: show ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
-        duration: durationToken(getComputedStyle(backdrop), '--iui-modal-backdrop-duration', 150),
+        keyframes: show ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: Number(style.opacity || 1) }, { opacity: 0 }],
+        duration: durationToken(style, '--iui-modal-backdrop-duration', 150),
         easing: 'ease',
     }
 }

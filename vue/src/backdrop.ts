@@ -50,6 +50,9 @@ function fade(element: Element, show: boolean, done: () => void): void {
         return
     }
 
+    // Read before the running animations go, so it fades out from where they left it, such as from a swipe
+    const { keyframes, duration, easing } = backdropMotion(backdrop, show)
+
     cancelAnimations(backdrop)
 
     if (prefersReducedMotion()) {
@@ -57,8 +60,6 @@ function fade(element: Element, show: boolean, done: () => void): void {
 
         return
     }
-
-    const { keyframes, duration, easing } = backdropMotion(backdrop, show)
 
     animate(backdrop, keyframes, { duration, easing, fill: show ? 'none' : 'forwards' }).then(done)
 }

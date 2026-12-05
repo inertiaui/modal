@@ -7,13 +7,13 @@ export type HttpMethod = Method
 export type QueryStringArrayFormat = 'brackets' | 'indices'
 
 /**
- * Why a modal is closing. Escape, outside, and close-button come from the dialog,
- * back from a history navigation, navigation from a visit to another page, server
- * from a closeModal() redirect, replace from a modal that replaces it,
- * programmatic from a close() call, and error from the failed request of an
+ * Why a modal is closing. Escape, outside, close-button, and swipe come from the
+ * dialog, back from a history navigation, navigation from a visit to another
+ * page, server from a closeModal() redirect, replace from a modal that replaces
+ * it, programmatic from a close() call, and error from the failed request of an
  * instant modal.
  */
-export type CloseReason = 'escape' | 'outside' | 'close-button' | 'back' | 'navigation' | 'server' | 'replace' | 'programmatic' | 'error'
+export type CloseReason = 'escape' | 'outside' | 'close-button' | 'swipe' | 'back' | 'navigation' | 'server' | 'replace' | 'programmatic' | 'error'
 
 export interface BeforeCloseEvent {
     reason: CloseReason
@@ -28,12 +28,12 @@ export interface BeforeCloseEvent {
 export type BeforeCloseCallback = (event: BeforeCloseEvent) => void | boolean | Promise<void | boolean>
 
 /**
- * What the close-prevented event of a modal receives when Escape or a click
- * outside didn't close it: how the user tried to close it, and the option or
- * the beforeClose callback that kept it open.
+ * What the close-prevented event of a modal receives when Escape, a click
+ * outside, or a swipe didn't close it: how the user tried to close it, and the
+ * option or the beforeClose callback that kept it open.
  */
 export interface ClosePreventedEvent {
-    reason: 'escape' | 'outside'
+    reason: 'escape' | 'outside' | 'swipe'
     preventedBy: 'closeExplicitly' | 'closeOnEscape' | 'closeOnClickOutside' | 'beforeClose'
 }
 
@@ -158,6 +158,10 @@ export interface ModalProps {
     fullscreen?: boolean
     /** Fill the screen below this breakpoint. False never does, also when the config sets a breakpoint. */
     fullscreenBelow?: ModalBreakpoint | false | null
+    /** Close a slideover or a bottom sheet when the user swipes it toward its edge, with touch or a pen. */
+    swipeToClose?: boolean
+    /** Show the modal as a bottom sheet below this breakpoint, unless it fills the screen there. False never does. */
+    sheetBelow?: ModalBreakpoint | false | null
 }
 
 /**

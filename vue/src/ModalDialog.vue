@@ -24,10 +24,10 @@ const focusableSelector = [
 </script>
 
 <script setup lang="ts">
-import { animate, cancelAnimations, createDialogController, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
+import { animate, cancelAnimations, createDialogController, observeMediaQuery, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 
-import { dismiss, focusTarget, getConfig, motion, stack, trackPanel } from '../../common'
+import { createSwipe, dismiss, focusTarget, getConfig, motion, sheetClasses, sheetQuery, stack, swipeEdge, swipeExit, trackPanel } from '../../common'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
 import { useStackVersion, type InternalModalContext } from './context'
@@ -43,8 +43,25 @@ const config = context.config
 const slideover = computed(() => config.value.slideover)
 const type = computed(() => (slideover.value ? 'slideover' : 'modal'))
 const inside = computed(() => config.value.scroll === 'inside')
+
+// Below its sheetBelow breakpoint, the modal shows as a bottom sheet, which spans the screen like a slideover at the bottom
+const sheet = ref(false)
+let stopSheet = () => {}
+
+watch(
+    () => sheetQuery(config.value),
+    (query) => {
+        stopSheet()
+        sheet.value = false
+        stopSheet = query ? observeMediaQuery(query, (matches) => (sheet.value = matches)) : () => {}
+    },
+    { immediate: true },
+)
+
+const spans = computed(() => slideover.value || sheet.value)
+const position = computed(() => (sheet.value ? 'bottom' : config.value.position))
 // A slideover at the top or bottom spans the width of the screen, and takes its height from its content
-const vertical = computed(() => slideover.value && isVertical(config.value.position))
+const vertical = computed(() => spans.value && isVertical(position.value))
 const fullscreen = computed(() => fullscreenClass(config.value.fullscreen, config.value.fullscreenBelow))
 const version = useStackVersion()
 const labelledBy = computed(() => (version.value, modal.labelledBy ?? undefined))
@@ -87,6 +104,7 @@ const native = controller.native
 
 let transitions = 0
 let untrackPanel = () => {}
+let stopSwipe = () => {}
 // A modal that doesn't block leaves focus alone once the user moved it to the page
 let returnsFocus = true
 // A div dialog that opened beneath others mounts once it's on top, without playing its entrance again
@@ -97,6 +115,8 @@ let unmounting = false
 async function transition(visible: boolean): Promise<void> {
     const wrapper = wrapperEl.value
     const run = ++transitions
+    // A swipe that closed the modal leaves it where the user let go
+    const swiped = wrapper && !visible ? swipeExit(wrapper, panelEl.value ?? wrapper) : null
 
     entered.value = false
 
@@ -104,13 +124,8 @@ async function transition(visible: boolean): Promise<void> {
         cancelAnimations(wrapper)
 
         if (!prefersReducedMotion() && !quiet) {
-            const { keyframes, duration, easing } = motion(
-                panelEl.value ?? wrapper,
-                slideover.value,
-                config.value.position,
-                visible,
-                modal.getParentModal() !== null,
-            )
+            const { keyframes, duration, easing } =
+                swiped ?? motion(panelEl.value ?? wrapper, spans.value, position.value, visible, modal.getParentModal() !== null)
 
             // Leave no transform behind once it's in, as that would trap fixed elements in the panel
             await animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
@@ -280,6 +295,13 @@ onMounted(() => {
 
     mountedDialogs.set(modal, raise)
     untrackPanel = trackPanel(modal, panelEl.value!, slideover.value)
+    stopSwipe = createSwipe({
+        modal,
+        panel: panelEl.value!,
+        wrapper: wrapperEl.value!,
+        edge: () => swipeEdge(config.value, sheet.value),
+        options: () => config.value,
+    })
 
     if (opensBeneath) {
         stack.modals.slice(stack.modals.indexOf(modal) + 1).forEach((above) => mountedDialogs.get(above)?.())
@@ -327,6 +349,8 @@ onBeforeUnmount(() => {
     // Such as the loading panel of an instant modal, which the dialog of its page replaces while it's open
     unmounting = true
     untrackPanel()
+    stopSwipe()
+    stopSheet()
     controller.cleanup()
     toggleBackdrop(modal.id, false)
     mountedDialogs.delete(modal)
@@ -359,18 +383,18 @@ onBeforeUnmount(() => {
                 :class="[
                     slideover
                         ? 'im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto'
-                        : 'im-modal-container fixed inset-0 overflow-y-auto p-4',
+                        : ['im-modal-container fixed inset-0 overflow-y-auto', !sheet && 'p-4'],
                     fullscreen.container,
                 ]"
             >
-                <div :class="[`im-${type}-positioner flex`, inside ? 'h-full' : 'min-h-full', positionClass(slideover, config.position)]">
+                <div :class="[`im-${type}-positioner flex`, inside || sheet ? 'h-full' : 'min-h-full', positionClass(spans, position)]">
                     <div
                         ref="wrapperEl"
                         :class="[
                             `im-${type}-wrapper`,
-                            slideover ? (vertical ? 'flex w-full' : 'flex w-3/4') : 'w-full',
-                            inside && !slideover && 'flex max-h-full flex-col',
-                            inside && vertical && 'max-h-(--iui-modal-slideover-max-height)',
+                            spans ? (vertical ? 'flex w-full' : 'flex w-3/4') : 'w-full',
+                            inside && !spans && 'flex max-h-full flex-col',
+                            sheet ? sheetClasses.wrapper : inside && vertical && 'max-h-(--iui-modal-slideover-max-height)',
                             !vertical && maxWidthClass(config.maxWidth, slideover ? 'sm' : 'lg'),
                             fullscreen.wrapper,
                             !blocking && 'pointer-events-auto',
@@ -381,17 +405,21 @@ onBeforeUnmount(() => {
                             tabindex="-1"
                             :class="[
                                 `im-${type}-content relative outline-none`,
-                                slideover && 'w-full',
-                                hasParts() && 'flex min-h-0 flex-col gap-4',
+                                spans && 'w-full',
+                                hasParts() ? 'flex min-h-0 flex-col gap-4' : sheet && 'overflow-y-auto',
                                 config.paddingClasses,
                                 config.panelClasses,
                                 fullscreen.panel,
+                                sheet && sheetClasses.panel,
                             ]"
-                            :data-position="config.position"
+                            :data-position="position"
+                            :data-sheet="sheet ? '' : undefined"
                             :data-state="context.isOpen.value ? 'open' : 'closed'"
                             :data-stack="config.stack"
                             :data-inertiaui-modal-entered="entered"
                         >
+                            <div v-if="sheet && config.swipeToClose" :class="sheetClasses.handle" aria-hidden="true" />
+
                             <template v-if="ready">
                                 <template v-if="hasParts()">
                                     <ModalHeader v-if="hasHeader()" class="shrink-0">
@@ -401,7 +429,7 @@ onBeforeUnmount(() => {
                                     </ModalHeader>
 
                                     <!-- The negative margin and padding leave room for the focus rings of fields at its edges -->
-                                    <div v-if="slots.default" :class="[`im-${type}-body`, inside && '-m-1 min-h-0 flex-auto overflow-y-auto p-1']">
+                                    <div v-if="slots.default" :class="[`im-${type}-body`, (inside || sheet) && '-m-1 min-h-0 flex-auto overflow-y-auto p-1']">
                                         <slot />
                                     </div>
 

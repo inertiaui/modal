@@ -37,6 +37,8 @@ export interface ResolvedModalConfig {
     scroll: ModalScroll
     fullscreen: boolean
     fullscreenBelow: ModalBreakpoint | false
+    swipeToClose: boolean
+    sheetBelow: ModalBreakpoint | false
 }
 
 export interface HeadlessModalRenderProps {

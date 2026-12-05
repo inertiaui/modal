@@ -18,6 +18,12 @@ interface Panel {
  */
 const panels = new Map<Modal, Panel>()
 
+/**
+ * How far the user swiped the panel of a modal toward its edge, from 0 to 1.
+ * The panels beneath move back toward where they'd be without it.
+ */
+const swipes = new Map<Modal, number>()
+
 let frame: number | null = null
 let unsubscribe: (() => void) | null = null
 let resizeObserver: ResizeObserver | null = null
@@ -56,6 +62,21 @@ export function trackPanel(modal: Modal, element: HTMLElement, slideover: boolea
 }
 
 /**
+ * Set how far the panel of a modal is swiped toward its edge, from 0 to 1, and
+ * lay out the stack again. While it's above 0, the panels beneath follow it
+ * without their transitions.
+ */
+export function setSwipeProgress(modal: Modal, progress: number): void {
+    if (progress > 0) {
+        swipes.set(modal, Math.min(progress, 1))
+    } else {
+        swipes.delete(modal)
+    }
+
+    schedule()
+}
+
+/**
  * Lay out the stack on the next frame, once the adapters rendered its changes.
  */
 function schedule(): void {
@@ -69,8 +90,10 @@ function layout(): void {
     const measured = open.map((modal) => {
         const panel = panels.get(modal)
 
-        return panel ? { panel, edge: edgeOf(panel), rect: layoutRect(panel.element) } : null
+        return panel ? { panel, edge: edgeOf(panel), spans: spansScreen(panel), rect: layoutRect(panel.element) } : null
     })
+    // Only the modal on top can be swiped away
+    const swiped = swipes.get(open[open.length - 1]) ?? 0
 
     measured.forEach((current, index) => {
         if (!current) {
@@ -79,15 +102,22 @@ function layout(): void {
 
         const { element } = current.panel
         const depth = open.length - 1 - index
-        // The free edges of the panels in front that sit on the same side. A slideover clears only
-        // other slideovers, as it spans the screen, so its edge already shows beside a modal.
+        // The free edges of the panels in front that sit on the same side. A panel that spans the
+        // screen clears only others that do, so its edge already shows beside a modal.
         const front = measured
             .slice(index + 1)
-            .flatMap((above) => (above && above.edge === current.edge && (above.panel.slideover || !current.panel.slideover) ? [above.rect[current.edge]] : []))
+            .map((above) => (above && above.edge === current.edge && (above.spans || !current.spans) ? above.rect[current.edge] : null))
         const leading = current.edge === 'top' || current.edge === 'left'
         const own = current.rect[current.edge]
         // How much further than its peek the panel moves, so its edge clears the panels in front
-        const offset = front.length === 0 ? 0 : leading ? Math.max(0, own - Math.min(...front)) : Math.max(0, Math.max(...front) - own)
+        const offsetFrom = (edges: Array<number | null>): number => {
+            const clear = edges.filter((edge) => edge !== null)
+
+            return clear.length === 0 ? 0 : leading ? Math.max(0, own - Math.min(...clear)) : Math.max(0, Math.max(...clear) - own)
+        }
+        // A panel beneath one that is being swiped away moves back toward where it'd be without it
+        const beneathSwipe = depth > 0 && swiped > 0
+        const offset = beneathSwipe ? offsetFrom(front) * (1 - swiped) + offsetFrom(front.slice(0, -1)) * swiped : offsetFrom(front)
 
         if (depth > 0) {
             element.dataset.stackDepth = String(depth)
@@ -95,9 +125,17 @@ function layout(): void {
             delete element.dataset.stackDepth
         }
 
-        element.style.setProperty('--iui-modal-stack-depth', String(depth))
+        element.style.setProperty('--iui-modal-stack-depth', String(beneathSwipe ? depth - swiped : depth))
         element.style.setProperty('--iui-modal-stack-offset', `${Math.round(offset)}px`)
+        element.style.transition = beneathSwipe ? 'none' : ''
     })
+}
+
+/**
+ * Whether the panel spans the screen, as a slideover or a bottom sheet does.
+ */
+function spansScreen({ element, slideover }: Panel): boolean {
+    return slideover || element.dataset.sheet !== undefined
 }
 
 /**

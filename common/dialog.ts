@@ -18,16 +18,16 @@ interface DismissOptions {
 }
 
 /**
- * Close the modal on Escape or a click outside it. When an option or a
- * beforeClose callback keeps it open, the modal emits close-prevented and
- * the panel gets data-close-prevented until its animation finishes.
+ * Close the modal on Escape, a click outside it, or a swipe. When an option
+ * or a beforeClose callback keeps it open, the modal emits close-prevented
+ * and the panel gets data-close-prevented until its animation finishes.
  */
 export function dismiss(modal: Modal, reason: ClosePreventedEvent['reason'], options: DismissOptions, panel: HTMLElement | null): void {
     const preventedBy = options.closeExplicitly
         ? 'closeExplicitly'
         : reason === 'escape'
           ? !options.closeOnEscape && 'closeOnEscape'
-          : !options.closeOnClickOutside && 'closeOnClickOutside'
+          : reason === 'outside' && !options.closeOnClickOutside && 'closeOnClickOutside'
 
     if (preventedBy) {
         preventClose(modal, { reason, preventedBy }, panel)
@@ -101,6 +101,13 @@ export function trackBlockingModal(modal: Modal): () => void {
             unsubscribe = null
         }
     }
+}
+
+/**
+ * Whether no other open modal blocks the page, so the backdrop leaves along with this one.
+ */
+export function isLastBlockingModal(modal: Modal): boolean {
+    return blockingModals.has(modal) && ![...blockingModals].some((other) => other !== modal && other.isOpen)
 }
 
 function syncOpenState(): void {

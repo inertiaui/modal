@@ -26,6 +26,8 @@ export const modalOptionProps = {
     scroll: { type: String as PropType<ModalScroll>, default: undefined },
     fullscreen: { type: Boolean, default: undefined },
     fullscreenBelow: { type: [String, Boolean] as PropType<ModalBreakpoint | false>, default: undefined },
+    swipeToClose: { type: Boolean, default: undefined },
+    sheetBelow: { type: [String, Boolean] as PropType<ModalBreakpoint | false>, default: undefined },
 } as const
 
 /**

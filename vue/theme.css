@@ -71,6 +71,9 @@
 
         /* The tallest a slideover at the top or bottom gets before its body scrolls */
         --iui-modal-slideover-max-height: 80vh;
+
+        /* The tallest a bottom sheet gets before its body scrolls */
+        --iui-modal-sheet-max-height: 85dvh;
     }
 
     /*
@@ -115,13 +118,14 @@
         transition-timing-function: var(--iui-modal-stack-easing);
     }
 
-    /* A slideover beneath moves in step with the slideover that slides in above it, and back as that one slides out */
-    .im-slideover-content {
+    /* A slideover or sheet beneath moves in step with the one that slides in above it, and back as that one slides out */
+    .im-slideover-content,
+    .im-modal-content[data-sheet] {
         transition-duration: var(--iui-modal-slideover-duration-out);
         transition-timing-function: var(--iui-modal-slideover-easing);
     }
 
-    .im-slideover-content[data-stack-depth] {
+    :is(.im-slideover-content, .im-modal-content[data-sheet])[data-stack-depth] {
         transition-duration: var(--iui-modal-slideover-duration-in);
     }
 
@@ -202,9 +206,10 @@
     }
 
     /*
-     * A short pulse when Escape or a click outside didn't close the modal. It
-     * animates transform, which adds to the translate and scale of the stack
-     * styles. A slideover only grows away from the edge it's anchored to.
+     * A short pulse when Escape, a click outside, or a swipe didn't close the
+     * modal. It animates transform, which adds to the translate and scale of
+     * the stack styles. A slideover or sheet only grows away from the edge
+     * it's anchored to.
      */
     @media (prefers-reduced-motion: no-preference) {
         .im-modal-content[data-close-prevented] {
@@ -226,7 +231,7 @@
             animation-name: iui-modal-close-prevented-slideover-vertical;
         }
 
-        .im-slideover-content[data-position='bottom'][data-close-prevented] {
+        :is(.im-slideover-content, .im-modal-content[data-sheet])[data-position='bottom'][data-close-prevented] {
             transform-origin: bottom;
             animation-name: iui-modal-close-prevented-slideover-vertical;
         }

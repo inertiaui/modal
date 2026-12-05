@@ -78,6 +78,14 @@ export declare const modalOptionProps: {
         readonly type: PropType<ModalBreakpoint | false>;
         readonly default: undefined;
     };
+    readonly swipeToClose: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    readonly sheetBelow: {
+        readonly type: PropType<ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
 };
 /**
  * The modal options among the given props that were passed.

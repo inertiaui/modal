@@ -77,6 +77,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: PropType<import('./inertiauiModal').ModalBreakpoint | false>;
         readonly default: undefined;
     };
+    swipeToClose: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    sheetBelow: {
+        readonly type: PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     href: {
         type: StringConstructor;
         required: true;
@@ -216,6 +224,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: PropType<import('./inertiauiModal').ModalBreakpoint | false>;
         readonly default: undefined;
     };
+    swipeToClose: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    sheetBelow: {
+        readonly type: PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     href: {
         type: StringConstructor;
         required: true;
@@ -314,6 +330,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     position: string;
     fullscreen: boolean;
     fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
+    swipeToClose: boolean;
+    sheetBelow: false | import('./inertiauiModal').ModalBreakpoint;
     method: import('@inertiajs/core').Method;
     prefetch: PrefetchOption;
     headers: Record<string, string>;

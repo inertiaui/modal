@@ -1,5 +1,5 @@
 import { Deferred, InfiniteScroll, WhenVisible, http, progress, router } from "@inertiajs/vue3";
-import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, prefersReducedMotion, supportsWebAnimations } from "@inertiaui/vanilla";
+import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, prefersReducedMotion, supportsWebAnimations } from "@inertiaui/vanilla";
 import { getScrollableParent, http as http$1, mergeDataIntoQueryString, progress as progress$1, router as router$1, shouldIntercept } from "@inertiajs/core";
 import { Fragment, Teleport, Transition, cloneVNode, computed, createBlock, createCommentVNode, createElementBlock, createElementVNode, createTextVNode, defineComponent, getCurrentInstance, h, inject, isVNode, markRaw, mergeProps, nextTick, normalizeClass, normalizeStyle, onBeforeUnmount, onMounted, onUnmounted, openBlock, provide, reactive, ref, renderSlot, resolveDynamicComponent, shallowRef, toDisplayString, unref, useSlots, watch, watchEffect, withCtx } from "vue";
 //#region ../common/cache.ts
@@ -111,7 +111,9 @@ var defaultConfig = () => ({
 		position: "center",
 		scroll: "outside",
 		fullscreen: false,
-		fullscreenBelow: false
+		fullscreenBelow: false,
+		swipeToClose: true,
+		sheetBelow: false
 	},
 	slideover: {
 		closeButton: true,
@@ -124,7 +126,9 @@ var defaultConfig = () => ({
 		position: "right",
 		scroll: "inside",
 		fullscreen: false,
-		fullscreenBelow: false
+		fullscreenBelow: false,
+		swipeToClose: true,
+		sheetBelow: false
 	}
 });
 var config = defaultConfig();
@@ -1110,12 +1114,12 @@ var CLOSE_PREVENTED_ATTRIBUTE = "data-close-prevented";
 */
 var OPEN_ATTRIBUTE = "data-inertiaui-modal-open";
 /**
-* Close the modal on Escape or a click outside it. When an option or a
-* beforeClose callback keeps it open, the modal emits close-prevented and
-* the panel gets data-close-prevented until its animation finishes.
+* Close the modal on Escape, a click outside it, or a swipe. When an option
+* or a beforeClose callback keeps it open, the modal emits close-prevented
+* and the panel gets data-close-prevented until its animation finishes.
 */
 function dismiss(modal, reason, options, panel) {
-	const preventedBy = options.closeExplicitly ? "closeExplicitly" : reason === "escape" ? !options.closeOnEscape && "closeOnEscape" : !options.closeOnClickOutside && "closeOnClickOutside";
+	const preventedBy = options.closeExplicitly ? "closeExplicitly" : reason === "escape" ? !options.closeOnEscape && "closeOnEscape" : reason === "outside" && !options.closeOnClickOutside && "closeOnClickOutside";
 	if (preventedBy) {
 		preventClose(modal, {
 			reason,
@@ -1171,6 +1175,12 @@ function trackBlockingModal(modal) {
 			unsubscribe$1 = null;
 		}
 	};
+}
+/**
+* Whether no other open modal blocks the page, so the backdrop leaves along with this one.
+*/
+function isLastBlockingModal(modal) {
+	return blockingModals.has(modal) && ![...blockingModals].some((other) => other !== modal && other.isOpen);
 }
 function syncOpenState() {
 	clearTimeout(removal);
@@ -2068,12 +2078,38 @@ function motion(panel, slideover, position, show, stacked = false) {
 	};
 }
 /**
-* The keyframes, duration, and easing of the backdrop fading in or out.
+* How a swiped panel moves on once the user lets go: back into place, or out
+* past its edge when the swipe closes it. It eases out with the easing of the
+* stack, so it starts as fast as it moves. Leaving, it takes as long as it
+* needs to keep the speed of the swipe, at most the leave duration of a
+* slideover.
+*/
+function swipeMotion(panel, { edge, offset, size, speed }, show) {
+	const style = getComputedStyle(panel);
+	const duration = durationToken(style, "--iui-modal-slideover-duration-out", 300);
+	return {
+		keyframes: [{ transform: towardEdge(edge, offset) }, { transform: towardEdge(edge, show ? 0 : "100%") }],
+		duration: show || speed <= 0 ? duration : Math.round(Math.min(duration, Math.max(100, 2.25 * (size - offset) / speed))),
+		easing: style.getPropertyValue("--iui-modal-stack-easing").trim() || stackEasing
+	};
+}
+/**
+* The transform that moves a panel toward its edge, by pixels or a share of its size.
+*/
+function towardEdge(edge, distance) {
+	const axis = edge === "left" || edge === "right" ? "X" : "Y";
+	const sign = edge === "left" || edge === "top" ? -1 : 1;
+	return `translate${axis}(${typeof distance === "number" ? `${sign * distance}px` : `${sign * parseFloat(distance)}%`})`;
+}
+/**
+* The keyframes, duration, and easing of the backdrop fading in or out. It
+* fades out from where it is, such as from where a swipe faded it to.
 */
 function backdropMotion(backdrop, show) {
+	const style = getComputedStyle(backdrop);
 	return {
-		keyframes: show ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
-		duration: durationToken(getComputedStyle(backdrop), "--iui-modal-backdrop-duration", 150),
+		keyframes: show ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: Number(style.opacity || 1) }, { opacity: 0 }],
+		duration: durationToken(style, "--iui-modal-backdrop-duration", 150),
 		easing: "ease"
 	};
 }
@@ -2102,6 +2138,42 @@ function initialComponentFor(page, initialComponent, skeleton) {
 	return isModalPage(page) ? skeleton() : initialComponent;
 }
 //#endregion
+//#region ../common/sheet.ts
+/**
+* The classes of a modal or slideover that shows as a bottom sheet: as tall
+* as its content up to the max height token, with rounded top corners, a
+* border on its top edge only, and a grab handle. They're important where the
+* default panel classes of a modal set a radius and border on every side.
+*/
+var sheetClasses = {
+	wrapper: "max-h-(--iui-modal-sheet-max-height)",
+	panel: "rounded-t-iui-modal rounded-b-none! border-x-0! border-b-0!",
+	handle: "im-sheet-handle pointer-events-none absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-iui-modal-muted-foreground/30"
+};
+/**
+* The widths of Tailwind's default breakpoints, which its max-* variants use.
+*/
+var breakpoints = {
+	sm: 40,
+	md: 48,
+	lg: 64,
+	xl: 80,
+	"2xl": 96
+};
+/**
+* The media query of the screens on which the modal shows as a bottom sheet:
+* narrower than its sheetBelow breakpoint, and not so narrow that it fills
+* the screen. Fullscreen wins, as it's the larger of the two, so a modal that
+* fills the screen below md and shows as a sheet below lg is a sheet from md
+* to lg. Null when it never shows as a sheet.
+*/
+function sheetQuery({ sheetBelow, fullscreen, fullscreenBelow }) {
+	const below = sheetBelow ? breakpoints[sheetBelow] : 0;
+	const fills = fullscreenBelow ? breakpoints[fullscreenBelow] : 0;
+	if (fullscreen || fills >= below) return null;
+	return fills ? `(${fills}rem <= width < ${below}rem)` : `(width < ${below}rem)`;
+}
+//#endregion
 //#region ../common/stackLayout.ts
 /**
 * The panels the dialogs of the modals render. Each open modal beneath
@@ -2113,6 +2185,11 @@ function initialComponentFor(page, initialComponent, skeleton) {
 * the top and the top edge of one at the bottom.
 */
 var panels = /* @__PURE__ */ new Map();
+/**
+* How far the user swiped the panel of a modal toward its edge, from 0 to 1.
+* The panels beneath move back toward where they'd be without it.
+*/
+var swipes = /* @__PURE__ */ new Map();
 var frame = null;
 var unsubscribe = null;
 var resizeObserver = null;
@@ -2145,6 +2222,16 @@ function trackPanel(modal, element, slideover) {
 	};
 }
 /**
+* Set how far the panel of a modal is swiped toward its edge, from 0 to 1, and
+* lay out the stack again. While it's above 0, the panels beneath follow it
+* without their transitions.
+*/
+function setSwipeProgress(modal, progress) {
+	if (progress > 0) swipes.set(modal, Math.min(progress, 1));
+	else swipes.delete(modal);
+	schedule();
+}
+/**
 * Lay out the stack on the next frame, once the adapters rendered its changes.
 */
 function schedule() {
@@ -2158,22 +2245,36 @@ function layout() {
 		return panel ? {
 			panel,
 			edge: edgeOf(panel),
+			spans: spansScreen(panel),
 			rect: layoutRect(panel.element)
 		} : null;
 	});
+	const swiped = swipes.get(open[open.length - 1]) ?? 0;
 	measured.forEach((current, index) => {
 		if (!current) return;
 		const { element } = current.panel;
 		const depth = open.length - 1 - index;
-		const front = measured.slice(index + 1).flatMap((above) => above && above.edge === current.edge && (above.panel.slideover || !current.panel.slideover) ? [above.rect[current.edge]] : []);
+		const front = measured.slice(index + 1).map((above) => above && above.edge === current.edge && (above.spans || !current.spans) ? above.rect[current.edge] : null);
 		const leading = current.edge === "top" || current.edge === "left";
 		const own = current.rect[current.edge];
-		const offset = front.length === 0 ? 0 : leading ? Math.max(0, own - Math.min(...front)) : Math.max(0, Math.max(...front) - own);
+		const offsetFrom = (edges) => {
+			const clear = edges.filter((edge) => edge !== null);
+			return clear.length === 0 ? 0 : leading ? Math.max(0, own - Math.min(...clear)) : Math.max(0, Math.max(...clear) - own);
+		};
+		const beneathSwipe = depth > 0 && swiped > 0;
+		const offset = beneathSwipe ? offsetFrom(front) * (1 - swiped) + offsetFrom(front.slice(0, -1)) * swiped : offsetFrom(front);
 		if (depth > 0) element.dataset.stackDepth = String(depth);
 		else delete element.dataset.stackDepth;
-		element.style.setProperty("--iui-modal-stack-depth", String(depth));
+		element.style.setProperty("--iui-modal-stack-depth", String(beneathSwipe ? depth - swiped : depth));
 		element.style.setProperty("--iui-modal-stack-offset", `${Math.round(offset)}px`);
+		element.style.transition = beneathSwipe ? "none" : "";
 	});
+}
+/**
+* Whether the panel spans the screen, as a slideover or a bottom sheet does.
+*/
+function spansScreen({ element, slideover }) {
+	return slideover || element.dataset.sheet !== void 0;
 }
 /**
 * The free edge of a panel, opposite the edge of the screen a slideover is anchored to.
@@ -2220,6 +2321,269 @@ function layoutRect(element) {
 		bottom: top + element.offsetHeight,
 		right: left + element.offsetWidth
 	};
+}
+//#endregion
+//#region ../common/swipe.ts
+var edges = [
+	"left",
+	"right",
+	"top",
+	"bottom"
+];
+/**
+* How far a press moves, in pixels, before it counts as a swipe or a scroll.
+* A touchmove the browser may still cancel decides sooner, before it scrolls.
+*/
+var SLOP = 8;
+/**
+* The share of its size a panel moves toward its edge before letting go closes it.
+*/
+var THRESHOLD = .3;
+/**
+* How fast a flick toward the edge closes the panel from any distance, in pixels per millisecond.
+*/
+var FLING = .5;
+/**
+* How far back the speed of the pointer is measured as it lets go, in milliseconds.
+*/
+var SPEED_WINDOW = 100;
+/**
+* Controls that take a drag of their own, which a swipe never starts on.
+* The data-inertiaui-no-swipe attribute adds your own.
+*/
+var ignoredTargets = "input, textarea, select, video, audio, [role=\"slider\"], [draggable=\"true\"], [data-inertiaui-no-swipe]";
+/**
+* Where the panels that a swipe closed were let go, until their leave transition takes over.
+*/
+var releases = /* @__PURE__ */ new WeakMap();
+/**
+* Let the user swipe the panel toward its edge with touch or a pen to close
+* it. The panel follows the pointer, the backdrop fades and the panels
+* beneath move back along with it, and letting go past a threshold, or with
+* a flick, closes the modal with the swipe reason, through its beforeClose
+* callbacks. Otherwise, or when closeExplicitly or a callback keeps it open,
+* the panel springs back. A mouse never swipes, so it keeps selecting text.
+*
+* A press turns into a swipe once it moves toward the edge, and the content
+* under it can't scroll that way. From then on, the swipe cancels the touch
+* moves, so the browser doesn't scroll. Returns a function that stops it.
+*/
+function createSwipe({ modal, panel, wrapper, edge, options }) {
+	const document = panel.ownerDocument;
+	let press = null;
+	function start(event) {
+		if (press) {
+			cancel();
+			return;
+		}
+		const target = event.target instanceof Element ? event.target : null;
+		const ignored = target?.closest(ignoredTargets);
+		const side = event.pointerType !== "mouse" && event.isPrimary && !event.defaultPrevented && modal.isOpen && modal.onTopOfStack && modal.entered ? edge() : null;
+		if (!side || !target || ignored && panel.contains(ignored) || target.isContentEditable || hasSelection()) return;
+		press = {
+			pointerId: event.pointerId,
+			edge: side,
+			x: event.clientX,
+			y: event.clientY,
+			target,
+			size: null,
+			offset: 0,
+			samples: [],
+			fade: null
+		};
+		document.addEventListener("pointermove", move, true);
+		document.addEventListener("pointerup", end, true);
+		document.addEventListener("pointercancel", end, true);
+	}
+	/**
+	* Tell a swipe from a scroll, a tap, or a move toward another side once
+	* the pointer moved far enough, or at the first touch move, which is the
+	* last chance to keep the browser from scrolling.
+	*/
+	function decide(current, x, y, early) {
+		const along = toward(current.edge, x - current.x, y - current.y);
+		const across = Math.abs(current.edge === "left" || current.edge === "right" ? y - current.y : x - current.x);
+		if (!early && Math.hypot(along, across) < SLOP || along === 0 && across === 0) return;
+		if (along <= 0 || across > along || canScrollToward(current.target, current.edge) || hasSelection()) {
+			stop();
+			return;
+		}
+		current.size = current.edge === "left" || current.edge === "right" ? wrapper.offsetWidth : wrapper.offsetHeight;
+		panel.dataset.swiping = "";
+		const backdrop = isLastBlockingModal(modal) ? document.querySelector(".im-backdrop[data-state=\"open\"]") : null;
+		if (backdrop && supportsWebAnimations()) {
+			current.fade = {
+				backdrop,
+				animation: backdrop.animate([{ opacity: 1 }, { opacity: 0 }], {
+					duration: 1e3,
+					fill: "both"
+				})
+			};
+			current.fade.animation.pause();
+		}
+	}
+	function move(event) {
+		if (!press || event.pointerId !== press.pointerId) return;
+		if (!modal.isOpen) {
+			cancel();
+			return;
+		}
+		if (press.size === null) decide(press, event.clientX, event.clientY, false);
+		if (press?.size) follow(press, event);
+	}
+	function follow(current, event) {
+		const offset = Math.max(0, toward(current.edge, event.clientX - current.x, event.clientY - current.y));
+		const progress = Math.min(offset / current.size, 1);
+		current.offset = offset;
+		current.samples = [...current.samples.filter((sample) => event.timeStamp - sample.time <= SPEED_WINDOW), {
+			time: event.timeStamp,
+			offset
+		}];
+		wrapper.style.transform = towardEdge(current.edge, offset);
+		setSwipeProgress(modal, progress);
+		if (current.fade) current.fade.animation.currentTime = progress * 1e3;
+	}
+	function onTouchMove(event) {
+		if (!press) return;
+		if (event.touches.length > 1) {
+			cancel();
+			return;
+		}
+		if (press.size === null && event.touches.length === 1) decide(press, event.touches[0].clientX, event.touches[0].clientY, true);
+		if (press?.size && event.cancelable) event.preventDefault();
+	}
+	function end(event) {
+		if (!press || event.pointerId !== press.pointerId) return;
+		const ended = press;
+		if (ended.size && event.type === "pointerup" && Math.max(0, toward(ended.edge, event.clientX - ended.x, event.clientY - ended.y)) !== ended.offset) follow(ended, event);
+		stop();
+		if (!ended.size) return;
+		const [first] = ended.samples;
+		const last = ended.samples[ended.samples.length - 1];
+		const speed = last.time > first.time && event.timeStamp - last.time <= SPEED_WINDOW ? (last.offset - first.offset) / (last.time - first.time) : 0;
+		const release = {
+			edge: ended.edge,
+			offset: ended.offset,
+			size: ended.size,
+			speed
+		};
+		if (event.type === "pointerup" && modal.isOpen && (speed >= FLING || speed > -FLING && ended.offset >= THRESHOLD * ended.size)) close(ended, release);
+		else springBack(ended, release);
+	}
+	/**
+	* Close the modal from where the user let go, or spring back when it stays open.
+	*/
+	function close(ended, release) {
+		releases.set(wrapper, release);
+		dismiss(modal, "swipe", options(), panel);
+		if (modal.state === "open") {
+			releases.delete(wrapper);
+			springBack(ended, release);
+			return;
+		}
+		setSwipeProgress(modal, 0);
+	}
+	function springBack(ended, release) {
+		const fade = ended.fade;
+		const opacity = fade ? getComputedStyle(fade.backdrop).opacity : "1";
+		wrapper.style.transform = "";
+		fade?.animation.cancel();
+		setSwipeProgress(modal, 0);
+		if (prefersReducedMotion() || !supportsWebAnimations()) return;
+		const { keyframes, duration, easing } = swipeMotion(panel, release, true);
+		wrapper.animate(keyframes, {
+			duration,
+			easing
+		});
+		fade?.backdrop.animate([{ opacity }, { opacity: 1 }], {
+			duration,
+			easing
+		});
+	}
+	function stop() {
+		if (press?.size) delete panel.dataset.swiping;
+		press = null;
+		document.removeEventListener("pointermove", move, true);
+		document.removeEventListener("pointerup", end, true);
+		document.removeEventListener("pointercancel", end, true);
+	}
+	function cancel() {
+		const ended = press;
+		stop();
+		if (ended?.size) springBack(ended, {
+			edge: ended.edge,
+			offset: ended.offset,
+			size: ended.size,
+			speed: 0
+		});
+	}
+	/**
+	* Whether text in the panel is selected, which a drag would rather extend.
+	*/
+	function hasSelection() {
+		const selection = document.getSelection();
+		return Boolean(selection && !selection.isCollapsed && selection.anchorNode && panel.contains(selection.anchorNode));
+	}
+	/**
+	* Whether an element between the target and the panel scrolls when the pointer moves toward the edge.
+	*/
+	function canScrollToward(target, side) {
+		for (let element = target; element && element !== panel.parentElement; element = element.parentElement) if (scrollsToward(element, side)) return true;
+		return false;
+	}
+	panel.addEventListener("pointerdown", start);
+	panel.addEventListener("touchmove", onTouchMove, { passive: false });
+	return () => {
+		panel.removeEventListener("pointerdown", start);
+		panel.removeEventListener("touchmove", onTouchMove);
+		cancel();
+	};
+}
+/**
+* The edge a swipe closes a modal toward: the bottom of a sheet, or the edge
+* of a slideover. Null for a centered modal, or when swipeToClose is off.
+*/
+function swipeEdge(config, sheet) {
+	if (!config.swipeToClose || !sheet && !config.slideover) return null;
+	return sheet ? "bottom" : edges.find((edge) => edge === config.position) ?? "right";
+}
+/**
+* The motion of a panel that a swipe closed, from where the user let go out
+* past its edge, in place of its leave transition. It takes over the
+* transform the swipe left on the wrapper. Null when no swipe closed it.
+*/
+function swipeExit(wrapper, panel) {
+	const release = releases.get(wrapper);
+	if (!release) return null;
+	releases.delete(wrapper);
+	wrapper.style.transform = "";
+	return swipeMotion(panel, release, false);
+}
+/**
+* How far a move goes toward the edge, in pixels.
+*/
+function toward(edge, x, y) {
+	return {
+		left: -x,
+		right: x,
+		top: -y,
+		bottom: y
+	}[edge];
+}
+/**
+* Whether the element scrolls when the pointer moves toward the edge, which
+* scrolls its content toward the opposite side, in either writing direction.
+*/
+function scrollsToward(element, edge) {
+	const style = getComputedStyle(element);
+	const scrollable = (overflow) => overflow === "auto" || overflow === "scroll" || overflow === "overlay";
+	if (edge === "top" || edge === "bottom") {
+		const max = element.scrollHeight - element.clientHeight;
+		return max > 0 && scrollable(style.overflowY) && (edge === "bottom" ? element.scrollTop > 0 : element.scrollTop < max - 1);
+	}
+	const max = element.scrollWidth - element.clientWidth;
+	const [min, end] = style.direction === "rtl" ? [-max, 0] : [0, max];
+	return max > 0 && scrollable(style.overflowX) && (edge === "right" ? element.scrollLeft > min + 1 : element.scrollLeft < end - 1);
 }
 //#endregion
 //#region src/context.ts
@@ -2277,7 +2641,9 @@ function resolveConfig(declared, visit) {
 		role: options.role ?? component.role ?? getConfig("role"),
 		scroll: pick("scroll"),
 		fullscreen: pick("fullscreen"),
-		fullscreenBelow: pick("fullscreenBelow")
+		fullscreenBelow: pick("fullscreenBelow"),
+		swipeToClose: pick("swipeToClose"),
+		sheetBelow: pick("sheetBelow")
 	};
 }
 var contexts = /* @__PURE__ */ new WeakMap();
@@ -2572,6 +2938,14 @@ var modalOptionProps = {
 		default: void 0
 	},
 	fullscreenBelow: {
+		type: [String, Boolean],
+		default: void 0
+	},
+	swipeToClose: {
+		type: Boolean,
+		default: void 0
+	},
+	sheetBelow: {
 		type: [String, Boolean],
 		default: void 0
 	}
@@ -3004,12 +3378,12 @@ function fade(element, show, done) {
 		done();
 		return;
 	}
+	const { keyframes, duration, easing } = backdropMotion(backdrop, show);
 	cancelAnimations(backdrop);
 	if (prefersReducedMotion()) {
 		done();
 		return;
 	}
-	const { keyframes, duration, easing } = backdropMotion(backdrop, show);
 	animate(backdrop, keyframes, {
 		duration,
 		easing,
@@ -3211,6 +3585,7 @@ function fullscreenClass(fullscreen, below) {
 //#region src/ModalDialog.vue?vue&type=script&setup=true&lang.ts
 var _hoisted_1 = [
 	"data-position",
+	"data-sheet",
 	"data-state",
 	"data-stack",
 	"data-inertiaui-modal-entered"
@@ -3251,7 +3626,16 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 		const slideover = computed(() => config.value.slideover);
 		const type = computed(() => slideover.value ? "slideover" : "modal");
 		const inside = computed(() => config.value.scroll === "inside");
-		const vertical = computed(() => slideover.value && isVertical(config.value.position));
+		const sheet = ref(false);
+		let stopSheet = () => {};
+		watch(() => sheetQuery(config.value), (query) => {
+			stopSheet();
+			sheet.value = false;
+			stopSheet = query ? observeMediaQuery(query, (matches) => sheet.value = matches) : () => {};
+		}, { immediate: true });
+		const spans = computed(() => slideover.value || sheet.value);
+		const position = computed(() => sheet.value ? "bottom" : config.value.position);
+		const vertical = computed(() => spans.value && isVertical(position.value));
 		const fullscreen = computed(() => fullscreenClass(config.value.fullscreen, config.value.fullscreenBelow));
 		const version = useStackVersion();
 		const labelledBy = computed(() => (version.value, modal.labelledBy ?? void 0));
@@ -3281,6 +3665,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 		const native = controller.native;
 		let transitions = 0;
 		let untrackPanel = () => {};
+		let stopSwipe = () => {};
 		let returnsFocus = true;
 		let deferred = false;
 		let quiet = false;
@@ -3288,11 +3673,12 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 		async function transition(visible) {
 			const wrapper = wrapperEl.value;
 			const run = ++transitions;
+			const swiped = wrapper && !visible ? swipeExit(wrapper, panelEl.value ?? wrapper) : null;
 			entered.value = false;
 			if (wrapper && supportsWebAnimations()) {
 				cancelAnimations(wrapper);
 				if (!prefersReducedMotion() && !quiet) {
-					const { keyframes, duration, easing } = motion(panelEl.value ?? wrapper, slideover.value, config.value.position, visible, modal.getParentModal() !== null);
+					const { keyframes, duration, easing } = swiped ?? motion(panelEl.value ?? wrapper, spans.value, position.value, visible, modal.getParentModal() !== null);
 					await animate(wrapper, keyframes, {
 						duration,
 						easing,
@@ -3401,6 +3787,13 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 			} else controller.mount();
 			mountedDialogs.set(modal, raise);
 			untrackPanel = trackPanel(modal, panelEl.value, slideover.value);
+			stopSwipe = createSwipe({
+				modal,
+				panel: panelEl.value,
+				wrapper: wrapperEl.value,
+				edge: () => swipeEdge(config.value, sheet.value),
+				options: () => config.value
+			});
 			if (opensBeneath) stack.modals.slice(stack.modals.indexOf(modal) + 1).forEach((above) => mountedDialogs.get(above)?.());
 			ready.value = true;
 			nextTick(() => modal.isOpen && (modal.onTopOfStack || !blocking) && focusInitialElement());
@@ -3431,6 +3824,8 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 		onBeforeUnmount(() => {
 			unmounting = true;
 			untrackPanel();
+			stopSwipe();
+			stopSheet();
 			controller.cleanup();
 			toggleBackdrop(modal.id, false);
 			mountedDialogs.delete(modal);
@@ -3453,18 +3848,18 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 				onClick,
 				onClose: onNativeClose
 			}, {
-				default: withCtx(() => [createElementVNode("div", { class: normalizeClass([slideover.value ? "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto" : "im-modal-container fixed inset-0 overflow-y-auto p-4", fullscreen.value.container]) }, [createElementVNode("div", { class: normalizeClass([
+				default: withCtx(() => [createElementVNode("div", { class: normalizeClass([slideover.value ? "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto" : ["im-modal-container fixed inset-0 overflow-y-auto", !sheet.value && "p-4"], fullscreen.value.container]) }, [createElementVNode("div", { class: normalizeClass([
 					`im-${type.value}-positioner flex`,
-					inside.value ? "h-full" : "min-h-full",
-					unref(positionClass)(slideover.value, unref(config).position)
+					inside.value || sheet.value ? "h-full" : "min-h-full",
+					unref(positionClass)(spans.value, position.value)
 				]) }, [createElementVNode("div", {
 					ref_key: "wrapperEl",
 					ref: wrapperEl,
 					class: normalizeClass([
 						`im-${type.value}-wrapper`,
-						slideover.value ? vertical.value ? "flex w-full" : "flex w-3/4" : "w-full",
-						inside.value && !slideover.value && "flex max-h-full flex-col",
-						inside.value && vertical.value && "max-h-(--iui-modal-slideover-max-height)",
+						spans.value ? vertical.value ? "flex w-full" : "flex w-3/4" : "w-full",
+						inside.value && !spans.value && "flex max-h-full flex-col",
+						sheet.value ? unref(sheetClasses).wrapper : inside.value && vertical.value && "max-h-(--iui-modal-slideover-max-height)",
 						!vertical.value && unref(maxWidthClass)(unref(config).maxWidth, slideover.value ? "sm" : "lg"),
 						fullscreen.value.wrapper,
 						!unref(blocking) && "pointer-events-auto"
@@ -3475,17 +3870,23 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 					tabindex: "-1",
 					class: normalizeClass([
 						`im-${type.value}-content relative outline-none`,
-						slideover.value && "w-full",
-						hasParts() && "flex min-h-0 flex-col gap-4",
+						spans.value && "w-full",
+						hasParts() ? "flex min-h-0 flex-col gap-4" : sheet.value && "overflow-y-auto",
 						unref(config).paddingClasses,
 						unref(config).panelClasses,
-						fullscreen.value.panel
+						fullscreen.value.panel,
+						sheet.value && unref(sheetClasses).panel
 					]),
-					"data-position": unref(config).position,
+					"data-position": position.value,
+					"data-sheet": sheet.value ? "" : void 0,
 					"data-state": unref(context).isOpen.value ? "open" : "closed",
 					"data-stack": unref(config).stack,
 					"data-inertiaui-modal-entered": entered.value
-				}, [ready.value ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [hasParts() ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
+				}, [sheet.value && unref(config).swipeToClose ? (openBlock(), createElementBlock("div", {
+					key: 0,
+					class: normalizeClass(unref(sheetClasses).handle),
+					"aria-hidden": "true"
+				}, null, 2)) : createCommentVNode("", true), ready.value ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [hasParts() ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
 					hasHeader() ? (openBlock(), createBlock(unref(ModalHeader), {
 						key: 0,
 						class: "shrink-0"
@@ -3505,7 +3906,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 					})) : createCommentVNode("", true),
 					unref(slots).default ? (openBlock(), createElementBlock("div", {
 						key: 1,
-						class: normalizeClass([`im-${type.value}-body`, inside.value && "-m-1 min-h-0 flex-auto overflow-y-auto p-1"])
+						class: normalizeClass([`im-${type.value}-body`, (inside.value || sheet.value) && "-m-1 min-h-0 flex-auto overflow-y-auto p-1"])
 					}, [renderSlot(_ctx.$slots, "default")], 2)) : createCommentVNode("", true),
 					unref(slots).footer ? (openBlock(), createBlock(unref(ModalFooter), {
 						key: 2,
@@ -3822,6 +4223,7 @@ var AlertDialog_default = markRaw(defineComponent({
 			maxWidth: "lg",
 			fullscreen: false,
 			fullscreenBelow: false,
+			sheetBelow: false,
 			closeButton: false,
 			closeExplicitly: false,
 			closeOnEscape: true,
