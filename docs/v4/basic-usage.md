@@ -555,7 +555,7 @@ export default function UserIndex() {
 
 :::
 
-The `error` event fires when the modal request fails, or when the server answers with a page that isn't a modal:
+The `error` event fires when the modal request fails, or when the server redirects it to a page that isn't a modal:
 
 ::: code-group
 
@@ -670,7 +670,7 @@ modal.on('userCreated', (user) => console.log(user))
 
 ### Non-Modal Responses
 
-The server may answer a modal request with a page that isn't a modal, such as the login page after the session expired. Inertia Modal then renders that page as a regular page, and the promise that `visitModal` returns rejects. Error responses go through Inertia's own error handling, like a regular visit.
+A modal route may return `Inertia::render` instead of `Inertia::modal`. Its page still opens as a modal, without a [base route](/v4/base-route-url) for direct visits. When the server redirects a modal request to another page, such as the login page after the session expired, Inertia Modal renders that page as a regular page instead, and the promise that `visitModal` returns rejects. Error responses go through Inertia's own error handling, like a regular visit.
 
 ### Prefetching Programmatically
 

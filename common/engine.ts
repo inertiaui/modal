@@ -133,6 +133,8 @@ export async function visitModal(href: string, options: VisitOptions = {}): Prom
 
     const cached = prefetchCache.get(ResponseCache.key(method, url, data))
     let page = cached?.response
+    // Only modals are prefetched
+    let isModal = true
 
     if (!page) {
         const result = await requestPage({
@@ -151,11 +153,12 @@ export async function visitModal(href: string, options: VisitOptions = {}): Prom
         }
 
         page = result.page
+        isModal = result.modal
     }
 
     handleCloseFlash(page.flash)
 
-    if (!isModalPage(page)) {
+    if (!isModal) {
         handOff(page)
 
         const error = new Error(`The response of ${url} is not a modal, so it was rendered as a page.`)
@@ -210,7 +213,7 @@ export function prefetch(href: string, options: PrefetchOptions = {}): Promise<v
         silent: true,
     })
         .then((result) => {
-            if (result.type !== 'page' || !isModalPage(result.page)) {
+            if (result.type !== 'page' || !result.modal) {
                 throw result.type === 'handled' ? result.error : new Error(`The response of ${url} is not a modal.`)
             }
 
@@ -249,7 +252,8 @@ interface OpenOptions extends VisitOptions {
  */
 async function openPage(page: PageResponse, options: OpenOptions = {}): Promise<Modal> {
     const component = await inertia.router.resolveComponent(page.component)
-    const meta = page.props[MODAL_PROP] as ModalPageMeta
+    // A page from Inertia::render() has no base URL to fall back to
+    const meta = (page.props[MODAL_PROP] as ModalPageMeta | undefined) ?? { baseUrl: null, replace: false }
     const navigate = options.navigate ?? (getConfig('navigate') as boolean)
 
     rememberBaseUrl(meta.baseUrl)

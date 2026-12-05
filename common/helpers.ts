@@ -34,14 +34,20 @@ export function toPath(url: string | URL, { hash = true }: { hash?: boolean } = 
 }
 
 /**
- * Determine if two URLs point to the same path and query string, ignoring the hash.
+ * Determine if two URLs point to the same path and query string, ignoring the
+ * hash and the order of the query parameters, which Laravel sorts in page.url.
  */
 export function sameUrl(a: string | URL | null | undefined, b: string | URL | null | undefined): boolean {
     if (!a || !b) {
         return false
     }
 
-    return toPath(a, { hash: false }) === toPath(b, { hash: false })
+    const [urlA, urlB] = [toUrl(a), toUrl(b)]
+
+    urlA.searchParams.sort()
+    urlB.searchParams.sort()
+
+    return urlA.pathname + urlA.search === urlB.pathname + urlB.search
 }
 
 /**

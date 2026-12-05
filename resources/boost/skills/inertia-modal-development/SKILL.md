@@ -39,7 +39,7 @@ Version 4 also changed these behaviors:
 
 - A redirect back to the page beneath the modals keeps the modals open, so validation errors show in the modal. Close the modal on success with `return back()->closeModal();`, or every modal with `closeModal(all: true)`. A visit to any other page closes every modal.
 - Modals default to `maxWidth: 'lg'` and slideovers to `'sm'`.
-- A modal request that gets a non-modal page, such as the login page, renders that page as a regular page, and `visitModal` rejects.
+- A modal request that the server redirects to a non-modal page, such as the login page, renders that page as a regular page, and `visitModal` rejects. A route that returns `Inertia::render` without a redirect still opens as a modal, without a base route.
 - Use Inertia's `Inertia::optional()` for lazy props, not `Inertia::lazy()`.
 
 ## Core Patterns

@@ -37,10 +37,16 @@ export interface PageRequest {
     silent?: boolean;
 }
 export type PageResult = 
-/** The server answered with an Inertia page. */
+/**
+ * The server answered with an Inertia page. It is a modal when Inertia::modal()
+ * marked it, or when it was rendered for the URL it was requested at, such as
+ * Inertia::render() from a modal route. An error page, or the page a redirect
+ * led to, such as the login page after the session expired, isn't one.
+ */
 {
     type: 'page';
     page: PageResponse;
+    modal: boolean;
 }
 /** The server answered with an error page, a redirect, or something else the router took over. */
  | {

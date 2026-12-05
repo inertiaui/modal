@@ -166,11 +166,15 @@ function toPath(url, { hash = true } = {}) {
 	return resolved.pathname + resolved.search + (hash ? resolved.hash : "");
 }
 /**
-* Determine if two URLs point to the same path and query string, ignoring the hash.
+* Determine if two URLs point to the same path and query string, ignoring the
+* hash and the order of the query parameters, which Laravel sorts in page.url.
 */
 function sameUrl(a, b) {
 	if (!a || !b) return false;
-	return toPath(a, { hash: false }) === toPath(b, { hash: false });
+	const [urlA, urlB] = [toUrl(a), toUrl(b)];
+	urlA.searchParams.sort();
+	urlB.searchParams.sort();
+	return urlA.pathname + urlA.search === urlB.pathname + urlB.search;
 }
 /**
 * Determine if two URLs point to the same path, ignoring the query string and the hash.
@@ -313,7 +317,7 @@ async function requestPage(request) {
 	const [url, data] = prepareRequest(request.url, method, request.data ?? {}, request.queryStringArrayFormat);
 	const finishProgress = startProgress(request.progress);
 	try {
-		return handleResponse(await inertia.http.getClient().request({
+		return handleResponse(url, await inertia.http.getClient().request({
 			url,
 			method,
 			data,
@@ -325,17 +329,18 @@ async function requestPage(request) {
 	} catch (error) {
 		const response = error.response;
 		if (!response) throw error;
-		return handleResponse(response, error, request.silent);
+		return handleResponse(url, response, error, request.silent);
 	} finally {
 		finishProgress();
 	}
 }
-function handleResponse(response, error, silent = false) {
+function handleResponse(url, response, error, silent = false) {
 	if (silent) {
 		const data = tryParsePage(response.data);
 		return response.status < 400 && getHeader(response.headers, "x-inertia") !== void 0 && isPageResponse(data) ? {
 			type: "page",
-			page: data
+			page: data,
+			modal: isModalPage(data) || sameUrl(data.url, url)
 		} : {
 			type: "handled",
 			error: error ?? /* @__PURE__ */ new Error(`Request failed with status ${response.status}`)
@@ -361,7 +366,8 @@ function handleResponse(response, error, silent = false) {
 	const isPage = getHeader(response.headers, "x-inertia") !== void 0 && isPageResponse(data);
 	if (isPage && response.status < 400) return {
 		type: "page",
-		page: data
+		page: data,
+		modal: isModalPage(data) || sameUrl(data.url, url)
 	};
 	if (!fireHttpException({
 		...response,
@@ -372,7 +378,8 @@ function handleResponse(response, error, silent = false) {
 	};
 	if (isPage) return {
 		type: "page",
-		page: data
+		page: data,
+		modal: false
 	};
 	showErrorDialog(data);
 	return {
@@ -707,7 +714,7 @@ var Modal = class {
 				options.onError?.(result.error);
 				return;
 			}
-			if (!(partial ? result.page.component === page.component : isModalPage(result.page))) {
+			if (!(partial ? result.page.component === page.component : result.modal)) {
 				stackHooks.handOff(result.page);
 				return;
 			}
@@ -964,6 +971,7 @@ async function visitModal(href, options = {}) {
 	options.onStart?.();
 	const cached = prefetchCache.get(ResponseCache.key(method, url, data));
 	let page = cached?.response;
+	let isModal = true;
 	if (!page) {
 		const result = await requestPage({
 			url,
@@ -985,9 +993,10 @@ async function visitModal(href, options = {}) {
 			throw result.error;
 		}
 		page = result.page;
+		isModal = result.modal;
 	}
 	handleCloseFlash(page.flash);
-	if (!isModalPage(page)) {
+	if (!isModal) {
 		handOff(page);
 		const error = /* @__PURE__ */ new Error(`The response of ${url} is not a modal, so it was rendered as a page.`);
 		options.onError?.(error);
@@ -1026,7 +1035,7 @@ function prefetch(href, options = {}) {
 		progress: false,
 		silent: true
 	}).then((result) => {
-		if (result.type !== "page" || !isModalPage(result.page)) throw result.type === "handled" ? result.error : /* @__PURE__ */ new Error(`The response of ${url} is not a modal.`);
+		if (result.type !== "page" || !result.modal) throw result.type === "handled" ? result.error : /* @__PURE__ */ new Error(`The response of ${url} is not a modal.`);
 		prefetchCache.set(key, result.page, options.cacheFor ?? 3e4, options.cacheTags);
 		options.onPrefetched?.();
 		return result.page;
@@ -1045,7 +1054,10 @@ function flushPrefetchedModals(cacheTags) {
 */
 async function openPage(page, options = {}) {
 	const component = await inertia.router.resolveComponent(page.component);
-	const meta = page.props[MODAL_PROP];
+	const meta = page.props["_inertiaui_modal"] ?? {
+		baseUrl: null,
+		replace: false
+	};
 	const navigate = options.navigate ?? getConfig("navigate");
 	rememberBaseUrl(meta.baseUrl);
 	const modal = new Modal({

@@ -252,7 +252,7 @@ Works like Inertia's `Link`, but opens the URL in a modal. It renders an `<a>` b
 - Behavior props: `navigate`, `replace`, `progress` (`{ delay }` in milliseconds, or `false`), `beforeClose`, and `as` for another element or component.
 - Prefetch props: `prefetch` (`true` for `hover`, `hover` after 75 ms, `click` on mousedown, `mount`, or an array), `cacheFor` (default 30 seconds, in milliseconds, a duration such as `'1m'`, or a `[stale, expire]` pair), and `cacheTags`.
 - Every [configuration](#configuration) prop, such as `slideover` or `maxWidth`. Props on `ModalLink` win over props on `Modal`, which win over the defaults.
-- Events: `start`, `success`, `error` (also for a non-modal response), `close`, `after-leave`, `focus`, `blur`, `prefetching`, and `prefetched`. Other listeners, such as `@user-created` in Vue or `onUserCreated` in React, receive the events the modal emits.
+- Events: `start`, `success`, `error` (also when the server redirects to a non-modal page), `close`, `after-leave`, `focus`, `blur`, `prefetching`, and `prefetched`. Other listeners, such as `@user-created` in Vue or `onUserCreated` in React, receive the events the modal emits.
 - A click with a modifier key or the middle button opens the URL in a new tab, like a regular link. The new tab loads it as a direct visit. A `ModalLink` rendered as a button always opens the modal.
 - An `href` of `#name` opens a [local modal](#local-modals).
 

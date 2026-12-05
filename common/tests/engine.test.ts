@@ -117,6 +117,22 @@ describe('the modal engine', () => {
         expect(stack.modals).toEqual([])
     })
 
+    it('opens a page rendered for the requested URL as a modal, like Inertia::render() from a modal route', async () => {
+        const { engine, stack, router, respondWith } = await boot(page('Users/Index', '/users'))
+        // Laravel sorts the query string of page.url
+        respondWith(page('Roles/Create', '/roles/create?a=1&b=two%20words', { name: 'Admin' }))
+        respondWith(page('Roles/Create', '/roles/create?a=1&b=two%20words', { name: 'Editor' }))
+
+        const modal = await engine.visitModal('/roles/create?b=two+words&a=1')
+        await modal.reload()
+
+        expect(router.push).not.toHaveBeenCalled()
+        expect(stack.modals).toEqual([modal])
+        expect(modal.isOpen).toBe(true)
+        expect(modal.props.name).toBe('Editor')
+        expect(stack.baseUrl).toBe('/users')
+    })
+
     it('replaces the top modal when the server or the visit asks to', async () => {
         const { engine, stack, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Wizard/One', '/wizard/1', '/users'))

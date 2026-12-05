@@ -1,7 +1,7 @@
 import { mergeDataIntoQueryString, type RequestPayload } from '@inertiajs/core'
 
 import { ResponseCache } from './cache'
-import { getHeader, getPath, isBrowser, parsePage } from './helpers'
+import { getHeader, getPath, isBrowser, parsePage, sameUrl } from './helpers'
 import { inertia } from './inertia'
 import type { HttpMethod, PageResponse, ProgressOption, QueryStringArrayFormat } from './types'
 
@@ -41,8 +41,13 @@ export interface PageRequest {
 }
 
 export type PageResult =
-    /** The server answered with an Inertia page. */
-    | { type: 'page'; page: PageResponse }
+    /**
+     * The server answered with an Inertia page. It is a modal when Inertia::modal()
+     * marked it, or when it was rendered for the URL it was requested at, such as
+     * Inertia::render() from a modal route. An error page, or the page a redirect
+     * led to, such as the login page after the session expired, isn't one.
+     */
+    | { type: 'page'; page: PageResponse; modal: boolean }
     /** The server answered with an error page, a redirect, or something else the router took over. */
     | { type: 'handled'; error?: unknown }
 
@@ -144,7 +149,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             headers: { ...request.headers, ...inertiaHeaders(request.page, request.partial) },
         })
 
-        return handleResponse(response, undefined, request.silent)
+        return handleResponse(url, response, undefined, request.silent)
     } catch (error) {
         const response = (error as { response?: HttpResponse }).response
 
@@ -152,7 +157,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             throw error
         }
 
-        return handleResponse(response, error, request.silent)
+        return handleResponse(url, response, error, request.silent)
     } finally {
         finishProgress()
     }
@@ -164,12 +169,12 @@ interface HttpResponse {
     headers: Record<string, string>
 }
 
-function handleResponse(response: HttpResponse, error?: unknown, silent = false): PageResult {
+function handleResponse(url: string, response: HttpResponse, error?: unknown, silent = false): PageResult {
     if (silent) {
         const data = tryParsePage(response.data)
 
         return response.status < 400 && getHeader(response.headers, 'x-inertia') !== undefined && isPageResponse(data)
-            ? { type: 'page', page: data }
+            ? { type: 'page', page: data, modal: isModalPage(data) || sameUrl(data.url, url) }
             : { type: 'handled', error: error ?? new Error(`Request failed with status ${response.status}`) }
     }
 
@@ -193,7 +198,7 @@ function handleResponse(response: HttpResponse, error?: unknown, silent = false)
     const isPage = getHeader(response.headers, 'x-inertia') !== undefined && isPageResponse(data)
 
     if (isPage && response.status < 400) {
-        return { type: 'page', page: data as PageResponse }
+        return { type: 'page', page: data as PageResponse, modal: isModalPage(data) || sameUrl((data as PageResponse).url, url) }
     }
 
     if (!fireHttpException({ ...response, data })) {
@@ -202,7 +207,7 @@ function handleResponse(response: HttpResponse, error?: unknown, silent = false)
 
     if (isPage) {
         // An error page rendered by Inertia, shown as the main page like the router does
-        return { type: 'page', page: data as PageResponse }
+        return { type: 'page', page: data as PageResponse, modal: false }
     }
 
     showErrorDialog(data)

@@ -1,6 +1,6 @@
 import { generateId, kebabCase } from './helpers'
 import { mergePage } from './merge'
-import { HEADER_BASE_URL, HEADER_MODAL, MODAL_PROP, isModalPage, requestPage } from './request'
+import { HEADER_BASE_URL, HEADER_MODAL, MODAL_PROP, requestPage } from './request'
 import type {
     BeforeCloseCallback,
     BeforeCloseEvent,
@@ -272,7 +272,7 @@ export class Modal {
             }
 
             // A partial reload leaves out the modal marker, like every prop it wasn't asked for
-            const reloaded = partial ? result.page.component === page.component : isModalPage(result.page)
+            const reloaded = partial ? result.page.component === page.component : result.modal
 
             if (!reloaded) {
                 stackHooks.handOff(result.page)

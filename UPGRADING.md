@@ -219,7 +219,7 @@ The `appElement` configuration option is gone, as Inertia Modal now handles the 
 
 **Likelihood Of Impact: Low**
 
-A modal request may get a response that isn't a modal, such as the login page after the session expired. Inertia Modal 3.x opened that page as a modal. Inertia Modal 4.x renders it as a regular page instead, and the promise that `visitModal` returns rejects. Error responses go through Inertia's own error handling.
+The server may redirect a modal request to a page that isn't a modal, such as the login page after the session expired. Inertia Modal 3.x opened that page as a modal. Inertia Modal 4.x renders it as a regular page instead, and the promise that `visitModal` returns rejects. A route that renders its page with `Inertia::render` instead of `Inertia::modal`, without a redirect, still opens as a modal. Error responses go through Inertia's own error handling.
 
 <a name="modifier-clicks-on-modallink"></a>
 ### Modifier Clicks on `ModalLink`
