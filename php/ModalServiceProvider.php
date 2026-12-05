@@ -37,7 +37,6 @@ class ModalServiceProvider extends ServiceProvider
      */
     protected function registerModalMacro(): void
     {
-        // Inertia::modal('Users/Edit', ['user' => $user])
         ResponseFactory::macro('modal', fn ($component, $props = []): Modal => new Modal($component, $props));
     }
 
@@ -48,7 +47,6 @@ class ModalServiceProvider extends ServiceProvider
     {
         $flashClose = $this->flashCloseInstruction(...);
 
-        // Close modals after the redirect, e.g. return back()->closeModal(result: ['id' => $role->id])
         RedirectResponse::macro('closeModal', function (
             bool $all = false,
             int $levels = 1,
@@ -60,7 +58,6 @@ class ModalServiceProvider extends ServiceProvider
             return $this;
         });
 
-        // Close modals from any response, e.g. Inertia::closeModal(levels: 2)
         ResponseFactory::macro('closeModal', function (
             bool $all = false,
             int $levels = 1,

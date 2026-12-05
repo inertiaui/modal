@@ -17,8 +17,7 @@ class BaseUrl
      */
     public static function normalize(Request $request, string $url, bool $fromBrowser = true): ?string
     {
-        // Browsers read a backslash before the query string as a slash, so a
-        // path such as "/\example.com" would lead to another site.
+        // Browsers read a backslash in the path as a slash, so "/\example.com" would lead to another site.
         if (preg_match('/^[^?#]*\\\\/', $url)) {
             return null;
         }
@@ -37,9 +36,8 @@ class BaseUrl
             return null;
         }
 
-        // Take the path and query string as given, because Uri percent-encodes
-        // characters such as the brackets of query arrays, which browsers keep.
-        // The URL must keep matching the page URL that Inertia stores.
+        // Read the path and query string as given, since Uri would percent-encode the
+        // brackets of query arrays, and the URL must match the page URL Inertia stores.
         $path = '/'.ltrim((string) parse_url($url, PHP_URL_PATH), '/');
         $query = parse_url($url, PHP_URL_QUERY);
 
@@ -65,9 +63,8 @@ class BaseUrl
     {
         $current = Uri::of($request->getSchemeAndHttpHost());
 
-        // A URI without a scheme, such as "//example.com/users", is relative to the
-        // scheme of the page, so we will give it the scheme of the request. Then a
-        // URI with an empty host, such as "///users", can't be read as a URL.
+        // A URI without a scheme, such as "//example.com/users", takes the scheme of the
+        // request, which fails for a URI with an empty host, such as "///users".
         try {
             $uri = $uri->withScheme($uri->scheme() ?? $current->scheme() ?? 'http');
         } catch (UriException) {
