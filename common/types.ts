@@ -49,6 +49,8 @@ export interface PageResponse {
     deepMergeProps?: string[]
     matchPropsOn?: string[]
     onceProps?: Record<string, { prop: string; expiresAt?: number | null }>
+    /** The keys of the props shared with every page, such as the user and flash messages. */
+    sharedProps?: string[]
     scrollProps?: Record<
         string,
         { pageName: string; previousPage: number | string | null; nextPage: number | string | null; currentPage: number | string | null; reset: boolean }

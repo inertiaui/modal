@@ -44,6 +44,8 @@ export interface PageResponse {
         prop: string;
         expiresAt?: number | null;
     }>;
+    /** The keys of the props shared with every page, such as the user and flash messages. */
+    sharedProps?: string[];
     scrollProps?: Record<string, {
         pageName: string;
         previousPage: number | string | null;

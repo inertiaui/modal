@@ -482,8 +482,19 @@ function landOnModalPage(page: PageResponse, { pushed }: { pushed: boolean }): v
         state.history = []
     }
 
-    const id = generateId()
     const previous = state.previousPage
+    const top = stacks ? stack.top() : null
+
+    if (previous && top?.page && top.page.component === page.component && sameUrl(top.page.url, page.url)) {
+        // Such as a form in the modal that redirected to the modal's own URL:
+        // refresh the modal instead of stacking a copy of it
+        top.updatePage(page)
+        restoreBasePage(previous, top.navigate ? page : { ...page, url: currentBaseUrl() ?? previous.url })
+
+        return
+    }
+
+    const id = generateId()
 
     state.history = [...state.history, { id, pushed }]
     state.historyDirty = true
@@ -495,7 +506,7 @@ function landOnModalPage(page: PageResponse, { pushed }: { pushed: boolean }): v
         }
 
         if (previous && samePath(previous.url, meta.baseUrl)) {
-            restoreBasePage(previous, page.url)
+            restoreBasePage(previous, page)
         } else {
             loadBasePage(meta.baseUrl, page.url, [toPath(page.url, { hash: false })])
         }
@@ -503,16 +514,20 @@ function landOnModalPage(page: PageResponse, { pushed }: { pushed: boolean }): v
 }
 
 /**
- * Render the page that was beneath the modals again, without a request, with the modal URL in the address bar.
+ * Render the page that was beneath the modals again, without a request, with
+ * the URL of the page that landed in the address bar. The props shared with
+ * every page, such as the user and flash messages, come from the page that landed.
  */
-function restoreBasePage(base: PageResponse, url: string): void {
+function restoreBasePage(base: PageResponse, landed: PageResponse): void {
     const { flash: _flash, ...page } = base
+    const shared = Object.fromEntries((landed.sharedProps ?? []).filter((key) => key in landed.props).map((key) => [key, landed.props[key]]))
 
     state.historyDirty = false
 
     inertia.router.replace({
         ...page,
-        url,
+        props: { ...page.props, ...shared },
+        url: landed.url,
         deferredProps: undefined,
         preserveScroll: true,
         preserveState: false,

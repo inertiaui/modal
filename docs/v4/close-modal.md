@@ -78,7 +78,7 @@ Closing a modal also closes the modals stacked on top of it, starting with the t
 
 ## Closing From the Server
 
-A form in a modal usually submits with Inertia's [form helper](https://inertiajs.com/docs/v3/the-basics/forms) and redirects back. A redirect back to the page beneath the modals keeps them open, so validation errors show in the modal. To close the modal once the form succeeds, chain the `closeModal` method to the redirect:
+A form in a modal usually submits with Inertia's [form helper](https://inertiajs.com/docs/v3/the-basics/forms) and redirects back. A redirect back to the page beneath the modals keeps them open, so validation errors show in the modal. A redirect to the URL of the top modal keeps it open as well, and refreshes its props. To close the modal once the form succeeds, chain the `closeModal` method to the redirect:
 
 ```php
 use App\Http\Requests\StoreRoleRequest;

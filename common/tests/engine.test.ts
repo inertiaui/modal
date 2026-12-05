@@ -187,6 +187,31 @@ describe('the modal engine', () => {
         expect(reasons).toEqual(['navigation'])
     })
 
+    it('refreshes a modal when a visit from it lands on its own URL, and gives the page beneath the fresh shared props', async () => {
+        const { engine, stack, router, fire, respondWith } = await boot(
+            page('Users/Index', '/users', { users: ['Ann'], flash: {} }, { sharedProps: ['errors', 'flash'] }),
+        )
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+
+        const submit = { id: 'a', url: new URL('http://localhost/users/1?redirect=edit'), async: false, replace: false, preserveUrl: false, completed: true }
+        const landed = { ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob', flash: { message: 'Saved' } }), sharedProps: ['errors', 'flash'] }
+        fire('before', { visit: submit })
+        fire('success', { page: landed })
+        fire('finish', { visit: submit })
+        await flush()
+
+        expect(stack.modals).toEqual([modal])
+        expect(modal.props.user).toBe('Bob')
+        expect(router.replace).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                component: 'Users/Index',
+                url: '/users/1/edit',
+                props: { errors: {}, users: ['Ann'], flash: { message: 'Saved' } },
+            }),
+        )
+    })
+
     it('gives a navigate modal a history entry, and goes back over it when it closes', async () => {
         const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))

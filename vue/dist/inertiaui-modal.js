@@ -1208,7 +1208,8 @@ function onNavigate(page, type) {
 */
 function landOnModalPage(page, { pushed }) {
 	const meta = page.props[MODAL_PROP];
-	if (!(stack.hasOpenModals() && meta.baseUrl !== null && samePath(meta.baseUrl, currentBaseUrl()))) {
+	const stacks = stack.hasOpenModals() && meta.baseUrl !== null && samePath(meta.baseUrl, currentBaseUrl());
+	if (!stacks) {
 		stack.closeAll("navigation", {
 			force: true,
 			immediate: true
@@ -1216,8 +1217,17 @@ function landOnModalPage(page, { pushed }) {
 		stack.baseUrl = state.baseUrl = meta.baseUrl;
 		state.history = [];
 	}
-	const id = generateId$1();
 	const previous = state.previousPage;
+	const top = stacks ? stack.top() : null;
+	if (previous && top?.page && top.page.component === page.component && sameUrl(top.page.url, page.url)) {
+		top.updatePage(page);
+		restoreBasePage(previous, top.navigate ? page : {
+			...page,
+			url: currentBaseUrl() ?? previous.url
+		});
+		return;
+	}
+	const id = generateId$1();
 	state.history = [...state.history, {
 		id,
 		pushed
@@ -1229,19 +1239,26 @@ function landOnModalPage(page, { pushed }) {
 		pushHistory: false
 	}).then(() => {
 		if (!meta.baseUrl) return;
-		if (previous && samePath(previous.url, meta.baseUrl)) restoreBasePage(previous, page.url);
+		if (previous && samePath(previous.url, meta.baseUrl)) restoreBasePage(previous, page);
 		else loadBasePage(meta.baseUrl, page.url, [toPath(page.url, { hash: false })]);
 	});
 }
 /**
-* Render the page that was beneath the modals again, without a request, with the modal URL in the address bar.
+* Render the page that was beneath the modals again, without a request, with
+* the URL of the page that landed in the address bar. The props shared with
+* every page, such as the user and flash messages, come from the page that landed.
 */
-function restoreBasePage(base, url) {
+function restoreBasePage(base, landed) {
 	const { flash: _flash, ...page } = base;
+	const shared = Object.fromEntries((landed.sharedProps ?? []).filter((key) => key in landed.props).map((key) => [key, landed.props[key]]));
 	state.historyDirty = false;
 	inertia.router.replace({
 		...page,
-		url,
+		props: {
+			...page.props,
+			...shared
+		},
+		url: landed.url,
 		deferredProps: void 0,
 		preserveScroll: true,
 		preserveState: false,
