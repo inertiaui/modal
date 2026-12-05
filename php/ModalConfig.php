@@ -8,6 +8,20 @@ use InvalidArgumentException;
 class ModalConfig implements Arrayable
 {
     /**
+     * The maximum widths of the modal, named after the sizes of Tailwind.
+     *
+     * @var list<string>
+     */
+    protected const MAX_WIDTHS = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', 'full'];
+
+    /**
+     * The Tailwind breakpoints below which the modal may fill the screen or show as a bottom sheet.
+     *
+     * @var list<string>
+     */
+    protected const BREAKPOINTS = ['sm', 'md', 'lg', 'xl', '2xl'];
+
+    /**
      * Create a new modal configuration instance.
      */
     public function __construct(
@@ -146,7 +160,7 @@ class ModalConfig implements Arrayable
      */
     public function maxWidth(?string $maxWidth): self
     {
-        if (! in_array($maxWidth, ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', 'full'], true)) {
+        if (! in_array($maxWidth, static::MAX_WIDTHS, true)) {
             throw new InvalidArgumentException('Invalid max width provided. Please use a value between sm and 7xl, or full.');
         }
 
@@ -170,9 +184,7 @@ class ModalConfig implements Arrayable
      */
     public function fullscreenBelow(string|false|null $breakpoint): self
     {
-        if (is_string($breakpoint) && ! in_array($breakpoint, ['sm', 'md', 'lg', 'xl', '2xl'], true)) {
-            throw new InvalidArgumentException('Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl.');
-        }
+        $this->guardAgainstInvalidBreakpoint($breakpoint);
 
         $this->fullscreenBelow = $breakpoint;
 
@@ -194,9 +206,7 @@ class ModalConfig implements Arrayable
      */
     public function sheetBelow(string|false|null $breakpoint): self
     {
-        if (is_string($breakpoint) && ! in_array($breakpoint, ['sm', 'md', 'lg', 'xl', '2xl'], true)) {
-            throw new InvalidArgumentException('Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl.');
-        }
+        $this->guardAgainstInvalidBreakpoint($breakpoint);
 
         $this->sheetBelow = $breakpoint;
 
@@ -305,14 +315,24 @@ class ModalConfig implements Arrayable
     }
 
     /**
+     * Ensure a breakpoint given as a string is one of the Tailwind breakpoints.
+     */
+    protected function guardAgainstInvalidBreakpoint(string|false|null $breakpoint): void
+    {
+        if (is_string($breakpoint) && ! in_array($breakpoint, static::BREAKPOINTS, true)) {
+            throw new InvalidArgumentException('Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl.');
+        }
+    }
+
+    /**
      * Get the instance as an array.
      */
     public function toArray(): array
     {
         return [
             'type' => $this->type?->value,
-            'modal' => $this->type instanceof ModalType && $this->type === ModalType::Modal,
-            'slideover' => $this->type instanceof ModalType && $this->type === ModalType::Slideover,
+            'modal' => $this->type === ModalType::Modal,
+            'slideover' => $this->type === ModalType::Slideover,
             'closeButton' => $this->closeButton,
             'closeExplicitly' => $this->closeExplicitly,
             'closeOnClickOutside' => $this->closeOnClickOutside,
