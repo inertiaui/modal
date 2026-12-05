@@ -29,11 +29,11 @@ class BaseUrl
             return null;
         }
 
-        if ($uri->host() !== null) {
-            if (! static::sameOrigin($request, $uri)) {
-                return $fromBrowser ? null : $url;
-            }
-        } elseif ($fromBrowser && ! str_starts_with($url, '/')) {
+        if ($uri->host() !== null && ! static::sameOrigin($request, $uri)) {
+            return $fromBrowser ? null : $url;
+        }
+
+        if ($uri->host() === null && $fromBrowser && ! str_starts_with($url, '/')) {
             return null;
         }
 
@@ -43,7 +43,11 @@ class BaseUrl
         $path = '/'.ltrim((string) parse_url($url, PHP_URL_PATH), '/');
         $query = parse_url($url, PHP_URL_QUERY);
 
-        return $path.(is_string($query) && $query !== '' ? '?'.$query : '');
+        if (! is_string($query) || $query === '') {
+            return $path;
+        }
+
+        return "{$path}?{$query}";
     }
 
     /**
@@ -65,6 +69,8 @@ class BaseUrl
         // scheme of the page, so we will give it the scheme of the request.
         $uri = $uri->withScheme($uri->scheme() ?? $current->scheme() ?? 'http');
 
-        return [$uri->scheme(), $uri->host(), $uri->port()] === [$current->scheme(), $current->host(), $current->port()];
+        return $uri->scheme() === $current->scheme()
+            && $uri->host() === $current->host()
+            && $uri->port() === $current->port();
     }
 }
