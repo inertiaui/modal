@@ -5,12 +5,14 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use InertiaUI\Modal\Modal;
 use InertiaUI\Modal\ModalConfig;
 use InertiaUI\Modal\ModalVisit;
 
-$deferred = fn (string $data) => Inertia::defer(fn () => request()->header('X-InertiaUI-Modal-Base-Url')
+$deferred = fn (string $data) => Inertia::defer(fn () => request()->header(Modal::HEADER_BASE_URL)
     ? 'Deferred data with Base URL header: '.$data
     : 'Deferred data without Base URL header: '.$data
 );
@@ -30,20 +32,18 @@ Route::get('/conditionally-redirect', function () {
 });
 
 // Modal Events
-Route::get('/modal-events', function (User $user) {
-    return Inertia::modal('ModalEvents')->baseUrl('/users');
-})->name('modal-events');
+Route::get('/modal-events', fn () => Inertia::modal('ModalEvents')->baseUrl('/users'))->name('modal-events');
 
 // Modal Props
 Route::get('/modal-props-ignore-first-load', function () {
     $defer = fn (int $delay, string $data, string $group) => Inertia::defer(function () use ($delay, $data) {
-        usleep($delay * 1000);
+        Sleep::for($delay)->milliseconds();
 
         return $data;
     }, $group);
 
     $optional = fn (int $delay, string $data) => Inertia::optional(function () use ($delay, $data) {
-        usleep($delay * 1000);
+        Sleep::for($delay)->milliseconds();
 
         return $data;
     });
@@ -53,7 +53,7 @@ Route::get('/modal-props-ignore-first-load', function () {
         'deferB' => $defer(500, 'Deferred data B- '.Str::random(), 'group-b'),
         'optional' => $optional(500, 'Optional data - '.Str::random()),
         'lazy' => Inertia::optional(function () {
-            usleep(500 * 1000);
+            Sleep::for(500)->milliseconds();
 
             return 'Lazy data - '.Str::random();
         }),
@@ -112,20 +112,18 @@ Route::post('/roles', function () {
 })->name('roles.store');
 
 // Middleware compatibility test
-Route::middleware([TestHttpResponseMiddleware::class])->get('/middleware-compatibility', function () {
-    return Inertia::render('MiddlewareCompatibility/Index');
-})->name('middleware-compatibility.index');
+Route::middleware([TestHttpResponseMiddleware::class])->group(function () {
+    Route::get('/middleware-compatibility', fn () => Inertia::render('MiddlewareCompatibility/Index'))
+        ->name('middleware-compatibility.index');
 
-Route::middleware([TestHttpResponseMiddleware::class])->get('/middleware-compatibility/form', function () {
-    return Inertia::modal('MiddlewareCompatibility/Form')->baseRoute('middleware-compatibility.index');
+    Route::get('/middleware-compatibility/form', fn () => Inertia::modal('MiddlewareCompatibility/Form')
+        ->baseRoute('middleware-compatibility.index'));
 });
 
 // POST route that returns Modal
-Route::post('/data', function () {
-    return inertia('Data', [
-        'message' => request()->input('message'),
-    ]);
-});
+Route::post('/data', fn () => inertia('Data', [
+    'message' => request()->input('message'),
+]));
 
 // Test redirect()->back() behavior (for issue #153)
 Route::post('/test-redirect-back', function () {
@@ -143,26 +141,19 @@ Route::get('/modal-with-modal-base', function () {
     ])->baseUrl('/users/1/edit'); // Base URL points to another modal
 })->name('modal-with-modal-base');
 
-// Test for issue #134: Invalid modal response (simulates session expiration)
-Route::get('/modal-invalid-response', function () {
-    // Simulate what happens when session expires: redirect to login instead of modal response
-    return redirect('/login');
-})->name('modal-invalid-response');
+// Test for issue #134: an expired session redirects a modal request to the login page
+Route::get('/modal-invalid-response', fn () => redirect('/login'))->name('modal-invalid-response');
 
 // Test that checks if X-InertiaUI-Modal-Base-Url header is sent (for issue #153)
 Route::post('/test-modal-header-check', function () {
-    $hasModalHeader = request()->hasHeader('X-InertiaUI-Modal');
-    $hasBaseUrlHeader = request()->hasHeader('X-InertiaUI-Modal-Base-Url');
-    $baseUrl = request()->header('X-InertiaUI-Modal-Base-Url');
+    $baseUrl = request()->header(Modal::HEADER_BASE_URL);
 
-    // If we have base URL header but no modal header, that's the bug!
-    if (! $hasModalHeader && $hasBaseUrlHeader && $baseUrl) {
-        session()->flash('message', "BUG: Base URL header sent without modal header: {$baseUrl}");
-    } else {
-        session()->flash('message', 'OK: No stale modal headers detected');
+    // A base URL header without a modal header is the stale header of the bug
+    if ($baseUrl && ! request()->hasHeader(Modal::HEADER_MODAL)) {
+        return back()->with('message', "BUG: Base URL header sent without modal header: {$baseUrl}");
     }
 
-    return back();
+    return back()->with('message', 'OK: No stale modal headers detected');
 })->name('test-modal-header-check');
 
 // Test for navigate mode: modal route without configured base URL
@@ -197,13 +188,13 @@ Route::prefix('stack-api')->group(function () {
     Route::get('draft', fn () => Inertia::modal('StackApi/Draft')->baseUrl('/stack-api'));
 
     Route::get('slow', function () {
-        usleep(700_000);
+        Sleep::for(700)->milliseconds();
 
         return Inertia::modal('StackApi/Slow')->baseUrl('/stack-api');
     });
 
     Route::get('expired', function () {
-        usleep(700_000);
+        Sleep::for(700)->milliseconds();
 
         return redirect('/stack-api')->with('message', 'Your session expired, please try again.');
     });
@@ -218,7 +209,7 @@ require __DIR__.'/issues.php';
 // General pages
 Route::get('{page}', function ($page) use ($deferred) {
     if (request()->query('slow')) {
-        sleep(1);
+        Sleep::for(1)->second();
     }
 
     return inertia(Str::studly($page), [
