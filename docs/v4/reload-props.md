@@ -49,6 +49,12 @@ reload({ headers: { 'X-Custom-Header': 'value' } })
 reload({ method: 'post' })
 ```
 
+After a reload, the modal takes the URL of the response, so the data of a `GET` reload stays in the query string of later reloads. To keep the modal's URL as it is, pass the `preserveUrl` option:
+
+```js
+reload({ data: { search: 'john' }, preserveUrl: true })
+```
+
 Props the server marks with `Inertia::merge` or `Inertia::deepMerge` are merged into the current props instead of replacing them. To replace a merge prop instead, pass its name to the `reset` option:
 
 ```js
