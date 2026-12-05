@@ -64,9 +64,9 @@
         /* How long modals, slideovers, and the backdrop take to move in and out, and their easing */
         --iui-modal-duration: 200ms;
         --iui-modal-easing: ease;
-        --iui-modal-slideover-duration-in: 500ms;
-        --iui-modal-slideover-duration-out: 300ms;
-        --iui-modal-slideover-easing: ease-in-out;
+        --iui-modal-slideover-duration-in: 300ms;
+        --iui-modal-slideover-duration-out: 200ms;
+        --iui-modal-slideover-easing: cubic-bezier(0.32, 0.72, 0, 1);
         --iui-modal-backdrop-duration: 150ms;
 
         /* The tallest a slideover at the top or bottom gets before its body scrolls */
@@ -113,12 +113,12 @@
 @layer components {
     .im-modal-content,
     .im-slideover-content {
-        transition-property: translate, scale, filter, opacity;
+        transition-property: translate, scale, filter, opacity, border-radius;
         transition-duration: var(--iui-modal-stack-duration);
         transition-timing-function: var(--iui-modal-stack-easing);
     }
 
-    /* A slideover or sheet beneath moves in step with the one that slides in above it, and back as that one slides out */
+    /* A slideover or sheet beneath moves and rounds its corners in step with the one that slides in above it, and back as that one slides out */
     .im-slideover-content,
     .im-modal-content[data-sheet] {
         transition-duration: var(--iui-modal-slideover-duration-out);
@@ -171,7 +171,8 @@
 
     .im-slideover-content[data-stack='cascade'][data-stack-depth] {
         translate: calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth))) 0;
-        border-radius: var(--radius-iui-modal);
+        /* Rounded once a full level deep, and flatter as a swipe of the one above brings it back */
+        border-radius: calc(var(--radius-iui-modal) * min(1, var(--iui-modal-stack-depth)));
     }
 
     .im-slideover-content[data-position='left'][data-stack='cascade'][data-stack-depth] {

@@ -150,23 +150,25 @@ A [bottom sheet](/v4/configuration#sheet-below) takes its height from its conten
 
 ## Animations
 
-The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms. A slideover slides in from its side over 500 ms and out over 300 ms. The backdrop fades in and out over 150 ms. The durations and easing come from the following variables:
+A modal fades in and scales up from 95% over 200 ms, like the Dialog of the starter kits. A slideover slides in from its side over 300 ms and out over 200 ms, with an easing that starts fast and settles softly, so it feels as quick as a modal while it travels further. The backdrop fades in and out over 150 ms. The durations and easing come from the following variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `--iui-modal-duration` | `200ms` | How long a modal takes to fade and scale in and out |
 | `--iui-modal-easing` | `ease` | The easing of a modal |
-| `--iui-modal-slideover-duration-in` | `500ms` | How long a slideover takes to slide in |
-| `--iui-modal-slideover-duration-out` | `300ms` | How long a slideover takes to slide out |
-| `--iui-modal-slideover-easing` | `ease-in-out` | The easing of a slideover |
+| `--iui-modal-slideover-duration-in` | `300ms` | How long a slideover takes to slide in |
+| `--iui-modal-slideover-duration-out` | `200ms` | How long a slideover takes to slide out |
+| `--iui-modal-slideover-easing` | `cubic-bezier(0.32, 0.72, 0, 1)` | The easing of a slideover |
 | `--iui-modal-backdrop-duration` | `150ms` | How long the backdrop takes to fade in and out |
 
-The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the easing any CSS easing function. Inertia Modal reads them each time a modal opens or closes, so you may override them like the tokens. It reads the modal and slideover variables from the panel, so you may also set those on a wrapper element, or for one modal in its [panel classes](/v4/configuration#panel-classes), such as `[--iui-modal-duration:300ms]`. The backdrop, which all modals share, reads its duration from its own element:
+The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the easing any CSS easing function. Inertia Modal reads them each time a modal opens or closes, so you may override them like the tokens. It reads the modal and slideover variables from the panel, so you may also set those on a wrapper element, or for one modal in its [panel classes](/v4/configuration#panel-classes), such as `[--iui-modal-duration:300ms]`. The backdrop, which all modals share, reads its duration from its own element. For example, to shorten the animation of modals and give slideovers the timing of the Sheet of the starter kits:
 
 ```css
 :root {
     --iui-modal-duration: 150ms;
-    --iui-modal-slideover-easing: cubic-bezier(0.32, 0.72, 0, 1);
+    --iui-modal-slideover-duration-in: 500ms;
+    --iui-modal-slideover-duration-out: 300ms;
+    --iui-modal-slideover-easing: ease-in-out;
 }
 ```
 
@@ -190,7 +192,7 @@ To run code once a modal has finished its enter animation, such as drawing a cha
 
 ## Stacked Modals
 
-While another modal is open on top of a modal, the modal beneath takes its [stack style](/v4/configuration#stack). By default, it cascades: it shrinks and moves until its edge shows past the modal in front. A modal that opens on top of another rises into place with the same duration and easing, and turns opaque early, so the panels don't show through each other. A slideover beneath another slideover moves in step with it, with the durations and easing of the slideovers. The theme draws the styles with the following variables:
+While another modal is open on top of a modal, the modal beneath takes its [stack style](/v4/configuration#stack). By default, it cascades: it shrinks and moves until its edge shows past the modal in front. A modal that opens on top of another rises into place with the same duration and easing, and turns opaque early, so the panels don't show through each other. A slideover beneath another slideover moves in step with it, with the durations and easing of the slideovers, and rounds its corners as it moves back. The theme draws the styles with the following variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |

@@ -121,7 +121,7 @@ Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the She
 - `--container-iui-modal-sm` through `--container-iui-modal-7xl`, and `--container-iui-modal-full` (`100%`), the widths of the `maxWidth` values. Redefining a token changes what that value means for every modal.
 - `--iui-modal-slideover-max-height` (`80vh`), the tallest a top or bottom slideover gets before its body scrolls.
 - `--iui-modal-sheet-max-height` (`85dvh`), the tallest a bottom sheet (`sheetBelow`) gets before its body scrolls.
-- Motion: `--iui-modal-duration` (`200ms`) and `--iui-modal-easing` (`ease`) for modals, `--iui-modal-slideover-duration-in` (`500ms`), `--iui-modal-slideover-duration-out` (`300ms`), and `--iui-modal-slideover-easing` (`ease-in-out`) for slideovers, and `--iui-modal-backdrop-duration` (`150ms`). The dialog reads them from the panel when it opens or closes, so they also work on a wrapper or in one modal's `panelClasses`, such as `[--iui-modal-duration:300ms]`. Users who prefer reduced motion get no animations.
+- Motion: `--iui-modal-duration` (`200ms`) and `--iui-modal-easing` (`ease`) for modals, `--iui-modal-slideover-duration-in` (`300ms`), `--iui-modal-slideover-duration-out` (`200ms`), and `--iui-modal-slideover-easing` (`cubic-bezier(0.32, 0.72, 0, 1)`) for slideovers, and `--iui-modal-backdrop-duration` (`150ms`). The dialog reads them from the panel when it opens or closes, so they also work on a wrapper or in one modal's `panelClasses`, such as `[--iui-modal-duration:300ms]`. Users who prefer reduced motion get no animations.
 
 ```css
 :root {

@@ -20,7 +20,7 @@ describe('motion', () => {
         document.body.innerHTML = ''
     })
 
-    it('takes the durations and easing of the starter kits without the tokens', () => {
+    it('takes the default durations and easing without the tokens', () => {
         const panel = element()
 
         expect(motion(panel, false, 'center', true)).toEqual({
@@ -32,8 +32,8 @@ describe('motion', () => {
             easing: 'ease',
         })
         expect([motion(panel, true, 'right', true), motion(panel, true, 'right', false)].map(({ duration, easing }) => [duration, easing])).toEqual([
-            [500, 'ease-in-out'],
-            [300, 'ease-in-out'],
+            [300, 'cubic-bezier(0.32, 0.72, 0, 1)'],
+            [200, 'cubic-bezier(0.32, 0.72, 0, 1)'],
         ])
         expect(backdropMotion(panel, true).duration).toBe(150)
     })
@@ -44,13 +44,13 @@ describe('motion', () => {
             --iui-modal-easing: linear;
             --iui-modal-slideover-duration-in: 700ms;
             --iui-modal-slideover-duration-out: .1s;
-            --iui-modal-slideover-easing: cubic-bezier(0.32, 0.72, 0, 1);
+            --iui-modal-slideover-easing: ease-in-out;
             --iui-modal-backdrop-duration: 0ms;
         `)
 
         expect([motion(panel, false, 'center', false).duration, motion(panel, false, 'center', false).easing]).toEqual([350, 'linear'])
         expect([motion(panel, true, 'left', true).duration, motion(panel, true, 'left', false).duration]).toEqual([700, 100])
-        expect(motion(panel, true, 'left', true).easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)')
+        expect(motion(panel, true, 'left', true).easing).toBe('ease-in-out')
         expect(backdropMotion(panel, false).duration).toBe(0)
     })
 
@@ -91,7 +91,7 @@ describe('motion', () => {
 
         expect(swipeMotion(panel, { edge: 'bottom', offset: 120, size: 600, speed: 2 }, true)).toEqual({
             keyframes: [{ transform: 'translateY(120px)' }, { transform: 'translateY(0px)' }],
-            duration: 300,
+            duration: 200,
             easing,
         })
 
@@ -101,14 +101,14 @@ describe('motion', () => {
             duration: 150,
             easing,
         })
-        expect(swipeMotion(panel, { edge: 'top', offset: 100, size: 400, speed: 0.5 }, false).duration).toBe(300)
+        expect(swipeMotion(panel, { edge: 'top', offset: 100, size: 400, speed: 0.5 }, false).duration).toBe(200)
         expect(swipeMotion(panel, { edge: 'right', offset: 390, size: 400, speed: 8 }, false).duration).toBe(100)
 
-        const tokens = element('--iui-modal-slideover-duration-out: 200ms; --iui-modal-stack-easing: linear;')
+        const tokens = element('--iui-modal-slideover-duration-out: 350ms; --iui-modal-stack-easing: linear;')
         expect([
             swipeMotion(tokens, { edge: 'right', offset: 10, size: 400, speed: 0 }, false).duration,
             swipeMotion(tokens, { edge: 'right', offset: 10, size: 400, speed: 0 }, false).easing,
-        ]).toEqual([200, 'linear'])
+        ]).toEqual([350, 'linear'])
     })
 
     it('fades the backdrop out from where it is', () => {

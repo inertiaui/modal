@@ -362,7 +362,7 @@ it('plays the animations with the durations and easing of the motion tokens', fu
 
     $page->click("[data-testid='open-bottom']");
 
-    expect(enterAnimation($page))->toBe(['duration' => 700, 'easing' => 'ease-in-out']);
+    expect(enterAnimation($page))->toBe(['duration' => 700, 'easing' => 'cubic-bezier(0.32, 0.72, 0, 1)']);
 
     $page->assertNoJavaScriptErrors();
 });

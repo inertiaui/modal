@@ -2018,7 +2018,7 @@ var slideFrom = {
 * The keyframes, duration, and easing of a modal or slideover moving in or
 * out: the modal fades and zooms from 0.95, and the slideover slides in from
 * its side. The duration and easing come from the motion tokens of the theme
-* on the panel, with the defaults of the starter kits when they're missing.
+* on the panel, with the defaults of the theme when they're missing.
 *
 * A modal that opens or closes above another open modal moves with the stack
 * instead, in step with the modal beneath as it takes its stacked look and
@@ -2073,8 +2073,8 @@ function motion(panel, slideover, position, show, stacked = false) {
 	};
 	return {
 		keyframes: show ? [hidden, shown] : [shown, hidden],
-		duration: slideover ? durationToken(style, show ? "--iui-modal-slideover-duration-in" : "--iui-modal-slideover-duration-out", show ? 500 : 300) : durationToken(style, "--iui-modal-duration", 200),
-		easing: style.getPropertyValue(slideover ? "--iui-modal-slideover-easing" : "--iui-modal-easing").trim() || (slideover ? "ease-in-out" : "ease")
+		duration: slideover ? durationToken(style, show ? "--iui-modal-slideover-duration-in" : "--iui-modal-slideover-duration-out", show ? 300 : 200) : durationToken(style, "--iui-modal-duration", 200),
+		easing: style.getPropertyValue(slideover ? "--iui-modal-slideover-easing" : "--iui-modal-easing").trim() || (slideover ? stackEasing : "ease")
 	};
 }
 /**
@@ -2086,7 +2086,7 @@ function motion(panel, slideover, position, show, stacked = false) {
 */
 function swipeMotion(panel, { edge, offset, size, speed }, show) {
 	const style = getComputedStyle(panel);
-	const duration = durationToken(style, "--iui-modal-slideover-duration-out", 300);
+	const duration = durationToken(style, "--iui-modal-slideover-duration-out", 200);
 	return {
 		keyframes: [{ transform: towardEdge(edge, offset) }, { transform: towardEdge(edge, show ? 0 : "100%") }],
 		duration: show || speed <= 0 ? duration : Math.round(Math.min(duration, Math.max(100, 2.25 * (size - offset) / speed))),
