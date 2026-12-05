@@ -1,6 +1,6 @@
 ---
 name: inertia-modal-development
-description: Build and change modal and slideover features with inertiaui/modal 4: opening Laravel routes in modals with Inertia::modal(), ModalLink and visitModal, closing modals after form submissions, base routes and browser history, nested, replaced, and local modals, prefetching, before-close callbacks, confirm and alert dialogs, configuration, theme tokens, headless mode, and tests. Supports Vue and React.
+description: Build and change modal and slideover features with inertiaui/modal 4: opening Laravel routes in modals with Inertia::modal(), ModalLink and visitModal, closing modals after form submissions, base routes and browser history, nested, replaced, and local modals, prefetching, before-close callbacks and unsaved-change guards, confirm and alert dialogs, sizes, stack styles, swipe to close and bottom sheets, configuration, theme tokens, headless mode, and tests. Supports Vue and React.
 license: MIT
 metadata:
   author: Inertia UI
@@ -16,7 +16,7 @@ Inertia Modal opens any Laravel route in a modal or slideover. The controller re
 
 - Code uses `Inertia::modal()`, `closeModal()`, `Inertia::closeModal()`, `assertModal()`, `ModalConfig`, or `ModalVisit`.
 - Code imports from `@inertiaui/modal-vue` or `@inertiaui/modal-react`, such as `ModalLink`, `Modal`, `HeadlessModal`, `useModal`, `useModalStack`, `visitModal`, `confirm`, `alert`, `withModal`, or `ModalRoot`.
-- The user wants to open a page in a modal or slideover, close a modal after a form submission, stack or replace modals, keep a form open with unsaved changes, ask for confirmation in a styled dialog, or style the modals.
+- The user wants to open a page in a modal or slideover, close a modal after a form submission, stack or replace modals, keep a form open with unsaved changes, ask for confirmation in a styled dialog, hand a result back from a closed modal, show a modal fullscreen or as a bottom sheet on phones, or style the modals.
 
 Out of scope: Inertia routing and pages without modals, and non-Laravel backends.
 
