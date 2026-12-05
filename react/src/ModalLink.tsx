@@ -237,7 +237,8 @@ export default function ModalLink({
         onClick: (event: MouseEvent<HTMLElement>) => {
             ;(attributes.onClick as ((event: MouseEvent<HTMLElement>) => void) | undefined)?.(event)
 
-            if (!shouldIntercept(event)) {
+            // Such as a Cmd, Ctrl, or Shift click, which opens the URL in a new tab or window (#209). A local modal or a non-GET link has no URL to open.
+            if (event.defaultPrevented || (!href.startsWith('#') && method === 'get' && !shouldIntercept(event))) {
                 return
             }
 

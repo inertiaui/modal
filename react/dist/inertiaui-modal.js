@@ -3657,7 +3657,7 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 		...attributes,
 		onClick: (event) => {
 			attributes.onClick?.(event);
-			if (!shouldIntercept(event)) return;
+			if (event.defaultPrevented || !href.startsWith("#") && method === "get" && !shouldIntercept(event)) return;
 			event.preventDefault();
 			if (!loading) open();
 		},

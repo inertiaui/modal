@@ -321,7 +321,7 @@ export default function UserIndex() {
 
 :::
 
-A click with a modifier key or the middle mouse button leaves a `ModalLink` to the browser, like a regular link, so Cmd-click and Ctrl-click open its URL in a new tab. The new tab loads the URL as a [direct visit](/v4/base-route-url#direct-visits), so the modal opens there over its base page. A link with a `target` other than `_self` opens its URL as well. A `ModalLink` [rendered as a button](#custom-tag) has no URL to open, so it opens the modal on a modifier click too.
+A click with a modifier key or the middle mouse button leaves a `ModalLink` to the browser, like a regular link, so Cmd-click and Ctrl-click open its URL in a new tab. The new tab loads the URL as a [direct visit](/v4/base-route-url#direct-visits), so the modal opens there over its base page. A link with a `target` other than `_self` opens its URL as well. A `ModalLink` [rendered as a button](#custom-tag), one with a `method` other than `GET`, and one that opens a [local modal](/v4/local-modals) have no URL the browser may open, so they open the modal on a modifier click too.
 
 ### Method and Data
 

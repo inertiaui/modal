@@ -145,6 +145,17 @@ describe('ModalLink', () => {
         expect(stack.modals).toEqual([])
     })
 
+    it('opens a non-GET link in a modal on a modifier click, as the browser has no URL to open for it', async () => {
+        renderApp(() => h(ModalLink, { href: '/users', method: 'post' }, () => 'Create'))
+
+        respondWith(modalPage('EditUser', '/users'))
+        expect(click(byText('Create')!, { metaKey: true })).toBe(false)
+        await settle()
+
+        expect(requests.map((request) => request.method)).toEqual(['post'])
+        expect(byText('Edit user')).toBeDefined()
+    })
+
     it('prefetches on hover, on mouse down, and on mount, and opens the prefetched page without a request', async () => {
         vi.useFakeTimers()
         const events: string[] = []
