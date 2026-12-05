@@ -58,6 +58,8 @@ export interface ModalContext {
     close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>;
     /** Close the modal with a result for the opener. */
     resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>;
+    /** Options for a form or request that close the modal once it succeeds, such as form.post(url, closeOnSuccess()). */
+    closeOnSuccess: Modal['closeOnSuccess'];
     /**
      * Ask before unsaved changes get lost while the callback returns true.
      * Called during setup, the guard goes when the component unmounts.

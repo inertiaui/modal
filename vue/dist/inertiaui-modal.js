@@ -638,6 +638,7 @@ var Modal = class {
 		Object.assign(this, {
 			close: this.close.bind(this),
 			resolve: this.resolve.bind(this),
+			closeOnSuccess: this.closeOnSuccess.bind(this),
 			guard: this.guard.bind(this),
 			setOpen: this.setOpen.bind(this),
 			afterEnter: this.afterEnter.bind(this),
@@ -738,6 +739,27 @@ var Modal = class {
 			...options,
 			result
 		});
+	}
+	/**
+	* Options for a form or request that close this modal once it succeeds, such as
+	* form.post(url, modal.closeOnSuccess({ onError })). The other options pass
+	* through, and their onSuccess runs first. The result may be a function of what
+	* onSuccess receives. Guards don't ask, as the request just saved the changes.
+	*/
+	closeOnSuccess(options = {}) {
+		const { result, ...rest } = options;
+		const onSuccess = options.onSuccess;
+		return {
+			...rest,
+			onSuccess: async (...args) => {
+				const value = await onSuccess?.(...args);
+				this.close("programmatic", {
+					force: true,
+					result: typeof result === "function" ? result(...args) : result
+				});
+				return value;
+			}
+		};
 	}
 	closeNow(reason, options) {
 		if (this.state !== "open") return true;
@@ -2676,6 +2698,7 @@ function contextFor(modal) {
 		declared,
 		close: (reason, options) => modal.close(reason, isOptions(options) ? options : {}),
 		resolve: (result, options) => modal.resolve(result, options),
+		closeOnSuccess: (options) => modal.closeOnSuccess(options),
 		guard: (isDirty, message) => {
 			const remove = modal.guard(isDirty, message);
 			if (getCurrentInstance()) onBeforeUnmount(remove);

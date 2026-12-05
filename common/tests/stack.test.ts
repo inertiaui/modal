@@ -228,6 +228,39 @@ describe('the modal stack', () => {
         expect(settled).toEqual([{ reason: 'programmatic', result: 'second' }])
     })
 
+    it('builds submit options that close the modal once the request succeeds, after its own onSuccess and past its guards', async () => {
+        const confirm = vi.fn(() => false)
+        putConfig('confirm', confirm)
+        const onClose = vi.fn()
+        const parent = open()
+        const modal = open({ onClose })
+        modal.guard(() => true)
+        const onError = vi.fn()
+        const calls: string[] = []
+
+        const options = modal.closeOnSuccess({
+            preserveScroll: true,
+            onError,
+            onSuccess: () => {
+                calls.push(`onSuccess while ${modal.state}`)
+            },
+            result: (response: { id: number }) => ({ id: response.id }),
+        })
+
+        expect(options).not.toHaveProperty('result')
+        expect(options.preserveScroll).toBe(true)
+        expect(options.onError).toBe(onError)
+        expect(modal.isOpen).toBe(true)
+
+        await options.onSuccess({ id: 7 })
+
+        expect(calls).toEqual(['onSuccess while open'])
+        expect(confirm).not.toHaveBeenCalled()
+        expect(onClose).toHaveBeenCalledWith({ reason: 'programmatic', result: { id: 7 } })
+        expect(modal.isOpen).toBe(false)
+        expect(parent.isOpen).toBe(true)
+    })
+
     it('asks the confirm config while a guard reports unsaved changes, and only for closes it may cancel', async () => {
         const confirm = vi.fn(() => false)
         putConfig('confirm', confirm)

@@ -112,6 +112,25 @@ it('keeps a guarded modal open on an Inertia visit, a close, and Back while the 
         ->assertNoJavaScriptErrors();
 });
 
+it('closes a guarded modal without asking once its form succeeds with closeOnSuccess, and keeps it open on a validation error', function () {
+    $page = visit('/stack-api')
+        ->click("[data-testid='open-draft']")
+        ->assertPresent(waitForModalSelector())
+        ->fill("[data-testid='draft-title']", 'Ab')
+        ->click("[data-testid='save-draft']")
+        ->assertSeeIn("[data-testid='draft-error']", 'at least 3 characters')
+        ->assertPathIs('/stack-api/draft')
+        ->assertNotPresent(modalSelector(1))
+        ->fill("[data-testid='draft-title']", 'Release notes')
+        ->click("[data-testid='save-draft']");
+
+    waitUntilMissingModal($page)
+        ->assertNotPresent(alertDialogSelector(1))
+        ->assertPathIs('/stack-api')
+        ->assertSeeIn("[data-testid='draft-result']", 'Release notes')
+        ->assertNoJavaScriptErrors();
+});
+
 it('rises the alert dialog of a guard into place above the modal, focuses Cancel, and keeps the modal open on Escape and a click outside', function () {
     $page = visit('/stack-api')
         ->click("[data-testid='open-draft']")

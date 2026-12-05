@@ -1,3 +1,4 @@
+import { Page, VisitOptions } from '@inertiajs/core';
 import { BeforeCloseCallback, ClosePreventedEvent, CloseReason, ModalCloseEvent, ModalEventListener, ModalProps, ModalState, PageResponse, PollOptions, ReloadOptions } from './types';
 export interface CloseOptions {
     /** Close even when a beforeClose callback cancels. */
@@ -7,6 +8,15 @@ export interface CloseOptions {
     /** The value the opener receives from the closed promise, the close event, and onClose. */
     result?: unknown;
 }
+/**
+ * What closeOnSuccess() takes: the options of the form submit or visit, and
+ * the result the opener receives, or a function that receives what onSuccess
+ * receives, such as the response of useHttp, and returns it.
+ */
+export type CloseOnSuccessOptions = Omit<VisitOptions, 'onSuccess'> & {
+    onSuccess?: (page: Page) => unknown;
+    result?: unknown;
+};
 export interface ModalOptions {
     id?: string;
     /** The name of a local modal, declared with <Modal name="...">. */
@@ -117,6 +127,15 @@ export declare class Modal {
      * Close the modal with a result for the opener, like close('programmatic', { result }).
      */
     resolve(result?: unknown, options?: Omit<CloseOptions, 'result'>): Promise<boolean>;
+    /**
+     * Options for a form or request that close this modal once it succeeds, such as
+     * form.post(url, modal.closeOnSuccess({ onError })). The other options pass
+     * through, and their onSuccess runs first. The result may be a function of what
+     * onSuccess receives. Guards don't ask, as the request just saved the changes.
+     */
+    closeOnSuccess<TOptions extends CloseOnSuccessOptions = CloseOnSuccessOptions>(options?: TOptions): Omit<TOptions, 'result'> & {
+        onSuccess: (...args: unknown[]) => Promise<unknown>;
+    };
     protected closeNow(reason: CloseReason, options: CloseOptions): boolean | Promise<boolean>;
     /**
      * Close this modal on its own, leaving the modals stacked on it open, such

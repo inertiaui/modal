@@ -7,6 +7,7 @@ import Container from '../Container'
 export default function Index() {
     const [teamResult, setTeamResult] = useState(null)
     const [deleteResult, setDeleteResult] = useState(null)
+    const [draftResult, setDraftResult] = useState(null)
 
     async function deleteWade() {
         const modal = await visitModal(ConfirmDelete, { props: { name: 'Wade Warren' } })
@@ -39,6 +40,7 @@ export default function Index() {
                         navigate
                         data-testid="open-draft"
                         className="rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600"
+                        onClose={({ result }) => setDraftResult(result ?? null)}
                     >
                         Write a draft
                     </ModalLink>
@@ -87,6 +89,12 @@ export default function Index() {
                         <dt className="inline font-medium">Delete result:</dt>{' '}
                         <dd className="inline" data-testid="delete-result">
                             {deleteResult ?? 'none'}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="inline font-medium">Saved draft:</dt>{' '}
+                        <dd className="inline" data-testid="draft-result">
+                            {draftResult ?? 'none'}
                         </dd>
                     </div>
                 </dl>

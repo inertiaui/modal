@@ -1,3 +1,5 @@
+import type { Page, VisitOptions } from '@inertiajs/core'
+
 import { getConfig } from './config'
 import { generateId, isBrowser, kebabCase } from './helpers'
 import { mergePage } from './merge'
@@ -23,6 +25,16 @@ export interface CloseOptions {
     /** Skip the leave transition and remove the modal at once. */
     immediate?: boolean
     /** The value the opener receives from the closed promise, the close event, and onClose. */
+    result?: unknown
+}
+
+/**
+ * What closeOnSuccess() takes: the options of the form submit or visit, and
+ * the result the opener receives, or a function that receives what onSuccess
+ * receives, such as the response of useHttp, and returns it.
+ */
+export type CloseOnSuccessOptions = Omit<VisitOptions, 'onSuccess'> & {
+    onSuccess?: (page: Page) => unknown
     result?: unknown
 }
 
@@ -120,6 +132,7 @@ export class Modal {
         Object.assign(this, {
             close: this.close.bind(this),
             resolve: this.resolve.bind(this),
+            closeOnSuccess: this.closeOnSuccess.bind(this),
             guard: this.guard.bind(this),
             setOpen: this.setOpen.bind(this),
             afterEnter: this.afterEnter.bind(this),
@@ -241,6 +254,30 @@ export class Modal {
      */
     resolve(result?: unknown, options: Omit<CloseOptions, 'result'> = {}): Promise<boolean> {
         return this.close('programmatic', { ...options, result })
+    }
+
+    /**
+     * Options for a form or request that close this modal once it succeeds, such as
+     * form.post(url, modal.closeOnSuccess({ onError })). The other options pass
+     * through, and their onSuccess runs first. The result may be a function of what
+     * onSuccess receives. Guards don't ask, as the request just saved the changes.
+     */
+    closeOnSuccess<TOptions extends CloseOnSuccessOptions = CloseOnSuccessOptions>(
+        options: TOptions = {} as TOptions,
+    ): Omit<TOptions, 'result'> & { onSuccess: (...args: unknown[]) => Promise<unknown> } {
+        const { result, ...rest } = options
+        const onSuccess = options.onSuccess as ((...args: unknown[]) => unknown) | undefined
+
+        return {
+            ...rest,
+            onSuccess: async (...args: unknown[]) => {
+                const value = await onSuccess?.(...args)
+
+                this.close('programmatic', { force: true, result: typeof result === 'function' ? result(...args) : result })
+
+                return value
+            },
+        }
     }
 
     protected closeNow(reason: CloseReason, options: CloseOptions): boolean | Promise<boolean> {

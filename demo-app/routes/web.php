@@ -187,6 +187,13 @@ Route::prefix('stack-api')->group(function () {
 
     Route::get('draft', fn () => Inertia::modal('StackApi/Draft')->baseUrl('/stack-api'));
 
+    // Redirects back without closeModal(), as the draft modal closes itself once the request succeeds
+    Route::post('drafts', function () {
+        request()->validate(['title' => 'required|min:3']);
+
+        return back();
+    });
+
     Route::get('slow', function () {
         Sleep::for(700)->milliseconds();
 

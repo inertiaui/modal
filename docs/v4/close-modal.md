@@ -197,7 +197,7 @@ pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
 
 :::
 
-The `closeModal` method closes the top modal, so a parent modal beneath it stays open. To close every modal, pass `all: true`, or chain the `close_all_modals` method on Laravel Rust:
+The `closeModal` method closes the top modal, so a parent modal beneath it stays open. The same controller works whether the modal opened on its own or on top of another one, so you don't need to know where the modal sits in the stack. To close every modal, pass `all: true`, or chain the `close_all_modals` method on Laravel Rust:
 
 ::: code-group
 
@@ -347,6 +347,65 @@ pub async fn create_role(name: &str) -> laravel::Result<Role> {
 :::
 
 These methods and functions send the instruction as [Inertia flash data](https://inertiajs.com/docs/v3/data-props/flash-data), so it reaches the browser with the next Inertia page response, such as the page a redirect leads to. Closing several levels counts the open modals from the top, and a number larger than the stack closes every modal.
+
+## Closing From the Form
+
+The form may also close the modal itself, such as when its controller redirects back without `closeModal`, or when it submits with Inertia's [`useHttp`](https://inertiajs.com/docs/v3/the-basics/http-requests) to an endpoint that returns JSON. The `closeOnSuccess` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function returns options for the submit that close the modal once the request succeeds. A validation error keeps the modal open:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { useForm } from '@inertiajs/vue3'
+import { Modal, useModal } from '@inertiaui/modal-vue'
+
+const form = useForm({ name: '' })
+const { closeOnSuccess } = useModal()
+</script>
+
+<template>
+    <Modal>
+        <form @submit.prevent="form.post('/roles', closeOnSuccess())">
+            <!-- ... -->
+        </form>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+import { useForm } from '@inertiajs/react'
+import { Modal, useModal } from '@inertiaui/modal-react'
+
+export default function CreateRole() {
+    const modal = useModal()
+    const form = useForm({ name: '' })
+
+    function submit(event) {
+        event.preventDefault()
+        form.post('/roles', modal.closeOnSuccess())
+    }
+
+    return (
+        <Modal>
+            <form onSubmit={submit}>
+                {/* ... */}
+            </form>
+        </Modal>
+    )
+}
+```
+
+:::
+
+You may pass the other options of the submit to `closeOnSuccess`, which passes them on. Your own `onSuccess` callback runs before the modal closes. To hand a value back to the opener, pass it as the `result` option, or pass a function that receives what `onSuccess` receives, such as the response of `useHttp`:
+
+```js
+form.post('/roles', closeOnSuccess({ preserveScroll: true, onError: () => focusName() }))
+
+http.post('/api/roles', closeOnSuccess({ result: (role) => role }))
+```
+
+The modal closes even while a [guard](#unsaved-changes) reports unsaved changes, as the request just saved them. It closes the modal that `useModal` belongs to, along with the modals stacked on top of it. A [local modal](/v4/local-modals) has no `useModal` in the component that declares it, so call `closeOnSuccess` on the `modalContext` slot prop.
 
 ## Before Close
 

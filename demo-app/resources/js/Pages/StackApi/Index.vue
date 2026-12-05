@@ -7,6 +7,7 @@ import Container from '../Container.vue'
 
 const teamResult = ref(null)
 const deleteResult = ref(null)
+const draftResult = ref(null)
 
 async function deleteWade() {
     const modal = await visitModal(ConfirmDelete, { props: { name: 'Wade Warren' } })
@@ -32,7 +33,13 @@ async function deleteWade() {
                 Edit team
             </ModalLink>
 
-            <ModalLink href="/stack-api/draft" navigate data-testid="open-draft" class="rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600">
+            <ModalLink
+                href="/stack-api/draft"
+                navigate
+                data-testid="open-draft"
+                class="rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600"
+                @close="({ result }) => (draftResult = result ?? null)"
+            >
                 Write a draft
             </ModalLink>
 
@@ -72,6 +79,10 @@ async function deleteWade() {
             <div>
                 <dt class="inline font-medium">Delete result:</dt>
                 <dd class="inline" data-testid="delete-result">{{ deleteResult ?? 'none' }}</dd>
+            </div>
+            <div>
+                <dt class="inline font-medium">Saved draft:</dt>
+                <dd class="inline" data-testid="draft-result">{{ draftResult ?? 'none' }}</dd>
             </div>
         </dl>
     </Container>
