@@ -1,0 +1,298 @@
+[
+    {
+        "name": "a config with every frontend default",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null
+        }
+    },
+    {
+        "name": "a modal",
+        "options": {
+            "type": "modal",
+            "modal": true,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null
+        }
+    },
+    {
+        "name": "a slideover on the left with its classes",
+        "options": {
+            "type": "slideover",
+            "modal": false,
+            "slideover": true,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": "3xl",
+            "paddingClasses": "p-8",
+            "panelClasses": "bg-white",
+            "position": "left",
+            "stack": null,
+            "role": null,
+            "scroll": null
+        }
+    },
+    {
+        "name": "a modal that only closes explicitly",
+        "options": {
+            "type": "modal",
+            "modal": true,
+            "slideover": false,
+            "closeButton": false,
+            "closeExplicitly": true,
+            "closeOnClickOutside": false,
+            "blocking": false,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": "center",
+            "stack": null,
+            "role": null,
+            "scroll": null
+        }
+    },
+    {
+        "name": "a modal at the top",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": "top",
+            "stack": null,
+            "role": null,
+            "scroll": null
+        }
+    },
+    {
+        "name": "a slideover on the right",
+        "options": {
+            "type": "slideover",
+            "modal": false,
+            "slideover": true,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": "right",
+            "stack": null,
+            "role": null,
+            "scroll": null
+        }
+    },
+    {
+        "name": "a modal at the bottom",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": "bottom",
+            "stack": null,
+            "role": null,
+            "scroll": null
+        }
+    },
+    {
+        "name": "a modal with a stack style of its own",
+        "options": {
+            "type": "modal",
+            "modal": true,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": "fan",
+            "role": null,
+            "scroll": null
+        }
+    },
+    {
+        "name": "an alert dialog",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": "alertdialog",
+            "scroll": null
+        }
+    },
+    {
+        "name": "a modal with the dialog role that scrolls inside",
+        "options": {
+            "type": "modal",
+            "modal": true,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": "dialog",
+            "scroll": "inside"
+        }
+    },
+    {
+        "name": "a slideover that scrolls outside",
+        "options": {
+            "type": "slideover",
+            "modal": false,
+            "slideover": true,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": "outside"
+        }
+    },
+    {
+        "name": "a visit with every frontend default",
+        "options": {
+            "method": null,
+            "navigate": null,
+            "replace": null,
+            "data": null,
+            "headers": null,
+            "config": null,
+            "queryStringArrayFormat": null,
+            "progress": null
+        }
+    },
+    {
+        "name": "a visit with every option",
+        "options": {
+            "method": "post",
+            "navigate": true,
+            "replace": true,
+            "data": {
+                "name": "Taylor",
+                "roles": [1, 2]
+            },
+            "headers": {
+                "X-Team": "7"
+            },
+            "config": {
+                "type": "slideover",
+                "modal": false,
+                "slideover": true,
+                "closeButton": null,
+                "closeExplicitly": null,
+                "closeOnClickOutside": null,
+                "blocking": null,
+                "maxWidth": null,
+                "paddingClasses": null,
+                "panelClasses": null,
+                "position": "right",
+                "stack": "dim",
+                "role": "alertdialog",
+                "scroll": "inside"
+            },
+            "queryStringArrayFormat": "indices",
+            "progress": {
+                "delay": 500
+            }
+        }
+    },
+    {
+        "name": "a visit without a progress bar",
+        "options": {
+            "method": null,
+            "navigate": null,
+            "replace": null,
+            "data": null,
+            "headers": null,
+            "config": null,
+            "queryStringArrayFormat": null,
+            "progress": false
+        }
+    },
+    {
+        "name": "a visit with empty data and headers",
+        "options": {
+            "method": null,
+            "navigate": null,
+            "replace": null,
+            "data": null,
+            "headers": null,
+            "config": null,
+            "queryStringArrayFormat": null,
+            "progress": null
+        }
+    },
+    {
+        "name": "a visit that turns off navigate and replace",
+        "options": {
+            "method": null,
+            "navigate": false,
+            "replace": false,
+            "data": null,
+            "headers": null,
+            "config": null,
+            "queryStringArrayFormat": "brackets",
+            "progress": null
+        }
+    }
+]
