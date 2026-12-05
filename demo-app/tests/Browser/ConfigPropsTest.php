@@ -1,14 +1,13 @@
 <?php
 
 it('can set config globally', function (bool $navigate) {
-    $page = visit('/props-from-config'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/props-from-config', $navigate))
         ->waitForText('Prop from Config')
         ->click('Open')
         ->assertPresent(waitForModalSelector());
 
     // Escape key does not close the dialog (closeExplicitly is true)
-    $page->page()->keyDown('Escape');
-    $page->page()->keyUp('Escape');
+    pressEscape($page);
 
     // Modal should still be open with all the config props applied
     $page->assertPresent('.im-slideover-content')   // Slideover

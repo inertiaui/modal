@@ -3,7 +3,7 @@
 it('can use a Vue component as the "as" prop for ModalLink', function (bool $navigate) {
     $firstUser = firstUser();
 
-    visit('/users?'.($navigate ? 'navigate=1' : ''))
+    visit(withNavigate('/users', $navigate))
         ->waitForText($firstUser->name)
         // The custom button should be rendered with purple background
         ->assertPresent("[data-testid='custom-button-user-{$firstUser->id}']")

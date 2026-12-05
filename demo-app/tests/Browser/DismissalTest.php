@@ -49,7 +49,7 @@ it('emits close-prevented with what kept the modal open', function (string $link
         ->click("[data-testid='{$link}']")
         ->assertPresent(waitForModalSelector());
 
-    $attempt === 'escape' ? pressEscape($page) : clickOutsideModal($page);
+    dismissModal($page, $attempt);
 
     $page->assertSeeIn("[data-testid='prevented-log']", $logged)
         ->assertPresent(waitForModalSelector())
@@ -135,7 +135,7 @@ it('focuses the finalFocus element once the modal closes, when its trigger is go
     $page->assertNoJavaScriptErrors();
 });
 
-it('applies the dismissal and focus options of a ModalConfig built on the server', function () {
+it('applies the options of a ModalConfig built on the server', function () {
     $page = visit('/dismissal')
         ->click("[data-testid='open-server-visit']")
         ->assertPresent(waitForModalSelector());

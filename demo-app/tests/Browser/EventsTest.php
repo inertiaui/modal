@@ -1,7 +1,7 @@
 <?php
 
 it('can attach listeners to the modal link', function (bool $navigate) {
-    $page = visit('/events'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/events', $navigate))
         ->waitForText('Events')
         ->click('Open Modal')
         ->assertPresent(waitForModalSelector());
@@ -31,7 +31,7 @@ it('can attach listeners to the modal component', function () {
 });
 
 it('can attach a listener for blur', function (bool $navigate) {
-    $page = visit('/events'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/events', $navigate))
         ->waitForText('Events')
         ->click('Open Modal')
         ->assertPresent(waitForModalSelector())

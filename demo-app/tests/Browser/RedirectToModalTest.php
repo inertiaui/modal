@@ -18,7 +18,7 @@ it('can open a page that redirects to a modal', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('can submit a form and redirect back to the same modal', function () {
+it('redirects back to the same modal after its form is submitted', function () {
     $user = nthUser(6);  // Use unique user to avoid parallel test conflicts
 
     $page = visit('/users?navigate=1')

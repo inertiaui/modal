@@ -2,8 +2,8 @@
 
 use App\Models\User;
 
-it('can dispatch events back and forth between nested modals', function (bool $navigate) {
-    visit('/emit'.($navigate ? '?navigate=1' : ''))
+it('dispatches events both ways between nested modals', function (bool $navigate) {
+    visit(withNavigate('/emit', $navigate))
         ->waitForText('Emit')
         ->click('Open Modal')
         ->assertPresent(waitForModalSelector())

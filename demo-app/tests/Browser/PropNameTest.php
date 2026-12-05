@@ -1,7 +1,7 @@
 <?php
 
 it('can have a backend prop called name', function (bool $navigate) {
-    visit('/header'.($navigate ? '?navigate=1' : ''))
+    visit(withNavigate('/header', $navigate))
         ->waitForText('Header')
         ->click('Open Modal')
         ->assertPresent(waitForModalSelector())

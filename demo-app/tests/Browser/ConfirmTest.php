@@ -45,7 +45,7 @@ it('asks in a destructive alert dialog that focuses Cancel, and resolves to fals
         ->assertNoJavaScriptErrors();
 });
 
-it('asks with a title alone and the default buttons, and shows an alert with its button alone', function () {
+it('asks with a title alone, using the default buttons', function () {
     $page = visit('/confirm')
         ->click("[data-testid='archive-project']")
         ->assertPresent(waitForModalSelector())
@@ -57,6 +57,11 @@ it('asks with a title alone and the default buttons, and shows an alert with its
 
     waitUntilMissingModal($page)
         ->assertSeeIn("[data-testid='result']", 'archived')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows an alert with its button alone', function () {
+    $page = visit('/confirm')
         ->click("[data-testid='export-users']")
         ->assertPresent(waitForModalSelector())
         ->assertPresent(alertDialogSelector())

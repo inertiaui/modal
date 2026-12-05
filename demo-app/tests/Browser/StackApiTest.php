@@ -23,7 +23,7 @@ function answerGuard(Webpage|AwaitableWebpage $page, bool $discard): Webpage|Awa
     return waitUntilMissingModal($page, 1);
 }
 
-it('returns the result of a nested modal to the modal that opened it, and the result of that modal to the page', function () {
+it('returns the result of each modal to the modal or page that opened it', function () {
     $page = visit('/stack-api')
         ->click("[data-testid='open-team']")
         ->assertPresent(waitForModalSelector())
@@ -47,7 +47,7 @@ it('returns the result of a nested modal to the modal that opened it, and the re
         ->assertNoJavaScriptErrors();
 });
 
-it('closes two of three modals from the server, and gives the result to the modal that stays open', function () {
+it('gives the result of modals closed from the server to the modal that stays open', function () {
     $page = visit('/stack-api')
         ->click("[data-testid='open-team']")
         ->assertPresent(waitForModalSelector())
@@ -148,7 +148,7 @@ it('rises the alert dialog of a guard into place above the modal, focuses Cancel
             ->assertScript("document.activeElement.textContent.trim() === 'Cancel'")
             ->assertScript("document.querySelector('".alertDialogSelector(1)."').contains(document.activeElement)");
 
-        $dismissal === 'escape' ? pressEscape($page) : clickOutsideModal($page, 1);
+        dismissModal($page, $dismissal, 1);
 
         waitUntilMissingModal($page, 1)
             ->assertPresent(waitForModalSelector())
@@ -218,7 +218,7 @@ it('keeps the typed input of a kept local modal, and keeps it hidden and out of 
         ->assertNoJavaScriptErrors();
 });
 
-it('opens a component from code as a modal, and resolves its closed promise with the result', function () {
+it('resolves the closed promise of a component opened from code with its result', function () {
     $page = visit('/stack-api')
         ->click("[data-testid='delete-wade']")
         ->assertPresent(waitForModalSelector())

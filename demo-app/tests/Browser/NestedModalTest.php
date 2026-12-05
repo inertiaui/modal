@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 it('maintains body scroll lock when opening nested modals', function (bool $navigate) {
     $user = firstUser();
 
-    $page = visit('/users?'.($navigate ? 'navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText($user->name)
         ->click("[data-testid='edit-user-{$user->id}']")
         ->assertPresent(waitForModalSelector());
@@ -49,7 +49,7 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 it('can open a second modal on top of the first one', function (bool $navigate) {
     $user = nthUser(7);  // Use unique user to avoid parallel test conflicts
 
-    $page = visit('/users?'.($navigate ? 'navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText($user->name)
         ->click("[data-testid='edit-user-{$user->id}']")
         ->assertPresent(waitForModalSelector())

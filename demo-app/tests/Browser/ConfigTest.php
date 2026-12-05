@@ -1,14 +1,13 @@
 <?php
 
 it('passes the props from the modal', function (bool $navigate) {
-    $page = visit('/props-from-modal'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/props-from-modal', $navigate))
         ->waitForText('Prop from Modal')
         ->click('Open Slideover')
         ->assertPresent(waitForModalSelector());
 
     // Escape key does not close the dialog (closeExplicitly is true)
-    $page->page()->keyDown('Escape');
-    $page->page()->keyUp('Escape');
+    pressEscape($page);
 
     // Modal should still be open
     $page->assertPresent('.im-slideover-content')

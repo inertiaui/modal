@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Str;
 
-it('can open a modal and state it in the history', function () {
+it('gives a navigate modal an entry in the browser history', function () {
     $user = firstUser();
 
     $page = visit('/users?navigate=1')

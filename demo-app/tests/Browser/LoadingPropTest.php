@@ -1,7 +1,7 @@
 <?php
 
 it('indicates when a modal is loading', function (bool $navigate) {
-    $page = visit('/loading-prop'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/loading-prop', $navigate))
         ->waitForText('Loading Prop');
 
     // Before click

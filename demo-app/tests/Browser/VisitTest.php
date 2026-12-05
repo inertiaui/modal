@@ -1,7 +1,7 @@
 <?php
 
 it('can programmatically visit a local modal', function (bool $navigate) {
-    visit('/visit'.($navigate ? '?navigate=1' : ''))
+    visit(withNavigate('/visit', $navigate))
         ->waitForText('Visit programmatically')
         ->press('Open Local Modal')
         ->assertPresent(waitForModalSelector())
@@ -10,7 +10,7 @@ it('can programmatically visit a local modal', function (bool $navigate) {
 })->with('navigate');
 
 it('can programmatically visit a modal', function (bool $navigate) {
-    visit('/visit'.($navigate ? '?navigate=1' : ''))
+    visit(withNavigate('/visit', $navigate))
         ->waitForText('Visit programmatically')
         ->press('Open Route Modal')
         ->assertPresent(waitForModalSelector())
@@ -18,7 +18,7 @@ it('can programmatically visit a modal', function (bool $navigate) {
         ->assertNoJavaScriptErrors();
 })->with('navigate');
 
-it('can programmatically visit a modal and use browser navigation', function () {
+it('updates the URL for a modal visited from code with navigate', function () {
     $page = visit('/visit')
         ->waitForText('Visit programmatically')
         ->press('Open Route Modal With Navigate')

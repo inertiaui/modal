@@ -157,7 +157,10 @@ it('slides a slideover in from its edge, without scrolling the screen around it,
         $page->click("[data-testid='{$open}']")->assertPresent(waitForModalSelector());
     }
 
-    $frames = slideoverEntrance($page, $stacked ? 1 : 0, fn () => $page->click($stacked ?? "[data-testid='{$open}']"));
+    $index = $stacked ? 1 : 0;
+    $trigger = $stacked ?? "[data-testid='{$open}']";
+
+    $frames = slideoverEntrance($page, $index, fn () => $page->click($trigger));
 
     // It starts out at its edge, instead of showing at its final position first
     expect(count($frames))->toBeGreaterThan(3)
@@ -281,7 +284,7 @@ it('fills the screen with a fullscreen modal, without margin, radius, or border,
     $page->assertNoJavaScriptErrors();
 });
 
-it('fills the screen below the breakpoint of fullscreenBelow, and turns back into a dialog above it', function () {
+it('fills the screen only below the breakpoint of fullscreenBelow', function () {
     $page = visit('/modal-sizes')
         ->click("[data-testid='open-fullscreen-below']")
         ->assertPresent(waitForModalSelector());
@@ -322,7 +325,7 @@ it('spans the width of the screen, minus the margin around a modal, at the full 
     $page->assertNoJavaScriptErrors();
 });
 
-it('emits after-enter once the enter animation finished, and only once', function () {
+it('emits after-enter only once, when the enter animation finished', function () {
     $page = visit('/modal-sizes')->assertSee('Modal Sizes');
     $openedAt = $page->script('performance.now()');
 
@@ -348,7 +351,7 @@ it('emits after-enter once the enter animation finished, and only once', functio
         ->assertNoJavaScriptErrors();
 });
 
-it('plays the animations with the durations and easing of the motion tokens', function () {
+it('plays the animations with the timing of the motion tokens', function () {
     $page = visit('/modal-sizes')->assertSee('Modal Sizes');
 
     $page->page()->addStyleTag(':root { --iui-modal-duration: 0.9s; --iui-modal-easing: linear; --iui-modal-slideover-duration-in: 700ms }');

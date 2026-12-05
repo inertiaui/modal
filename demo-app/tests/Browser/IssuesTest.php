@@ -71,28 +71,32 @@ it('updates the URL for nested navigate modals and closes them with Back (#195, 
         ->assertNoJavaScriptErrors();
 });
 
-it('closes a local modal with its close button and with useModal() in a child component (#203, #212)', function () {
+it('closes a local modal with its close button (#203)', function () {
     $page = visit('/issues/212')
         ->click("[data-testid='open-modal']")
         ->assertPresent(waitForModalSelector());
 
     clickModalCloseButton($page);
-    waitUntilMissingModal($page);
 
-    $page->click("[data-testid='open-modal']")
+    waitUntilMissingModal($page)->assertNoJavaScriptErrors();
+});
+
+it('closes a local modal with useModal() in a child component (#212)', function () {
+    $page = visit('/issues/212')
+        ->click("[data-testid='open-modal']")
         ->assertPresent(waitForModalSelector())
         ->click("[data-testid='close-from-child']");
 
     waitUntilMissingModal($page)->assertNoJavaScriptErrors();
 });
 
-it('leaves Ctrl+click and Cmd+click on a ModalLink to the browser (#209)', function () {
+it('leaves a click with Ctrl or Cmd on a ModalLink to the browser (#209)', function () {
     $page = visit('/issues/209');
 
     $page->page()->locator("[data-testid='open-modal']")->click(['modifiers' => ['ControlOrMeta']]);
 
     // The click opened a new tab, so no modal opens here
-    usleep(500_000);
+    $page->wait(0.5);
 
     $page->assertNotPresent('.im-dialog')
         ->click("[data-testid='open-modal']")
@@ -100,7 +104,7 @@ it('leaves Ctrl+click and Cmd+click on a ModalLink to the browser (#209)', funct
         ->assertNoJavaScriptErrors();
 });
 
-it('renders a popover above the modal and keeps it usable (#213)', function () {
+it('keeps a popover above the modal usable (#213)', function () {
     visit('/issues/213')
         ->click("[data-testid='open-modal']")
         ->assertPresent(waitForModalSelector())
@@ -255,12 +259,12 @@ it('reloads only the top modal of nested modals (#298)', function () {
 it('renders a page that fails to render once instead of remounting it without end (#299)', function () {
     $page = visit('/issues/299');
 
-    usleep(500_000);
+    $page->wait(0.5);
 
     $renders = $page->script('window.brokenPageRenders');
 
     // React retries a failed render a few times, then gives up
-    usleep(500_000);
+    $page->wait(0.5);
 
     expect($renders)->toBeGreaterThan(0)->toBeLessThan(10)
         ->and($page->script('window.brokenPageRenders'))->toBe($renders);

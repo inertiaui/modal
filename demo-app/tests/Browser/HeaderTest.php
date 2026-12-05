@@ -1,7 +1,7 @@
 <?php
 
 it('can open a modal with a custom header', function (bool $navigate) {
-    visit('/header'.($navigate ? '?navigate=1' : ''))
+    visit(withNavigate('/header', $navigate))
         ->waitForText('Header')
         ->click('Open Modal')
         ->assertPresent(waitForModalSelector())
