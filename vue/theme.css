@@ -210,50 +210,71 @@
     /*
      * A short pulse when Escape, a click outside, or a swipe didn't close the
      * modal. It animates transform, which adds to the translate and scale of
-     * the stack styles. A slideover or sheet only grows away from the edge
-     * it's anchored to.
+     * the stack styles. A modal grows around its center, and a slideover or
+     * sheet only away from the edge it's anchored to. The pulse keeps the
+     * transform origin of the cascade and moves the panel instead, as a panel
+     * that a guard's dialog covered is still scaled down when it starts to
+     * pulse, and a new origin would make it jump.
      */
     @media (prefers-reduced-motion: no-preference) {
         .im-modal-content[data-close-prevented] {
-            transform-origin: center;
             animation: iui-modal-close-prevented 300ms ease-in-out;
         }
 
+        .im-modal-content[data-position='top'][data-close-prevented] {
+            animation-name: iui-modal-close-prevented-top;
+        }
+
         .im-slideover-content[data-close-prevented] {
-            transform-origin: right;
             animation: iui-modal-close-prevented-slideover 300ms ease-in-out;
         }
 
         .im-slideover-content[data-position='left'][data-close-prevented] {
-            transform-origin: left;
+            animation-name: iui-modal-close-prevented-slideover-left;
         }
 
         .im-slideover-content[data-position='top'][data-close-prevented] {
-            transform-origin: top;
-            animation-name: iui-modal-close-prevented-slideover-vertical;
+            animation-name: iui-modal-close-prevented-slideover-top;
         }
 
         :is(.im-slideover-content, .im-modal-content[data-sheet])[data-position='bottom'][data-close-prevented] {
-            transform-origin: bottom;
-            animation-name: iui-modal-close-prevented-slideover-vertical;
+            animation-name: iui-modal-close-prevented-slideover-bottom;
         }
     }
 }
 
 @keyframes iui-modal-close-prevented {
     50% {
-        transform: scale(1.02);
+        transform: translateY(-1%) scale(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-top {
+    50% {
+        transform: translateY(1%) scale(1.02);
     }
 }
 
 @keyframes iui-modal-close-prevented-slideover {
     50% {
-        transform: scaleX(1.02);
+        transform: translateX(-2%) scaleX(1.02);
     }
 }
 
-@keyframes iui-modal-close-prevented-slideover-vertical {
+@keyframes iui-modal-close-prevented-slideover-left {
     50% {
-        transform: scaleY(1.02);
+        transform: translateX(2%) scaleX(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-slideover-top {
+    50% {
+        transform: translateY(2%) scaleY(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-slideover-bottom {
+    50% {
+        transform: translateY(-2%) scaleY(1.02);
     }
 }
