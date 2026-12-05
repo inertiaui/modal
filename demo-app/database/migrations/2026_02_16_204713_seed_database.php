@@ -8,12 +8,11 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
-     *
-     * Seeds database for browser tests. Only seeds if users table is empty
-     * to avoid conflicts when running migrate:fresh --seed.
      */
     public function up(): void
     {
+        // The browser tests read the seeded users, and migrate:fresh --seed seeds the
+        // database as well, so we will only seed a database without any users.
         if (User::count() === 0) {
             (new DatabaseSeeder)->run();
         }

@@ -8,6 +8,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class TestHttpResponseMiddleware
 {
+    /**
+     * Handle an incoming request.
+     */
     public function handle(Request $request, Closure $next): Response
     {
         return $next($request);
