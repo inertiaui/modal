@@ -126,7 +126,49 @@ Modals default to `lg` and slideovers to `sm`. Redefining a token changes what i
 
 The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms. A slideover slides in from its side over 500 ms and out over 300 ms. The backdrop fades in and out over 150 ms.
 
-Modals and the backdrop sit at a z-index of 50. The modals beneath the top one get a slight blur. For users who prefer reduced motion, modals open and close without animations.
+Modals and the backdrop sit at a z-index of 50. For users who prefer reduced motion, modals open and close without animations, and the modals beneath the top one take their [stacked look](#stacked-modals) at once.
+
+## Stacked Modals
+
+While another modal is open on top of a modal, the modal beneath takes its [stack style](/v4/configuration#stack). By default, it cascades: it shrinks and moves until its edge shows past the modal in front. The theme draws the styles with the following variables:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `--iui-modal-stack-scale` | `0.05` | How much a cascading modal shrinks per level |
+| `--iui-modal-stack-peek` | `1rem` | How far the edge of a cascading modal shows past the modal in front |
+| `--iui-modal-stack-shade` | `0.08` | How much a cascading modal darkens per level |
+| `--iui-modal-stack-dim` | `0.8` | How much the `dim` style darkens a modal |
+| `--iui-modal-stack-blur` | `4px` | The blur of the `blur` style |
+| `--iui-modal-stack-duration` | `400ms` | How long a modal takes to change to its stacked look and back |
+
+You may override them like the tokens, such as for a tighter cascade:
+
+```css
+:root {
+    --iui-modal-stack-scale: 0.03;
+    --iui-modal-stack-peek: 0.75rem;
+}
+```
+
+### Custom Stack Styles
+
+The panel of each modal has a `data-stack` attribute with its stack style. While other modals are open on top of it, the panel also has a `data-stack-depth` attribute with their number. Inertia Modal sets two variables on each panel as well:
+
+| Variable | Value |
+| --- | --- |
+| `--iui-modal-stack-depth` | The number of modals open on top of it, `0` for the top modal |
+| `--iui-modal-stack-offset` | How much further than the peek a cascading panel moves, so its edge clears a larger modal in front of it |
+
+With these, you may write a stack style of your own. Pass its name to the [`stack`](/v4/configuration#stack) prop or option, and style it in your CSS. The panel already transitions its `translate`, `scale`, `filter`, and `opacity`:
+
+```css
+.im-modal-content[data-stack='aside'][data-stack-depth] {
+    translate: calc(-2rem * var(--iui-modal-stack-depth)) 0;
+    opacity: 0.6;
+}
+```
+
+Modals use the `im-modal-content` class and slideovers the `im-slideover-content` class, so a style for both selects both.
 
 ## Available Classes
 
@@ -150,7 +192,7 @@ The elements of a modal have their own class names, so you may target them in yo
 | `im-backdrop` | The backdrop behind the modals |
 | `im-skeleton` | The default [skeleton](/v4/base-route-url#skeleton) beneath a modal you open with its URL |
 
-The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`. Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished.
+The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished.
 
 ### Backdrop
 

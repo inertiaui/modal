@@ -1,5 +1,5 @@
 import { PropType } from 'vue';
-import { ModalProps } from '../../common';
+import { ModalProps, StackStyle } from '../../common';
 /**
  * The modal options that Modal, HeadlessModal, and ModalLink accept as props.
  * Each defaults to undefined, so an option that isn't passed falls back to
@@ -44,6 +44,10 @@ export declare const modalOptionProps: {
     };
     readonly portal: {
         readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    readonly stack: {
+        readonly type: PropType<StackStyle>;
         readonly default: undefined;
     };
 };

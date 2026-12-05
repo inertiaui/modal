@@ -48,6 +48,14 @@
     :root,
     :host {
         --shadow-iui-modal: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+        /* How modals look while another modal is open above them, per stack style */
+        --iui-modal-stack-scale: 0.05;
+        --iui-modal-stack-peek: 1rem;
+        --iui-modal-stack-shade: 0.08;
+        --iui-modal-stack-dim: 0.8;
+        --iui-modal-stack-blur: 4px;
+        --iui-modal-stack-duration: 400ms;
     }
 
     /*
@@ -70,6 +78,83 @@
                 --color-iui-modal-ring: var(--color-blue-400);
                 --color-iui-modal-ring-offset: var(--color-iui-modal-surface);
             }
+        }
+    }
+}
+
+/*
+ * Stacked modals. The panel of each modal has data-stack, the stack style of
+ * the modal. While other modals are open above it, the panel also has
+ * data-stack-depth, how many. The dialog measures the panels and sets
+ * --iui-modal-stack-depth and --iui-modal-stack-offset on each one, how much
+ * further than its peek a cascading panel moves so its edge clears the panels
+ * in front of it on the same side.
+ */
+@layer components {
+    .im-modal-content,
+    .im-slideover-content {
+        transition-property: translate, scale, filter, opacity;
+        transition-duration: var(--iui-modal-stack-duration);
+        transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    /* A cascading panel scales toward its free edge: the top of a modal, the bottom of one at the top, and the inner edge of a slideover */
+    .im-modal-content {
+        transform-origin: top;
+    }
+
+    .im-modal-content[data-position='top'] {
+        transform-origin: bottom;
+    }
+
+    .im-slideover-content {
+        transform-origin: left;
+    }
+
+    .im-slideover-content[data-position='left'] {
+        transform-origin: right;
+    }
+
+    :is(.im-modal-content, .im-slideover-content)[data-stack='cascade'][data-stack-depth] {
+        scale: calc(1 - var(--iui-modal-stack-scale) * var(--iui-modal-stack-depth));
+        filter: brightness(calc(1 - var(--iui-modal-stack-shade) * var(--iui-modal-stack-depth)));
+        /* Panels three or more levels deep fade out */
+        opacity: clamp(0, 3 - var(--iui-modal-stack-depth), 1);
+    }
+
+    .im-modal-content[data-stack='cascade'][data-stack-depth] {
+        translate: 0 calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)));
+    }
+
+    .im-modal-content[data-position='top'][data-stack='cascade'][data-stack-depth] {
+        translate: 0 calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth));
+    }
+
+    .im-slideover-content[data-stack='cascade'][data-stack-depth] {
+        translate: calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth))) 0;
+        border-radius: var(--radius-iui-modal);
+    }
+
+    .im-slideover-content[data-position='left'][data-stack='cascade'][data-stack-depth] {
+        translate: calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)) 0;
+    }
+
+    :is(.im-modal-content, .im-slideover-content)[data-stack='dim'][data-stack-depth] {
+        filter: brightness(calc(1 - var(--iui-modal-stack-dim)));
+    }
+
+    :is(.im-modal-content, .im-slideover-content)[data-stack='hide'][data-stack-depth] {
+        opacity: 0;
+    }
+
+    :is(.im-modal-content, .im-slideover-content)[data-stack='blur'][data-stack-depth] {
+        filter: blur(var(--iui-modal-stack-blur));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .im-modal-content,
+        .im-slideover-content {
+            transition: none;
         }
     }
 }

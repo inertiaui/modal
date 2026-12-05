@@ -19,6 +19,7 @@ class ModalConfig implements Arrayable
         protected ?ModalPosition $position = null,
         protected ?bool $closeOnClickOutside = null,
         protected ?bool $blocking = null,
+        protected ?string $stack = null,
     ) {
         //
     }
@@ -146,6 +147,17 @@ class ModalConfig implements Arrayable
     }
 
     /**
+     * Sets how the modal looks while another modal is open above it: cascade,
+     * dim, hide, blur, or the name of your own stack style.
+     */
+    public function stack(?string $stack): self
+    {
+        $this->stack = $stack;
+
+        return $this;
+    }
+
+    /**
      * Positions the modal at the bottom of the screen
      */
     public function bottom(): self
@@ -202,6 +214,7 @@ class ModalConfig implements Arrayable
             'paddingClasses' => $this->paddingClasses,
             'panelClasses' => $this->panelClasses,
             'position' => $this->position?->value,
+            'stack' => $this->stack,
         ];
     }
 }

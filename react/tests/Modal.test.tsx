@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { createPortal } from 'react-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { putConfig, stack, type CloseReason } from '../../common'
 import { useModal } from '../src/context'
@@ -110,11 +110,16 @@ describe('Modal', () => {
 
         await act(async () => clickOn(bottom.querySelector('.im-modal-container')!))
         expect(first.isOpen).toBe(true)
-        expect(bottom.querySelector('.im-modal-wrapper')!.className).toContain('blur-xs')
+
+        const [bottomPanel, topPanel] = [bottom, top].map((dialog) => dialog.querySelector<HTMLElement>('.im-modal-content')!)
+        expect(bottomPanel.dataset.stack).toBe('cascade')
+        await vi.waitFor(() => expect(bottomPanel.dataset.stackDepth).toBe('1'))
+        expect(topPanel.dataset.stackDepth).toBeUndefined()
 
         await act(async () => clickOn(top.querySelector('.im-modal-container')!))
         expect(second.state).toBe('closed')
         expect(first.isOpen).toBe(true)
+        await vi.waitFor(() => expect(bottomPanel.dataset.stackDepth).toBeUndefined())
     })
 
     it('renders a slideover with the look of the Sheet', async () => {
@@ -133,12 +138,13 @@ describe('Modal', () => {
 
     it('takes the config of the visit over the props of the component, over the defaults', async () => {
         renderApp()
-        await openEditUser({ config: { maxWidth: '3xl' } }, { maxWidth: 'sm', position: 'top', closeButton: false })
+        await openEditUser({ config: { maxWidth: '3xl' } }, { maxWidth: 'sm', position: 'top', closeButton: false, stack: 'dim' })
         const [dialog] = dialogs()
 
         expect(dialog.querySelector('.im-modal-wrapper')!.className).toContain('sm:max-w-iui-modal-3xl')
         expect(dialog.querySelector('.im-modal-positioner')!.className).toContain('items-start')
         expect(dialog.querySelector('.im-close-button')).toBeNull()
+        expect(dialog.querySelector<HTMLElement>('.im-modal-content')!.dataset.stack).toBe('dim')
     })
 
     it('reads the type of a server-side ModalConfig, which sends slideover false without one', async () => {

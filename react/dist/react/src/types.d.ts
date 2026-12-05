@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Modal, ModalProps, ReloadOptions } from '../../common';
+import { Modal, ModalProps, ReloadOptions, StackStyle } from '../../common';
 /**
  * The options of a modal after combining the visit's config, the component's
  * props, and the config defaults for its type.
@@ -15,6 +15,7 @@ export interface ResolvedModalConfig {
     panelClasses: string;
     position: string;
     portal: string | HTMLElement;
+    stack: StackStyle;
 }
 export interface HeadlessModalRenderProps {
     id: string;

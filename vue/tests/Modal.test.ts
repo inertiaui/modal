@@ -124,13 +124,17 @@ describe('Modal', () => {
         await flushPromises()
         expect(first.isOpen).toBe(true)
         expect(second.isOpen).toBe(true)
-        expect(bottom.querySelector('.im-modal-wrapper')!.className).toContain('blur-xs')
+
+        const [bottomPanel, topPanel] = [bottom, top].map((dialog) => dialog.querySelector<HTMLElement>('.im-modal-content')!)
+        expect(bottomPanel.dataset.stack).toBe('cascade')
+        await vi.waitFor(() => expect(bottomPanel.dataset.stackDepth).toBe('1'))
+        expect(topPanel.dataset.stackDepth).toBeUndefined()
 
         clickOn(top.querySelector('.im-modal-container')!)
         await flushPromises()
         expect(second.state).toBe('closed')
         expect(first.isOpen).toBe(true)
-        expect(bottom.querySelector('.im-modal-wrapper')!.className).not.toContain('blur-xs')
+        await vi.waitFor(() => expect(bottomPanel.dataset.stackDepth).toBeUndefined())
     })
 
     it('renders a slideover with the look of the Sheet', async () => {
@@ -150,12 +154,13 @@ describe('Modal', () => {
     it('takes the config of the visit over the props of the component, over the defaults', async () => {
         renderApp()
         respondWith(modalPage('Narrow', '/narrow'))
-        await open('/narrow', { config: { maxWidth: '3xl' } })
+        await open('/narrow', { config: { maxWidth: '3xl', stack: 'hide' } })
         const [dialog] = dialogs()
 
         expect(dialog.className).toContain('im-slideover-dialog')
         expect(dialog.querySelector('.im-slideover-wrapper')!.className).toContain('sm:max-w-iui-modal-3xl')
         expect(dialog.querySelector<HTMLElement>('.im-slideover-content')!.dataset.position).toBe('top')
+        expect(dialog.querySelector<HTMLElement>('.im-slideover-content')!.dataset.stack).toBe('hide')
         expect(dialog.querySelector('.im-close-button')).toBeNull()
     })
 

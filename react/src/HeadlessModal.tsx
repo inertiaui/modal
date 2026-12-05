@@ -1,6 +1,16 @@
 import { forwardRef, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode } from 'react'
 
-import { getConfig, getConfigByType, kebabCase, rejectNullValues, stack, type Modal, type ModalProps, type ModalTypeConfig } from '../../common'
+import {
+    getConfig,
+    getConfigByType,
+    kebabCase,
+    rejectNullValues,
+    stack,
+    type Modal,
+    type ModalProps,
+    type ModalTypeConfig,
+    type StackStyle,
+} from '../../common'
 import { ModalContext, useModalView, useStackModals } from './context'
 import type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig } from './types'
 
@@ -36,6 +46,7 @@ export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalCon
         position: pick('position'),
         blocking: options.blocking ?? props.blocking ?? true,
         portal: options.portal ?? props.portal ?? (getConfig('portal') as string | HTMLElement),
+        stack: options.stack ?? props.stack ?? (getConfig('stack') as StackStyle),
     }
 }
 

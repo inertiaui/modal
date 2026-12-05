@@ -15,7 +15,7 @@ Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `
 
 #### Medium Impact Changes
 
-- [Default Widths and Animations](#default-widths-and-animations)
+- [Default Widths, Animations, and Stacking](#default-widths-and-animations)
 - [Redirecting Back From a Modal](#redirecting-back-from-a-modal)
 - [Direct Visits to Modal URLs](#direct-visits-to-modal-urls)
 - [The `useModalStack` Function](#programmatic-usage-in-react)
@@ -155,7 +155,7 @@ return back()->closeModal(all: true);
 
 Nested modals no longer need Axios for their forms. A form in a nested modal may submit with Inertia's `useForm` or router, and `closeModal` closes only that modal. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more.
 
-### Default Widths and Animations
+### Default Widths, Animations, and Stacking {#default-widths-and-animations}
 
 **Likelihood Of Impact: Medium**
 
@@ -167,6 +167,12 @@ putConfig('slideover.maxWidth', 'md')
 ```
 
 The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms, while its backdrop fades over 150 ms. A slideover slides in over 500 ms and out over 300 ms. Modals sit at a z-index of 50.
+
+The modals beneath the top one no longer blur. They cascade instead: they shrink and move up, so their top edge shows above the modal in front. To keep the blur, set the [`stack`](/v4/configuration#stack) option:
+
+```js
+putConfig('stack', 'blur')
+```
 
 ### Redirecting Back From a Modal
 

@@ -9,4 +9,5 @@ export { CLOSE_FLASH, HEADER_BASE_URL, HEADER_MODAL, MODAL_PROP, isModalPage, re
 export { initialComponentFor, resolveWithSkeleton } from './setup'
 export { Modal, stack } from './stack'
 export type { CloseOptions } from './stack'
+export { trackPanel } from './stackLayout'
 export type * from './types'

@@ -2,7 +2,7 @@ import { animate, cancelAnimations, createDialogController, prefersReducedMotion
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import { getConfig, stack, type Modal } from '../../common'
+import { getConfig, stack, trackPanel, type Modal } from '../../common'
 import { toModal } from './context'
 import type { ResolvedModalConfig } from './types'
 
@@ -184,8 +184,12 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
         controller.open()
         controller.mount()
         setReady(true)
+        const untrackPanel = trackPanel(modal, panelRef.current!, configRef.current.slideover)
 
-        return () => controller.cleanup()
+        return () => {
+            untrackPanel()
+            controller.cleanup()
+        }
     }, [])
 
     useLayoutEffect(() => {
@@ -281,11 +285,10 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
                     <div
                         ref={wrapperRef}
                         className={cx(
-                            `im-${type}-wrapper transition-[filter] duration-300`,
+                            `im-${type}-wrapper`,
                             slideover ? 'flex w-3/4' : 'w-full',
                             maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? 'sm' : 'lg'],
                             !blocking && 'pointer-events-auto',
-                            !view.onTopOfStack && 'blur-xs',
                         )}
                     >
                         <div
@@ -293,6 +296,7 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
                             tabIndex={-1}
                             className={cx(`im-${type}-content relative outline-none`, slideover && 'w-full', config.paddingClasses, config.panelClasses)}
                             data-position={position}
+                            data-stack={config.stack}
                             data-inertiaui-modal-entered={entered}
                         >
                             {ready && children}

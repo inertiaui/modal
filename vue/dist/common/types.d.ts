@@ -73,7 +73,13 @@ export interface ModalProps {
     portal?: string | HTMLElement | null;
     paddingClasses?: string | null;
     panelClasses?: string | null;
+    /** How the modal looks while another modal is open above it. */
+    stack?: StackStyle | null;
 }
+/**
+ * The stack styles of the theme. Any other name only sets data-stack on the panel, for your own CSS.
+ */
+export type StackStyle = 'cascade' | 'dim' | 'hide' | 'blur' | (string & {});
 export interface ReloadOptions {
     only?: string[];
     except?: string[];

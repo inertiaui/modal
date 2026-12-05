@@ -45,6 +45,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<string | HTMLElement | null>;
         readonly default: undefined;
     };
+    stack: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').StackStyle>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
@@ -90,11 +94,16 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<string | HTMLElement | null>;
         readonly default: undefined;
     };
+    stack: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').StackStyle>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
 }>> & Readonly<{}>, {
     slideover: boolean;
     portal: string | HTMLElement | null;
+    stack: import('./inertiauiModal').StackStyle;
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;

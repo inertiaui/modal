@@ -1,4 +1,4 @@
-import type { ProgressOption } from './types'
+import type { ProgressOption, StackStyle } from './types'
 
 export interface ModalTypeConfig {
     closeButton: boolean
@@ -17,6 +17,7 @@ export interface ModalConfig {
     progress: ProgressOption
     portal: string | HTMLElement
     skeleton: unknown
+    stack: StackStyle
     modal: ModalTypeConfig
     slideover: ModalTypeConfig
 }
@@ -28,6 +29,7 @@ const defaultConfig = (): ModalConfig => ({
     progress: { delay: 250 },
     portal: 'body',
     skeleton: null,
+    stack: 'cascade',
     modal: {
         closeButton: true,
         closeExplicitly: false,

@@ -89,6 +89,7 @@ var defaultConfig = () => ({
 	progress: { delay: 250 },
 	portal: "body",
 	skeleton: null,
+	stack: "cascade",
 	modal: {
 		closeButton: true,
 		closeExplicitly: false,
@@ -1472,6 +1473,116 @@ function initialComponentFor(page, initialComponent, skeleton) {
 	return isModalPage(page) ? skeleton() : initialComponent;
 }
 //#endregion
+//#region ../common/stackLayout.ts
+/**
+* The panels the dialogs of the modals render. Each open modal beneath
+* another gets data-stack-depth, the number of open modals above it, which
+* the stack styles of the theme read. A cascading panel moves away from the
+* edge its modal is anchored to, so its free edge shows past the panels in
+* front of it: the top edge of a modal, the bottom edge of a modal at the
+* top, and the inner edge of a slideover.
+*/
+var panels = /* @__PURE__ */ new Map();
+var frame = null;
+var unsubscribe = null;
+var resizeObserver = null;
+/**
+* Track the panel of a modal until the returned function is called.
+*/
+function trackPanel(modal, element, slideover) {
+	panels.set(modal, {
+		element,
+		slideover
+	});
+	if (!unsubscribe) {
+		unsubscribe = stack.subscribe(schedule);
+		window.addEventListener("resize", schedule);
+		resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
+	}
+	resizeObserver?.observe(element);
+	schedule();
+	return () => {
+		if (panels.get(modal)?.element !== element) return;
+		panels.delete(modal);
+		resizeObserver?.unobserve(element);
+		if (panels.size === 0) {
+			unsubscribe?.();
+			unsubscribe = null;
+			window.removeEventListener("resize", schedule);
+			resizeObserver?.disconnect();
+			resizeObserver = null;
+		}
+	};
+}
+/**
+* Lay out the stack on the next frame, once the adapters rendered its changes.
+*/
+function schedule() {
+	frame ??= requestAnimationFrame(layout);
+}
+function layout() {
+	frame = null;
+	const open = stack.modals.filter((modal) => modal.isOpen);
+	const measured = open.map((modal) => {
+		const panel = panels.get(modal);
+		return panel ? {
+			panel,
+			edge: edgeOf(panel),
+			rect: layoutRect(panel.element)
+		} : null;
+	});
+	measured.forEach((current, index) => {
+		if (!current) return;
+		const { element } = current.panel;
+		const depth = open.length - 1 - index;
+		const front = measured.slice(index + 1).flatMap((above) => above && above.edge === current.edge ? [above.rect[current.edge]] : []);
+		const leading = current.edge === "top" || current.edge === "left";
+		const own = current.rect[current.edge];
+		const offset = front.length === 0 ? 0 : leading ? Math.max(0, own - Math.min(...front)) : Math.max(0, Math.max(...front) - own);
+		if (depth > 0) element.dataset.stackDepth = String(depth);
+		else delete element.dataset.stackDepth;
+		element.style.setProperty("--iui-modal-stack-depth", String(depth));
+		element.style.setProperty("--iui-modal-stack-offset", `${Math.round(offset)}px`);
+	});
+}
+function edgeOf({ element, slideover }) {
+	const position = element.dataset.position;
+	if (slideover) return position === "left" ? "right" : "left";
+	return position === "top" ? "bottom" : "top";
+}
+/**
+* Where the element sits in the viewport, leaving out transforms, such as the
+* entrance animation of the modal and the cascade itself. The offsets of the
+* chain of offset parents add up to the position in the fixed container of
+* the dialog, as a transformed ancestor becomes an offset parent too.
+*/
+function layoutRect(element) {
+	let top = 0;
+	let left = 0;
+	let root = element;
+	while (root.offsetParent instanceof HTMLElement) {
+		top += root.offsetTop + root.offsetParent.clientTop;
+		left += root.offsetLeft + root.offsetParent.clientLeft;
+		root = root.offsetParent;
+	}
+	for (let ancestor = element.parentElement; ancestor && ancestor !== root.parentElement; ancestor = ancestor.parentElement) {
+		top -= ancestor.scrollTop;
+		left -= ancestor.scrollLeft;
+	}
+	const origin = root === element ? {
+		top: 0,
+		left: 0
+	} : root.getBoundingClientRect();
+	top += origin.top;
+	left += origin.left;
+	return {
+		top,
+		left,
+		bottom: top + element.offsetHeight,
+		right: left + element.offsetWidth
+	};
+}
+//#endregion
 //#region src/context.ts
 /**
 * The modal a component renders in, a page modal or a local modal, as the stack holds it.
@@ -1627,7 +1738,8 @@ function resolveConfig(modal, props) {
 		panelClasses: pick("panelClasses"),
 		position: pick("position"),
 		blocking: options.blocking ?? props.blocking ?? true,
-		portal: options.portal ?? props.portal ?? getConfig("portal")
+		portal: options.portal ?? props.portal ?? getConfig("portal"),
+		stack: options.stack ?? props.stack ?? getConfig("stack")
 	};
 }
 function HeadlessModalEntry({ modal, props, children, onConfig }) {
@@ -2081,7 +2193,11 @@ function ModalDialog({ modal: view, config, children }) {
 		controller.open();
 		controller.mount();
 		setReady(true);
-		return () => controller.cleanup();
+		const untrackPanel = trackPanel(modal, panelRef.current, configRef.current.slideover);
+		return () => {
+			untrackPanel();
+			controller.cleanup();
+		};
 	}, []);
 	useLayoutEffect(() => {
 		if (ready && panelRef.current && modal.isOpen) focusInitialElement(panelRef.current);
@@ -2130,12 +2246,13 @@ function ModalDialog({ modal: view, config, children }) {
 				className: cx(`im-${type}-positioner flex min-h-full`, slideover ? position === "left" ? "justify-start" : "justify-end" : cx("justify-center", modalPositionClasses[position] ?? "items-center")),
 				children: /* @__PURE__ */ jsx("div", {
 					ref: wrapperRef,
-					className: cx(`im-${type}-wrapper transition-[filter] duration-300`, slideover ? "flex w-3/4" : "w-full", maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"], !blocking && "pointer-events-auto", !view.onTopOfStack && "blur-xs"),
+					className: cx(`im-${type}-wrapper`, slideover ? "flex w-3/4" : "w-full", maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"], !blocking && "pointer-events-auto"),
 					children: /* @__PURE__ */ jsxs("div", {
 						ref: panelRef,
 						tabIndex: -1,
 						className: cx(`im-${type}-content relative outline-none`, slideover && "w-full", config.paddingClasses, config.panelClasses),
 						"data-position": position,
+						"data-stack": config.stack,
 						"data-inertiaui-modal-entered": entered,
 						children: [ready && children, ready && config.closeButton && /* @__PURE__ */ jsx(CloseButton, { onClick: () => modal.close("close-button") })]
 					})
@@ -2198,7 +2315,8 @@ var configProps = [
 	"position",
 	"portal",
 	"paddingClasses",
-	"panelClasses"
+	"panelClasses",
+	"stack"
 ];
 function prefetchModes(prefetch) {
 	if (prefetch === true) return ["hover"];

@@ -32,6 +32,7 @@ class ModalConfigTest extends TestCase
             'paddingClasses' => null,
             'panelClasses' => null,
             'position' => null,
+            'stack' => null,
         ], $config->toArray());
     }
 
@@ -53,6 +54,13 @@ class ModalConfigTest extends TestCase
         $this->assertEquals(ModalType::Slideover->value, $config->toArray()['type']);
         $this->assertFalse($config->toArray()['modal']);
         $this->assertTrue($config->toArray()['slideover']);
+    }
+
+    #[Test]
+    public function it_can_set_the_stack_style()
+    {
+        $this->assertSame('dim', ModalConfig::new()->stack('dim')->toArray()['stack']);
+        $this->assertNull(ModalConfig::new()->stack('dim')->stack(null)->toArray()['stack']);
     }
 
     #[Test]
@@ -171,7 +179,8 @@ class ModalConfigTest extends TestCase
             ->maxWidth('2xl')
             ->paddingClasses('p-4')
             ->panelClasses('bg-white')
-            ->center();
+            ->center()
+            ->stack('hide');
 
         $this->assertEquals([
             'type' => ModalType::Modal->value,
@@ -185,6 +194,7 @@ class ModalConfigTest extends TestCase
             'paddingClasses' => 'p-4',
             'panelClasses' => 'bg-white',
             'position' => ModalPosition::Center->value,
+            'stack' => 'hide',
         ], $config->toArray());
     }
 }

@@ -128,7 +128,7 @@ Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the She
 }
 ```
 
-All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, and the panel has `data-position` and `data-inertiaui-modal-entered`.
+All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, and the panel has `data-position`, `data-inertiaui-modal-entered`, `data-stack` with its stack style, and `data-stack-depth` while other modals are open on top of it. The panel also gets the `--iui-modal-stack-depth` and `--iui-modal-stack-offset` variables, for custom stack styles in CSS.
 
 Prefer tokens over replacing `panelClasses` or `paddingClasses`: a custom value replaces the default classes, including their token utilities.
 
@@ -226,7 +226,7 @@ return Inertia::render('Users/Index', [
 ```
 
 - `ModalVisit` methods: `method`, `navigate`, `replace`, `progress(bool $show = true, ?int $delay = null)`, `data`, `headers`, `config` (a `ModalConfig` or a closure that receives one), and `queryStringArrayFormat`.
-- `ModalConfig` methods: `modal`, `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `blocking`, `maxWidth` (`sm` to `7xl`, anything else throws), `position` with a `ModalPosition` enum or the `top`, `center`, `bottom`, `left`, and `right` shortcuts, `paddingClasses`, and `panelClasses`.
+- `ModalConfig` methods: `modal`, `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `blocking`, `maxWidth` (`sm` to `7xl`, anything else throws), `position` with a `ModalPosition` enum or the `top`, `center`, `bottom`, `left`, and `right` shortcuts, `paddingClasses`, `panelClasses`, and `stack`.
 
 ## Components
 
@@ -458,7 +458,7 @@ The opening page may pass `beforeClose` to `ModalLink` or `visitModal` as well. 
 
 ## Nested Modals
 
-A `ModalLink` inside a modal opens a new modal on top of it. Only the top modal handles the Esc key, outside clicks, and focus, and the modals beneath it get a slight blur.
+A `ModalLink` inside a modal opens a new modal on top of it. Only the top modal handles the Esc key, outside clicks, and focus. The modals beneath it take their `stack` style: `cascade` by default, which shrinks them and moves them until their edge shows past the modal in front, or `dim`, `hide`, or `blur`.
 
 - Forms in nested modals submit with Inertia's `useForm` or router. `return back()->closeModal();` closes only the top modal. Don't use Axios for this.
 - `replace` on `ModalLink` or `visitModal`, or `Inertia::modal()->replace()` on the server, swaps the top modal for the new one, such as for the steps of a wizard. The client option wins over the server.
@@ -516,6 +516,7 @@ putConfig({
     progress: { delay: 250 },   // or false
     portal: 'body',             // a selector or an element
     skeleton: null,             // a page component
+    stack: 'cascade',           // how modals beneath another look: cascade, dim, hide, blur, or your own name
     modal: {
         closeButton: true,
         closeExplicitly: false,
@@ -541,7 +542,7 @@ putConfig('modal.maxWidth', 'xl')
 
 `getConfig('modal.maxWidth')` reads an option, and `resetConfig()` restores the defaults. There is no `appElement` option.
 
-The per-modal props, on `ModalLink`, `Modal`, `HeadlessModal`, or the `config` option of `visitModal`, are `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `maxWidth` (`sm` to `7xl`), `position`, `paddingClasses`, `panelClasses`, `portal`, and `blocking`. Vue templates may write them in kebab case, such as `:close-explicitly="true"`.
+The per-modal props, on `ModalLink`, `Modal`, `HeadlessModal`, or the `config` option of `visitModal`, are `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `maxWidth` (`sm` to `7xl`), `position`, `paddingClasses`, `panelClasses`, `portal`, `blocking`, and `stack`. Vue templates may write them in kebab case, such as `:close-explicitly="true"`.
 
 `blocking: false` makes a non-modal dialog. The page stays interactive and scrollable, there is no backdrop, the Esc key works only while focus is inside the dialog, and outside clicks never close it.
 

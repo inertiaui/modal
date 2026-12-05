@@ -52,14 +52,14 @@ it('can open a second modal on top of the first one', function (bool $navigate) 
         ->click('Add Role')
         ->assertPresent(waitForModalSelector(1))
         ->assertSeeIn('.im-dialog[data-inertiaui-modal-index="1"]', 'Create Role')
-        // The first modal should be blurred
-        ->assertAttributeContains(modalSelector().' .im-modal-wrapper', 'class', 'blur');
+        // The first modal cascades beneath the second one
+        ->assertAttribute(modalSelector().' .im-modal-content', 'data-stack', 'cascade')
+        ->assertPresent(modalSelector().' .im-modal-content[data-stack-depth="1"]');
 
     clickModalCloseButton($page, 1);
 
     waitUntilMissingModal($page, 1)
-        // The first modal should not be blurred anymore
-        ->assertAttributeDoesntContain(modalSelector().' .im-modal-wrapper', 'class', 'blur')
+        ->assertNotPresent(modalSelector().' .im-modal-content[data-stack-depth]')
         ->press('Save')
         ->assertDontSee('Edit User');
 

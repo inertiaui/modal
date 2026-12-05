@@ -3,7 +3,7 @@ import { computed, inject, markRaw, shallowRef, type ComputedRef, type Injection
 
 import { flushPrefetchedModals, getConfig, getConfigByType, prefetch, stack, visitModal, type Modal } from '../../common'
 import type { CloseOptions, ModalTypeConfig } from '../../common'
-import type { BeforeCloseCallback, CloseReason, ModalEventListener, ModalProps, PollOptions, ReloadOptions } from '../../common'
+import type { BeforeCloseCallback, CloseReason, ModalEventListener, ModalProps, PollOptions, ReloadOptions, StackStyle } from '../../common'
 
 /**
  * The options of a modal once the component, the link or visit, and the config are combined.
@@ -19,6 +19,7 @@ export interface ResolvedModalConfig {
     paddingClasses: string
     panelClasses: string
     portal: string | HTMLElement
+    stack: StackStyle
 }
 
 /**
@@ -162,6 +163,7 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
         paddingClasses: classes('paddingClasses'),
         panelClasses: classes('panelClasses'),
         portal: options.portal ?? component.portal ?? (getConfig('portal') as string | HTMLElement),
+        stack: options.stack ?? component.stack ?? (getConfig('stack') as StackStyle),
     }
 }
 

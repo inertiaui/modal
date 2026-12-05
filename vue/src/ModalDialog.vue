@@ -21,7 +21,7 @@ const focusableSelector = [
 import { animate, cancelAnimations, createDialogController, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
-import { getConfig, stack } from '../../common'
+import { getConfig, stack, trackPanel } from '../../common'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
 import type { InternalModalContext } from './context'
@@ -66,6 +66,7 @@ const controller = createDialogController({
 const native = controller.native
 
 let transitions = 0
+let untrackPanel = () => {}
 // A div dialog that opened beneath others mounts once it's on top, without playing its entrance again
 let deferred = false
 let quiet = false
@@ -230,6 +231,7 @@ onMounted(() => {
     }
 
     mountedDialogs.set(modal, raise)
+    untrackPanel = trackPanel(modal, panelEl.value!, slideover.value)
 
     if (opensBeneath) {
         stack.modals.slice(stack.modals.indexOf(modal) + 1).forEach((above) => mountedDialogs.get(above)?.())
@@ -256,6 +258,7 @@ watch(context.isOpen, (open) => {
 })
 
 onBeforeUnmount(() => {
+    untrackPanel()
     controller.cleanup()
     toggleBackdrop(modal.id, false)
     mountedDialogs.delete(modal)
@@ -292,11 +295,10 @@ onBeforeUnmount(() => {
                     <div
                         ref="wrapperEl"
                         :class="[
-                            `im-${type}-wrapper transition-[filter] duration-300`,
+                            `im-${type}-wrapper`,
                             slideover ? 'flex w-3/4' : 'w-full',
                             maxWidthClass(config.maxWidth, slideover ? 'sm' : 'lg'),
                             !blocking && 'pointer-events-auto',
-                            !context.onTopOfStack.value && 'blur-xs',
                         ]"
                     >
                         <div
@@ -304,6 +306,7 @@ onBeforeUnmount(() => {
                             tabindex="-1"
                             :class="[`im-${type}-content relative outline-none`, slideover && 'w-full', config.paddingClasses, config.panelClasses]"
                             :data-position="config.position"
+                            :data-stack="config.stack"
                             :data-inertiaui-modal-entered="entered"
                         >
                             <template v-if="ready">

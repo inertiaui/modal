@@ -131,6 +131,7 @@ class ModalVisitTest extends TestCase
             'paddingClasses' => null,
             'panelClasses' => null,
             'position' => null,
+            'stack' => null,
         ], $visit->toArray()['config']);
     }
 

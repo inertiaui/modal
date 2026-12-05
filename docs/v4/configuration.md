@@ -291,6 +291,42 @@ export default function UserIndex() {
 
 :::
 
+### `stack`
+
+The `stack` prop sets how a modal looks while another modal is open on top of it. The default is `cascade`: the modal shrinks a little and moves up, so its top edge shows above the modal in front, even when that modal is as large as it is. A slideover moves away from its edge instead, and a modal at the `top` position moves down. Each level deeper shrinks it a little further, and modals three or more levels deep fade out.
+
+The other styles are `dim`, which darkens the modal beneath where it is, `hide`, which hides it until the modal on top closes, and `blur`, the blur of Inertia Modal 3.x:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" stack="dim">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" stack="dim">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+The style belongs to the modal beneath, so a `dim` modal stays dimmed under any modal you open on top of it. To change the style of every modal, set the `stack` option of the [default configuration](#default-configuration):
+
+```js
+putConfig('stack', 'hide')
+```
+
+You may also pass a name of your own and style it in your CSS. See [Stacked Modals](/v4/styling#stacked-modals) for the attributes and variables to style it with, and for changing the distances of the built-in styles.
+
 ## Visit Options
 
 The `ModalLink` component and the `visitModal` function accept a few more options, which apply to the visit that opens the modal rather than to the modal itself:
@@ -326,6 +362,7 @@ putConfig({
     progress: { delay: 250 },
     portal: 'body',
     skeleton: null,
+    stack: 'cascade',
     modal: {
         closeButton: true,
         closeExplicitly: false,
@@ -347,7 +384,7 @@ putConfig({
 })
 ```
 
-The `type` option opens every modal as a slideover once you set it to `slideover`. The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton).
+The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal. The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton).
 
 You don't need to pass the whole object. The keys you leave out get their default values, even when an earlier `putConfig` call set them:
 
@@ -495,3 +532,4 @@ The `ModalConfig` class has the following methods:
 - `maxWidth` accepts the values from `sm` to `7xl`, and throws an `InvalidArgumentException` for any other value.
 - `position` accepts a `ModalPosition` enum. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for it.
 - `paddingClasses` and `panelClasses` accept a string of classes.
+- `stack` accepts the name of a [stack style](#stack).

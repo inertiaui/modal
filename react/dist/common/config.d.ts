@@ -1,4 +1,4 @@
-import { ProgressOption } from './types';
+import { ProgressOption, StackStyle } from './types';
 export interface ModalTypeConfig {
     closeButton: boolean;
     closeExplicitly: boolean;
@@ -15,6 +15,7 @@ export interface ModalConfig {
     progress: ProgressOption;
     portal: string | HTMLElement;
     skeleton: unknown;
+    stack: StackStyle;
     modal: ModalTypeConfig;
     slideover: ModalTypeConfig;
 }

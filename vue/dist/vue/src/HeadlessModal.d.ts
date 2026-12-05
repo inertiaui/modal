@@ -41,6 +41,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<string | HTMLElement | null>;
         readonly default: undefined;
     };
+    stack: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').StackStyle>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
 }>, () => VNodeChild, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "close" | "focus" | "success" | "after-leave")[], "blur" | "close" | "focus" | "success" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
@@ -84,6 +88,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<string | HTMLElement | null>;
         readonly default: undefined;
     };
+    stack: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').StackStyle>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
 }>> & Readonly<{
@@ -95,6 +103,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
 }>, {
     slideover: boolean;
     portal: string | HTMLElement | null;
+    stack: import('./inertiauiModal').StackStyle;
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;

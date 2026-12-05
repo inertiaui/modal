@@ -30,6 +30,7 @@ const configProps = [
     'portal',
     'paddingClasses',
     'panelClasses',
+    'stack',
 ] as const satisfies ReadonlyArray<keyof ModalProps>
 
 export interface ModalLinkProps extends ModalProps {

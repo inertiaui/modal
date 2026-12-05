@@ -45,6 +45,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: PropType<string | HTMLElement | null>;
         readonly default: undefined;
     };
+    stack: {
+        readonly type: PropType<import('./inertiauiModal').StackStyle>;
+        readonly default: undefined;
+    };
     href: {
         type: StringConstructor;
         required: true;
@@ -101,7 +105,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("error" | "blur" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "error" | "blur" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "error" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "blur" | "error" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     slideover: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -140,6 +144,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     portal: {
         readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    stack: {
+        readonly type: PropType<import('./inertiauiModal').StackStyle>;
         readonly default: undefined;
     };
     href: {
@@ -212,6 +220,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     navigate: boolean;
     progress: ProgressOption;
     portal: string | HTMLElement | null;
+    stack: import('./inertiauiModal').StackStyle;
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;
