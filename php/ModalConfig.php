@@ -158,7 +158,7 @@ class ModalConfig implements Arrayable
     /**
      * Set the maximum width of the modal, from sm to 7xl or full.
      */
-    public function maxWidth(?string $maxWidth): self
+    public function maxWidth(string $maxWidth): self
     {
         if (! in_array($maxWidth, static::MAX_WIDTHS, true)) {
             throw new InvalidArgumentException('Invalid max width provided. Please use a value between sm and 7xl, or full.');
