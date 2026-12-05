@@ -1,0 +1,253 @@
+use serde::{Serialize, Serializer};
+
+/// Whether a modal opens as a modal or as a slideover.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ModalType {
+    /// A dialog in the middle of the screen.
+    Modal,
+    /// A panel that slides in from the side of the screen.
+    Slideover,
+}
+
+/// Where a modal or slideover sits on the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ModalPosition {
+    /// At the bottom of the screen.
+    Bottom,
+    /// In the middle of the screen.
+    Center,
+    /// At the left side of the screen, for slideovers.
+    Left,
+    /// At the right side of the screen, for slideovers.
+    Right,
+    /// At the top of the screen.
+    Top,
+}
+
+/// The role of a modal's dialog element, which tells screen readers what kind of dialog it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ModalRole {
+    /// An urgent message that needs a response, such as a confirmation.
+    AlertDialog,
+    /// A regular dialog.
+    Dialog,
+}
+
+/// What scrolls once a modal is taller than the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ModalScroll {
+    /// Only the modal's body, so its header and footer stay in view.
+    Inside,
+    /// The screen around the modal, along with the whole modal.
+    Outside,
+}
+
+/// The widths that `max_width` accepts, from Tailwind's `sm` to `7xl`.
+const MAX_WIDTHS: [&str; 10] = [
+    "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl",
+];
+
+/// The options of a single modal, built on the server: its type, how it closes and how it
+/// looks.
+///
+/// It serializes to the `config` option of the frontend's `visitModal` function. An option you
+/// don't set serializes as `null`, so the modal keeps the frontend's default for it:
+///
+/// ```
+/// use inertiaui_modal::ModalConfig;
+///
+/// let config = ModalConfig::new()
+///     .slideover()
+///     .max_width("xl")
+///     .left();
+/// ```
+///
+/// The `bool` options override the frontend's configuration either way, so they take the value
+/// to send.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[must_use]
+pub struct ModalConfig {
+    kind: Option<ModalType>,
+    close_button: Option<bool>,
+    close_explicitly: Option<bool>,
+    close_on_click_outside: Option<bool>,
+    blocking: Option<bool>,
+    max_width: Option<String>,
+    padding_classes: Option<String>,
+    panel_classes: Option<String>,
+    position: Option<ModalPosition>,
+    stack: Option<String>,
+    role: Option<ModalRole>,
+    scroll: Option<ModalScroll>,
+}
+
+impl ModalConfig {
+    /// Options that keep every frontend default.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Open as a modal.
+    pub fn modal(mut self) -> Self {
+        self.kind = Some(ModalType::Modal);
+        self
+    }
+
+    /// Open as a slideover.
+    pub fn slideover(mut self) -> Self {
+        self.kind = Some(ModalType::Slideover);
+        self
+    }
+
+    /// Show or hide the close button.
+    pub fn close_button(mut self, show: bool) -> Self {
+        self.close_button = Some(show);
+        self
+    }
+
+    /// Whether the modal closes only through an explicit action, so neither a click outside it
+    /// nor the `Esc` key closes it.
+    pub fn close_explicitly(mut self, explicitly: bool) -> Self {
+        self.close_explicitly = Some(explicitly);
+        self
+    }
+
+    /// Whether a click outside the modal closes it.
+    pub fn close_on_click_outside(mut self, close: bool) -> Self {
+        self.close_on_click_outside = Some(close);
+        self
+    }
+
+    /// Whether the modal blocks the page beneath it. A modal that doesn't block leaves the page
+    /// usable.
+    pub fn blocking(mut self, blocking: bool) -> Self {
+        self.blocking = Some(blocking);
+        self
+    }
+
+    /// Set the maximum width with Tailwind's names, from `sm` to `7xl`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the width isn't one of `sm`, `md`, `lg`, `xl` and `2xl` through `7xl`.
+    #[track_caller]
+    pub fn max_width(mut self, width: &str) -> Self {
+        assert!(
+            MAX_WIDTHS.contains(&width),
+            "Invalid max width provided. Please use a value between sm and 7xl."
+        );
+
+        self.max_width = Some(width.to_owned());
+        self
+    }
+
+    /// Set the padding classes of the modal's content.
+    pub fn padding_classes(mut self, classes: impl Into<String>) -> Self {
+        self.padding_classes = Some(classes.into());
+        self
+    }
+
+    /// Set the classes of the modal's panel.
+    pub fn panel_classes(mut self, classes: impl Into<String>) -> Self {
+        self.panel_classes = Some(classes.into());
+        self
+    }
+
+    /// Set where the modal sits on the screen.
+    pub fn position(mut self, position: ModalPosition) -> Self {
+        self.position = Some(position);
+        self
+    }
+
+    /// Set how the modal looks while another modal is open above it: `cascade`, `dim`, `hide`,
+    /// `blur`, or the name of a stack style of your own.
+    pub fn stack(mut self, style: impl Into<String>) -> Self {
+        self.stack = Some(style.into());
+        self
+    }
+
+    /// Set the role of the dialog. An alert dialog interrupts the user with an urgent message
+    /// that needs a response, such as a confirmation.
+    pub fn role(mut self, role: ModalRole) -> Self {
+        self.role = Some(role);
+        self
+    }
+
+    /// Set what scrolls once the modal is taller than the screen: the screen around the modal,
+    /// or only its body, so the header and footer stay in view.
+    pub fn scroll(mut self, scroll: ModalScroll) -> Self {
+        self.scroll = Some(scroll);
+        self
+    }
+
+    /// Place the modal at the bottom of the screen.
+    pub fn bottom(self) -> Self {
+        self.position(ModalPosition::Bottom)
+    }
+
+    /// Place the modal in the middle of the screen.
+    pub fn center(self) -> Self {
+        self.position(ModalPosition::Center)
+    }
+
+    /// Place the slideover at the left side of the screen.
+    pub fn left(self) -> Self {
+        self.position(ModalPosition::Left)
+    }
+
+    /// Place the slideover at the right side of the screen.
+    pub fn right(self) -> Self {
+        self.position(ModalPosition::Right)
+    }
+
+    /// Place the modal at the top of the screen.
+    pub fn top(self) -> Self {
+        self.position(ModalPosition::Top)
+    }
+}
+
+impl Serialize for ModalConfig {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Config<'a> {
+            #[serde(rename = "type")]
+            kind: Option<ModalType>,
+            modal: bool,
+            slideover: bool,
+            close_button: Option<bool>,
+            close_explicitly: Option<bool>,
+            close_on_click_outside: Option<bool>,
+            blocking: Option<bool>,
+            max_width: Option<&'a str>,
+            padding_classes: Option<&'a str>,
+            panel_classes: Option<&'a str>,
+            position: Option<ModalPosition>,
+            stack: Option<&'a str>,
+            role: Option<ModalRole>,
+            scroll: Option<ModalScroll>,
+        }
+
+        Config {
+            kind: self.kind,
+            modal: self.kind == Some(ModalType::Modal),
+            slideover: self.kind == Some(ModalType::Slideover),
+            close_button: self.close_button,
+            close_explicitly: self.close_explicitly,
+            close_on_click_outside: self.close_on_click_outside,
+            blocking: self.blocking,
+            max_width: self.max_width.as_deref(),
+            padding_classes: self.padding_classes.as_deref(),
+            panel_classes: self.panel_classes.as_deref(),
+            position: self.position,
+            stack: self.stack.as_deref(),
+            role: self.role,
+            scroll: self.scroll,
+        }
+        .serialize(serializer)
+    }
+}

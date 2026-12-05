@@ -1,0 +1,43 @@
+[package]
+name = "inertiaui-modal"
+version = "0.1.0-beta.1"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Inertia Modal for Laravel Rust: open routes in Vue and React modals and slideovers, with a base URL for direct visits. The Laravel Rust counterpart of inertiaui/modal."
+authors = ["Pascal Baljet <pascal@protone.media>"]
+keywords = ["laravel", "inertia", "modal", "slideover", "dialog"]
+categories = ["web-programming", "web-programming::http-server"]
+documentation = "https://inertiaui.com/inertia-modal/docs/v4/introduction"
+repository = "https://github.com/inertiaui/modal"
+exclude = ["scripts/", "rust-toolchain.toml"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+http = "1"
+laravel-rust = { version = "0.1", default-features = false, features = ["inertia"] }
+percent-encoding = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt"] }
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+return_self_not_must_use = "warn"
+redundant_clone = "warn"
+manual_let_else = "warn"
+cloned_instead_of_copied = "warn"
+flat_map_option = "warn"
+needless_pass_by_ref_mut = "warn"
+
+[workspace]
+exclude = ["examples/laravel"]

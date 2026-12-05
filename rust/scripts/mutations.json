@@ -1,0 +1,140 @@
+[
+    {
+        "name": "the base URL header is ignored",
+        "file": "src/base_url.rs",
+        "old": "            (self.header.as_deref(), true),",
+        "new": "            (None, true),"
+    },
+    {
+        "name": "the Referer of a direct visit counts",
+        "file": "src/base_url.rs",
+        "old": "let referer = self.inertia.then_some(self.referer.as_deref()).flatten();",
+        "new": "let referer = self.referer.as_deref();"
+    },
+    {
+        "name": "a URL from the browser on another origin counts",
+        "file": "src/base_url.rs",
+        "old": "return (!from_browser).then(|| url.to_owned());",
+        "new": "return Some(url.to_owned());"
+    },
+    {
+        "name": "a backslash in the path is allowed",
+        "file": "src/base_url.rs",
+        "old": "if url.split(['?', '#']).next().unwrap_or_default().contains('\\\\') {",
+        "new": "if false && url.split(['?', '#']).next().unwrap_or_default().contains('\\\\') {"
+    },
+    {
+        "name": "a URL that points to the modal itself counts",
+        "file": "src/base_url.rs",
+        "old": "normalize(origin, url, from_browser).filter(|url| !self.points_to(url))",
+        "new": "normalize(origin, url, from_browser)"
+    },
+    {
+        "name": "the default port makes another origin",
+        "file": "src/base_url.rs",
+        "old": "let port = port.filter(|port| Some(*port) != default_port(&scheme));",
+        "new": "let port = port;"
+    },
+    {
+        "name": "hosts compare case-sensitively",
+        "file": "src/base_url.rs",
+        "old": ".collect::<Vec<u8>>()\n            .to_ascii_lowercase();",
+        "new": ".collect::<Vec<u8>>();"
+    },
+    {
+        "name": "paths compare percent-encoded",
+        "file": "src/base_url.rs",
+        "old": "    percent_decode_str(path).collect()\n}",
+        "new": "    path.as_bytes().to_vec()\n}"
+    },
+    {
+        "name": "handlers read the Referer the request arrived with",
+        "file": "src/middleware.rs",
+        "old": "request.headers_mut().insert(REFERER, value);",
+        "new": "let _ = value;"
+    },
+    {
+        "name": "a redirect back leads to the modal URL",
+        "file": "src/middleware.rs",
+        "old": "(Some(back), Some(previous)) => redirect_back_to(response, &back, &previous),",
+        "new": "(Some(_), Some(_)) => response,"
+    },
+    {
+        "name": "an Inertia redirect with a fragment leads to the modal URL",
+        "file": "src/middleware.rs",
+        "old": "} else if response.status() == http::StatusCode::CONFLICT {",
+        "new": "} else if false {"
+    },
+    {
+        "name": "a redirect back drops the query string it added",
+        "file": "src/middleware.rs",
+        "old": "Some(b'?' | b'&') => Some(format!(\"{previous}{separator}{}\", &rest[1..])),",
+        "new": "Some(b'?' | b'&') => Some(previous.to_owned()),"
+    },
+    {
+        "name": "replace is ignored",
+        "file": "src/modal.rs",
+        "old": "\"replace\": self.replace,",
+        "new": "\"replace\": false,"
+    },
+    {
+        "name": "a modal renders without the middleware",
+        "file": "src/modal.rs",
+        "old": "let Some(base_url) = middleware::resolve(configured.as_deref()) else {",
+        "new": "let Some(base_url) = middleware::resolve(configured.as_deref()).or(Some(None)) else {"
+    },
+    {
+        "name": "a base route that can't be built is skipped",
+        "file": "src/modal.rs",
+        "old": "Err(error) => return error.into_response(),",
+        "new": "Err(_) => None,"
+    },
+    {
+        "name": "closing all modals closes the top one",
+        "file": "src/close.rs",
+        "old": "inertia::flash(ModalServiceProvider::FLASH_CLOSE, \"all\")",
+        "new": "inertia::flash(ModalServiceProvider::FLASH_CLOSE, \"top\")"
+    },
+    {
+        "name": "a visit sends empty data",
+        "file": "src/visit.rs",
+        "old": "self.data = (!empty).then_some(data);",
+        "new": "self.data = Some(data);"
+    },
+    {
+        "name": "any max width is accepted",
+        "file": "src/config.rs",
+        "old": "MAX_WIDTHS.contains(&width),",
+        "new": "true || MAX_WIDTHS.contains(&width),"
+    },
+    {
+        "name": "the stack style is dropped",
+        "file": "src/config.rs",
+        "old": "stack: self.stack.as_deref(),",
+        "new": "stack: None,"
+    },
+    {
+        "name": "the role is dropped",
+        "file": "src/config.rs",
+        "old": "role: self.role,",
+        "new": "role: None,"
+    },
+    {
+        "name": "the scroll behavior is dropped",
+        "file": "src/config.rs",
+        "old": "scroll: self.scroll,",
+        "new": "scroll: None,"
+    },
+    {
+        "name": "an alert dialog sends alert_dialog",
+        "file": "src/config.rs",
+        "old": "#[serde(rename_all = \"lowercase\")]\npub enum ModalRole {",
+        "new": "#[serde(rename_all = \"snake_case\")]\npub enum ModalRole {"
+    },
+    {
+        "name": "the role and scroll behavior swap places",
+        "file": "src/config.rs",
+        "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n        }",
+        "new": "            scroll: Option<ModalScroll>,\n            role: Option<ModalRole>,\n        }"
+    }
+]

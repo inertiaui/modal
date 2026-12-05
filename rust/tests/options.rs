@@ -1,0 +1,126 @@
+//! The options of `demo-app/tests/Fixtures/modal-options.json`, which the PHP tests in
+//! `demo-app/tests/Unit/ModalOptionsFixturesTest.php` build as well.
+
+use std::time::Duration;
+
+use inertiaui_modal::{
+    ModalConfig, ModalPosition, ModalRole, ModalScroll, ModalVisit, QueryStringArrayFormat,
+};
+use serde_json::{Value, json};
+
+fn options(name: &str) -> Value {
+    match name {
+        "a config with every frontend default" => json!(ModalConfig::new()),
+        "a modal" => json!(ModalConfig::new().modal()),
+        "a slideover on the left with its classes" => json!(
+            ModalConfig::new()
+                .slideover()
+                .left()
+                .max_width("3xl")
+                .padding_classes("p-8")
+                .panel_classes("bg-white")
+        ),
+        "a modal that only closes explicitly" => json!(
+            ModalConfig::new()
+                .modal()
+                .close_button(false)
+                .close_explicitly(true)
+                .close_on_click_outside(false)
+                .blocking(false)
+                .center()
+        ),
+        "a modal at the top" => json!(ModalConfig::new().top()),
+        "a slideover on the right" => json!(ModalConfig::new().slideover().right()),
+        "a modal at the bottom" => json!(ModalConfig::new().position(ModalPosition::Bottom)),
+        "a modal with a stack style of its own" => json!(ModalConfig::new().modal().stack("fan")),
+        "an alert dialog" => json!(ModalConfig::new().role(ModalRole::AlertDialog)),
+        "a modal with the dialog role that scrolls inside" => json!(
+            ModalConfig::new()
+                .modal()
+                .role(ModalRole::Dialog)
+                .scroll(ModalScroll::Inside)
+        ),
+        "a slideover that scrolls outside" => {
+            json!(ModalConfig::new().slideover().scroll(ModalScroll::Outside))
+        }
+        "a visit with every frontend default" => json!(ModalVisit::new()),
+        "a visit with every option" => json!(
+            ModalVisit::new()
+                .method("post")
+                .navigate(true)
+                .replace(true)
+                .data(json!({ "name": "Taylor", "roles": [1, 2] }))
+                .headers([("X-Team", "7")])
+                .config(
+                    ModalConfig::new()
+                        .slideover()
+                        .right()
+                        .stack("dim")
+                        .role(ModalRole::AlertDialog)
+                        .scroll(ModalScroll::Inside)
+                )
+                .query_string_array_format(QueryStringArrayFormat::Indices)
+                .progress_delay(Duration::from_millis(500))
+        ),
+        "a visit without a progress bar" => json!(ModalVisit::new().without_progress()),
+        "a visit with empty data and headers" => {
+            json!(ModalVisit::new().data(json!({})).headers::<&str, &str>([]))
+        }
+        "a visit that turns off navigate and replace" => json!(
+            ModalVisit::new()
+                .navigate(false)
+                .replace(false)
+                .query_string_array_format(QueryStringArrayFormat::Brackets)
+        ),
+        name => panic!("the fixture `{name}` has no options in this test"),
+    }
+}
+
+#[test]
+fn options_match_the_shared_fixtures() {
+    let fixtures: Vec<Value> = serde_json::from_str(include_str!(
+        "../../demo-app/tests/Fixtures/modal-options.json"
+    ))
+    .unwrap();
+    assert_eq!(fixtures.len(), 16);
+
+    for fixture in fixtures {
+        let name = fixture["name"].as_str().unwrap();
+
+        assert_eq!(options(name), fixture["options"], "{name}");
+    }
+}
+
+#[test]
+fn the_options_keep_the_order_of_laravel_php() {
+    let visit = serde_json::to_string(&ModalVisit::new()).unwrap();
+
+    assert_eq!(
+        visit,
+        r#"{"method":null,"navigate":null,"replace":null,"data":null,"headers":null,"config":null,"queryStringArrayFormat":null,"progress":null}"#
+    );
+    let config = serde_json::to_string(&ModalConfig::new()).unwrap();
+
+    assert_eq!(
+        config,
+        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null}"#
+    );
+}
+
+#[test]
+#[should_panic(expected = "Invalid max width provided. Please use a value between sm and 7xl.")]
+fn a_max_width_outside_tailwinds_names_panics() {
+    let _ = ModalConfig::new().max_width("8xl");
+}
+
+#[test]
+fn every_tailwind_width_is_a_max_width() {
+    for width in [
+        "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl",
+    ] {
+        assert_eq!(
+            json!(ModalConfig::new().max_width(width))["maxWidth"],
+            width
+        );
+    }
+}
