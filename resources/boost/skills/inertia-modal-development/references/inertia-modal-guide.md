@@ -10,6 +10,7 @@ Contents: Requirements, Installation, App Setup, Styling, Backend, Components, P
 - `@inertiajs/vue3` or `@inertiajs/react` 3.11+, with Vue 3.4+ or React 19+.
 - Tailwind CSS 4.3+.
 - The Vue and React packages ship as ES modules only.
+- The React package works with the React Compiler, which the Laravel React starter kit turns on.
 
 ## Installation
 
@@ -289,7 +290,7 @@ Has the same props, slot props, events, and ref as `Modal`, but renders no dialo
 
 ### `useModal`
 
-Returns the modal instance from any component rendered inside a modal, including local modals, and `null` outside a modal. In React, the component re-renders as the modal changes.
+Returns the modal instance from any component rendered inside a modal, including local modals, and `null` outside a modal. In React, it returns a new object whenever the modal changes, such as after a reload or once it starts closing, and the component re-renders. An effect with `modal` in its dependencies therefore runs again after every reload, so an effect that calls `modal.reload()` must depend on `modal.id` instead, or it loops. Compare modals by `id`, not by identity.
 
 <!-- TODO(adapter): confirm what the Vue useModal() returns, whether it's reactive, and how it exposes portalContainer. -->
 
@@ -370,7 +371,7 @@ const modal = await visitModal('/users/create', {
 
 - `prefetch(url, options)` loads a modal ahead of time. It takes `method`, `data`, `headers`, `queryStringArrayFormat`, `cacheFor`, `cacheTags`, `onPrefetching`, and `onPrefetched`. A later `visitModal` with the same method, URL, and data opens it without waiting for the server.
 - `flushPrefetchedModals('users')` flushes the prefetched modals with that tag, and without arguments every prefetched modal. A visit with Inertia's `invalidateCacheTags` option flushes them as well.
-- `useModalStack()` returns `{ stack, visitModal, prefetch, flushPrefetchedModals, closeAll }`, with the modals from bottom to top in `stack`. `closeAll()` runs the before-close callbacks, and `closeAll(true)` skips them and the leave transitions. It needs no provider.
+- `useModalStack()` returns `{ stack, visitModal, prefetch, flushPrefetchedModals, closeAll }`, with the modals from bottom to top in `stack`. In React, `stack` is a new array whenever the stack or one of its modals changes. `closeAll()` runs the before-close callbacks, and `closeAll(true)` skips them and the leave transitions. It needs no provider.
 
 <!-- TODO(adapter): confirm what the Vue useModalStack() returns. -->
 
@@ -511,7 +512,7 @@ reload({ method: 'post', data: { search: 'admin' }, headers: {}, preserveUrl: tr
 reload({ onStart, onSuccess: (props) => {}, onError, onFinish })
 ```
 
-`poll(interval, reloadOptions, { autoStart })` reloads on an interval while the modal is open, and returns `{ start, stop }`. Polling stops once the modal closes. In React, call it in an effect: `useEffect(() => modal.poll(2000, { only: ['export'] }).stop, [])`.
+`poll(interval, reloadOptions, { autoStart })` reloads on an interval while the modal is open, and returns `{ start, stop }`. Polling stops once the modal closes. In React, call it in an effect that depends on `modal.id`: `useEffect(() => modal.poll(2000, { only: ['export'] }).stop, [modal.id])`.
 
 ## Configuration
 

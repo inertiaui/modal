@@ -720,6 +720,8 @@ const { stack, closeAll } = useModalStack()
 
 :::
 
+In React, `stack` is a new array whenever the stack or one of its modals changes, so the components that read it re-render.
+
 The `closeAll` function closes every modal, top first, and runs their [before-close callbacks](/v4/close-modal#before-close). To skip the callbacks and the leave transitions, pass `true`:
 
 ```js

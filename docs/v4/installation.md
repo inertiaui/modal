@@ -108,7 +108,7 @@ createInertiaApp({
 
 :::
 
-In React, `withModal` finds Inertia's app inside the element you pass it, so the app may sit inside providers or `StrictMode`.
+In React, `withModal` finds Inertia's app inside the element you pass it, so the app may sit inside providers or `StrictMode`. The React package also works with the React Compiler, which the Laravel React starter kit turns on, without extra setup.
 
 <!-- TODO(adapter): on Inertia 3.11, setLayoutProps() values don't reach the layouts of pages rendered under withModal (React). Document the limitation, or the Inertia version that lifts it, once that's settled. -->
 

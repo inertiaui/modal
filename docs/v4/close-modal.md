@@ -185,7 +185,7 @@ export default function CreateRole() {
 
 :::
 
-The `onBeforeClose` method returns a function that removes the callback again, which React's `useEffect` calls when the form changes or the component unmounts. The callback may also return a promise, such as one from your own confirmation dialog. The modal then waits for the promise before it closes, and stays open once it resolves to `false`.
+The `onBeforeClose` method returns a function that removes the callback again, which React's `useEffect` calls before the effect runs again and when the component unmounts. The effect runs again whenever the form or the modal changes, which only swaps the callback for a new one. See [Effects in React](/v4/modal-props#effects-in-react) for effects that reload the modal. The callback may also return a promise, such as one from your own confirmation dialog. The modal then waits for the promise before it closes, and stays open once it resolves to `false`.
 
 The page that opens the modal may pass a callback as well, with the `before-close` prop of the `ModalLink` component, or `beforeClose` in React:
 

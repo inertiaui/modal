@@ -215,13 +215,15 @@ import { useEffect } from 'react'
 export default function ExportStatus({ export: exportJob }) {
     const modal = useModal()
 
-    useEffect(() => modal.poll(2000, { only: ['export'] }).stop, [])
+    useEffect(() => modal.poll(2000, { only: ['export'] }).stop, [modal.id])
 
     // ...
 }
 ```
 
 :::
+
+The React effect depends on `modal.id` instead of `modal`, as `useModal` returns a new object after every reload, which would restart the polling. See [Effects in React](/v4/modal-props#effects-in-react) for more.
 
 Polling stops once the modal closes. To start polling later, such as from a button, pass `autoStart: false` as the third argument and call `start` yourself:
 

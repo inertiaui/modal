@@ -103,3 +103,24 @@ The `useModal` function works in every modal, including [local modals](/v4/local
 | `getChildModal` | Function to get the modal on top of this one |
 
 The modal instance that [`visitModal`](/v4/basic-usage#the-modal-instance) resolves to has the same properties and methods.
+
+### Effects in React
+
+In React, `useModal` returns a new object whenever the modal changes, such as after a reload or once the modal starts closing. Components that read it then re-render with the new values. An effect with `modal` in its dependencies also runs again after each of these changes, so an effect that reloads the modal would reload it over and over. Depend on the modal's `id` instead, which stays the same while the modal is open:
+
+```jsx
+import { useModal } from '@inertiaui/modal-react'
+import { useEffect } from 'react'
+
+export default function TeamMembers() {
+    const modal = useModal()
+
+    useEffect(() => {
+        modal.reload({ only: ['members'] })
+    }, [modal.id])
+
+    // ...
+}
+```
+
+For the same reason, compare two modals by their `id` instead of comparing the objects themselves.

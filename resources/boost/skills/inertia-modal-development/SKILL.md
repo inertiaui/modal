@@ -122,6 +122,7 @@ Don't:
 - Don't use `router.visit()` to open a modal. Use `ModalLink` or `visitModal()`.
 - Don't call `visitModal()` while a component renders. Call it from an event handler or an effect, as modals open in the browser only.
 - Don't set `closeOnClickOutside: false` to also block the Esc key. `closeExplicitly` blocks both outside clicks and the Esc key.
+- Don't put `modal` from `useModal()` in the dependencies of a React effect that reloads or polls the modal. `useModal()` returns a new object after every reload, so the effect would run again and again. Depend on `modal.id` instead.
 
 ## References
 
