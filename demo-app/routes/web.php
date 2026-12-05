@@ -179,6 +179,36 @@ Route::get('/dismissal', fn () => Inertia::render('Dismissal', [
     ),
 ]));
 
+// The stack API: results, closing several levels, guards, instant modals, and kept local modals
+Route::prefix('stack-api')->group(function () {
+    Route::get('/', fn () => Inertia::render('StackApi/Index'));
+    Route::get('team', fn () => Inertia::modal('StackApi/Team')->baseUrl('/stack-api'));
+    Route::get('member', fn () => Inertia::modal('StackApi/Member')->baseUrl('/stack-api'));
+    Route::get('role', fn () => Inertia::modal('StackApi/Role', [
+        'levels' => request()->integer('levels', 1),
+    ])->baseUrl('/stack-api'));
+
+    Route::post('roles', function () {
+        $data = request()->validate(['name' => 'required|min:3', 'levels' => 'required|integer|min:1']);
+
+        return back()->closeModal(levels: $data['levels'], result: ['name' => $data['name']]);
+    });
+
+    Route::get('draft', fn () => Inertia::modal('StackApi/Draft')->baseUrl('/stack-api'));
+
+    Route::get('slow', function () {
+        usleep(700_000);
+
+        return Inertia::modal('StackApi/Slow')->baseUrl('/stack-api');
+    });
+
+    Route::get('expired', function () {
+        usleep(700_000);
+
+        return redirect('/stack-api')->with('message', 'Your session expired, please try again.');
+    });
+});
+
 require __DIR__.'/issues.php';
 
 // General pages
