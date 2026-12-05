@@ -69,6 +69,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: PropType<import('./inertiauiModal').ModalScroll>;
         readonly default: undefined;
     };
+    fullscreen: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    fullscreenBelow: {
+        readonly type: PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     href: {
         type: StringConstructor;
         required: true;
@@ -130,7 +138,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave")[], "error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     role: {
         type: PropType<ModalRole | (string & {})>;
         default: undefined;
@@ -193,6 +201,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     scroll: {
         readonly type: PropType<import('./inertiauiModal').ModalScroll>;
+        readonly default: undefined;
+    };
+    fullscreen: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    fullscreenBelow: {
+        readonly type: PropType<import('./inertiauiModal').ModalBreakpoint | false>;
         readonly default: undefined;
     };
     href: {
@@ -264,6 +280,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     onBlur?: ((...args: any[]) => any) | undefined;
     onFocus?: ((...args: any[]) => any) | undefined;
     "onClose-prevented"?: ((...args: any[]) => any) | undefined;
+    "onAfter-enter"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
     progress: ProgressOption;
@@ -284,6 +301,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
+    fullscreen: boolean;
+    fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
     method: import('@inertiajs/core').Method;
     prefetch: PrefetchOption;
     headers: Record<string, string>;

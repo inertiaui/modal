@@ -39,6 +39,8 @@ const configProps = [
     'stack',
     'role',
     'scroll',
+    'fullscreen',
+    'fullscreenBelow',
 ] as const satisfies ReadonlyArray<keyof ModalProps>
 
 /**
@@ -71,6 +73,8 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     onSuccess?: () => void
     onError?: (error: unknown) => void
     onClose?: (event: ModalCloseEvent) => void
+    /** The modal finished its enter transition. */
+    onAfterEnter?: () => void
     onAfterLeave?: () => void
     /** The modal is on top of the stack again. */
     onFocus?: () => void
@@ -116,6 +120,7 @@ export default function ModalLink({
     onSuccess,
     onError,
     onClose,
+    onAfterEnter,
     onAfterLeave,
     onFocus,
     onBlur,
@@ -143,8 +148,8 @@ export default function ModalLink({
         }
     })
 
-    const latest = useRef({ onClose, onAfterLeave, onFocus, onBlur, listeners })
-    latest.current = { onClose, onAfterLeave, onFocus, onBlur, listeners }
+    const latest = useRef({ onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, listeners })
+    latest.current = { onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, listeners }
 
     const doPrefetch = () => prefetchModal(href, { method, data, headers, queryStringArrayFormat, cacheFor, cacheTags, onPrefetching, onPrefetched })
 
@@ -169,6 +174,10 @@ export default function ModalLink({
             setLoading(true)
         }
 
+        // A modal without animations enters before the visit resolves, and its success comes first
+        let resolved = false
+        let entered = false
+
         visitModal(href, {
             method,
             data,
@@ -184,6 +193,13 @@ export default function ModalLink({
             listeners: Object.fromEntries(Object.keys(listeners).map((event) => [event, (...args: unknown[]) => latest.current.listeners[event]?.(...args)])),
             onStart,
             onClose: (event) => latest.current.onClose?.(event),
+            onAfterEnter: () => {
+                entered = true
+
+                if (resolved) {
+                    latest.current.onAfterEnter?.()
+                }
+            },
             onAfterLeave: () => {
                 setModal(null)
                 latest.current.onAfterLeave?.()
@@ -194,6 +210,11 @@ export default function ModalLink({
                 if (opened.isOpen) {
                     setModal(opened)
                     onSuccess?.()
+                    resolved = true
+
+                    if (entered) {
+                        latest.current.onAfterEnter?.()
+                    }
                 }
             })
             .catch((error) => onError?.(error))

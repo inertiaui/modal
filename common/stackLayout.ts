@@ -13,7 +13,8 @@ interface Panel {
  * the stack styles of the theme read. A cascading panel moves away from the
  * edge its modal is anchored to, so its free edge shows past the panels in
  * front of it: the top edge of a modal, the bottom edge of a modal at the
- * top, and the inner edge of a slideover.
+ * top, and the inner edge of a slideover, which is the bottom edge of one at
+ * the top and the top edge of one at the bottom.
  */
 const panels = new Map<Modal, Panel>()
 
@@ -78,8 +79,11 @@ function layout(): void {
 
         const { element } = current.panel
         const depth = open.length - 1 - index
-        // The free edges of the panels in front that sit on the same side
-        const front = measured.slice(index + 1).flatMap((above) => (above && above.edge === current.edge ? [above.rect[current.edge]] : []))
+        // The free edges of the panels in front that sit on the same side. A slideover clears only
+        // other slideovers, as it spans the screen, so its edge already shows beside a modal.
+        const front = measured
+            .slice(index + 1)
+            .flatMap((above) => (above && above.edge === current.edge && (above.panel.slideover || !current.panel.slideover) ? [above.rect[current.edge]] : []))
         const leading = current.edge === 'top' || current.edge === 'left'
         const own = current.rect[current.edge]
         // How much further than its peek the panel moves, so its edge clears the panels in front
@@ -96,11 +100,16 @@ function layout(): void {
     })
 }
 
+/**
+ * The free edge of a panel, opposite the edge of the screen a slideover is anchored to.
+ */
+const slideoverEdges: Record<string, Edge> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' }
+
 function edgeOf({ element, slideover }: Panel): Edge {
-    const position = element.dataset.position
+    const position = element.dataset.position ?? ''
 
     if (slideover) {
-        return position === 'left' ? 'right' : 'left'
+        return slideoverEdges[position] ?? 'left'
     }
 
     return position === 'top' ? 'bottom' : 'top'

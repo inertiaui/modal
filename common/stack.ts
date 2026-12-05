@@ -42,6 +42,7 @@ export interface ModalOptions {
     beforeClose?: BeforeCloseCallback
     onClose?: (event: ModalCloseEvent) => void
     onClosePrevented?: (event: ClosePreventedEvent) => void
+    onAfterEnter?: () => void
     onAfterLeave?: () => void
     listeners?: Record<string, ModalEventListener>
 }
@@ -82,6 +83,8 @@ export class Modal {
     closeEvent: ModalCloseEvent | null = null
     /** Set by the adapter while a component renders the modal and plays its transitions. */
     mounted = false
+    /** Whether the modal finished its enter transition, which the adapter reports with afterEnter(). */
+    entered = false
     /** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
     portalContainer: HTMLElement | null = null
     /** Set by the adapter while a ModalTitle renders: the id the aria-labelledby of the dialog points to. */
@@ -92,6 +95,7 @@ export class Modal {
     protected listeners = new Map<string, Set<ModalEventListener>>()
     protected beforeCloseCallbacks = new Set<BeforeCloseCallback>()
     protected closeCallbacks: Array<(event: ModalCloseEvent) => void> = []
+    protected afterEnterCallbacks: Array<() => void> = []
     protected afterLeaveCallbacks: Array<() => void> = []
     protected polls = new Set<ReturnType<typeof setInterval>>()
     protected guards = new Set<() => boolean>()
@@ -118,6 +122,7 @@ export class Modal {
             resolve: this.resolve.bind(this),
             guard: this.guard.bind(this),
             setOpen: this.setOpen.bind(this),
+            afterEnter: this.afterEnter.bind(this),
             afterLeave: this.afterLeave.bind(this),
             on: this.on.bind(this),
             off: this.off.bind(this),
@@ -301,6 +306,9 @@ export class Modal {
 
     protected startVisit(options: ModalOptions): void {
         this.closed = new Promise((resolve) => (this.resolveClosed = resolve))
+        // A kept modal enters again each time it opens
+        this.entered = false
+        this.afterEnterCallbacks = options.onAfterEnter ? [options.onAfterEnter] : []
 
         if (options.beforeClose) {
             this.visitCleanups.push(this.onBeforeClose(options.beforeClose))
@@ -325,6 +333,19 @@ export class Modal {
         if (!open) {
             this.close()
         }
+    }
+
+    /**
+     * Called by the adapter once the enter transition finished. Only the first call counts.
+     */
+    afterEnter(): void {
+        if (this.entered || this.state !== 'open') {
+            return
+        }
+
+        this.entered = true
+        this.afterEnterCallbacks.splice(0).forEach((callback) => callback())
+        stack.notify()
     }
 
     /**

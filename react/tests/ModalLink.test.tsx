@@ -25,6 +25,7 @@ describe('ModalLink', () => {
                 onStart={() => events.push('start')}
                 onSuccess={() => events.push('success')}
                 onClose={() => events.push('close')}
+                onAfterEnter={() => events.push('after-enter')}
                 onAfterLeave={() => events.push('after-leave')}
                 onUserSaved={(name: string) => events.push(`saved ${name}`)}
             >
@@ -50,7 +51,7 @@ describe('ModalLink', () => {
         modal.emit('userSaved', 'Ann')
         await act(async () => void modal.close())
 
-        expect(events).toEqual(['start', 'success', 'saved Ann', 'close', 'after-leave'])
+        expect(events).toEqual(['start', 'success', 'after-enter', 'saved Ann', 'close', 'after-leave'])
         expect(requests[0].headers).toMatchObject({ 'X-InertiaUI-Modal': modal.id })
     })
 

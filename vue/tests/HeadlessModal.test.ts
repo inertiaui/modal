@@ -58,9 +58,14 @@ describe('HeadlessModal', () => {
         })
         expect(received.modalContext.instance).toBe(modal)
 
-        for (const method of ['close', 'afterLeave', 'setOpen', 'reload', 'emit', 'getParentModal', 'getChildModal'] as const) {
+        for (const method of ['close', 'afterEnter', 'afterLeave', 'setOpen', 'reload', 'emit', 'getParentModal', 'getChildModal'] as const) {
             expect(typeof received[method]).toBe('function')
         }
+
+        // A headless modal enters once its UI calls afterEnter
+        expect(modal.entered).toBe(false)
+        received.afterEnter()
+        expect(modal.entered).toBe(true)
 
         // Without a transition of its own, a headless modal leaves once its UI calls afterLeave
         await received.close()
@@ -186,6 +191,7 @@ describe('HeadlessModal', () => {
                         onBlur: log('blur'),
                         onFocus: log('focus'),
                         onClose: log('close'),
+                        onAfterEnter: log('after-enter'),
                         onAfterLeave: log('after-leave'),
                     },
                     () => 'Parent',
@@ -212,7 +218,7 @@ describe('HeadlessModal', () => {
         await parent.close()
         await flushPromises()
 
-        expect(events).toEqual(['success', 'blur', 'saved Ann', 'focus', 'close', 'after-leave'])
+        expect(events).toEqual(['success', 'after-enter', 'blur', 'saved Ann', 'focus', 'close', 'after-leave'])
     })
 
     it('renders a local modal opened twice as two modals, each with its own slot', async () => {

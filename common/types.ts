@@ -115,7 +115,16 @@ export interface ModalProps {
     role?: ModalRole | null
     /** What scrolls once the modal is taller than the screen: the screen around it, or only its body, between the header and footer. */
     scroll?: ModalScroll | null
+    /** Fill the screen, without the margin, radius, and border around the panel. */
+    fullscreen?: boolean
+    /** Fill the screen below this breakpoint. False never does, also when the config sets a breakpoint. */
+    fullscreenBelow?: ModalBreakpoint | false | null
 }
+
+/**
+ * The breakpoints of Tailwind's default theme.
+ */
+export type ModalBreakpoint = 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 
 /**
  * The stack styles of the theme. Any other name only sets data-stack on the panel, for your own CSS.
@@ -174,6 +183,8 @@ export interface VisitOptions {
     onSuccess?: () => void
     onError?: (error: unknown) => void
     onClose?: (event: ModalCloseEvent) => void
+    /** Once the modal finished its enter transition. */
+    onAfterEnter?: () => void
     onAfterLeave?: () => void
     onClosePrevented?: (event: ClosePreventedEvent) => void
 }

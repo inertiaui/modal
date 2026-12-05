@@ -1,4 +1,4 @@
-import type { ConfirmCallback, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types'
+import type { ConfirmCallback, ModalBreakpoint, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types'
 
 export interface ModalTypeConfig {
     closeButton: boolean
@@ -10,6 +10,8 @@ export interface ModalTypeConfig {
     panelClasses: string
     position: string
     scroll: ModalScroll
+    fullscreen: boolean
+    fullscreenBelow: ModalBreakpoint | false
 }
 
 export interface ModalConfig {
@@ -53,6 +55,8 @@ const defaultConfig = (): ModalConfig => ({
         panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
         position: 'center',
         scroll: 'outside',
+        fullscreen: false,
+        fullscreenBelow: false,
     },
     slideover: {
         closeButton: true,
@@ -62,9 +66,11 @@ const defaultConfig = (): ModalConfig => ({
         maxWidth: 'sm',
         paddingClasses: 'p-iui-modal-slideover-padding',
         panelClasses:
-            'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
+            'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t',
         position: 'right',
         scroll: 'inside',
+        fullscreen: false,
+        fullscreenBelow: false,
     },
 })
 

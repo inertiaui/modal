@@ -40,6 +40,21 @@ describe('the modal stack', () => {
         expect(stack.modals).toEqual([])
     })
 
+    it('calls back once the adapter reports the enter transition, only the first time and while open', () => {
+        const entered: string[] = []
+        const modal = open({ onAfterEnter: () => entered.push('open') })
+        const closing = open({ onAfterEnter: () => entered.push('closing') })
+        closing.mounted = true
+        closing.close()
+
+        modal.afterEnter()
+        modal.afterEnter()
+        closing.afterEnter()
+
+        expect(entered).toEqual(['open'])
+        expect([modal.entered, closing.entered]).toEqual([true, false])
+    })
+
     it('changes state before close() returns when no callback is async', () => {
         const modal = open()
 

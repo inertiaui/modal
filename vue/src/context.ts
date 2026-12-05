@@ -7,6 +7,7 @@ import type {
     BeforeCloseCallback,
     CloseReason,
     ModalCloseEvent,
+    ModalBreakpoint,
     ModalEventListener,
     ModalProps,
     ModalRole,
@@ -36,6 +37,8 @@ export interface ResolvedModalConfig {
     stack: StackStyle
     role: ModalRole
     scroll: ModalScroll
+    fullscreen: boolean
+    fullscreenBelow: ModalBreakpoint | false
 }
 
 /**
@@ -77,6 +80,8 @@ export interface ModalContext {
      */
     guard: (isDirty: () => boolean, message?: string) => () => void
     setOpen: (open: boolean) => void
+    /** Call once a custom enter transition finished, which emits after-enter. The styled Modal calls it itself. */
+    afterEnter: () => void
     afterLeave: () => void
     reload: (options?: ReloadOptions) => Promise<void>
     poll: (interval: number, options?: ReloadOptions, pollOptions?: PollOptions) => { start: () => void; stop: () => void }
@@ -103,6 +108,7 @@ export interface HeadlessModalSlotProps {
     modalContext: ModalContext
     close: ModalContext['close']
     resolve: ModalContext['resolve']
+    afterEnter: ModalContext['afterEnter']
     afterLeave: ModalContext['afterLeave']
     setOpen: ModalContext['setOpen']
     reload: ModalContext['reload']
@@ -208,6 +214,8 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
         stack: options.stack ?? component.stack ?? (getConfig('stack') as StackStyle),
         role: options.role ?? component.role ?? (getConfig('role') as ModalRole),
         scroll: pick('scroll'),
+        fullscreen: pick('fullscreen'),
+        fullscreenBelow: pick('fullscreenBelow'),
     }
 }
 
@@ -259,6 +267,7 @@ export function contextFor(modal: Modal): InternalModalContext {
             return remove
         },
         setOpen: (open) => modal.setOpen(open),
+        afterEnter: () => modal.afterEnter(),
         afterLeave: () => modal.afterLeave(),
         reload: (options) => modal.reload(isOptions(options) ? options : {}),
         poll: (interval, options, pollOptions) => modal.poll(interval, options, pollOptions),
@@ -384,18 +393,29 @@ export interface ModalLifecycle {
     focus?: () => void
     blur?: () => void
     close?: (event: ModalCloseEvent) => void
+    afterEnter?: () => void
     afterLeave?: () => void
 }
 
 /**
- * Call the callbacks as a modal moves through its states: blur when another
- * modal opens on top of it, focus when it is on top again, close when it
- * starts closing, and afterLeave once it has left the stack. A kept local
- * modal goes through them each time it opens, which calls open.
+ * Call the callbacks as a modal moves through its states: afterEnter once it
+ * finished its enter transition, blur when another modal opens on top of it,
+ * focus when it is on top again, close when it starts closing, and afterLeave
+ * once it has left the stack. A kept local modal goes through them each time
+ * it opens, which calls open.
  */
 export function watchModal(modal: Modal, callbacks: ModalLifecycle): () => void {
     let state = modal.state
     let top = modal.onTopOfStack
+    let entered = false
+    let watching = true
+
+    const enter = () => {
+        if (watching && !entered && modal.isOpen && modal.entered) {
+            entered = true
+            callbacks.afterEnter?.()
+        }
+    }
 
     const unsubscribe = stack.subscribe(() => {
         const previous = state
@@ -403,8 +423,11 @@ export function watchModal(modal: Modal, callbacks: ModalLifecycle): () => void 
 
         if (state === 'open' && previous !== 'open') {
             top = modal.onTopOfStack
+            entered = false
             callbacks.open?.()
         }
+
+        enter()
 
         if (state === 'open' && top !== modal.onTopOfStack) {
             ;(modal.onTopOfStack ? callbacks.focus : callbacks.blur)?.()
@@ -418,12 +441,21 @@ export function watchModal(modal: Modal, callbacks: ModalLifecycle): () => void 
 
         if (state === 'closed' && previous !== 'closed') {
             if (!modal.keepMounted) {
-                unsubscribe()
+                stop()
             }
 
             callbacks.afterLeave?.()
         }
     })
 
-    return unsubscribe
+    const stop = () => {
+        watching = false
+        unsubscribe()
+    }
+
+    // A dialog without animations enters while it mounts, before the component around it starts
+    // watching, so check once more after the code that started watching, such as the success event
+    queueMicrotask(enter)
+
+    return stop
 }

@@ -34,7 +34,7 @@ export default defineComponent({
         keepMounted: { type: Boolean, default: false },
         ...modalOptionProps,
     },
-    emits: ['focus', 'blur', 'close', 'close-prevented', 'success', 'after-leave'],
+    emits: ['focus', 'blur', 'close', 'close-prevented', 'success', 'after-enter', 'after-leave'],
     slots: Object as SlotsType<{ default?: (props: HeadlessModalSlotProps) => VNodeChild }>,
     setup(props, { slots, attrs, emit, expose }) {
         const events = {
@@ -43,6 +43,7 @@ export default defineComponent({
             onClose: (event: ModalCloseEvent) => emit('close', event),
             onClosePrevented: (event: ClosePreventedEvent) => emit('close-prevented', event),
             onSuccess: () => emit('success'),
+            onAfterEnter: () => emit('after-enter'),
             onAfterLeave: () => emit('after-leave'),
         }
 
@@ -117,6 +118,7 @@ export default defineComponent({
                     focus: events.onFocus,
                     blur: events.onBlur,
                     close: events.onClose,
+                    afterEnter: events.onAfterEnter,
                     afterLeave: events.onAfterLeave,
                 }),
                 context.config.value.blocking ? trackBlockingModal(modal) : () => {},
@@ -148,6 +150,7 @@ export default defineComponent({
                       loading: context.loading.value,
                       config: context.config.value,
                       modalContext: context,
+                      afterEnter: context.afterEnter,
                       afterLeave: context.afterLeave,
                       close: context.close,
                       resolve: context.resolve,

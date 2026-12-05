@@ -57,6 +57,8 @@ describe('Modal', () => {
 
         const content = dialog.querySelector<HTMLElement>('.im-modal-content')!
         expect(content.dataset.inertiauiModalEntered).toBe('true')
+        expect(content.dataset.state).toBe('open')
+        expect(document.querySelector<HTMLElement>('.im-backdrop')!.dataset.state).toBe('open')
         expect(content.className).toBe(
             'im-modal-content relative outline-none p-iui-modal-padding rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
         )
@@ -64,6 +66,20 @@ describe('Modal', () => {
         expect([...content.children].map((child) => child.tagName)).toEqual(['BUTTON', 'INPUT', 'BUTTON'])
         expect(content.querySelector('.im-close-button')!.textContent).toBe('Close')
         expect(document.activeElement).toBe(screen.getByText('First'))
+    })
+
+    it('calls onAfterEnter of the visit once the modal entered, once', async () => {
+        renderApp()
+        const onAfterEnter = vi.fn()
+        const modal = await openEditUser({ onAfterEnter })
+
+        expect(onAfterEnter).toHaveBeenCalledOnce()
+        expect(modal.entered).toBe(true)
+
+        await openEditUser()
+        await act(async () => void modal.close())
+
+        expect(onAfterEnter).toHaveBeenCalledOnce()
     })
 
     it('closes with Escape, the close button, and a click outside, and passes the reason', async () => {
@@ -147,6 +163,46 @@ describe('Modal', () => {
         expect(content.dataset.position).toBe('right')
         expect(content.className).toContain('p-iui-modal-slideover-padding')
         expect(content.className).toContain('data-[position=right]:border-l')
+    })
+
+    it('renders a slideover at the top or bottom across the screen, with the look of the Sheet', async () => {
+        renderApp()
+        await openEditUser({ config: { slideover: true, position: 'bottom', maxWidth: '2xl' } })
+        await openEditUser({ config: { slideover: true, position: 'top', scroll: 'outside' } })
+        const [bottom, top] = dialogs()
+        const classes = (dialog: HTMLElement, part: string) => dialog.querySelector(`.im-slideover-${part}`)!.className
+
+        // Its content sets its height, up to the max height token while its body scrolls inside, and it ignores the max width
+        expect(classes(bottom, 'positioner')).toBe('im-slideover-positioner flex h-full items-end overflow-hidden')
+        expect(classes(bottom, 'wrapper')).toBe('im-slideover-wrapper flex w-full max-h-(--iui-modal-slideover-max-height)')
+        expect(classes(bottom, 'content')).toContain('w-full flex min-h-0 flex-col gap-4 p-iui-modal-slideover-padding')
+        expect(classes(top, 'positioner')).toBe('im-slideover-positioner flex min-h-full items-start overflow-hidden')
+        expect(classes(top, 'wrapper')).toBe('im-slideover-wrapper flex w-full')
+        expect([bottom, top].map((dialog) => dialog.querySelector<HTMLElement>('.im-slideover-content')!.dataset.position)).toEqual(['bottom', 'top'])
+        expect(classes(bottom, 'content')).toContain('data-[position=top]:border-b data-[position=bottom]:border-t')
+    })
+
+    it('fills the screen when fullscreen, or below the breakpoint of fullscreenBelow, unless it is false', async () => {
+        putConfig('modal.fullscreenBelow', 'md')
+        renderApp()
+        await openEditUser()
+        await openEditUser({ config: { maxWidth: 'full' } }, { fullscreen: true })
+        await openEditUser({ config: { fullscreenBelow: false } }, { fullscreenBelow: 'lg' })
+        const [below, always, never] = dialogs().map((dialog) =>
+            ['container', 'wrapper', 'content'].map((part) => dialog.querySelector(`.im-modal-${part}`)!.className.replace(`im-modal-${part} `, '')),
+        )
+
+        expect(below[0]).toBe('fixed inset-0 overflow-y-auto p-4 max-md:p-0!')
+        expect(below[1]).toBe(
+            'w-full sm:max-w-iui-modal-lg max-md:flex max-md:w-full! max-md:max-w-none! max-md:max-h-none! max-md:flex-col max-md:self-stretch',
+        )
+        expect(below[2]).toMatch(/shadow-iui-modal max-md:grow max-md:rounded-none! max-md:border-0! max-md:shadow-none!$/)
+        // Fullscreen wins over the breakpoint
+        expect(always[0]).toBe('fixed inset-0 overflow-y-auto p-4 p-0!')
+        expect(always[1]).toBe('w-full sm:max-w-iui-modal-full flex w-full! max-w-none! max-h-none! flex-col self-stretch')
+        expect(always[2]).toMatch(/shadow-iui-modal grow rounded-none! border-0! shadow-none!$/)
+        expect(never.slice(0, 2)).toEqual(['fixed inset-0 overflow-y-auto p-4', 'w-full sm:max-w-iui-modal-lg'])
+        expect(never[2]).toMatch(/shadow-iui-modal$/)
     })
 
     it('takes the config of the visit over the props of the component, over the defaults', async () => {

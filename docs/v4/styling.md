@@ -76,6 +76,7 @@ The theme defines the following tokens:
 | `--spacing-iui-modal-padding` | `1.5rem` | `1.5rem` |
 | `--spacing-iui-modal-slideover-padding` | `1rem` | `1rem` |
 | `--container-iui-modal-sm` to `--container-iui-modal-7xl` | Tailwind's container scale | Tailwind's container scale |
+| `--container-iui-modal-full` | `100%` | `100%` |
 
 [Tailwind theme variable namespaces](https://tailwindcss.com/docs/theme#theme-variable-namespaces) turn these tokens into utility classes. For example, `--color-iui-modal-surface` generates `bg-iui-modal-surface`, `--radius-iui-modal` generates `rounded-iui-modal`, and `--spacing-iui-modal-padding` generates `p-iui-modal-padding`. You may use these utilities in your own [panel classes](/v4/configuration#panel-classes), so a custom panel still follows the theme.
 
@@ -114,6 +115,7 @@ Each `maxWidth` value reads its width from a `--container-iui-modal-*` token:
 | `5xl` | `--container-iui-modal-5xl` | `64rem` |
 | `6xl` | `--container-iui-modal-6xl` | `72rem` |
 | `7xl` | `--container-iui-modal-7xl` | `80rem` |
+| `full` | `--container-iui-modal-full` | `100%` |
 
 Modals default to `lg` and slideovers to `sm`. Redefining a token changes what its value means for every modal, so the following makes each `xl` modal 40rem wide:
 
@@ -123,13 +125,55 @@ Modals default to `lg` and slideovers to `sm`. Redefining a token changes what i
 }
 ```
 
+On screens narrower than Tailwind's `sm` breakpoint, a modal takes the full width, minus the margin around it. The [`fullscreen`](/v4/configuration#fullscreen) and [`fullscreen-below`](/v4/configuration#fullscreen-below) options remove that margin too, along with the radius, border, and shadow of the panel.
+
+### Slideover Height
+
+A slideover at the `top` or `bottom` spans the width of the screen and takes its height from its content, up to the `--iui-modal-slideover-max-height` variable, `80vh` by default, like the Drawer of shadcn/ui. A taller slideover scrolls its body inside. You may override it like the tokens:
+
+```css
+:root {
+    --iui-modal-slideover-max-height: 60vh;
+}
+```
+
 ## Animations
 
-The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms. A slideover slides in from its side over 500 ms and out over 300 ms. The backdrop fades in and out over 150 ms.
+The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms. A slideover slides in from its side over 500 ms and out over 300 ms. The backdrop fades in and out over 150 ms. The durations and easing come from the following variables:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `--iui-modal-duration` | `200ms` | How long a modal takes to fade and scale in and out |
+| `--iui-modal-easing` | `ease` | The easing of a modal |
+| `--iui-modal-slideover-duration-in` | `500ms` | How long a slideover takes to slide in |
+| `--iui-modal-slideover-duration-out` | `300ms` | How long a slideover takes to slide out |
+| `--iui-modal-slideover-easing` | `ease-in-out` | The easing of a slideover |
+| `--iui-modal-backdrop-duration` | `150ms` | How long the backdrop takes to fade in and out |
+
+The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the easing any CSS easing function. Inertia Modal reads them each time a modal opens or closes, so you may override them like the tokens. It reads the modal and slideover variables from the panel, so you may also set those on a wrapper element, or for one modal in its [panel classes](/v4/configuration#panel-classes), such as `[--iui-modal-duration:300ms]`. The backdrop, which all modals share, reads its duration from its own element:
+
+```css
+:root {
+    --iui-modal-duration: 150ms;
+    --iui-modal-slideover-easing: cubic-bezier(0.32, 0.72, 0, 1);
+}
+```
 
 When the `Esc` key or a click outside doesn't close a modal, its panel pulses for 300 ms, scaling up by 2% and back. See [Prevented Closes](/v4/close-modal#styling-the-pulse) to style it yourself.
 
 Modals and the backdrop sit at a z-index of 50. For users who prefer reduced motion, modals open and close without animations, the panel doesn't pulse, and the modals beneath the top one take their [stacked look](#stacked-modals) at once.
+
+### Animation Hooks
+
+The panel and the backdrop have a `data-state` attribute, which is `open` while the modal is open, and `closed` while it plays its leave animation. You may use it to style them in your own CSS:
+
+```css
+.im-modal-content[data-state='closed'] {
+    pointer-events: none;
+}
+```
+
+To run code once a modal has finished its enter animation, such as drawing a chart that needs the final size of the panel, listen to the [`after-enter`](/v4/basic-usage#modal-events) event. The `after-leave` event fires once the leave animation has finished and the modal has left the page.
 
 ## Stacked Modals
 
@@ -205,7 +249,7 @@ The elements of a modal have their own class names, so you may target them in yo
 | `im-backdrop` | The backdrop behind the modals |
 | `im-skeleton` | The default [skeleton](/v4/base-route-url#skeleton) beneath a modal you open with its URL |
 
-The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. While the modal has a title or description, its `aria-labelledby` and `aria-describedby` attributes point to them. The `<div>` dialog has a `role` attribute with the modal's [role](/v4/configuration#role), and the native `<dialog>` has one for `alertdialog` only. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished, and it has a `data-close-prevented` attribute while it [pulses](/v4/close-modal#styling-the-pulse).
+The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. While the modal has a title or description, its `aria-labelledby` and `aria-describedby` attributes point to them. The `<div>` dialog has a `role` attribute with the modal's [role](/v4/configuration#role), and the native `<dialog>` has one for `alertdialog` only. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished, and it has a `data-close-prevented` attribute while it [pulses](/v4/close-modal#styling-the-pulse). The panel and the backdrop have a `data-state` attribute, `open` or `closed`, as described in [Animation Hooks](#animation-hooks).
 
 ### Open Modals
 

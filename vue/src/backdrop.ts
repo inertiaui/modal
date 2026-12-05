@@ -36,12 +36,15 @@ export function renderBackdrop(): VNode {
         h(
             Transition,
             {
-                enterActiveClass: 'transition-opacity duration-150 ease-out',
+                enterActiveClass: 'transition-opacity duration-(--iui-modal-backdrop-duration) ease-out motion-reduce:transition-none',
                 enterFromClass: 'opacity-0',
-                leaveActiveClass: 'transition-opacity duration-150 ease-in',
+                leaveActiveClass: 'transition-opacity duration-(--iui-modal-backdrop-duration) ease-in motion-reduce:transition-none',
                 leaveToClass: 'opacity-0',
+                // The backdrop leaves the render once it starts fading out
+                onBeforeLeave: (element: Element) => ((element as HTMLElement).dataset.state = 'closed'),
             },
-            () => (visible.value ? h('div', { class: 'im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50', 'aria-hidden': 'true' }) : null),
+            () =>
+                visible.value ? h('div', { class: 'im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50', 'aria-hidden': 'true', 'data-state': 'open' }) : null,
         ),
     ])
 }

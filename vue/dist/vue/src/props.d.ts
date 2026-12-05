@@ -1,5 +1,5 @@
 import { PropType } from 'vue';
-import { ModalProps, ModalRole, ModalScroll, StackStyle } from '../../common';
+import { ModalBreakpoint, ModalProps, ModalRole, ModalScroll, StackStyle } from '../../common';
 /**
  * The modal options that Modal, HeadlessModal, and ModalLink accept as props.
  * Each defaults to undefined, so an option that isn't passed falls back to
@@ -68,6 +68,14 @@ export declare const modalOptionProps: {
     };
     readonly scroll: {
         readonly type: PropType<ModalScroll>;
+        readonly default: undefined;
+    };
+    readonly fullscreen: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    readonly fullscreenBelow: {
+        readonly type: PropType<ModalBreakpoint | false>;
         readonly default: undefined;
     };
 };

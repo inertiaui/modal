@@ -51,7 +51,7 @@ export default defineComponent({
         ...modalOptionProps,
         role: { type: String as PropType<ModalRole | (string & {})>, default: undefined },
     },
-    emits: ['after-leave', 'blur', 'close', 'close-prevented', 'error', 'focus', 'start', 'success', 'prefetching', 'prefetched'],
+    emits: ['after-enter', 'after-leave', 'blur', 'close', 'close-prevented', 'error', 'focus', 'start', 'success', 'prefetching', 'prefetched'],
     setup(props, { slots, attrs, emit }) {
         const loading = ref(false)
         let hoverTimeout: ReturnType<typeof setTimeout> | undefined
@@ -120,6 +120,7 @@ export default defineComponent({
                     unwatch = watchModal(modal, {
                         focus: () => emit('focus'),
                         blur: () => emit('blur'),
+                        afterEnter: () => emit('after-enter'),
                     })
                     emit('success')
                 })

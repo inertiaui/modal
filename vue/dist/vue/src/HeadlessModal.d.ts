@@ -65,6 +65,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').ModalScroll>;
         readonly default: undefined;
     };
+    fullscreen: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    fullscreenBelow: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
     /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
@@ -72,7 +80,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         type: BooleanConstructor;
         default: boolean;
     };
-}>, () => VNodeChild, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "close" | "focus" | "close-prevented" | "success" | "after-leave")[], "blur" | "close" | "focus" | "close-prevented" | "success" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}>, () => VNodeChild, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "close" | "focus" | "close-prevented" | "success" | "after-enter" | "after-leave")[], "blur" | "close" | "focus" | "close-prevented" | "success" | "after-enter" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     slideover: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -137,6 +145,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').ModalScroll>;
         readonly default: undefined;
     };
+    fullscreen: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    fullscreenBelow: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
     /** Keeps the content of a local modal mounted, and hidden, while it's closed. */
@@ -150,6 +166,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     onBlur?: ((...args: any[]) => any) | undefined;
     onFocus?: ((...args: any[]) => any) | undefined;
     "onClose-prevented"?: ((...args: any[]) => any) | undefined;
+    "onAfter-enter"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
     scroll: import('./inertiauiModal').ModalScroll;
@@ -166,6 +183,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
+    fullscreen: boolean;
+    fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
     initialFocus: string | HTMLElement | null;
     finalFocus: string | HTMLElement | null;
     blocking: boolean;

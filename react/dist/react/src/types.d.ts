@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { ClosePreventedEvent, CloseOptions, CloseReason, Modal, ModalCloseEvent, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common';
+import { ClosePreventedEvent, CloseOptions, CloseReason, Modal, ModalBreakpoint, ModalCloseEvent, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common';
 /**
  * The options of a modal after combining the visit's config, the component's
  * props, and the config defaults for its type.
@@ -21,6 +21,8 @@ export interface ResolvedModalConfig {
     stack: StackStyle;
     role: ModalRole;
     scroll: ModalScroll;
+    fullscreen: boolean;
+    fullscreenBelow: ModalBreakpoint | false;
 }
 export interface HeadlessModalRenderProps {
     id: string;
@@ -33,6 +35,8 @@ export interface HeadlessModalRenderProps {
     close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>;
     /** Close the modal with a result for the opener. */
     resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>;
+    /** Call once a custom enter transition finished, which calls onAfterEnter. The styled Modal calls it itself. */
+    afterEnter: () => void;
     afterLeave: () => void;
     setOpen: (open: boolean) => void;
     reload: (options?: ReloadOptions) => Promise<void>;
@@ -58,6 +62,8 @@ export interface HeadlessModalProps extends ModalProps {
     onClose?: (event: ModalCloseEvent) => void;
     onFocus?: () => void;
     onBlur?: () => void;
+    /** The modal finished its enter transition. */
+    onAfterEnter?: () => void;
     onAfterLeave?: () => void;
     /** Escape or a click outside didn't close the modal. */
     onClosePrevented?: (event: ClosePreventedEvent) => void;

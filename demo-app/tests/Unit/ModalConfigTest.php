@@ -40,6 +40,8 @@ class ModalConfigTest extends TestCase
             'stack' => null,
             'role' => null,
             'scroll' => null,
+            'fullscreen' => null,
+            'fullscreenBelow' => null,
         ], $config->toArray());
     }
 
@@ -157,6 +159,7 @@ class ModalConfigTest extends TestCase
             '5xl width' => ['5xl'],
             '6xl width' => ['6xl'],
             '7xl width' => ['7xl'],
+            'full width' => ['full'],
         ];
     }
 
@@ -166,6 +169,42 @@ class ModalConfigTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         ModalConfig::new()->maxWidth('invalid');
+    }
+
+    #[Test]
+    public function it_can_fill_the_screen()
+    {
+        $this->assertTrue(ModalConfig::new()->fullscreen()->toArray()['fullscreen']);
+        $this->assertFalse(ModalConfig::new()->fullscreen(false)->toArray()['fullscreen']);
+        $this->assertNull(ModalConfig::new()->fullscreen()->fullscreen(null)->toArray()['fullscreen']);
+    }
+
+    #[Test]
+    #[DataProvider('validBreakpointProvider')]
+    public function it_can_fill_the_screen_below_a_breakpoint(string|false|null $breakpoint)
+    {
+        $this->assertSame($breakpoint, ModalConfig::new()->fullscreenBelow($breakpoint)->toArray()['fullscreenBelow']);
+    }
+
+    public static function validBreakpointProvider(): array
+    {
+        return [
+            'sm breakpoint' => ['sm'],
+            'md breakpoint' => ['md'],
+            'lg breakpoint' => ['lg'],
+            'xl breakpoint' => ['xl'],
+            '2xl breakpoint' => ['2xl'],
+            'never' => [false],
+            'the default' => [null],
+        ];
+    }
+
+    #[Test]
+    public function it_throws_an_exception_for_an_invalid_breakpoint()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ModalConfig::new()->fullscreenBelow('3xl');
     }
 
     #[Test]
@@ -212,6 +251,16 @@ class ModalConfigTest extends TestCase
     }
 
     #[Test]
+    public function it_can_position_a_slideover_at_the_top_or_bottom()
+    {
+        $top = ModalConfig::new()->slideover()->top()->toArray();
+        $bottom = ModalConfig::new()->slideover()->position(ModalPosition::Bottom)->toArray();
+
+        $this->assertSame(['slideover', 'top'], [$top['type'], $top['position']]);
+        $this->assertSame(['slideover', 'bottom'], [$bottom['type'], $bottom['position']]);
+    }
+
+    #[Test]
     public function it_can_chain_multiple_configurations()
     {
         $config = ModalConfig::new()
@@ -223,7 +272,9 @@ class ModalConfigTest extends TestCase
             ->center()
             ->stack('hide')
             ->role(ModalRole::AlertDialog)
-            ->scroll(ModalScroll::Inside);
+            ->scroll(ModalScroll::Inside)
+            ->fullscreen()
+            ->fullscreenBelow('md');
 
         $this->assertEquals([
             'type' => ModalType::Modal->value,
@@ -243,6 +294,8 @@ class ModalConfigTest extends TestCase
             'stack' => 'hide',
             'role' => 'alertdialog',
             'scroll' => 'inside',
+            'fullscreen' => true,
+            'fullscreenBelow' => 'md',
         ], $config->toArray());
     }
 }

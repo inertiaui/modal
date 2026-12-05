@@ -171,6 +171,66 @@ export default function UserRow({ user }) {
 
 Inertia Modal looks up the selector on the whole page once the modal has closed. When nothing matches, focus stays where the browser put it. An element that isn't focusable by itself, such as a heading, needs a `tabindex="-1"` attribute. A modal that doesn't [block](#blocking) the page leaves focus alone when the user already moved it to the page.
 
+### `fullscreen`
+
+The `fullscreen` prop makes the modal fill the screen, without the margin around it and without its radius, border, and shadow. It's `false` by default. A fullscreen modal works well with [inside scroll](#scroll), so its [header and footer](/v4/basic-usage#header-and-footer) stay at the top and bottom of the screen while its body scrolls:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/posts/create" fullscreen scroll="inside">
+        New Post
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function PostIndex() {
+    return (
+        <ModalLink href="/posts/create" fullscreen scroll="inside">
+            New Post
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+A slideover may fill the screen as well. It then slides in from its side over the whole screen.
+
+### `fullscreen-below`
+
+The `fullscreen-below` prop makes the modal fill the screen on screens narrower than a breakpoint, like the [`fullscreen`](#fullscreen) prop does, and keeps it a dialog on wider screens. Valid values are Tailwind's breakpoints: `sm`, `md`, `lg`, `xl`, and `2xl`. It's `false` by default:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" fullscreen-below="md">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" fullscreenBelow="md">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+The switch happens in CSS, with Tailwind's `max-*` variants, so the modal changes as soon as the screen crosses the breakpoint, such as when a phone turns sideways. To let every modal fill the screen on phones, set it in the [default configuration](#default-configuration). A modal may then pass `false` to stay a dialog at every width:
+
+```js
+putConfig('modal.fullscreenBelow', 'sm')
+```
+
 ### `initial-focus`
 
 Once a modal opens, Inertia Modal focuses the first element in it with the `autofocus` attribute, or else its first control. The `initial-focus` prop sets the element to focus instead, as a CSS selector of an element in the modal, or an element in it:
@@ -201,7 +261,7 @@ The content of a modal renders once the modal opens, so a selector is the way to
 
 ### `max-width`
 
-The `max-width` prop sets the maximum width of the modal. The default is `lg` for modals and `sm` for slideovers. Valid values are `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `5xl`, `6xl`, and `7xl`:
+The `max-width` prop sets the maximum width of the modal. The default is `lg` for modals and `sm` for slideovers. Valid values are `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `5xl`, `6xl`, `7xl`, and `full`:
 
 ::: code-group
 
@@ -226,6 +286,8 @@ export default function UserIndex() {
 :::
 
 Each value reads its width from a `--container-iui-modal-*` token, which follows Tailwind's container scale. To change what a value means, such as making every `xl` modal wider, redefine its token as described in [Styling](/v4/styling#widths).
+
+With `full`, a modal spans the width of the screen, minus the margin around it, and a slideover keeps three quarters of the width, like the Sheet of the starter kits. To fill the whole screen instead, see [`fullscreen`](#fullscreen). A slideover at the `top` or `bottom` always spans the width of the screen, so it ignores `max-width`.
 
 ### `padding-classes`
 
@@ -264,10 +326,10 @@ rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-m
 The slideover default is:
 
 ```text
-min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l
+min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t
 ```
 
-The slideover's panel has a `data-position` attribute, so the last two classes put the border on the side that faces the page.
+The slideover's panel has a `data-position` attribute, so the last four classes put the border on the side that faces the page.
 
 The panel classes and the padding classes are merged, so you may change one without the other:
 
@@ -323,7 +385,7 @@ To change the element for every modal, see [Default Portal](#default-portal). To
 
 ### `position`
 
-The `position` prop sets the position of the modal. The default is `center` for modals and `right` for slideovers. Valid values for modals are `bottom`, `center`, and `top`. Valid values for slideovers are `left` and `right`:
+The `position` prop sets the position of the modal. The default is `center` for modals and `right` for slideovers. Valid values for modals are `bottom`, `center`, and `top`. Valid values for slideovers are `left`, `right`, `top`, and `bottom`:
 
 ::: code-group
 
@@ -340,6 +402,30 @@ export default function UserIndex() {
     return (
         <ModalLink href="/users/create" position="top">
             Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+A slideover at the `top` or `bottom` slides in from that edge and spans the width of the screen, like the Sheet of the starter kits on those sides. Its content sets its height, up to 80% of the screen, after which its body [scrolls inside](#scroll). The `--iui-modal-slideover-max-height` token sets that limit, as described in [Styling](/v4/styling#slideover-height):
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/products/filters" slideover position="bottom">
+        Filters
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function ProductIndex() {
+    return (
+        <ModalLink href="/products/filters" slideover position="bottom">
+            Filters
         </ModalLink>
     );
 }
@@ -429,7 +515,7 @@ export default function UserIndex() {
 
 ### `stack`
 
-The `stack` prop sets how a modal looks while another modal is open on top of it. The default is `cascade`: the modal shrinks a little and moves up, so its top edge shows above the modal in front, even when that modal is as large as it is. A slideover moves away from its edge instead, and a modal at the `top` position moves down. Each level deeper shrinks it a little further, and modals three or more levels deep fade out.
+The `stack` prop sets how a modal looks while another modal is open on top of it. The default is `cascade`: the modal shrinks a little and moves up, so its top edge shows above the modal in front, even when that modal is as large as it is. A slideover moves away from its edge instead, so one at the `bottom` moves up and one at the `top` moves down, and a modal at the `top` position moves down. Each level deeper shrinks it a little further, and modals three or more levels deep fade out.
 
 The other styles are `dim`, which darkens the modal beneath where it is, `hide`, which hides it until the modal on top closes, and `blur`, the blur of Inertia Modal 3.x:
 
@@ -514,6 +600,8 @@ putConfig({
         panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
         position: 'center',
         scroll: 'outside',
+        fullscreen: false,
+        fullscreenBelow: false,
     },
     slideover: {
         closeButton: true,
@@ -522,9 +610,11 @@ putConfig({
         closeOnEscape: true,
         maxWidth: 'sm',
         paddingClasses: 'p-iui-modal-slideover-padding',
-        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
+        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t',
         position: 'right',
         scroll: 'inside',
+        fullscreen: false,
+        fullscreenBelow: false,
     },
 })
 ```
@@ -806,8 +896,10 @@ The `ModalConfig` class has the following methods:
 - `modal` and `slideover` set the type.
 - `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `closeOnEscape`, and `blocking` accept a boolean, which defaults to `true`.
 - `initialFocus` and `finalFocus` accept a CSS selector, like the [`initial-focus`](#initial-focus) and [`final-focus`](#final-focus) props.
-- `maxWidth` accepts the values from `sm` to `7xl`, and throws an `InvalidArgumentException` for any other value.
-- `position` accepts a `ModalPosition` enum. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for it.
+- `maxWidth` accepts the values from `sm` to `7xl` and `full`, and throws an `InvalidArgumentException` for any other value.
+- `fullscreen` accepts a boolean, which defaults to `true`.
+- `fullscreenBelow` accepts a breakpoint from `sm` to `2xl`, or `false`, and throws an `InvalidArgumentException` for any other breakpoint.
+- `position` accepts a `ModalPosition` enum. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for it. A slideover takes every position except `center`.
 - `paddingClasses` and `panelClasses` accept a string of classes.
 - `stack` accepts the name of a [stack style](#stack).
 - `role` accepts a `ModalRole` enum: `ModalRole::Dialog` or `ModalRole::AlertDialog`.

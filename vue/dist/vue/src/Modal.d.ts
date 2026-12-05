@@ -70,6 +70,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').ModalScroll>;
         readonly default: undefined;
     };
+    fullscreen: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    fullscreenBelow: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
     /** The title in the header, which names the dialog. */
@@ -148,6 +156,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: import('vue').PropType<import('./inertiauiModal').ModalScroll>;
         readonly default: undefined;
     };
+    fullscreen: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    fullscreenBelow: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
     /** The title in the header, which names the dialog. */
@@ -174,6 +190,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
+    fullscreen: boolean;
+    fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
     initialFocus: string | HTMLElement | null;
     finalFocus: string | HTMLElement | null;
     blocking: boolean;

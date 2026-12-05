@@ -321,11 +321,14 @@ async function openPage(page: PageResponse, options: OpenOptions = {}): Promise<
 /**
  * The callbacks and listeners of a visit, which the modal it opens calls.
  */
-function visitCallbacks(options: VisitOptions): Pick<ModalOptions, 'beforeClose' | 'onClose' | 'onClosePrevented' | 'onAfterLeave' | 'listeners'> {
+function visitCallbacks(
+    options: VisitOptions,
+): Pick<ModalOptions, 'beforeClose' | 'onClose' | 'onClosePrevented' | 'onAfterEnter' | 'onAfterLeave' | 'listeners'> {
     return {
         beforeClose: options.beforeClose,
         onClose: options.onClose,
         onClosePrevented: options.onClosePrevented,
+        onAfterEnter: options.onAfterEnter,
         onAfterLeave: options.onAfterLeave,
         listeners: options.listeners,
     }

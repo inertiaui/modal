@@ -118,7 +118,7 @@ class ModalVisitTest extends TestCase
     public function it_can_set_a_modal_config_from_a_callable()
     {
         $visit = ModalVisit::new()->config(function (ModalConfig $config) {
-            $config->slideover()->maxWidth('3xl')->role(ModalRole::AlertDialog)->scroll(ModalScroll::Outside);
+            $config->slideover()->bottom()->maxWidth('3xl')->role(ModalRole::AlertDialog)->scroll(ModalScroll::Outside)->fullscreenBelow('sm');
         });
 
         $this->assertEquals([
@@ -135,10 +135,12 @@ class ModalVisitTest extends TestCase
             'maxWidth' => '3xl',
             'paddingClasses' => null,
             'panelClasses' => null,
-            'position' => null,
+            'position' => 'bottom',
             'stack' => null,
             'role' => 'alertdialog',
             'scroll' => 'outside',
+            'fullscreen' => null,
+            'fullscreenBelow' => 'sm',
         ], $visit->toArray()['config']);
     }
 

@@ -17,7 +17,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
-import { getConfig, initialComponentFor, install, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
+import { backdropMotion, getConfig, initialComponentFor, install, resolveWithSkeleton, stack, type Modal, type PageResponse } from '../../common'
 import { ModalContext, useStackModals } from './context'
 import { blockingModals, portalTarget } from './ModalDialog'
 import ModalLoading from './ModalLoading'
@@ -193,11 +193,9 @@ function Backdrop(): ReactNode {
             return
         }
 
-        animate(element, visible ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], {
-            duration: 150,
-            easing: 'ease',
-            fill: visible ? 'none' : 'forwards',
-        }).then(() => {
+        const { keyframes, duration, easing } = backdropMotion(element, visible)
+
+        animate(element, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' }).then(() => {
             if (!backdropVisible()) {
                 setShown(false)
             }
@@ -206,7 +204,13 @@ function Backdrop(): ReactNode {
 
     return mounted
         ? createPortal(
-              <div ref={ref} className="im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50" hidden={!shown} aria-hidden="true" />,
+              <div
+                  ref={ref}
+                  className="im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50"
+                  hidden={!shown}
+                  aria-hidden="true"
+                  data-state={visible ? 'open' : 'closed'}
+              />,
               portalTarget(getConfig('portal') as string | HTMLElement),
           )
         : null

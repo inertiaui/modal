@@ -1,5 +1,5 @@
 import { ComputedRef, InjectionKey, ShallowRef } from 'vue';
-import { flushPrefetchedModals, prefetch, visitModal, Modal, CloseOptions, BeforeCloseCallback, CloseReason, ModalCloseEvent, ModalEventListener, ModalProps, ModalRole, ModalScroll, PollOptions, ReloadOptions, StackStyle } from '../../common';
+import { flushPrefetchedModals, prefetch, visitModal, Modal, CloseOptions, BeforeCloseCallback, CloseReason, ModalCloseEvent, ModalBreakpoint, ModalEventListener, ModalProps, ModalRole, ModalScroll, PollOptions, ReloadOptions, StackStyle } from '../../common';
 /**
  * The options of a modal once the component, the link or visit, and the config are combined.
  */
@@ -20,6 +20,8 @@ export interface ResolvedModalConfig {
     stack: StackStyle;
     role: ModalRole;
     scroll: ModalScroll;
+    fullscreen: boolean;
+    fullscreenBelow: ModalBreakpoint | false;
 }
 /**
  * A modal as its components see it, from useModal(), the slot props of
@@ -60,6 +62,8 @@ export interface ModalContext {
      */
     guard: (isDirty: () => boolean, message?: string) => () => void;
     setOpen: (open: boolean) => void;
+    /** Call once a custom enter transition finished, which emits after-enter. The styled Modal calls it itself. */
+    afterEnter: () => void;
     afterLeave: () => void;
     reload: (options?: ReloadOptions) => Promise<void>;
     poll: (interval: number, options?: ReloadOptions, pollOptions?: PollOptions) => {
@@ -88,6 +92,7 @@ export interface HeadlessModalSlotProps {
     modalContext: ModalContext;
     close: ModalContext['close'];
     resolve: ModalContext['resolve'];
+    afterEnter: ModalContext['afterEnter'];
     afterLeave: ModalContext['afterLeave'];
     setOpen: ModalContext['setOpen'];
     reload: ModalContext['reload'];
@@ -186,12 +191,14 @@ export interface ModalLifecycle {
     focus?: () => void;
     blur?: () => void;
     close?: (event: ModalCloseEvent) => void;
+    afterEnter?: () => void;
     afterLeave?: () => void;
 }
 /**
- * Call the callbacks as a modal moves through its states: blur when another
- * modal opens on top of it, focus when it is on top again, close when it
- * starts closing, and afterLeave once it has left the stack. A kept local
- * modal goes through them each time it opens, which calls open.
+ * Call the callbacks as a modal moves through its states: afterEnter once it
+ * finished its enter transition, blur when another modal opens on top of it,
+ * focus when it is on top again, close when it starts closing, and afterLeave
+ * once it has left the stack. A kept local modal goes through them each time
+ * it opens, which calls open.
  */
 export declare function watchModal(modal: Modal, callbacks: ModalLifecycle): () => void;

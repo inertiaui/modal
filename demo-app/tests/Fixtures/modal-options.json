@@ -18,7 +18,9 @@
             "position": null,
             "stack": null,
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -40,7 +42,9 @@
             "position": null,
             "stack": null,
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -62,7 +66,9 @@
             "position": "left",
             "stack": null,
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -84,7 +90,9 @@
             "position": "center",
             "stack": null,
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -106,7 +114,9 @@
             "position": "top",
             "stack": null,
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -128,7 +138,9 @@
             "position": "right",
             "stack": null,
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -150,7 +162,9 @@
             "position": "bottom",
             "stack": null,
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -172,7 +186,9 @@
             "position": null,
             "stack": "fan",
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -194,7 +210,9 @@
             "position": null,
             "stack": null,
             "role": "alertdialog",
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -216,7 +234,9 @@
             "position": null,
             "stack": null,
             "role": "dialog",
-            "scroll": "inside"
+            "scroll": "inside",
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -238,7 +258,9 @@
             "position": null,
             "stack": null,
             "role": null,
-            "scroll": "outside"
+            "scroll": "outside",
+            "fullscreen": null,
+            "fullscreenBelow": null
         }
     },
     {
@@ -260,7 +282,105 @@
             "position": null,
             "stack": null,
             "role": null,
-            "scroll": null
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
+        }
+    },
+    {
+        "name": "a slideover at the bottom",
+        "options": {
+            "type": "slideover",
+            "modal": false,
+            "slideover": true,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": "bottom",
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null
+        }
+    },
+    {
+        "name": "a fullscreen modal at the full width",
+        "options": {
+            "type": "modal",
+            "modal": true,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": "full",
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": true,
+            "fullscreenBelow": null
+        }
+    },
+    {
+        "name": "a modal that fills the screen below md",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": "md"
+        }
+    },
+    {
+        "name": "a modal that never fills the screen",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "paddingClasses": null,
+            "panelClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": false
         }
     },
     {
@@ -306,7 +426,9 @@
                 "position": "right",
                 "stack": "dim",
                 "role": "alertdialog",
-                "scroll": "inside"
+                "scroll": "inside",
+                "fullscreen": null,
+                "fullscreenBelow": null
             },
             "queryStringArrayFormat": "indices",
             "progress": {

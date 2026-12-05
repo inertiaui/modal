@@ -2,7 +2,7 @@ import { animate, cancelAnimations, createDialogController, prefersReducedMotion
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import { dismiss, focusTarget, getConfig, stack, trackPanel, type Modal } from '../../common'
+import { dismiss, focusTarget, getConfig, motion, stack, trackPanel, type Modal } from '../../common'
 import { toModal } from './context'
 import { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
 import type { ResolvedModalConfig } from './types'
@@ -32,12 +32,66 @@ const maxWidthClasses: Record<string, string> = {
     '5xl': 'sm:max-w-iui-modal-5xl',
     '6xl': 'sm:max-w-iui-modal-6xl',
     '7xl': 'sm:max-w-iui-modal-7xl',
+    full: 'sm:max-w-iui-modal-full',
 }
 
 const modalPositionClasses: Record<string, string> = {
     top: 'items-start',
     center: 'items-center',
     bottom: 'items-end',
+}
+
+// A slideover at the top or bottom is clipped while it slides, so it adds no scrollbar to the screen
+const slideoverPositionClasses: Record<string, string> = {
+    left: 'justify-start',
+    right: 'justify-end',
+    top: 'items-start overflow-hidden',
+    bottom: 'items-end overflow-hidden',
+}
+
+interface FullscreenClasses {
+    container: string
+    wrapper: string
+    panel: string
+}
+
+/**
+ * The classes that make a modal fill the screen, always or below a breakpoint,
+ * written out in full so Tailwind finds them. They're important, so they win
+ * over the max width, the padding around a modal, and the panel classes. The
+ * wrapper stretches to the height of the screen, and the panel grows into it.
+ */
+const fullscreenClasses: Record<string, FullscreenClasses> = {
+    always: {
+        container: 'p-0!',
+        wrapper: 'flex w-full! max-w-none! max-h-none! flex-col self-stretch',
+        panel: 'grow rounded-none! border-0! shadow-none!',
+    },
+    sm: {
+        container: 'max-sm:p-0!',
+        wrapper: 'max-sm:flex max-sm:w-full! max-sm:max-w-none! max-sm:max-h-none! max-sm:flex-col max-sm:self-stretch',
+        panel: 'max-sm:grow max-sm:rounded-none! max-sm:border-0! max-sm:shadow-none!',
+    },
+    md: {
+        container: 'max-md:p-0!',
+        wrapper: 'max-md:flex max-md:w-full! max-md:max-w-none! max-md:max-h-none! max-md:flex-col max-md:self-stretch',
+        panel: 'max-md:grow max-md:rounded-none! max-md:border-0! max-md:shadow-none!',
+    },
+    lg: {
+        container: 'max-lg:p-0!',
+        wrapper: 'max-lg:flex max-lg:w-full! max-lg:max-w-none! max-lg:max-h-none! max-lg:flex-col max-lg:self-stretch',
+        panel: 'max-lg:grow max-lg:rounded-none! max-lg:border-0! max-lg:shadow-none!',
+    },
+    xl: {
+        container: 'max-xl:p-0!',
+        wrapper: 'max-xl:flex max-xl:w-full! max-xl:max-w-none! max-xl:max-h-none! max-xl:flex-col max-xl:self-stretch',
+        panel: 'max-xl:grow max-xl:rounded-none! max-xl:border-0! max-xl:shadow-none!',
+    },
+    '2xl': {
+        container: 'max-2xl:p-0!',
+        wrapper: 'max-2xl:flex max-2xl:w-full! max-2xl:max-w-none! max-2xl:max-h-none! max-2xl:flex-col max-2xl:self-stretch',
+        panel: 'max-2xl:grow max-2xl:rounded-none! max-2xl:border-0! max-2xl:shadow-none!',
+    },
 }
 
 const focusableSelector = [
@@ -176,17 +230,15 @@ export default function ModalDialog({ modal: view, config, title, description, h
                     quiet.current = false
                     setEntered(visible)
 
+                    if (visible) {
+                        modal.afterEnter()
+                    }
+
                     return visible ? undefined : afterModalsAbove(modal)
                 }
 
-                const { slideover, position } = configRef.current
-                const hidden = slideover ? { transform: `translateX(${position === 'left' ? '-100%' : '100%'})` } : { opacity: 0, transform: 'scale(0.95)' }
-                const shown = slideover ? { transform: 'translateX(0)' } : { opacity: 1, transform: 'scale(1)' }
-                const animation = animate(wrapper, visible ? [hidden, shown] : [shown, hidden], {
-                    duration: slideover ? (visible ? 500 : 300) : 200,
-                    easing: slideover ? 'ease-in-out' : 'ease',
-                    fill: visible ? 'none' : 'forwards',
-                })
+                const { keyframes, duration, easing } = motion(panelRef.current ?? wrapper, configRef.current.slideover, configRef.current.position, visible)
+                const animation = animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
 
                 if (!visible) {
                     return Promise.all([animation, afterModalsAbove(modal)])
@@ -195,6 +247,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
                 return animation.then(() => {
                     if (modal.isOpen) {
                         setEntered(true)
+                        modal.afterEnter()
                     }
                 })
             },
@@ -279,6 +332,10 @@ export default function ModalDialog({ modal: view, config, title, description, h
     const type = slideover ? 'slideover' : 'modal'
     const Element = controller.native ? 'dialog' : 'div'
     const inside = config.scroll === 'inside'
+    // A slideover at the top or bottom spans the width of the screen, and takes its height from its content
+    const vertical = slideover && (position === 'top' || position === 'bottom')
+    const fullscreen: Partial<FullscreenClasses> =
+        (config.fullscreen ? fullscreenClasses.always : config.fullscreenBelow ? fullscreenClasses[config.fullscreenBelow] : null) ?? {}
     // The header, title, and footer go in their own parts of the panel, around the body, which scrolls on its own inside
     const hasHeader = Boolean(title || description || header)
     const hasParts = inside || hasHeader || Boolean(footer)
@@ -311,20 +368,19 @@ export default function ModalDialog({ modal: view, config, title, description, h
             }}
         >
             <div
-                className={
+                className={cx(
                     slideover
                         ? 'im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto'
-                        : 'im-modal-container fixed inset-0 overflow-y-auto p-4'
-                }
+                        : 'im-modal-container fixed inset-0 overflow-y-auto p-4',
+                    fullscreen.container,
+                )}
             >
                 <div
                     className={cx(
                         `im-${type}-positioner flex`,
                         inside ? 'h-full' : 'min-h-full',
                         slideover
-                            ? position === 'left'
-                                ? 'justify-start'
-                                : 'justify-end'
+                            ? (slideoverPositionClasses[position] ?? slideoverPositionClasses.right)
                             : cx('justify-center', modalPositionClasses[position] ?? 'items-center'),
                     )}
                 >
@@ -332,9 +388,11 @@ export default function ModalDialog({ modal: view, config, title, description, h
                         ref={wrapperRef}
                         className={cx(
                             `im-${type}-wrapper`,
-                            slideover ? 'flex w-3/4' : 'w-full',
+                            slideover ? (vertical ? 'flex w-full' : 'flex w-3/4') : 'w-full',
                             inside && !slideover && 'flex max-h-full flex-col',
-                            maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? 'sm' : 'lg'],
+                            inside && vertical && 'max-h-(--iui-modal-slideover-max-height)',
+                            !vertical && (maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? 'sm' : 'lg']),
+                            fullscreen.wrapper,
                             !blocking && 'pointer-events-auto',
                         )}
                     >
@@ -347,8 +405,10 @@ export default function ModalDialog({ modal: view, config, title, description, h
                                 hasParts && 'flex min-h-0 flex-col gap-4',
                                 config.paddingClasses,
                                 config.panelClasses,
+                                fullscreen.panel,
                             )}
                             data-position={position}
+                            data-state={view.isOpen ? 'open' : 'closed'}
                             data-stack={config.stack}
                             data-inertiaui-modal-entered={entered}
                         >

@@ -59,6 +59,10 @@ class ModalOptionsFixturesTest extends TestCase
                 ->closeOnEscape(false)
                 ->initialFocus('#email')
                 ->finalFocus('[data-row="5"] .edit'),
+            'a slideover at the bottom' => fn () => ModalConfig::new()->slideover()->bottom(),
+            'a fullscreen modal at the full width' => fn () => ModalConfig::new()->modal()->maxWidth('full')->fullscreen(),
+            'a modal that fills the screen below md' => fn () => ModalConfig::new()->fullscreenBelow('md'),
+            'a modal that never fills the screen' => fn () => ModalConfig::new()->fullscreenBelow(false),
             'a visit with every frontend default' => fn () => ModalVisit::new(),
             'a visit with every option' => fn () => ModalVisit::new()
                 ->method('post')

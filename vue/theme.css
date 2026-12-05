@@ -38,6 +38,7 @@
     --container-iui-modal-5xl: 64rem;
     --container-iui-modal-6xl: 72rem;
     --container-iui-modal-7xl: 80rem;
+    --container-iui-modal-full: 100%;
 }
 
 /* Keep the Tailwind shadow utility bound to a locally scoped runtime value. */
@@ -57,6 +58,17 @@
         --iui-modal-stack-dim: 0.8;
         --iui-modal-stack-blur: 4px;
         --iui-modal-stack-duration: 400ms;
+
+        /* How long modals, slideovers, and the backdrop take to move in and out, and their easing */
+        --iui-modal-duration: 200ms;
+        --iui-modal-easing: ease;
+        --iui-modal-slideover-duration-in: 500ms;
+        --iui-modal-slideover-duration-out: 300ms;
+        --iui-modal-slideover-easing: ease-in-out;
+        --iui-modal-backdrop-duration: 150ms;
+
+        /* The tallest a slideover at the top or bottom gets before its body scrolls */
+        --iui-modal-slideover-max-height: 80vh;
     }
 
     /*
@@ -117,6 +129,14 @@
         transform-origin: right;
     }
 
+    .im-slideover-content[data-position='top'] {
+        transform-origin: bottom;
+    }
+
+    .im-slideover-content[data-position='bottom'] {
+        transform-origin: top;
+    }
+
     :is(.im-modal-content, .im-slideover-content)[data-stack='cascade'][data-stack-depth] {
         scale: calc(1 - var(--iui-modal-stack-scale) * var(--iui-modal-stack-depth));
         filter: brightness(calc(1 - var(--iui-modal-stack-shade) * var(--iui-modal-stack-depth)));
@@ -141,6 +161,14 @@
         translate: calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)) 0;
     }
 
+    .im-slideover-content[data-position='top'][data-stack='cascade'][data-stack-depth] {
+        translate: 0 calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth));
+    }
+
+    .im-slideover-content[data-position='bottom'][data-stack='cascade'][data-stack-depth] {
+        translate: 0 calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)));
+    }
+
     :is(.im-modal-content, .im-slideover-content)[data-stack='dim'][data-stack-depth] {
         filter: brightness(calc(1 - var(--iui-modal-stack-dim)));
     }
@@ -163,7 +191,7 @@
     /*
      * A short pulse when Escape or a click outside didn't close the modal. It
      * animates transform, which adds to the translate and scale of the stack
-     * styles. A slideover only widens, from the edge it's anchored to.
+     * styles. A slideover only grows away from the edge it's anchored to.
      */
     @media (prefers-reduced-motion: no-preference) {
         .im-modal-content[data-close-prevented] {
@@ -179,6 +207,16 @@
         .im-slideover-content[data-position='left'][data-close-prevented] {
             transform-origin: left;
         }
+
+        .im-slideover-content[data-position='top'][data-close-prevented] {
+            transform-origin: top;
+            animation-name: iui-modal-close-prevented-slideover-vertical;
+        }
+
+        .im-slideover-content[data-position='bottom'][data-close-prevented] {
+            transform-origin: bottom;
+            animation-name: iui-modal-close-prevented-slideover-vertical;
+        }
     }
 }
 
@@ -191,5 +229,11 @@
 @keyframes iui-modal-close-prevented-slideover {
     50% {
         transform: scaleX(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-slideover-vertical {
+    50% {
+        transform: scaleY(1.02);
     }
 }

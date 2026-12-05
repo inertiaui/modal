@@ -118,7 +118,9 @@ Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the She
 - Colors: `--color-iui-modal-surface`, `-foreground`, `-muted-foreground` (the description), `-border`, `-backdrop`, `-close`, `-close-hover`, `-ring`, and `-ring-offset`, each with the `--color-iui-modal-` prefix.
 - `--radius-iui-modal` and `--shadow-iui-modal`.
 - `--spacing-iui-modal-padding` for modals and `--spacing-iui-modal-slideover-padding` for slideovers.
-- `--container-iui-modal-sm` through `--container-iui-modal-7xl`, the widths of the `maxWidth` values. Redefining a token changes what that value means for every modal.
+- `--container-iui-modal-sm` through `--container-iui-modal-7xl`, and `--container-iui-modal-full` (`100%`), the widths of the `maxWidth` values. Redefining a token changes what that value means for every modal.
+- `--iui-modal-slideover-max-height` (`80vh`), the tallest a top or bottom slideover gets before its body scrolls.
+- Motion: `--iui-modal-duration` (`200ms`) and `--iui-modal-easing` (`ease`) for modals, `--iui-modal-slideover-duration-in` (`500ms`), `--iui-modal-slideover-duration-out` (`300ms`), and `--iui-modal-slideover-easing` (`ease-in-out`) for slideovers, and `--iui-modal-backdrop-duration` (`150ms`). The dialog reads them from the panel when it opens or closes, so they also work on a wrapper or in one modal's `panelClasses`, such as `[--iui-modal-duration:300ms]`. Users who prefer reduced motion get no animations.
 
 ```css
 :root {
@@ -128,7 +130,7 @@ Modals look like the starter kits' shadcn/ui Dialog, and slideovers like the She
 }
 ```
 
-All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. Inside the panel, `.im-{type}-header`, `.im-{type}-title`, `.im-{type}-description`, `.im-{type}-body`, and `.im-{type}-footer` render once the modal has a header, footer, or inside scroll. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, `aria-labelledby` and `aria-describedby` while a title or description renders, and a `role` on the div dialog or for `alertdialog`. The panel has `data-position`, `data-inertiaui-modal-entered`, `data-stack` with its stack style, `data-stack-depth` while other modals are open on top of it, and `data-close-prevented` while it pulses because the Esc key or an outside click didn't close it. The theme pulses it with a keyframe animation of `transform`, and not for reduced motion. A custom style of `[data-close-prevented]` needs an animation, as the attribute goes once the panel's animations finish. While a blocking modal is open, the `<html>` element has `data-inertiaui-modal-open`, such as for `html[data-inertiaui-modal-open] #chat-widget { display: none }`. It stays while a nested modal closes, goes once the last one closes, and non-blocking modals don't set it. The panel also gets the `--iui-modal-stack-depth` and `--iui-modal-stack-offset` variables, for custom stack styles in CSS.
+All modals share one `.im-backdrop` element, colored by `--color-iui-modal-backdrop`. The native dialog's own `::backdrop` stays transparent, so don't style it. Other class names: `.im-dialog` with `.im-modal-dialog` or `.im-slideover-dialog`, then `.im-{type}-container`, `.im-{type}-positioner`, `.im-{type}-wrapper`, and the panel `.im-{type}-content`, where `{type}` is `modal` or `slideover`. Inside the panel, `.im-{type}-header`, `.im-{type}-title`, `.im-{type}-description`, `.im-{type}-body`, and `.im-{type}-footer` render once the modal has a header, footer, or inside scroll. The close button is `.im-close-button`, the popover container `.im-modal-portal`, and the default skeleton `.im-skeleton`. The dialog has `data-inertiaui-modal-id` and `data-inertiaui-modal-index`, `aria-labelledby` and `aria-describedby` while a title or description renders, and a `role` on the div dialog or for `alertdialog`. The panel has `data-position`, `data-inertiaui-modal-entered`, `data-state` (`open`, or `closed` while it leaves, which the backdrop has too), `data-stack` with its stack style, `data-stack-depth` while other modals are open on top of it, and `data-close-prevented` while it pulses because the Esc key or an outside click didn't close it. The theme pulses it with a keyframe animation of `transform`, and not for reduced motion. A custom style of `[data-close-prevented]` needs an animation, as the attribute goes once the panel's animations finish. While a blocking modal is open, the `<html>` element has `data-inertiaui-modal-open`, such as for `html[data-inertiaui-modal-open] #chat-widget { display: none }`. It stays while a nested modal closes, goes once the last one closes, and non-blocking modals don't set it. The panel also gets the `--iui-modal-stack-depth` and `--iui-modal-stack-offset` variables, for custom stack styles in CSS.
 
 Prefer tokens over replacing `panelClasses` or `paddingClasses`: a custom value replaces the default classes, including their token utilities.
 
@@ -228,7 +230,7 @@ return Inertia::render('Users/Index', [
 ```
 
 - `ModalVisit` methods: `method`, `navigate`, `replace`, `progress(bool $show = true, ?int $delay = null)`, `data`, `headers`, `config` (a `ModalConfig` or a closure that receives one), and `queryStringArrayFormat`.
-- `ModalConfig` methods: `modal`, `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `closeOnEscape`, `blocking`, `initialFocus` and `finalFocus` with a CSS selector, `maxWidth` (`sm` to `7xl`, anything else throws), `position` with a `ModalPosition` enum or the `top`, `center`, `bottom`, `left`, and `right` shortcuts, `paddingClasses`, `panelClasses`, `stack`, `role` with a `ModalRole` enum (`Dialog` or `AlertDialog`), and `scroll` with a `ModalScroll` enum (`Outside` or `Inside`).
+- `ModalConfig` methods: `modal`, `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `closeOnEscape`, `blocking`, `fullscreen`, `initialFocus` and `finalFocus` with a CSS selector, `maxWidth` (`sm` to `7xl` or `full`, anything else throws), `fullscreenBelow` (`sm` to `2xl` or `false`, any other breakpoint throws), `position` with a `ModalPosition` enum or the `top`, `center`, `bottom`, `left`, and `right` shortcuts (slideovers take all but `center`), `paddingClasses`, `panelClasses`, `stack`, `role` with a `ModalRole` enum (`Dialog` or `AlertDialog`), and `scroll` with a `ModalScroll` enum (`Outside` or `Inside`).
 
 ## Components
 
@@ -255,13 +257,13 @@ Works like Inertia's `Link`, but opens the URL in a modal. It renders an `<a>` b
 - `instant` opens the modal on click with a loading panel, in the link's config, and shows the page in the same modal once it arrives. It closes the modal when the request fails (reason `error`) or the server responds with a page that isn't a modal. The page's own `Modal` props aren't known while loading, so put `maxWidth` and `slideover` on the link.
 - Prefetch props: `prefetch` (`true` for `hover`, `hover` after 75 ms, `click` on mousedown, `mount`, or an array), `cacheFor` (default 30 seconds, in milliseconds, a duration such as `'1m'`, or a `[stale, expire]` pair), and `cacheTags`.
 - Every [configuration](#configuration) prop, such as `slideover` or `maxWidth`. Props on `ModalLink` win over props on `Modal`, which win over the defaults.
-- Events: `start`, `success`, `error` (also when the server redirects to a non-modal page), `close`, `close-prevented`, `after-leave`, `focus`, `blur`, `prefetching`, and `prefetched`. `close` receives `{ reason, result }`, with the result the modal closed with. Other listeners, such as `@user-created` in Vue or `onUserCreated` in React, receive the events the modal emits.
+- Events: `start`, `success`, `error` (also when the server redirects to a non-modal page), `after-enter` (once the enter animation finished), `close`, `close-prevented`, `after-leave`, `focus`, `blur`, `prefetching`, and `prefetched`. `close` receives `{ reason, result }`, with the result the modal closed with. Other listeners, such as `@user-created` in Vue or `onUserCreated` in React, receive the events the modal emits.
 - A click with a modifier key or the middle button opens the URL in a new tab, like a regular link. The new tab loads it as a direct visit. A `ModalLink` rendered as a button always opens the modal.
 - An `href` of `#name` opens a [local modal](#local-modals).
 
 ### `Modal`
 
-Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props plus `close`, `resolve`, `loading`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, `titleId`, `descriptionId`, and `modalContext`, the same object `useModal()` returns:
+Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props plus `close`, `resolve`, `loading`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterEnter`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, `titleId`, `descriptionId`, and `modalContext`, the same object `useModal()` returns:
 
 ```vue
 <Modal v-slot="{ close, reload }">
@@ -275,7 +277,7 @@ Wraps the content of a modal page component. Add `slideover` for a slideover. It
 </Modal>
 ```
 
-- Events: `success`, `close` (with `{ reason, result }`), `close-prevented`, `focus`, `blur`, and `after-leave`, as `onSuccess` and so on in React. Other listeners receive the events the modal emits.
+- Events: `success`, `after-enter`, `close` (with `{ reason, result }`), `close-prevented`, `focus`, `blur`, and `after-leave`, as `onSuccess` and so on in React. Other listeners receive the events the modal emits.
 - A ref on `Modal` has the same methods and state, such as `modalRef.value.close()` in Vue or `modalRef.current.close()` in React.
 - `Modal` also takes every [configuration](#configuration) prop.
 - `title` and `description` props render a header with the title and description, and the dialog's `aria-labelledby` and `aria-describedby` point to them. For your own markup, use `<ModalTitle>` (an `h2`) and `<ModalDescription>` (a `p`) anywhere in the modal instead. One of each per modal.
@@ -313,7 +315,7 @@ Wraps the content of a modal page component. Add `slideover` for a slideover. It
 
 ### `HeadlessModal`
 
-Has the same props, slot props, events, and ref as `Modal`, but renders no dialog. A custom UI renders the dialog and backdrop, moves focus, locks scrolling, and handles the Esc key and outside clicks itself, only while `onTopOfStack` is true and as far as `config.closeExplicitly`, `config.closeOnEscape`, and `config.closeOnClickOutside` allow. Pass the reason to `close`, such as `close('escape')`. To tell listeners that it kept the modal open, it may call `emit('close-prevented', { reason, preventedBy })`. It focuses `config.initialFocus` and `config.finalFocus` itself, a selector, an element, or `null`. `HeadlessModal` sets the `data-inertiaui-modal-open` attribute on its own. Once `isOpen` turns `false`, play the leave transition, then call `afterLeave` to remove the modal from the stack. Set the dialog's `role` from `config.role`, and its `aria-labelledby` and `aria-describedby` to the `titleId` and `descriptionId` slot props. `ModalTitle` and `ModalDescription` render with those ids.
+Has the same props, slot props, events, and ref as `Modal`, but renders no dialog. A custom UI renders the dialog and backdrop, moves focus, locks scrolling, and handles the Esc key and outside clicks itself, only while `onTopOfStack` is true and as far as `config.closeExplicitly`, `config.closeOnEscape`, and `config.closeOnClickOutside` allow. Pass the reason to `close`, such as `close('escape')`. Call `afterEnter` once the enter transition finished, or the `after-enter` event never fires. To tell listeners that it kept the modal open, it may call `emit('close-prevented', { reason, preventedBy })`. It focuses `config.initialFocus` and `config.finalFocus` itself, a selector, an element, or `null`. `HeadlessModal` sets the `data-inertiaui-modal-open` attribute on its own. Once `isOpen` turns `false`, play the leave transition, then call `afterLeave` to remove the modal from the stack. Set the dialog's `role` from `config.role`, and its `aria-labelledby` and `aria-describedby` to the `titleId` and `descriptionId` slot props. `ModalTitle` and `ModalDescription` render with those ids.
 
 ### `useModal`
 
@@ -394,6 +396,7 @@ const modal = await visitModal('/users/create', {
     onStart: () => {},
     onSuccess: () => {},
     onError: (error) => {},
+    onAfterEnter: () => {},     // once the enter animation finished
     onClose: ({ reason, result }) => {},
     onAfterLeave: () => {},
     onClosePrevented: ({ reason, preventedBy }) => {},
@@ -621,6 +624,8 @@ putConfig({
         panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
         position: 'center',     // top, center, or bottom
         scroll: 'outside',      // the screen scrolls the whole modal
+        fullscreen: false,      // fill the screen, without margin, radius, border, or shadow
+        fullscreenBelow: false, // or a breakpoint, sm to 2xl, below which it fills the screen
     },
     slideover: {
         closeButton: true,
@@ -629,9 +634,11 @@ putConfig({
         closeOnEscape: true,
         maxWidth: 'sm',
         paddingClasses: 'p-iui-modal-slideover-padding',
-        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
-        position: 'right',      // left or right
+        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t',
+        position: 'right',      // left, right, top, or bottom
         scroll: 'inside',       // only the body scrolls, between the header and footer
+        fullscreen: false,
+        fullscreenBelow: false,
     },
 })
 
@@ -640,7 +647,9 @@ putConfig('modal.maxWidth', 'xl')
 
 `getConfig('modal.maxWidth')` reads an option, and `resetConfig()` restores the defaults. There is no `appElement` option.
 
-The per-modal props, on `ModalLink`, `Modal`, `HeadlessModal`, or the `config` option of `visitModal`, are `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `closeOnEscape`, `initialFocus`, `finalFocus`, `maxWidth` (`sm` to `7xl`), `position`, `paddingClasses`, `panelClasses`, `portal`, `blocking`, `stack`, `role` (`dialog` or `alertdialog`), and `scroll` (`outside` or `inside`). On `ModalLink`, a `role` other than these two stays on the link element. `initialFocus` is a selector of an element in the modal, or an element in it, to focus instead of the `autofocus` element or the first control, and falls back to them when nothing matches. `finalFocus` is a selector or an element on the page to focus once the modal closes, for when the trigger is gone, such as a deleted row, or never existed, such as on a direct visit. Vue templates may write them in kebab case, such as `:close-explicitly="true"`.
+The per-modal props, on `ModalLink`, `Modal`, `HeadlessModal`, or the `config` option of `visitModal`, are `slideover`, `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `closeOnEscape`, `initialFocus`, `finalFocus`, `maxWidth` (`sm` to `7xl`, or `full`), `position`, `paddingClasses`, `panelClasses`, `portal`, `blocking`, `stack`, `role` (`dialog` or `alertdialog`), `scroll` (`outside` or `inside`), `fullscreen`, and `fullscreenBelow` (`sm` to `2xl`, or `false` to opt out of a configured breakpoint). On `ModalLink`, a `role` other than these two stays on the link element. `initialFocus` is a selector of an element in the modal, or an element in it, to focus instead of the `autofocus` element or the first control, and falls back to them when nothing matches. `finalFocus` is a selector or an element on the page to focus once the modal closes, for when the trigger is gone, such as a deleted row, or never existed, such as on a direct visit. Vue templates may write them in kebab case, such as `:close-explicitly="true"`.
+
+A slideover at the `top` or `bottom` spans the width of the screen, ignores `maxWidth`, and takes its height from its content up to `--iui-modal-slideover-max-height`. With `maxWidth: 'full'`, a modal spans the screen minus its margin, and a left or right slideover keeps three quarters of the width. `fullscreen` fills the screen, and `fullscreenBelow: 'md'` does so only on screens narrower than Tailwind's `md` breakpoint, in CSS. Use `scroll: 'inside'` with them so the header and footer stay in view.
 
 `blocking: false` makes a non-modal dialog. The page stays interactive and scrollable, there is no backdrop, the Esc key works only while focus is inside the dialog, and outside clicks never close it.
 

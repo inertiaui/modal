@@ -25,6 +25,8 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     onSuccess?: () => void;
     onError?: (error: unknown) => void;
     onClose?: (event: ModalCloseEvent) => void;
+    /** The modal finished its enter transition. */
+    onAfterEnter?: () => void;
     onAfterLeave?: () => void;
     /** The modal is on top of the stack again. */
     onFocus?: () => void;
@@ -44,4 +46,4 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
  * A link that opens its URL, or a local modal with #name, in a modal. Clicks
  * with a modifier key or the middle button open the URL in a new tab.
  */
-export default function ModalLink({ href, method, data, headers, queryStringArrayFormat, as, navigate, replace, instant, progress, beforeClose, prefetch, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }: ModalLinkProps): import('react').ReactElement<any, string | import('react').JSXElementConstructor<any>>;
+export default function ModalLink({ href, method, data, headers, queryStringArrayFormat, as, navigate, replace, instant, progress, beforeClose, prefetch, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }: ModalLinkProps): import('react').ReactElement<any, string | import('react').JSXElementConstructor<any>>;

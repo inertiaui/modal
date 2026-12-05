@@ -103,7 +103,9 @@ var defaultConfig = () => ({
 		paddingClasses: "p-iui-modal-padding",
 		panelClasses: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal",
 		position: "center",
-		scroll: "outside"
+		scroll: "outside",
+		fullscreen: false,
+		fullscreenBelow: false
 	},
 	slideover: {
 		closeButton: true,
@@ -112,9 +114,11 @@ var defaultConfig = () => ({
 		closeOnEscape: true,
 		maxWidth: "sm",
 		paddingClasses: "p-iui-modal-slideover-padding",
-		panelClasses: "min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l",
+		panelClasses: "min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t",
 		position: "right",
-		scroll: "inside"
+		scroll: "inside",
+		fullscreen: false,
+		fullscreenBelow: false
 	}
 });
 var config = defaultConfig();
@@ -585,6 +589,8 @@ var Modal$1 = class {
 	closeEvent = null;
 	/** Set by the adapter while a component renders the modal and plays its transitions. */
 	mounted = false;
+	/** Whether the modal finished its enter transition, which the adapter reports with afterEnter(). */
+	entered = false;
 	/** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
 	portalContainer = null;
 	/** Set by the adapter while a ModalTitle renders: the id the aria-labelledby of the dialog points to. */
@@ -594,6 +600,7 @@ var Modal$1 = class {
 	listeners = /* @__PURE__ */ new Map();
 	beforeCloseCallbacks = /* @__PURE__ */ new Set();
 	closeCallbacks = [];
+	afterEnterCallbacks = [];
 	afterLeaveCallbacks = [];
 	polls = /* @__PURE__ */ new Set();
 	guards = /* @__PURE__ */ new Set();
@@ -617,6 +624,7 @@ var Modal$1 = class {
 			resolve: this.resolve.bind(this),
 			guard: this.guard.bind(this),
 			setOpen: this.setOpen.bind(this),
+			afterEnter: this.afterEnter.bind(this),
 			afterLeave: this.afterLeave.bind(this),
 			on: this.on.bind(this),
 			off: this.off.bind(this),
@@ -763,6 +771,8 @@ var Modal$1 = class {
 	}
 	startVisit(options) {
 		this.closed = new Promise((resolve) => this.resolveClosed = resolve);
+		this.entered = false;
+		this.afterEnterCallbacks = options.onAfterEnter ? [options.onAfterEnter] : [];
 		if (options.beforeClose) this.visitCleanups.push(this.onBeforeClose(options.beforeClose));
 		if (options.onClose) this.closeCallbacks.push(options.onClose);
 		if (options.onAfterLeave) this.afterLeaveCallbacks.push(options.onAfterLeave);
@@ -771,6 +781,15 @@ var Modal$1 = class {
 	}
 	setOpen(open) {
 		if (!open) this.close();
+	}
+	/**
+	* Called by the adapter once the enter transition finished. Only the first call counts.
+	*/
+	afterEnter() {
+		if (this.entered || this.state !== "open") return;
+		this.entered = true;
+		this.afterEnterCallbacks.splice(0).forEach((callback) => callback());
+		stack.notify();
 	}
 	/**
 	* Called by the adapter once the leave transition finished. Removes the modal from the stack.
@@ -1352,6 +1371,7 @@ function visitCallbacks(options) {
 		beforeClose: options.beforeClose,
 		onClose: options.onClose,
 		onClosePrevented: options.onClosePrevented,
+		onAfterEnter: options.onAfterEnter,
 		onAfterLeave: options.onAfterLeave,
 		listeners: options.listeners
 	};
@@ -1901,6 +1921,57 @@ function snapshotOf(page) {
 	return snapshot?.modals?.length ? snapshot : null;
 }
 //#endregion
+//#region ../common/motion.ts
+/**
+* Where a slideover comes in from, by its position.
+*/
+var slideFrom = {
+	left: ["translateX(-100%)", "translateX(0)"],
+	right: ["translateX(100%)", "translateX(0)"],
+	top: ["translateY(-100%)", "translateY(0)"],
+	bottom: ["translateY(100%)", "translateY(0)"]
+};
+/**
+* The keyframes, duration, and easing of a modal or slideover moving in or
+* out: the modal fades and zooms from 0.95, and the slideover slides in from
+* its side. The duration and easing come from the motion tokens of the theme
+* on the panel, with the defaults of the starter kits when they're missing.
+*/
+function motion(panel, slideover, position, show) {
+	const style = getComputedStyle(panel);
+	const [from, to] = slideFrom[position] ?? slideFrom.right;
+	const hidden = slideover ? { transform: from } : {
+		opacity: 0,
+		transform: "scale(0.95)"
+	};
+	const shown = slideover ? { transform: to } : {
+		opacity: 1,
+		transform: "scale(1)"
+	};
+	return {
+		keyframes: show ? [hidden, shown] : [shown, hidden],
+		duration: slideover ? durationToken(style, show ? "--iui-modal-slideover-duration-in" : "--iui-modal-slideover-duration-out", show ? 500 : 300) : durationToken(style, "--iui-modal-duration", 200),
+		easing: style.getPropertyValue(slideover ? "--iui-modal-slideover-easing" : "--iui-modal-easing").trim() || (slideover ? "ease-in-out" : "ease")
+	};
+}
+/**
+* The keyframes, duration, and easing of the backdrop fading in or out.
+*/
+function backdropMotion(backdrop, show) {
+	return {
+		keyframes: show ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+		duration: durationToken(getComputedStyle(backdrop), "--iui-modal-backdrop-duration", 150),
+		easing: "ease"
+	};
+}
+/**
+* A duration token in milliseconds, such as 200ms or 0.2s.
+*/
+function durationToken(style, name, fallback) {
+	const match = /^(\d*\.?\d+)(ms|s)$/.exec(style.getPropertyValue(name).trim());
+	return match ? Number(match[1]) * (match[2] === "s" ? 1e3 : 1) : fallback;
+}
+//#endregion
 //#region ../common/setup.ts
 /**
 * Wrap the app's page resolver so a modal page rendered as the main page,
@@ -1925,7 +1996,8 @@ function initialComponentFor(page, initialComponent, skeleton) {
 * the stack styles of the theme read. A cascading panel moves away from the
 * edge its modal is anchored to, so its free edge shows past the panels in
 * front of it: the top edge of a modal, the bottom edge of a modal at the
-* top, and the inner edge of a slideover.
+* top, and the inner edge of a slideover, which is the bottom edge of one at
+* the top and the top edge of one at the bottom.
 */
 var panels = /* @__PURE__ */ new Map();
 var frame = null;
@@ -1980,7 +2052,7 @@ function layout() {
 		if (!current) return;
 		const { element } = current.panel;
 		const depth = open.length - 1 - index;
-		const front = measured.slice(index + 1).flatMap((above) => above && above.edge === current.edge ? [above.rect[current.edge]] : []);
+		const front = measured.slice(index + 1).flatMap((above) => above && above.edge === current.edge && (above.panel.slideover || !current.panel.slideover) ? [above.rect[current.edge]] : []);
 		const leading = current.edge === "top" || current.edge === "left";
 		const own = current.rect[current.edge];
 		const offset = front.length === 0 ? 0 : leading ? Math.max(0, own - Math.min(...front)) : Math.max(0, Math.max(...front) - own);
@@ -1990,9 +2062,18 @@ function layout() {
 		element.style.setProperty("--iui-modal-stack-offset", `${Math.round(offset)}px`);
 	});
 }
+/**
+* The free edge of a panel, opposite the edge of the screen a slideover is anchored to.
+*/
+var slideoverEdges = {
+	left: "right",
+	right: "left",
+	top: "bottom",
+	bottom: "top"
+};
 function edgeOf({ element, slideover }) {
-	const position = element.dataset.position;
-	if (slideover) return position === "left" ? "right" : "left";
+	const position = element.dataset.position ?? "";
+	if (slideover) return slideoverEdges[position] ?? "left";
 	return position === "top" ? "bottom" : "top";
 }
 /**
@@ -2049,6 +2130,7 @@ function viewOf(modal) {
 	const key = [
 		modal.state,
 		modal.loading,
+		modal.entered,
 		modal.page,
 		modal.props,
 		modal.config,
@@ -2164,6 +2246,7 @@ var lifecycleProps = new Set([
 	"onClose",
 	"onFocus",
 	"onBlur",
+	"onAfterEnter",
 	"onAfterLeave"
 ]);
 /**
@@ -2197,7 +2280,9 @@ function resolveConfig(modal, props) {
 		portal: options.portal ?? props.portal ?? getConfig("portal"),
 		stack: options.stack ?? props.stack ?? getConfig("stack"),
 		role: options.role ?? props.role ?? getConfig("role"),
-		scroll: pick("scroll")
+		scroll: pick("scroll"),
+		fullscreen: pick("fullscreen"),
+		fullscreenBelow: pick("fullscreenBelow")
 	};
 }
 function HeadlessModalEntry({ modal, props, children, onConfig }) {
@@ -2229,6 +2314,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		return () => off.forEach((callback) => callback());
 	}, [modal, listeners.join()]);
 	const succeeded = useRef(false);
+	const entered = useRef(false);
 	const wasOpen = useRef(modal.isOpen);
 	const wasOnTop = useRef(modal.onTopOfStack);
 	const wasClosed = useRef(modal.state === "closed");
@@ -2236,6 +2322,10 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		if (modal.isOpen && (!succeeded.current || !wasOpen.current)) {
 			succeeded.current = true;
 			propsRef.current.onSuccess?.();
+		}
+		if (modal.entered && !entered.current) {
+			entered.current = true;
+			propsRef.current.onAfterEnter?.();
 		}
 		if (wasOpen.current && !modal.isOpen) propsRef.current.onClose?.(modal.closeEvent);
 		if (modal.isOpen && wasOpen.current && wasOnTop.current !== modal.onTopOfStack) (modal.onTopOfStack ? propsRef.current.onFocus : propsRef.current.onBlur)?.();
@@ -2254,6 +2344,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		loading: view.loading,
 		close: view.close,
 		resolve: view.resolve,
+		afterEnter: view.afterEnter,
 		afterLeave: view.afterLeave,
 		setOpen: view.setOpen,
 		reload: view.reload,
@@ -2631,12 +2722,57 @@ var maxWidthClasses = {
 	"4xl": "sm:max-w-iui-modal-4xl",
 	"5xl": "sm:max-w-iui-modal-5xl",
 	"6xl": "sm:max-w-iui-modal-6xl",
-	"7xl": "sm:max-w-iui-modal-7xl"
+	"7xl": "sm:max-w-iui-modal-7xl",
+	full: "sm:max-w-iui-modal-full"
 };
 var modalPositionClasses = {
 	top: "items-start",
 	center: "items-center",
 	bottom: "items-end"
+};
+var slideoverPositionClasses = {
+	left: "justify-start",
+	right: "justify-end",
+	top: "items-start overflow-hidden",
+	bottom: "items-end overflow-hidden"
+};
+/**
+* The classes that make a modal fill the screen, always or below a breakpoint,
+* written out in full so Tailwind finds them. They're important, so they win
+* over the max width, the padding around a modal, and the panel classes. The
+* wrapper stretches to the height of the screen, and the panel grows into it.
+*/
+var fullscreenClasses = {
+	always: {
+		container: "p-0!",
+		wrapper: "flex w-full! max-w-none! max-h-none! flex-col self-stretch",
+		panel: "grow rounded-none! border-0! shadow-none!"
+	},
+	sm: {
+		container: "max-sm:p-0!",
+		wrapper: "max-sm:flex max-sm:w-full! max-sm:max-w-none! max-sm:max-h-none! max-sm:flex-col max-sm:self-stretch",
+		panel: "max-sm:grow max-sm:rounded-none! max-sm:border-0! max-sm:shadow-none!"
+	},
+	md: {
+		container: "max-md:p-0!",
+		wrapper: "max-md:flex max-md:w-full! max-md:max-w-none! max-md:max-h-none! max-md:flex-col max-md:self-stretch",
+		panel: "max-md:grow max-md:rounded-none! max-md:border-0! max-md:shadow-none!"
+	},
+	lg: {
+		container: "max-lg:p-0!",
+		wrapper: "max-lg:flex max-lg:w-full! max-lg:max-w-none! max-lg:max-h-none! max-lg:flex-col max-lg:self-stretch",
+		panel: "max-lg:grow max-lg:rounded-none! max-lg:border-0! max-lg:shadow-none!"
+	},
+	xl: {
+		container: "max-xl:p-0!",
+		wrapper: "max-xl:flex max-xl:w-full! max-xl:max-w-none! max-xl:max-h-none! max-xl:flex-col max-xl:self-stretch",
+		panel: "max-xl:grow max-xl:rounded-none! max-xl:border-0! max-xl:shadow-none!"
+	},
+	"2xl": {
+		container: "max-2xl:p-0!",
+		wrapper: "max-2xl:flex max-2xl:w-full! max-2xl:max-w-none! max-2xl:max-h-none! max-2xl:flex-col max-2xl:self-stretch",
+		panel: "max-2xl:grow max-2xl:rounded-none! max-2xl:border-0! max-2xl:shadow-none!"
+	}
 };
 var focusableSelector = [
 	"a[href]",
@@ -2726,25 +2862,21 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 			if (prefersReducedMotion() || visible && quiet.current) {
 				quiet.current = false;
 				setEntered(visible);
+				if (visible) modal.afterEnter();
 				return visible ? void 0 : afterModalsAbove(modal);
 			}
-			const { slideover, position } = configRef.current;
-			const hidden = slideover ? { transform: `translateX(${position === "left" ? "-100%" : "100%"})` } : {
-				opacity: 0,
-				transform: "scale(0.95)"
-			};
-			const shown = slideover ? { transform: "translateX(0)" } : {
-				opacity: 1,
-				transform: "scale(1)"
-			};
-			const animation = animate(wrapper, visible ? [hidden, shown] : [shown, hidden], {
-				duration: slideover ? visible ? 500 : 300 : 200,
-				easing: slideover ? "ease-in-out" : "ease",
+			const { keyframes, duration, easing } = motion(panelRef.current ?? wrapper, configRef.current.slideover, configRef.current.position, visible);
+			const animation = animate(wrapper, keyframes, {
+				duration,
+				easing,
 				fill: visible ? "none" : "forwards"
 			});
 			if (!visible) return Promise.all([animation, afterModalsAbove(modal)]);
 			return animation.then(() => {
-				if (modal.isOpen) setEntered(true);
+				if (modal.isOpen) {
+					setEntered(true);
+					modal.afterEnter();
+				}
 			});
 		}
 	}));
@@ -2795,6 +2927,8 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 	const type = slideover ? "slideover" : "modal";
 	const Element = controller.native ? "dialog" : "div";
 	const inside = config.scroll === "inside";
+	const vertical = slideover && (position === "top" || position === "bottom");
+	const fullscreen = (config.fullscreen ? fullscreenClasses.always : config.fullscreenBelow ? fullscreenClasses[config.fullscreenBelow] : null) ?? {};
 	const hasHeader = Boolean(title || description || header);
 	const hasParts = inside || hasHeader || Boolean(footer);
 	return createPortal(/* @__PURE__ */ jsxs(Element, {
@@ -2816,17 +2950,18 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 			if (outside && blocking && modal.isOpen && modal.onTopOfStack) dismiss(modal, "outside", configRef.current, panelRef.current);
 		},
 		children: [/* @__PURE__ */ jsx("div", {
-			className: slideover ? "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto" : "im-modal-container fixed inset-0 overflow-y-auto p-4",
+			className: cx(slideover ? "im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto" : "im-modal-container fixed inset-0 overflow-y-auto p-4", fullscreen.container),
 			children: /* @__PURE__ */ jsx("div", {
-				className: cx(`im-${type}-positioner flex`, inside ? "h-full" : "min-h-full", slideover ? position === "left" ? "justify-start" : "justify-end" : cx("justify-center", modalPositionClasses[position] ?? "items-center")),
+				className: cx(`im-${type}-positioner flex`, inside ? "h-full" : "min-h-full", slideover ? slideoverPositionClasses[position] ?? slideoverPositionClasses.right : cx("justify-center", modalPositionClasses[position] ?? "items-center")),
 				children: /* @__PURE__ */ jsx("div", {
 					ref: wrapperRef,
-					className: cx(`im-${type}-wrapper`, slideover ? "flex w-3/4" : "w-full", inside && !slideover && "flex max-h-full flex-col", maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"], !blocking && "pointer-events-auto"),
+					className: cx(`im-${type}-wrapper`, slideover ? vertical ? "flex w-full" : "flex w-3/4" : "w-full", inside && !slideover && "flex max-h-full flex-col", inside && vertical && "max-h-(--iui-modal-slideover-max-height)", !vertical && (maxWidthClasses[config.maxWidth] ?? maxWidthClasses[slideover ? "sm" : "lg"]), fullscreen.wrapper, !blocking && "pointer-events-auto"),
 					children: /* @__PURE__ */ jsxs("div", {
 						ref: panelRef,
 						tabIndex: -1,
-						className: cx(`im-${type}-content relative outline-none`, slideover && "w-full", hasParts && "flex min-h-0 flex-col gap-4", config.paddingClasses, config.panelClasses),
+						className: cx(`im-${type}-content relative outline-none`, slideover && "w-full", hasParts && "flex min-h-0 flex-col gap-4", config.paddingClasses, config.panelClasses, fullscreen.panel),
 						"data-position": position,
+						"data-state": view.isOpen ? "open" : "closed",
 						"data-stack": config.stack,
 						"data-inertiaui-modal-entered": entered,
 						children: [
@@ -2921,7 +3056,9 @@ var configProps = [
 	"panelClasses",
 	"stack",
 	"role",
-	"scroll"
+	"scroll",
+	"fullscreen",
+	"fullscreenBelow"
 ];
 /**
 * Whether the role is one of a dialog. Any other role, such as menuitem, belongs to the link itself.
@@ -2935,7 +3072,7 @@ function prefetchModes(prefetch) {
 * A link that opens its URL, or a local modal with #name, in a modal. Clicks
 * with a modifier key or the middle button open the URL in a new tab.
 */
-function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringArrayFormat = "brackets", as = "a", navigate, replace, instant = false, progress, beforeClose, prefetch: prefetch$1 = false, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }) {
+function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringArrayFormat = "brackets", as = "a", navigate, replace, instant = false, progress, beforeClose, prefetch: prefetch$1 = false, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }) {
 	const [loading, setLoading] = useState(false);
 	const [modal, setModal] = useState(null);
 	const hoverTimeout = useRef(null);
@@ -2950,6 +3087,7 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 	});
 	const latest = useRef({
 		onClose,
+		onAfterEnter,
 		onAfterLeave,
 		onFocus,
 		onBlur,
@@ -2957,6 +3095,7 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 	});
 	latest.current = {
 		onClose,
+		onAfterEnter,
 		onAfterLeave,
 		onFocus,
 		onBlur,
@@ -2981,6 +3120,8 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 	useOnTopOfStack(modal, (onTop) => (onTop ? latest.current.onFocus : latest.current.onBlur)?.());
 	const open = () => {
 		if (!href.startsWith("#")) setLoading(true);
+		let resolved = false;
+		let entered = false;
 		visitModal(href, {
 			method,
 			data,
@@ -2995,6 +3136,10 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 			listeners: Object.fromEntries(Object.keys(listeners).map((event) => [event, (...args) => latest.current.listeners[event]?.(...args)])),
 			onStart,
 			onClose: (event) => latest.current.onClose?.(event),
+			onAfterEnter: () => {
+				entered = true;
+				if (resolved) latest.current.onAfterEnter?.();
+			},
 			onAfterLeave: () => {
 				setModal(null);
 				latest.current.onAfterLeave?.();
@@ -3003,6 +3148,8 @@ function ModalLink({ href, method = "get", data = {}, headers = {}, queryStringA
 			if (opened.isOpen) {
 				setModal(opened);
 				onSuccess?.();
+				resolved = true;
+				if (entered) latest.current.onAfterEnter?.();
 			}
 		}).catch((error) => onError?.(error)).finally(() => setLoading(false));
 	};
@@ -3225,9 +3372,10 @@ function Backdrop() {
 			setShown(visible);
 			return;
 		}
-		animate(element, visible ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], {
-			duration: 150,
-			easing: "ease",
+		const { keyframes, duration, easing } = backdropMotion(element, visible);
+		animate(element, keyframes, {
+			duration,
+			easing,
 			fill: visible ? "none" : "forwards"
 		}).then(() => {
 			if (!backdropVisible()) setShown(false);
@@ -3241,7 +3389,8 @@ function Backdrop() {
 		ref,
 		className: "im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50",
 		hidden: !shown,
-		"aria-hidden": "true"
+		"aria-hidden": "true",
+		"data-state": visible ? "open" : "closed"
 	}), portalTarget(getConfig("portal"))) : null;
 }
 //#endregion

@@ -8,6 +8,7 @@ The `HeadlessModal` component provides the following slot props:
 
 | Prop | Description |
 | --- | --- |
+| `afterEnter` | Function to call once your enter transition has finished, which emits the `after-enter` event |
 | `afterLeave` | Function to call once your leave transition has finished, which removes the modal from the stack |
 | `close` | Function to [close](/v4/close-modal) the modal |
 | `config` | The [configuration](/v4/configuration) of the modal |
@@ -123,6 +124,8 @@ The `HeadlessModal` component keeps the modal in the stack, and the [`useModal`]
 Only the top modal should respond to the `Esc` key and outside clicks, which `onTopOfStack` tells you, and only as far as the `closeExplicitly`, `closeOnEscape`, and `closeOnClickOutside` options of `config` allow. Pass the matching [close reason](/v4/close-modal#close-reasons) to `close`, such as `close('escape')`, so [before-close callbacks](/v4/close-modal#before-close) know why the modal closes. When your UI keeps the modal open, you may let listeners know with `emit('close-prevented', { reason: 'escape', preventedBy: 'closeOnEscape' })`, the event of [Prevented Closes](/v4/close-modal#prevented-closes).
 
 The `initialFocus` and `finalFocus` options of `config` hold the [elements to focus](/v4/configuration#initial-focus) once the modal opens and closes, as a selector or an element, or `null`. The `data-inertiaui-modal-open` attribute of the [`<html>` element](/v4/styling#open-modals) needs nothing from your UI, as `HeadlessModal` sets it.
+
+Once your UI has played its enter transition, call `afterEnter`, so listeners of the `after-enter` event know the modal is in place. Without a call to `afterEnter`, the event never fires.
 
 Once the modal closes, `isOpen` turns `false`, so your UI may play its leave transition. The modal keeps rendering until you call `afterLeave`, once the transition has finished. The modal then leaves the stack, and `shouldRender` turns `false`.
 

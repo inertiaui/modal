@@ -23,6 +23,7 @@ export interface ModalOptions {
     beforeClose?: BeforeCloseCallback;
     onClose?: (event: ModalCloseEvent) => void;
     onClosePrevented?: (event: ClosePreventedEvent) => void;
+    onAfterEnter?: () => void;
     onAfterLeave?: () => void;
     listeners?: Record<string, ModalEventListener>;
 }
@@ -59,6 +60,8 @@ export declare class Modal {
     closeEvent: ModalCloseEvent | null;
     /** Set by the adapter while a component renders the modal and plays its transitions. */
     mounted: boolean;
+    /** Whether the modal finished its enter transition, which the adapter reports with afterEnter(). */
+    entered: boolean;
     /** Set by the adapter: an element inside the dialog that popovers can render into, so they show above it. */
     portalContainer: HTMLElement | null;
     /** Set by the adapter while a ModalTitle renders: the id the aria-labelledby of the dialog points to. */
@@ -68,6 +71,7 @@ export declare class Modal {
     protected listeners: Map<string, Set<ModalEventListener>>;
     protected beforeCloseCallbacks: Set<BeforeCloseCallback>;
     protected closeCallbacks: Array<(event: ModalCloseEvent) => void>;
+    protected afterEnterCallbacks: Array<() => void>;
     protected afterLeaveCallbacks: Array<() => void>;
     protected polls: Set<number>;
     protected guards: Set<() => boolean>;
@@ -129,6 +133,10 @@ export declare class Modal {
     reopen(options: ModalOptions): void;
     protected startVisit(options: ModalOptions): void;
     setOpen(open: boolean): void;
+    /**
+     * Called by the adapter once the enter transition finished. Only the first call counts.
+     */
+    afterEnter(): void;
     /**
      * Called by the adapter once the leave transition finished. Removes the modal from the stack.
      */

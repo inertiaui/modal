@@ -51,7 +51,11 @@ describe('HeadlessModal', () => {
             config: { slideover: false, maxWidth: 'xl', closeButton: true, blocking: true, position: 'center' },
         })
 
-        // Without a transition of its own, a headless modal leaves once its UI calls afterLeave
+        // Without a transition of its own, a headless modal enters once its UI calls afterEnter, and leaves once it calls afterLeave
+        expect(modal.entered).toBe(false)
+        await act(async () => received!.afterEnter())
+        expect(modal.entered).toBe(true)
+
         await act(async () => void received!.close())
         expect(modal.state).toBe('closing')
 
@@ -138,6 +142,7 @@ describe('HeadlessModal', () => {
                 onBlur={log('blur')}
                 onFocus={log('focus')}
                 onClose={log('close')}
+                onAfterEnter={log('after-enter')}
                 onAfterLeave={log('after-leave')}
             >
                 Parent
@@ -155,7 +160,7 @@ describe('HeadlessModal', () => {
         await act(async () => void child.close())
         await act(async () => void parent.close())
 
-        expect(events).toEqual(['success', 'blur', 'saved Ann', 'focus', 'close', 'after-leave'])
+        expect(events).toEqual(['success', 'after-enter', 'blur', 'saved Ann', 'focus', 'close', 'after-leave'])
     })
 
     it('renders the props of a reload in components that use useModal(), and in children that get the modal', async () => {

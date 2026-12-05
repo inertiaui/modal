@@ -69,6 +69,7 @@ export default function CreateUserModal() {
 
 The `Modal` component emits several events that you may listen to:
 
+- `after-enter`: Triggered once the modal has finished its enter animation.
 - `after-leave`: Triggered after the modal has been removed from the DOM.
 - `blur`: Triggered when the modal loses focus because another modal opened on top of it.
 - `close`: Triggered when the modal closes. It receives the `reason` and the `result` the modal closed with, as described in [Closing With a Result](/v4/close-modal#closing-with-a-result).
@@ -756,10 +757,32 @@ export default function UserIndex() {
 
 :::
 
-Then there are the `close` and `after-leave` events. The `close` event fires when the modal closes, and the `after-leave` event fires after the modal has been removed from the DOM. The `close` event receives the `reason` and the `result` the modal closed with, so a modal may [hand a value back](/v4/close-modal#closing-with-a-result) to the page or the modal that opened it. The `close-prevented` event fires when the `Esc` key or a click outside didn't close the modal, as described in [Prevented Closes](/v4/close-modal#prevented-closes).
+Then there are the `after-enter`, `close`, and `after-leave` events. The `after-enter` event fires once the modal has finished its enter animation, the `close` event fires when the modal closes, and the `after-leave` event fires after the modal has been removed from the DOM. The `close` event receives the `reason` and the `result` the modal closed with, so a modal may [hand a value back](/v4/close-modal#closing-with-a-result) to the page or the modal that opened it. The `close-prevented` event fires when the `Esc` key or a click outside didn't close the modal, as described in [Prevented Closes](/v4/close-modal#prevented-closes):
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/reports/sales" @after-enter="drawChart">
+        <!-- ... -->
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function ReportIndex() {
+    return (
+        <ModalLink href="/reports/sales" onAfterEnter={() => drawChart()}>
+            {/* ... */}
+        </ModalLink>
+    );
+}
+```
+
+:::
 
 > [!WARNING] ModalLink Events and Browser Navigation
-> A modal that the Forward button reopens, or that a direct visit opened, isn't linked to a `ModalLink`. Closing such a modal doesn't trigger the `close` and `after-leave` events of the link that first opened it.
+> A modal that the Forward button reopens, or that a direct visit opened, isn't linked to a `ModalLink`. Such a modal doesn't trigger the `after-enter`, `close`, and `after-leave` events of the link that first opened it.
 
 ### Customizing
 
@@ -886,6 +909,7 @@ visitModal('/users/create', {
     onStart: () => console.log('Start visiting modal'),
     onSuccess: () => console.log('Modal visit successful'),
     onError: () => console.log('Modal visit failed'),
+    onAfterEnter: () => console.log('Modal finished its enter animation'),
     onClose: ({ reason, result }) => console.log('Modal closed'),
     onAfterLeave: () => console.log('Modal removed from DOM'),
     onClosePrevented: ({ reason, preventedBy }) => console.log('Modal stayed open'),

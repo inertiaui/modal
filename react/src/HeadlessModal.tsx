@@ -16,7 +16,7 @@ import {
 import { ModalConfigContext, ModalContext, useModalView, useStackModals } from './context'
 import type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig } from './types'
 
-const lifecycleProps = new Set(['onSuccess', 'onClose', 'onFocus', 'onBlur', 'onAfterLeave'])
+const lifecycleProps = new Set(['onSuccess', 'onClose', 'onFocus', 'onBlur', 'onAfterEnter', 'onAfterLeave'])
 
 /**
  * Props such as onUserUpdated, which listen to events the modal emits.
@@ -54,6 +54,8 @@ export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalCon
         stack: options.stack ?? props.stack ?? (getConfig('stack') as StackStyle),
         role: options.role ?? props.role ?? (getConfig('role') as ModalRole),
         scroll: pick('scroll'),
+        fullscreen: pick('fullscreen'),
+        fullscreenBelow: pick('fullscreenBelow'),
     }
 }
 
@@ -114,6 +116,8 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
     }, [modal, listeners.join()])
 
     const succeeded = useRef(false)
+    // A dialog without animations enters in its layout effect, before this effect runs the first time
+    const entered = useRef(false)
     const wasOpen = useRef(modal.isOpen)
     const wasOnTop = useRef(modal.onTopOfStack)
     const wasClosed = useRef(modal.state === 'closed')
@@ -123,6 +127,11 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
         if (modal.isOpen && (!succeeded.current || !wasOpen.current)) {
             succeeded.current = true
             propsRef.current.onSuccess?.()
+        }
+
+        if (modal.entered && !entered.current) {
+            entered.current = true
+            propsRef.current.onAfterEnter?.()
         }
 
         if (wasOpen.current && !modal.isOpen) {
@@ -153,6 +162,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
         loading: view.loading,
         close: view.close,
         resolve: view.resolve,
+        afterEnter: view.afterEnter,
         afterLeave: view.afterLeave,
         setOpen: view.setOpen,
         reload: view.reload,

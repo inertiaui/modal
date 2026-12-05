@@ -1,11 +1,12 @@
 export declare function maxWidthClass(maxWidth: string, fallback: string): string;
 export declare function positionClass(slideover: boolean, position: string): string;
 /**
- * The keyframes, duration, and easing of a modal or slideover moving in or out:
- * the modal fades and zooms from 0.95, and the slideover slides in from its side.
+ * Whether the slideover comes in from the top or bottom, spanning the width of the screen.
  */
-export declare function motion(slideover: boolean, fromStart: boolean, show: boolean): {
-    keyframes: Keyframe[];
-    duration: number;
-    easing: string;
-};
+export declare function isVertical(position: string): boolean;
+export interface FullscreenClasses {
+    container: string;
+    wrapper: string;
+    panel: string;
+}
+export declare function fullscreenClass(fullscreen: boolean, below: string | false): FullscreenClasses;

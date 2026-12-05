@@ -25,6 +25,8 @@ class ModalConfig implements Arrayable
         protected ?bool $closeOnEscape = null,
         protected ?string $initialFocus = null,
         protected ?string $finalFocus = null,
+        protected ?bool $fullscreen = null,
+        protected string|false|null $fullscreenBelow = null,
     ) {
         //
     }
@@ -142,11 +144,37 @@ class ModalConfig implements Arrayable
      */
     public function maxWidth(?string $maxWidth): self
     {
-        if (! in_array($maxWidth, ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl'], true)) {
-            throw new InvalidArgumentException('Invalid max width provided. Please use a value between sm and 7xl.');
+        if (! in_array($maxWidth, ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', 'full'], true)) {
+            throw new InvalidArgumentException('Invalid max width provided. Please use a value between sm and 7xl, or full.');
         }
 
         $this->maxWidth = $maxWidth;
+
+        return $this;
+    }
+
+    /**
+     * Determines if the modal fills the screen, without the margin, radius,
+     * and border around its panel.
+     */
+    public function fullscreen(?bool $fullscreen = true): self
+    {
+        $this->fullscreen = $fullscreen;
+
+        return $this;
+    }
+
+    /**
+     * Makes the modal fill the screen below a Tailwind breakpoint, from sm to
+     * 2xl. False keeps it from filling the screen at any width.
+     */
+    public function fullscreenBelow(string|false|null $breakpoint): self
+    {
+        if (is_string($breakpoint) && ! in_array($breakpoint, ['sm', 'md', 'lg', 'xl', '2xl'], true)) {
+            throw new InvalidArgumentException('Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl.');
+        }
+
+        $this->fullscreenBelow = $breakpoint;
 
         return $this;
     }
@@ -215,7 +243,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Positions the modal at the bottom of the screen
+     * Positions the modal, or the slideover, at the bottom of the screen
      */
     public function bottom(): self
     {
@@ -247,7 +275,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Positions the modal at the top of the screen
+     * Positions the modal, or the slideover, at the top of the screen
      */
     public function top(): self
     {
@@ -277,6 +305,8 @@ class ModalConfig implements Arrayable
             'stack' => $this->stack,
             'role' => $this->role?->value,
             'scroll' => $this->scroll?->value,
+            'fullscreen' => $this->fullscreen,
+            'fullscreenBelow' => $this->fullscreenBelow,
         ];
     }
 }

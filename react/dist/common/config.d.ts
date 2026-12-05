@@ -1,4 +1,4 @@
-import { ConfirmCallback, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types';
+import { ConfirmCallback, ModalBreakpoint, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types';
 export interface ModalTypeConfig {
     closeButton: boolean;
     closeExplicitly: boolean;
@@ -9,6 +9,8 @@ export interface ModalTypeConfig {
     panelClasses: string;
     position: string;
     scroll: ModalScroll;
+    fullscreen: boolean;
+    fullscreenBelow: ModalBreakpoint | false;
 }
 export interface ModalConfig {
     type: 'modal' | 'slideover';

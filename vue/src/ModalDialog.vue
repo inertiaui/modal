@@ -27,12 +27,12 @@ const focusableSelector = [
 import { animate, cancelAnimations, createDialogController, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 
-import { dismiss, focusTarget, getConfig, stack, trackPanel } from '../../common'
+import { dismiss, focusTarget, getConfig, motion, stack, trackPanel } from '../../common'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
 import { useStackVersion, type InternalModalContext } from './context'
 import { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
-import { maxWidthClass, motion, positionClass } from './styles'
+import { fullscreenClass, isVertical, maxWidthClass, positionClass } from './styles'
 
 const props = defineProps<{ context: InternalModalContext; title?: string; description?: string }>()
 const slots = useSlots()
@@ -43,6 +43,9 @@ const config = context.config
 const slideover = computed(() => config.value.slideover)
 const type = computed(() => (slideover.value ? 'slideover' : 'modal'))
 const inside = computed(() => config.value.scroll === 'inside')
+// A slideover at the top or bottom spans the width of the screen, and takes its height from its content
+const vertical = computed(() => slideover.value && isVertical(config.value.position))
+const fullscreen = computed(() => fullscreenClass(config.value.fullscreen, config.value.fullscreenBelow))
 const version = useStackVersion()
 const labelledBy = computed(() => (version.value, modal.labelledBy ?? undefined))
 const describedBy = computed(() => (version.value, modal.describedBy ?? undefined))
@@ -101,7 +104,7 @@ async function transition(visible: boolean): Promise<void> {
         cancelAnimations(wrapper)
 
         if (!prefersReducedMotion() && !quiet) {
-            const { keyframes, duration, easing } = motion(slideover.value, config.value.position === 'left', visible)
+            const { keyframes, duration, easing } = motion(panelEl.value ?? wrapper, slideover.value, config.value.position, visible)
 
             // Leave no transform behind once it's in, as that would trap fixed elements in the panel
             await animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
@@ -115,6 +118,7 @@ async function transition(visible: boolean): Promise<void> {
         await afterModalsAbove()
     } else if (run === transitions && modal.isOpen) {
         entered.value = true
+        modal.afterEnter()
     }
 }
 
@@ -346,20 +350,23 @@ onBeforeUnmount(() => {
             @close="onNativeClose"
         >
             <div
-                :class="
+                :class="[
                     slideover
                         ? 'im-slideover-container fixed inset-0 overflow-x-hidden overflow-y-auto'
-                        : 'im-modal-container fixed inset-0 overflow-y-auto p-4'
-                "
+                        : 'im-modal-container fixed inset-0 overflow-y-auto p-4',
+                    fullscreen.container,
+                ]"
             >
                 <div :class="[`im-${type}-positioner flex`, inside ? 'h-full' : 'min-h-full', positionClass(slideover, config.position)]">
                     <div
                         ref="wrapperEl"
                         :class="[
                             `im-${type}-wrapper`,
-                            slideover ? 'flex w-3/4' : 'w-full',
+                            slideover ? (vertical ? 'flex w-full' : 'flex w-3/4') : 'w-full',
                             inside && !slideover && 'flex max-h-full flex-col',
-                            maxWidthClass(config.maxWidth, slideover ? 'sm' : 'lg'),
+                            inside && vertical && 'max-h-(--iui-modal-slideover-max-height)',
+                            !vertical && maxWidthClass(config.maxWidth, slideover ? 'sm' : 'lg'),
+                            fullscreen.wrapper,
                             !blocking && 'pointer-events-auto',
                         ]"
                     >
@@ -372,8 +379,10 @@ onBeforeUnmount(() => {
                                 hasParts() && 'flex min-h-0 flex-col gap-4',
                                 config.paddingClasses,
                                 config.panelClasses,
+                                fullscreen.panel,
                             ]"
                             :data-position="config.position"
+                            :data-state="context.isOpen.value ? 'open' : 'closed'"
                             :data-stack="config.stack"
                             :data-inertiaui-modal-entered="entered"
                         >

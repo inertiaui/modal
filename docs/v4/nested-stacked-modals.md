@@ -208,6 +208,7 @@ export default function EditUser() {
 
 Instead of emitting your own events, you may listen to these built-in events on the `ModalLink` component:
 
+- `after-enter`: Triggered once the modal has finished its enter transition.
 - `close`: Triggered when the modal closes.
 - `after-leave`: Triggered after the modal has closed, its transition has ended, and it has been removed from the DOM.
 - `blur`: Triggered when another modal opens on top of the modal, so it's no longer the top modal.
