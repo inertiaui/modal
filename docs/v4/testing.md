@@ -170,6 +170,17 @@ app.post("/roles")
 
 :::
 
+When you pass [`levels`](/v4/close-modal#closing-from-the-server) or a [`result`](/v4/close-modal#returning-a-result), the value is an array instead. It holds the number of `levels` to close, or `'all' => true` for every modal, and the `result` when there is one. To assert a single part of the instruction, such as the result, you may use dot notation:
+
+```php
+use App\Models\Role;
+use InertiaUI\Modal\ModalServiceProvider;
+
+$this->post(route('roles.store'), ['name' => 'Editor'])
+    ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE.'.levels', 1)
+    ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE.'.result.id', Role::firstWhere('name', 'Editor')->id);
+```
+
 ## Browser Testing
 
 Browser tests written with [Pest's browser testing](https://pestphp.com/docs/browser-testing) need to wait until a modal has opened before they interact with it. The `PestModalHelpers` class returns CSS selectors for this. Each method takes the modal's position in the stack, starting at `0` for the bottom modal:

@@ -1,6 +1,6 @@
 # Close Modal
 
-Modals and slideovers close in several ways: through the close button, the `Esc` key, a click outside the modal, the browser's Back button, your own code, or an instruction from the server. This page covers each of them, how to keep a modal open with a before-close callback, and how a modal lets the user know that it stays open.
+Modals and slideovers close in several ways: through the close button, the `Esc` key, a click outside the modal, the browser's Back button, your own code, or an instruction from the server. This page covers each of them, how a modal hands a result back to the code that opened it, how to keep a modal open with a before-close callback or a guard for unsaved changes, and how a modal lets the user know that it stays open.
 
 ## Closing From the Client
 
@@ -76,6 +76,83 @@ A child component of the modal may also close it with the `close` method of the 
 
 Closing a modal also closes the modals stacked on top of it, starting with the top one. The `close` method returns a promise that resolves to `false` when a [before-close callback](#before-close) kept one of them open.
 
+## Closing With a Result
+
+A modal may hand a value back to the code that opened it, such as the role a nested modal created, so the modal beneath it may select that role. To close the modal with a result, call its `resolve` method with the value:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <Modal v-slot="{ resolve }">
+        <button type="button" @click="resolve({ id: 5, name: 'Editor' })">Use this role</button>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function ChooseRole() {
+    return (
+        <Modal>
+            {({ resolve }) => (
+                <button type="button" onClick={() => resolve({ id: 5, name: 'Editor' })}>Use this role</button>
+            )}
+        </Modal>
+    );
+}
+```
+
+:::
+
+The `resolve` method closes the modal with the `programmatic` [close reason](#close-reasons). To close with another reason, pass the value as the `result` option of the `close` method, such as `close('close-button', { result: false })`. A ref and the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function have both methods as well.
+
+The opener receives an object with the `reason` the modal closed with and its `result`, which is `undefined` when the modal closed without one. The `close` event of the `ModalLink` component receives this object:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { ref } from 'vue'
+
+const roleId = ref(null)
+</script>
+
+<template>
+    <ModalLink href="/roles/create" @close="({ result }) => result && (roleId = result.id)">
+        Add Role
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+import { useState } from 'react'
+
+export default function EditUser() {
+    const [roleId, setRoleId] = useState(null)
+
+    return (
+        <ModalLink href="/roles/create" onClose={({ result }) => result && setRoleId(result.id)}>
+            Add Role
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+The `visitModal` function resolves to the modal once it opens. Its `closed` property is a promise that resolves to the same object once the modal closes, so you may await the result in the code that opened it:
+
+```js
+const modal = await visitModal('/roles/create')
+const { result } = await modal.closed
+
+if (result) {
+    form.role_id = result.id
+}
+```
+
+The `onClose` option of `visitModal` and the `close` event of the `Modal` component receive the same object. The promise resolves once the modal really closes, after the [before-close callbacks](#before-close) let it, so it stays pending while a callback keeps the modal open. The result belongs to the modal you close: the modals stacked on top of it close first, without a result.
+
 ## Closing From the Server
 
 A form in a modal usually submits with Inertia's [form helper](https://inertiajs.com/docs/v3/the-basics/forms) and redirects back. A redirect back to the page beneath the modals keeps them open, so validation errors show in the modal. A redirect to the URL of the top modal keeps it open as well, and refreshes its props. To close the modal once the form succeeds, chain the `closeModal` method to the redirect. On Laravel Rust, import the `CloseModal` trait and chain its `close_modal` method:
@@ -140,9 +217,36 @@ Redirect::back().close_all_modals()
 
 The redirect keeps working like any other redirect, so you may chain methods such as `with` to flash a message to the page.
 
+To close more than the top modal, pass the number of modals to close as `levels`. A form in a nested modal may then close its own modal and the one beneath it, while the modals further down stay open:
+
+```php
+return back()->closeModal(levels: 2);
+```
+
+### Returning a Result
+
+The `result` argument hands a value back to the opener, like the [`resolve`](#closing-with-a-result) method does in the browser. The result reaches the lowest modal that closes, whose opener stays open, while the modals above it close without one:
+
+```php
+use App\Http\Requests\StoreRoleRequest;
+use App\Models\Role;
+
+class RoleController
+{
+    public function store(StoreRoleRequest $request)
+    {
+        $role = Role::create($request->validated());
+
+        return back()->closeModal(result: ['id' => $role->id, 'name' => $role->name]);
+    }
+}
+```
+
+The result may be any value that Inertia can send to the browser, such as an array, a string, or a number. An `Arrayable`, such as a model, becomes an array. Passing `null` closes the modal without a result. On Laravel Rust, the `close_modal` and `close_all_modals` methods don't take a number of levels or a result.
+
 ### Closing From Other Code
 
-To close modals from code that doesn't build the redirect, such as an action class, you may call the `Inertia::closeModal` method. It accepts the same `all` argument. On Laravel Rust, call the `close_modal` or `close_all_modals` function:
+To close modals from code that doesn't build the redirect, such as an action class, you may call the `Inertia::closeModal` method. It accepts the same `all`, `levels`, and `result` arguments. On Laravel Rust, call the `close_modal` or `close_all_modals` function:
 
 ::: code-group
 
@@ -179,11 +283,11 @@ pub async fn create_role(name: &str) -> laravel::Result<Role> {
 
 :::
 
-These methods and functions send the instruction as [Inertia flash data](https://inertiajs.com/docs/v3/data-props/flash-data), so it reaches the browser with the next Inertia page response, such as the page a redirect leads to.
+These methods and functions send the instruction as [Inertia flash data](https://inertiajs.com/docs/v3/data-props/flash-data), so it reaches the browser with the next Inertia page response, such as the page a redirect leads to. Closing several levels counts the open modals from the top, and a number larger than the stack closes every modal.
 
 ## Before Close
 
-To keep a modal open, such as when a form has unsaved changes, you may register a before-close callback with the `onBeforeClose` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function. The callback receives an event with the `reason` the modal is closing, a `cancelable` flag, and a `cancel` function. Returning `false` or calling `cancel` keeps the modal open:
+To keep a modal open, such as when a form has unsaved changes, you may register a before-close callback with the `onBeforeClose` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function. The callback receives an event with the `reason` the modal is closing, a `cancelable` flag, and a `cancel` function. Returning `false` or calling `cancel` keeps the modal open. For unsaved changes, the [`guard`](#unsaved-changes) method also covers reloads, visits to other pages, and the Back button:
 
 ::: code-group
 
@@ -272,6 +376,77 @@ visitModal('/roles/create', {
 })
 ```
 
+### Unsaved Changes
+
+A form with unsaved changes may get lost in more ways than closing the modal: a reload, closing the tab, a visit to another page, or the browser's Back button. The `guard` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function protects the changes from all of them. It takes a function that tells whether there are unsaved changes, and while that function returns `true`:
+
+- Closing the modal asks the user first, for every [close reason](#close-reasons) that may keep it open.
+- A visit to another page asks the user first. When the user stays, the visit is canceled.
+- The Back and Forward buttons ask the user first. When the user stays, the browser returns to the modal's history entry.
+- A reload, or closing the tab, shows the browser's own confirmation.
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { Modal, useModal } from '@inertiaui/modal-vue'
+import { useForm } from '@inertiajs/vue3'
+
+const form = useForm({ name: '' })
+
+useModal().guard(() => form.isDirty)
+</script>
+
+<template>
+    <Modal>
+        <!-- ... -->
+    </Modal>
+</template>
+```
+
+```jsx [React]
+import { Modal, useModal } from '@inertiaui/modal-react'
+import { useForm } from '@inertiajs/react'
+import { useEffect } from 'react'
+
+export default function CreateRole() {
+    const modal = useModal()
+    const form = useForm({ name: '' })
+
+    useEffect(() => modal.guard(() => form.isDirty), [modal.id, form.isDirty])
+
+    return (
+        <Modal>
+            {/* ... */}
+        </Modal>
+    );
+}
+```
+
+:::
+
+The `guard` method returns a function that removes the guard again. In Vue, a guard you add while the component sets up is removed once the component unmounts. In React, the effect returns the function, so React removes the guard before the effect runs again and when the component unmounts. The effect depends on `form.isDirty`, so the guard reads the current value. A [local modal](/v4/local-modals) has no `useModal` in the component that declares it, so call `guard` from a component inside the modal.
+
+The guard asks with the message "You have unsaved changes. Do you want to discard them?". You may pass another message as the second argument:
+
+```js
+modal.guard(() => form.isDirty, 'Discard the new role?')
+```
+
+The browser shows its own message on a reload or when the tab closes, as browsers don't show the message of the page.
+
+#### Custom Confirmation
+
+The guard asks the user with `window.confirm` by default. To ask with a dialog of your own, set the `confirm` option of the [configuration](/v4/configuration#confirming-unsaved-changes) to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
+
+```js
+import { putConfig } from '@inertiaui/modal-vue'
+
+putConfig('confirm', (message, { modal, reason }) => myConfirmDialog(message))
+```
+
+The function receives the message, the modal, and the reason it would close. While the promise is pending, the modal stays open and the visit waits. Once it resolves to `true`, the modal closes, or the visit starts again.
+
 ### Close Reasons
 
 The `reason` of the event is one of the following values:
@@ -285,9 +460,12 @@ The `reason` of the event is one of the following values:
 | `navigation` | A visit went to another page than the one beneath the modals. |
 | `server` | The server closed the modal with `closeModal`. |
 | `replace` | Another modal [replaced](/v4/nested-stacked-modals#replacing-a-modal) this modal. |
-| `programmatic` | Your code called the `close` method. |
+| `programmatic` | Your code called the `close` or `resolve` method. |
+| `error` | The request of an [instant modal](/v4/basic-usage#instant-modals) failed. |
 
-A modal always closes for the `back`, `navigation`, `server`, and `replace` reasons. The `cancelable` flag is `false` for them, and calling `cancel` has no effect. The callbacks still run, so you may use them to clean up.
+A visit to another page, and the Back and Forward buttons, ask the callbacks before they leave the modal, with the `navigation` or `back` reason and `cancelable` set to `true`. A callback that keeps the modal open cancels the visit, or returns the browser to the modal's history entry. Once the visit lands, or the browser restored the history entry, the modals close and the callbacks run again with `cancelable` set to `false`. A visit that submits data, such as a form, doesn't ask, as its redirect may lead back to the page beneath the modals. A visit with Inertia's router or `Link` component asks as well when it opens another modal route, so open nested modals with `ModalLink` or `visitModal`.
+
+A modal always closes for the `server`, `replace`, and `error` reasons, when a modal request redirects to a page that isn't a modal, and when the component that declares a local modal unmounts. The `cancelable` flag is `false` for them, and calling `cancel` has no effect. The callbacks still run, so you may use them to clean up.
 
 Closing a modal asks the modals stacked on it first, with the same reason. A child modal that stays open keeps its parent open as well.
 
@@ -343,7 +521,7 @@ The event receives an object with the `reason`, which is `escape` or `outside`, 
 | `closeExplicitly` | The modal has the `closeExplicitly` option. It wins over the other two options. |
 | `closeOnEscape` | The user pressed the `Esc` key, and the `closeOnEscape` option is `false`. |
 | `closeOnClickOutside` | The user clicked outside the modal, and the `closeOnClickOutside` option is `false`. |
-| `beforeClose` | A before-close callback returned `false` or called `cancel`. |
+| `beforeClose` | A before-close callback returned `false` or called `cancel`, or the user kept the changes of a [guarded](#unsaved-changes) modal. |
 
 Only the `Esc` key and outside clicks emit the event. Your own code knows when its `close` call returns `false`.
 

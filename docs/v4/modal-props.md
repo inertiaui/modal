@@ -110,9 +110,13 @@ The `useModal` function works in every modal, including [local modals](/v4/local
 | `isOpen` | Whether the modal is open |
 | `onTopOfStack` | Whether the modal is the top modal |
 | `shouldRender` | Whether the modal still renders, which stays `true` until it has left the stack |
+| `loading` | Whether an [instant modal](/v4/basic-usage#instant-modals) is still waiting for its page |
+| `closed` | A promise that resolves once the modal closes, with the `reason` and the [result](/v4/close-modal#closing-with-a-result) it closed with |
 | `portalContainer` | The element that [popovers and dropdowns](/v4/basic-usage#popovers-and-dropdowns) may render into |
 | `close` | Function to [close](/v4/close-modal) the modal |
+| `resolve` | Function to close the modal with a [result](/v4/close-modal#closing-with-a-result) for the code that opened it |
 | `onBeforeClose` | Function to register a [before-close callback](/v4/close-modal#before-close) |
+| `guard` | Function to protect [unsaved changes](/v4/close-modal#unsaved-changes) from closing the modal, leaving the page, and reloading |
 | `emit` | Function to [emit an event](/v4/event-bus) to the page that opened the modal |
 | `on` | Function to listen to an event |
 | `off` | Function to stop listening to an event |
@@ -121,7 +125,7 @@ The `useModal` function works in every modal, including [local modals](/v4/local
 | `getParentModal` | Function to get the modal beneath this one |
 | `getChildModal` | Function to get the modal on top of this one |
 
-In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs, so they stay up to date, also once you destructure them. The `id`, `name`, `titleId`, and `descriptionId` are plain values. Read their `value` in your script, such as `modal.isOpen.value`. A template unwraps a ref you destructured, like `props` in the example above, but not a ref you read from the object.
+In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `loading`, and `portalContainer` are computed refs, so they stay up to date, also once you destructure them. The `id`, `name`, `titleId`, and `descriptionId` are plain values. Read their `value` in your script, such as `modal.isOpen.value`. A template unwraps a ref you destructured, like `props` in the example above, but not a ref you read from the object.
 
 The modal instance that [`visitModal`](/v4/basic-usage#the-modal-instance) resolves to has the same properties and methods. In Vue, its state values are plain values instead of computed refs.
 

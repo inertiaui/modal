@@ -1,6 +1,6 @@
 # Basic Usage
 
-As described in the [introduction](/v4/introduction), Inertia Modal has two main components: `Modal` and `ModalLink`. This page covers both components, and how to open a modal from your own code.
+As described in the [introduction](/v4/introduction), Inertia Modal has two main components: `Modal` and `ModalLink`. This page covers both components, and how to open a modal or a component from your own code.
 
 To use the components, import them into your page:
 
@@ -71,7 +71,7 @@ The `Modal` component emits several events that you may listen to:
 
 - `after-leave`: Triggered after the modal has been removed from the DOM.
 - `blur`: Triggered when the modal loses focus because another modal opened on top of it.
-- `close`: Triggered when the modal closes.
+- `close`: Triggered when the modal closes. It receives the `reason` and the `result` the modal closed with, as described in [Closing With a Result](/v4/close-modal#closing-with-a-result).
 - `close-prevented`: Triggered when the `Esc` key or a click outside didn't close the modal. See [Prevented Closes](/v4/close-modal#prevented-closes).
 - `focus`: Triggered when the modal gains focus because the modal on top of it closed.
 - `success`: Triggered when the modal has been fetched and opened.
@@ -660,6 +660,38 @@ export default function UserIndex() {
 
 :::
 
+### Instant Modals
+
+A modal opens once the server responds to its request. To open it at once instead, you may add the `instant` prop. The modal then opens on click with a loading panel, and shows the page in its place once the response arrives:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" instant max-width="2xl">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" instant maxWidth="2xl">
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+While it loads, the modal only knows the props of the `ModalLink`, not the ones the page's `Modal` component declares. Set the size and type on the link, such as `max-width` or `slideover`, so the loading panel already has the size of the page that replaces it. The loading panel replaces the progress bar, unless you pass the `progress` prop yourself.
+
+The user may close the loading panel like any modal, and the page that arrives later is then left out. When the request fails, the modal closes with the `error` [close reason](/v4/close-modal#close-reasons). When the server responds with a page that isn't a modal, such as the login page after the session expired, the modal closes and the page renders as usual. In both cases, the `error` event fires.
+
+The loading panel shows a few pulsing lines in the styled modal. To show something else, see [Loading Panel](/v4/configuration#loading-panel) in the configuration. A [`HeadlessModal`](/v4/headless-mode#loading-state) receives a `loading` slot prop instead.
+
 ### `ModalLink` Events
 
 You may also listen to the events of the `ModalLink` component. The `start` and `success` events fire when the modal request starts and once the modal opens:
@@ -724,7 +756,7 @@ export default function UserIndex() {
 
 :::
 
-Then there are the `close` and `after-leave` events. The `close` event fires when the modal closes, and the `after-leave` event fires after the modal has been removed from the DOM. The `close-prevented` event fires when the `Esc` key or a click outside didn't close the modal, as described in [Prevented Closes](/v4/close-modal#prevented-closes).
+Then there are the `close` and `after-leave` events. The `close` event fires when the modal closes, and the `after-leave` event fires after the modal has been removed from the DOM. The `close` event receives the `reason` and the `result` the modal closed with, so a modal may [hand a value back](/v4/close-modal#closing-with-a-result) to the page or the modal that opened it. The `close-prevented` event fires when the `Esc` key or a click outside didn't close the modal, as described in [Prevented Closes](/v4/close-modal#prevented-closes).
 
 > [!WARNING] ModalLink Events and Browser Navigation
 > A modal that the Forward button reopens, or that a direct visit opened, isn't linked to a `ModalLink`. Closing such a modal doesn't trigger the `close` and `after-leave` events of the link that first opened it.
@@ -775,6 +807,65 @@ To open a [local modal](/v4/local-modals), prefix its name with a `#`:
 visitModal('#confirm-action')
 ```
 
+### Opening a Component
+
+You may also pass a component to the `visitModal` function, such as a confirmation dialog you open from a store, a composable, or the action of a toast. The component needs no route and no `Modal` on the page. Its root is a `Modal` or `HeadlessModal` component, and it receives the `props` option as its props:
+
+::: code-group
+
+```vue [Vue]
+<!-- ConfirmDelete.vue -->
+<script setup>
+import { Modal } from '@inertiaui/modal-vue'
+
+defineProps({ name: String })
+</script>
+
+<template>
+    <Modal max-width="sm" v-slot="{ close, resolve }">
+        <h2>Delete {{ name }}?</h2>
+        <button type="button" @click="close">Cancel</button>
+        <button type="button" @click="resolve(true)">Delete</button>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+// ConfirmDelete.jsx
+import { Modal } from '@inertiaui/modal-react'
+
+export default function ConfirmDelete({ name }) {
+    return (
+        <Modal maxWidth="sm">
+            {({ close, resolve }) => (
+                <>
+                    <h2>Delete {name}?</h2>
+                    <button type="button" onClick={() => close()}>Cancel</button>
+                    <button type="button" onClick={() => resolve(true)}>Delete</button>
+                </>
+            )}
+        </Modal>
+    );
+}
+```
+
+:::
+
+The code that opens it may then wait for the [result](/v4/close-modal#closing-with-a-result) the modal closes with:
+
+```js
+import ConfirmDelete from './ConfirmDelete.vue'
+
+const modal = await visitModal(ConfirmDelete, { props: { name: user.name } })
+const { result } = await modal.closed
+
+if (result) {
+    router.delete(`/users/${user.id}`)
+}
+```
+
+A component modal stacks on other modals, may [replace](/v4/nested-stacked-modals#replacing-a-modal) the top modal, runs [before-close callbacks](/v4/close-modal#before-close), and emits events like a modal from a URL. It renders inside Inertia's app, so it reaches the providers and plugins around the app, and the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works in the components inside it. It has no URL, so the `navigate` option and the request options don't apply to it.
+
 The `visitModal` function accepts an object of options as its second argument:
 
 ```js
@@ -785,6 +876,7 @@ visitModal('/users/create', {
     queryStringArrayFormat: 'brackets',
     navigate: true,
     replace: false,
+    instant: false,
     progress: { delay: 250 },
     config: {
         slideover: true,
@@ -794,7 +886,7 @@ visitModal('/users/create', {
     onStart: () => console.log('Start visiting modal'),
     onSuccess: () => console.log('Modal visit successful'),
     onError: () => console.log('Modal visit failed'),
-    onClose: () => console.log('Modal closed'),
+    onClose: ({ reason, result }) => console.log('Modal closed'),
     onAfterLeave: () => console.log('Modal removed from DOM'),
     onClosePrevented: ({ reason, preventedBy }) => console.log('Modal stayed open'),
 })
@@ -802,7 +894,7 @@ visitModal('/users/create', {
 
 Modals open in the browser only, so call `visitModal` from an event handler or an effect, never while a component renders on the server.
 
-The `config` option customizes the behavior and style of the modal, and takes the props listed in [Configuration](/v4/configuration). The `queryStringArrayFormat` option may be `brackets` or `indices`. The other options are covered on their own pages: `navigate` in [Base Route / URL](/v4/base-route-url), `replace` in [Nested / Stacked Modals](/v4/nested-stacked-modals#replacing-a-modal), `listeners` in [Event Bus](/v4/event-bus), and `beforeClose` and `onClosePrevented` in [Close Modal](/v4/close-modal).
+The `config` option customizes the behavior and style of the modal, and takes the props listed in [Configuration](/v4/configuration). The `queryStringArrayFormat` option may be `brackets` or `indices`. The `instant` option opens the modal at once with a loading panel, like the [`instant`](#instant-modals) prop of the `ModalLink` component. The other options are covered on their own pages: `navigate` in [Base Route / URL](/v4/base-route-url), `replace` in [Nested / Stacked Modals](/v4/nested-stacked-modals#replacing-a-modal), `listeners` in [Event Bus](/v4/event-bus), and `beforeClose`, `onClose`, and `onClosePrevented` in [Close Modal](/v4/close-modal).
 
 ### The Modal Instance
 
@@ -813,6 +905,8 @@ const modal = await visitModal('/users/create')
 
 modal.on('userCreated', (user) => console.log(user))
 ```
+
+Its `closed` property is a promise that resolves once the modal closes, with the `reason` and the `result` it closed with. See [Closing With a Result](/v4/close-modal#closing-with-a-result). An [instant modal](#instant-modals) resolves to the modal once its page shows. When the user closes it before that, the promise resolves to the closed modal.
 
 ### Non-Modal Responses
 

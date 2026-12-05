@@ -113,3 +113,46 @@ export default function Page() {
 :::
 
 This is useful for a reusable confirmation modal, or to pass data to a local modal without a request to the server.
+
+## Keeping a Local Modal Mounted
+
+A local modal renders its content when it opens, and removes it once it closes. Its state goes with it, such as the filters a user typed or a draft they started. To keep that state between opens, you may add the `keep-mounted` prop, or `keepMounted` in React. The content then stays mounted while the modal is closed, and the modal opens again with everything as the user left it:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="#filters">Filters</ModalLink>
+
+    <Modal name="filters" keep-mounted v-slot="{ close }">
+        <input v-model="search" type="search" />
+        <button type="button" @click="close">Done</button>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+export default function Page() {
+    return (
+        <>
+            <ModalLink href="#filters">Filters</ModalLink>
+
+            <Modal name="filters" keepMounted>
+                {({ close }) => (
+                    <>
+                        <input type="search" />
+                        <button type="button" onClick={close}>Done</button>
+                    </>
+                )}
+            </Modal>
+        </>
+    );
+}
+```
+
+:::
+
+While it's closed, the dialog has the `hidden` attribute, so its content stays out of the tab order and away from screen readers, and the page beneath stays usable. The modal leaves the stack like any other modal, and opens again as the same modal, with the same `id`. Each open gets the `props` and `config` of the new visit, and its own [`closed`](/v4/close-modal#closing-with-a-result) promise. Opening a kept modal that's already open does nothing.
+
+The listeners and before-close callbacks of a visit only last for that visit, while the ones the content registers, such as a [guard](/v4/close-modal#unsaved-changes), stay as long as the content is mounted. The content unmounts with the component that declares the modal, such as when the user leaves the page.
+

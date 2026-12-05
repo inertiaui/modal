@@ -18,9 +18,11 @@ The `HeadlessModal` component provides the following slot props:
 | `id` | The modal's unique ID |
 | `index` | The modal's position in the stack |
 | `isOpen` | Whether the modal is open |
+| `loading` | Whether an [instant modal](/v4/basic-usage#instant-modals) is still waiting for its page, as described in [Loading State](#loading-state) |
 | `modalContext` | The object the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function returns |
 | `onTopOfStack` | Whether the modal is the top modal |
 | `reload` | Function to [reload](/v4/reload-props) the modal's props |
+| `resolve` | Function to close the modal with a [result](/v4/close-modal#closing-with-a-result) for the code that opened it |
 | `setOpen` | Function to toggle the modal's open state |
 | `shouldRender` | Whether the modal should render its content, which stays `true` until it has left the stack |
 | `titleId` | The ID for the element that names the dialog |
@@ -55,9 +57,11 @@ function closeModal() {
             id,
             index,
             isOpen,
+            loading,
             modalContext,
             onTopOfStack,
             reload,
+            resolve,
             setOpen,
             shouldRender,
             titleId,
@@ -92,9 +96,11 @@ export default function EditUser() {
                 id,
                 index,
                 isOpen,
+                loading,
                 modalContext,
                 onTopOfStack,
                 reload,
+                resolve,
                 setOpen,
                 shouldRender,
                 titleId,
@@ -159,3 +165,48 @@ export default function EditUser() {
 ```
 
 :::
+
+### Loading State
+
+An [instant modal](/v4/basic-usage#instant-modals) opens before its page arrives, and renders the loading component until then. The built-in loading component renders the styled `Modal`. To show your own UI instead, pass a component whose root is a `HeadlessModal` to the `loading` option of the [configuration](/v4/configuration#loading-panel). Its `loading` slot prop is `true`, so the component may render the same dialog as your other modals with a skeleton inside:
+
+::: code-group
+
+```vue [Vue]
+<!-- MyLoadingModal.vue -->
+<script setup>
+import { HeadlessModal } from '@inertiaui/modal-vue'
+import MyDialog from './MyDialog.vue'
+</script>
+
+<template>
+    <HeadlessModal v-slot="modal">
+        <MyDialog :modal="modal">
+            <p v-if="modal.loading">Loading...</p>
+        </MyDialog>
+    </HeadlessModal>
+</template>
+```
+
+```jsx [React]
+// MyLoadingModal.jsx
+import { HeadlessModal } from '@inertiaui/modal-react'
+import MyDialog from './MyDialog'
+
+export default function MyLoadingModal() {
+    return (
+        <HeadlessModal>
+            {(modal) => <MyDialog modal={modal}>{modal.loading && <p>Loading...</p>}</MyDialog>}
+        </HeadlessModal>
+    )
+}
+```
+
+:::
+
+Once the page arrives, the page's own component takes over the same modal, with `loading` set to `false`. The modal keeps its `id`, so a dialog that only plays its entrance once per modal doesn't play it again.
+
+### Kept Local Modals
+
+A [local modal](/v4/local-modals#keeping-a-local-modal-mounted) with the `keep-mounted` prop keeps rendering its slot while it's closed, with `isOpen` and `shouldRender` set to `false`. Your UI then hides its dialog, with the `hidden` attribute or `display: none`, so its content stays out of the tab order and away from screen readers until the modal opens again.
+

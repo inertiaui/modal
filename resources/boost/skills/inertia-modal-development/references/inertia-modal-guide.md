@@ -175,8 +175,10 @@ class RoleController
 }
 ```
 
-- `closeModal()` closes the top modal, so a parent modal stays open. `closeModal(all: true)` closes every modal.
-- `Inertia::closeModal()` and `Inertia::closeModal(all: true)` do the same from code that doesn't build the redirect, such as an action class.
+- `closeModal()` closes the top modal, so a parent modal stays open. `closeModal(levels: 2)` closes the top two, and `closeModal(all: true)` closes every modal.
+- `closeModal(result: ['id' => $role->id])` hands a value to the opener of the lowest modal that closes, through its `close` event and `closed` promise. The modals above it close without one. An `Arrayable` becomes an array, and `null` means no result.
+- The full signature is `closeModal(bool $all = false, int $levels = 1, mixed $result = null)`. `levels` below 1 throws an `InvalidArgumentException`.
+- `Inertia::closeModal()` takes the same arguments, from code that doesn't build the redirect, such as an action class.
 - Both send the instruction as Inertia flash data, so it arrives with the next Inertia page response. A redirect may still chain `with()` to flash a message.
 - A visit to any other page than the one beneath the modals closes every modal without `closeModal()`.
 
@@ -249,16 +251,17 @@ Works like Inertia's `Link`, but opens the URL in a modal. It renders an `<a>` b
 ```
 
 - Request props: `method` (default `get`), `data`, `headers`, and `queryStringArrayFormat` (`brackets` or `indices`).
-- Behavior props: `navigate`, `replace`, `progress` (`{ delay }` in milliseconds, or `false`), `beforeClose`, and `as` for another element or component.
+- Behavior props: `navigate`, `replace`, `instant`, `progress` (`{ delay }` in milliseconds, or `false`), `beforeClose`, and `as` for another element or component.
+- `instant` opens the modal on click with a loading panel, in the link's config, and shows the page in the same modal once it arrives. It closes the modal when the request fails (reason `error`) or the server responds with a page that isn't a modal. The page's own `Modal` props aren't known while loading, so put `maxWidth` and `slideover` on the link.
 - Prefetch props: `prefetch` (`true` for `hover`, `hover` after 75 ms, `click` on mousedown, `mount`, or an array), `cacheFor` (default 30 seconds, in milliseconds, a duration such as `'1m'`, or a `[stale, expire]` pair), and `cacheTags`.
 - Every [configuration](#configuration) prop, such as `slideover` or `maxWidth`. Props on `ModalLink` win over props on `Modal`, which win over the defaults.
-- Events: `start`, `success`, `error` (also when the server redirects to a non-modal page), `close`, `close-prevented`, `after-leave`, `focus`, `blur`, `prefetching`, and `prefetched`. Other listeners, such as `@user-created` in Vue or `onUserCreated` in React, receive the events the modal emits.
+- Events: `start`, `success`, `error` (also when the server redirects to a non-modal page), `close`, `close-prevented`, `after-leave`, `focus`, `blur`, `prefetching`, and `prefetched`. `close` receives `{ reason, result }`, with the result the modal closed with. Other listeners, such as `@user-created` in Vue or `onUserCreated` in React, receive the events the modal emits.
 - A click with a modifier key or the middle button opens the URL in a new tab, like a regular link. The new tab loads it as a direct visit. A `ModalLink` rendered as a button always opens the modal.
 - An `href` of `#name` opens a [local modal](#local-modals).
 
 ### `Modal`
 
-Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props plus `close`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, `titleId`, `descriptionId`, and `modalContext`, the same object `useModal()` returns:
+Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props plus `close`, `resolve`, `loading`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, `titleId`, `descriptionId`, and `modalContext`, the same object `useModal()` returns:
 
 ```vue
 <Modal v-slot="{ close, reload }">
@@ -272,7 +275,7 @@ Wraps the content of a modal page component. Add `slideover` for a slideover. It
 </Modal>
 ```
 
-- Events: `success`, `close`, `close-prevented`, `focus`, `blur`, and `after-leave`, as `onSuccess` and so on in React. Other listeners receive the events the modal emits.
+- Events: `success`, `close` (with `{ reason, result }`), `close-prevented`, `focus`, `blur`, and `after-leave`, as `onSuccess` and so on in React. Other listeners receive the events the modal emits.
 - A ref on `Modal` has the same methods and state, such as `modalRef.value.close()` in Vue or `modalRef.current.close()` in React.
 - `Modal` also takes every [configuration](#configuration) prop.
 - `title` and `description` props render a header with the title and description, and the dialog's `aria-labelledby` and `aria-describedby` point to them. For your own markup, use `<ModalTitle>` (an `h2`) and `<ModalDescription>` (a `p`) anywhere in the modal instead. One of each per modal.
@@ -316,10 +319,10 @@ Has the same props, slot props, events, and ref as `Modal`, but renders no dialo
 
 Returns the modal from any component rendered inside a modal, including local modals, and `null` outside a modal. The component that declares a local `<Modal name>` sits outside it, so use the slot props or a ref there. In React, it returns a new object whenever the modal changes, such as after a reload or once it starts closing, and the component re-renders. An effect with `modal` in its dependencies therefore runs again after every reload, so an effect that calls `modal.reload()` must depend on `modal.id` instead, or it loops. Compare modals by `id`, not by identity.
 
-In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs. Read `.value` in script, such as `modal.isOpen.value`. Templates unwrap only refs you destructured, such as `const { props } = useModal()`. The `id`, `name`, `titleId`, and `descriptionId` are plain values, and `instance` holds the modal instance that `visitModal` resolves to.
+In Vue, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `loading`, and `portalContainer` are computed refs. Read `.value` in script, such as `modal.isOpen.value`. Templates unwrap only refs you destructured, such as `const { props } = useModal()`. The `id`, `name`, `titleId`, and `descriptionId` are plain values, and `instance` holds the modal instance that `visitModal` resolves to.
 
-- State: `id`, `name`, `titleId`, `descriptionId`, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer`.
-- Methods: `close(reason?)`, which resolves to `false` when a before-close callback kept the modal open; `onBeforeClose(callback)`, which returns a function that removes the callback; `emit`, `on`, `off`, `reload`, `poll`, `getParentModal`, and `getChildModal`.
+- State: `id`, `name`, `titleId`, `descriptionId`, `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `loading` (an instant modal waiting for its page), `portalContainer`, and `closed`, a promise for `{ reason, result }` once the modal closes.
+- Methods: `close(reason?, { result, force, immediate }?)`, which resolves to `false` when a before-close callback kept the modal open; `resolve(result)`, which closes with a result for the opener; `guard(isDirty, message?)`, which protects unsaved changes and returns a function that removes the guard; `onBeforeClose(callback)`, which returns a function that removes the callback; `emit`, `on`, `off`, `reload`, `poll`, `getParentModal`, and `getChildModal`.
 
 Inside a modal, Inertia's `usePage()`, and `$page` in Vue templates, return the page beneath the modals. Read the modal's props from the component's props or `useModal().props`.
 
@@ -370,7 +373,7 @@ defineProps({ invoice: Object, lines: Array })
 
 ## Programmatic Usage
 
-Import `visitModal` from the package in both Vue and React. It runs in the browser only, so call it from an event handler or an effect. It returns a promise for the modal instance, which rejects when the response isn't a modal:
+Import `visitModal` from the package in both Vue and React. It runs in the browser only, so call it from an event handler or an effect. It returns a promise for the modal instance, which rejects when the response isn't a modal. It also opens a component, without a route, as described below:
 
 ```js
 import { visitModal } from '@inertiaui/modal-vue' // or '@inertiaui/modal-react'
@@ -382,19 +385,38 @@ const modal = await visitModal('/users/create', {
     queryStringArrayFormat: 'brackets',
     navigate: true,
     replace: false,
+    instant: false,            // open at once with a loading panel
     progress: { delay: 250 },
     config: { slideover: true, maxWidth: 'xl' },
-    props: {},                 // local modals only
+    props: {},                 // local modals and component modals only
     listeners: { userCreated: (user) => {} },
     beforeClose: ({ reason, cancelable, cancel }) => {},
     onStart: () => {},
     onSuccess: () => {},
     onError: (error) => {},
-    onClose: () => {},
+    onClose: ({ reason, result }) => {},
     onAfterLeave: () => {},
     onClosePrevented: ({ reason, preventedBy }) => {},
 })
+
+const { reason, result } = await modal.closed
 ```
+
+- `modal.closed` resolves once the modal really closes, after the before-close callbacks let it, with the `reason` and the `result` from `resolve(value)`, `close(reason, { result })`, or the server's `closeModal(result: ...)`. The modals stacked on it close first, without a result.
+- `visitModal(Component, { props, config, replace, listeners, beforeClose, onClose })` opens a component whose root is a `Modal` or `HeadlessModal`, from anywhere, such as a store, a composable, or a toast action. It needs no route and no `Modal` on the page, renders inside Inertia's app, stacks, replaces, closes, and returns results like any modal:
+
+```js
+import ConfirmDelete from './ConfirmDelete.vue' // its root is <Modal>, its slot calls resolve(true)
+
+const modal = await visitModal(ConfirmDelete, { props: { name: user.name } })
+const { result } = await modal.closed
+
+if (result) {
+    router.delete(`/users/${user.id}`)
+}
+```
+
+- An instant modal resolves once its page shows, or to the closed modal when the user closed the loading panel first.
 
 - `prefetch(url, options)` loads a modal ahead of time. It takes `method`, `data`, `headers`, `queryStringArrayFormat`, `cacheFor`, `cacheTags`, `onPrefetching`, and `onPrefetched`. A later `visitModal` with the same method, URL, and data opens it without waiting for the server.
 - `flushPrefetchedModals('users')` flushes the prefetched modals with that tag, and without arguments every prefetched modal. A visit with Inertia's `invalidateCacheTags` option flushes them as well.
@@ -419,11 +441,20 @@ visitModal('#confirm-delete', { props: { user } })
 
 The page must render the named `Modal` before it opens. Local modals stack, replace, run before-close callbacks, and support `useModal()` like any other modal. They have no URL, so `navigate` doesn't apply.
 
+`keep-mounted` (`keepMounted` in React) keeps the content of a local modal mounted between opens, so typed filters or a draft survive closing and reopening. While closed, the dialog has the `hidden` attribute, so it's out of the tab order and hidden from assistive technology. It opens again as the same modal with the same `id`, with the props and config of the new visit:
+
+```vue
+<Modal name="filters" keep-mounted v-slot="{ close }">
+    <input v-model="search" type="search" />
+    <button type="button" @click="close">Done</button>
+</Modal>
+```
+
 ## Navigation and History
 
 - `navigate` on `ModalLink`, `visitModal`, `ModalVisit`, or `putConfig('navigate', true)` puts the modal URL in the address bar and gives each modal a history entry.
 - Back closes the top modal, and Forward reopens it, at any depth. The page beneath doesn't remount.
-- A visit that lands back on the page beneath the modals keeps them open. A visit anywhere else closes every modal, with the `navigation` close reason.
+- A visit that lands back on the page beneath the modals keeps them open. A visit anywhere else closes every modal, with the `navigation` close reason. A GET visit to another page asks the before-close callbacks first, and a callback that keeps a modal open cancels the visit. Back and Forward ask as well, and go forward again when a modal stays open.
 - A visit from a `navigate` modal replaces its history entry, so Back doesn't return to a submitted form.
 - Partial reloads and polls of the page beneath go to its own URL while a modal URL shows.
 
@@ -447,9 +478,30 @@ The `skeleton` prop of `ModalRoot` takes precedence over the option. In Vue, a `
 - The close button, the Esc key, and outside clicks close the modal, depending on its configuration. `closeExplicitly` blocks both the Esc key and outside clicks and wins over the other two, `closeOnEscape: false` blocks only the Esc key, and `closeOnClickOutside: false` blocks only outside clicks.
 - When the Esc key or an outside click doesn't close the modal, because of one of these options or a before-close callback, the panel pulses and the modal emits `close-prevented` with `{ reason, preventedBy }`. The `reason` is `escape` or `outside`, and `preventedBy` is `closeExplicitly`, `closeOnEscape`, `closeOnClickOutside`, or `beforeClose`. Listen with `@close-prevented` in Vue or `onClosePrevented` in React on `ModalLink`, `Modal`, and `HeadlessModal`, or with the `onClosePrevented` option of `visitModal`.
 - `close` from the slot props, a ref, or `useModal()` closes the modal and every modal stacked on it, top first.
-- `closeModal()` on the server closes the top modal after a redirect. See [Closing From the Server](#closing-from-the-server).
+- `closeModal()` on the server closes the top modal after a redirect, or more with `levels` or `all`. See [Closing From the Server](#closing-from-the-server).
+- `resolve(value)`, or `close(reason, { result: value })`, closes with a result for the opener.
 
-To keep a modal open, such as with unsaved changes, register a before-close callback. Returning `false` or calling `cancel()` keeps the modal open, and a callback may return a promise:
+For unsaved changes, use `guard`. While its callback returns `true`, closing the modal, a visit to another page, and Back or Forward ask the user with the `confirm` config, and a reload or closing the tab shows the browser's own dialog (`beforeunload`). Vue removes a guard added during setup when the component unmounts. In React, return it from an effect:
+
+```vue
+<script setup>
+import { useForm } from '@inertiajs/vue3'
+import { Modal, useModal } from '@inertiaui/modal-vue'
+
+const form = useForm({ name: '' })
+
+useModal().guard(() => form.isDirty)
+</script>
+```
+
+```jsx
+const modal = useModal()
+const form = useForm({ name: '' })
+
+useEffect(() => modal.guard(() => form.isDirty), [modal.id, form.isDirty])
+```
+
+For other conditions, register a before-close callback. Returning `false` or calling `cancel()` keeps the modal open, and a callback may return a promise:
 
 ```vue
 <script setup>
@@ -490,13 +542,15 @@ export default function CreateRole() {
 }
 ```
 
-The opening page may pass `beforeClose` to `ModalLink` or `visitModal` as well. The close reasons are `escape`, `outside`, `close-button`, `back`, `navigation`, `server`, `replace`, and `programmatic`. The `back`, `navigation`, `server`, and `replace` reasons always close the modal: `cancelable` is `false`, and `cancel()` does nothing. A child modal that stays open keeps its parent open.
+The opening page may pass `beforeClose` to `ModalLink` or `visitModal` as well. The close reasons are `escape`, `outside`, `close-button`, `back`, `navigation`, `server`, `replace`, `programmatic`, and `error` (the failed request of an instant modal). Before a GET visit to another page, and on Back or Forward, the callbacks run with `navigation` or `back` and `cancelable: true`, so they may keep the modal open. Once the modals really close, and for `server`, `replace`, and `error`, `cancelable` is `false` and `cancel()` does nothing. Visits that submit data don't ask, as they may redirect back. A child modal that stays open keeps its parent open.
 
 ## Nested Modals
 
 A `ModalLink` inside a modal opens a new modal on top of it. Only the top modal handles the Esc key, outside clicks, and focus. The modals beneath it take their `stack` style: `cascade` by default, which shrinks them and moves them until their edge shows past the modal in front, or `dim`, `hide`, or `blur`.
 
 - Forms in nested modals submit with Inertia's `useForm` or router. `return back()->closeModal();` closes only the top modal. Don't use Axios for this.
+- To hand a value to the parent, such as a created role it should select, close the child with `resolve(role)` or `back()->closeModal(result: [...])`, and read it in the parent from `<ModalLink @close="({ result }) => ...">` (`onClose` in React). Each `ModalLink` receives the result of the modal it opened.
+- `closeModal(levels: 2, result: ...)` closes the top two modals and gives the result to the opener of the second one.
 - `replace` on `ModalLink` or `visitModal`, or `Inertia::modal()->replace()` on the server, swaps the top modal for the new one, such as for the steps of a wizard. The client option wins over the server.
 - `getParentModal()` and `getChildModal()` return the modal beneath or on top, or `null`. A child may call `getParentModal().emit('roleCreated', role)` or `getParentModal().reload({ only: ['roles'] })`.
 - The `focus` and `blur` events tell the parent when a child modal opens or closes.
@@ -552,6 +606,8 @@ putConfig({
     progress: { delay: 250 },   // or false
     portal: 'body',             // a selector or an element
     skeleton: null,             // a page component
+    loading: null,              // the loading panel of instant modals: a component whose root is Modal or HeadlessModal
+    confirm: (message, { modal, reason }) => window.confirm(message), // asks for guards, may return a promise
     stack: 'cascade',           // how modals beneath another look: cascade, dim, hide, blur, or your own name
     role: 'dialog',             // or 'alertdialog'
     closeLabel: 'Close',        // the close button's text for screen readers
@@ -607,7 +663,7 @@ test('the edit form opens in a modal', function () {
 });
 ```
 
-To assert that a response closes the modal, use Inertia's `assertInertiaFlash` with the `ModalServiceProvider::FLASH_CLOSE` key. Its value is `top` or `all`:
+To assert that a response closes the modal, use Inertia's `assertInertiaFlash` with the `ModalServiceProvider::FLASH_CLOSE` key. Its value is `'top'` for the top modal and `'all'` for every modal. With `levels` above `1` or a `result`, it's an array instead: `['levels' => 2]` or `['all' => true]`, with a `result` key when there is one. Use dot notation to check one part:
 
 ```php
 use InertiaUI\Modal\ModalServiceProvider;
@@ -615,6 +671,9 @@ use InertiaUI\Modal\ModalServiceProvider;
 $this->post(route('roles.store'), ['name' => 'Editor'])
     ->assertRedirect()
     ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, 'top');
+
+$this->post(route('roles.store'), ['name' => 'Admin'])
+    ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE.'.result.name', 'Admin');
 ```
 
 For Pest browser tests, `InertiaUI\Modal\Testing\PestModalHelpers` returns selectors by stack position, starting at `0`: `waitForModalSelector`, which matches once the enter animation has finished, plus `modalSelector`, `closeButtonSelector`, `modalContentSelector`, and `slideoverContentSelector`.

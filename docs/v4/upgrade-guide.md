@@ -153,6 +153,8 @@ The `closeModal` method closes the top modal. To close every modal, pass `all: t
 return back()->closeModal(all: true);
 ```
 
+It may also close several modals with `levels`, and hand a `result` back to the code that opened them, as described in [Closing From the Server](/v4/close-modal#closing-from-the-server).
+
 Nested modals no longer need Axios for their forms. A form in a nested modal may submit with Inertia's `useForm` or router, and `closeModal` closes only that modal. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more.
 
 ### Default Widths, Animations, and Stacking {#default-widths-and-animations}

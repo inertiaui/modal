@@ -253,6 +253,48 @@ export default function EditUser() {
 
 Another example is reloading the parent modal's props once the child modal closes, as described in [Reload Props](/v4/reload-props#example-with-nested-stacked-modal).
 
+## Returning a Result to the Parent
+
+The `close` event receives the `reason` and the `result` the child modal closed with. A child modal may close with a result, such as the role it created, so the parent modal may select it without a reload:
+
+::: code-group
+
+```vue [Vue]
+<script setup>
+import { useForm } from '@inertiajs/vue3'
+
+const form = useForm({ name: '', role_id: null })
+</script>
+
+<template>
+    <Modal>
+        <ModalLink href="/roles/create" @close="({ result }) => result && (form.role_id = result.id)">
+            Add Role
+        </ModalLink>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+import { useForm } from '@inertiajs/react'
+
+export default function EditUser() {
+    const form = useForm({ name: '', role_id: null })
+
+    return (
+        <Modal>
+            <ModalLink href="/roles/create" onClose={({ result }) => result && form.setData('role_id', result.id)}>
+                Add Role
+            </ModalLink>
+        </Modal>
+    );
+}
+```
+
+:::
+
+The child modal closes with a result through its `resolve` method, or from the server with the `result` argument of `closeModal`, as the next section shows. The result goes to the `ModalLink` that opened the child modal, so each level only hears from the modal right above it. See [Closing With a Result](/v4/close-modal#closing-with-a-result) for the other ways to receive it.
+
 ## Form Submissions in Nested Modals
 
 A form in a nested modal submits like any other Inertia form. Once the controller redirects back with `closeModal`, only the top modal closes, and the parent modal stays open:
@@ -347,3 +389,19 @@ export default function CreateRole() {
 :::
 
 A validation error redirects back to the page beneath the modals as well, which keeps every modal open and shows the error in the form. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more.
+
+To hand the created role back to the parent modal, pass it as the `result`:
+
+```php
+$role = Role::create($request->validated());
+
+return back()->closeModal(result: ['id' => $role->id, 'name' => $role->name]);
+```
+
+### Closing Several Levels
+
+A form in the third modal of a stack may finish the work of the second one as well, such as a role picker inside an invite modal. To close both, pass the number of modals to close as `levels`. The modals beneath them stay open, and the result goes to the lowest modal that closes, so the modal that opened it receives the result:
+
+```php
+return back()->closeModal(levels: 2, result: ['id' => $role->id]);
+```

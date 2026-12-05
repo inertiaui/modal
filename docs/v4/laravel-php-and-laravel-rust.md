@@ -60,6 +60,7 @@ Laravel PHP maps an international host name in a base URL to ASCII before it com
 | An enum as the component name | Yes | Yes, through `Into<String>` |
 | Redirecting back to the page beneath the modals | Yes | Yes |
 | Closing modals from the server | Yes | Yes |
+| [Closing several levels or with a result](/v4/close-modal#returning-a-result) from the server | Yes | No |
 | `ModalVisit` and `ModalConfig` | Yes | Yes |
 | A closure for `ModalVisit::config` | Yes | No, pass a `ModalConfig` |
 | `make` constructors | Yes | No, use `new` |

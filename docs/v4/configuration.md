@@ -469,6 +469,7 @@ The `ModalLink` component and the `visitModal` function accept a few more option
 
 - `navigate` shows the modal URL in the address bar and gives the modal a history entry. See [Base Route / URL](/v4/base-route-url).
 - `replace` closes the modal on top of the stack and opens the new modal in its place. See [Replacing a Modal](/v4/nested-stacked-modals#replacing-a-modal).
+- `instant` opens the modal at once with a loading panel, and shows the page once the server responds. See [Instant Modals](/v4/basic-usage#instant-modals).
 - `progress` sets the delay of the progress bar, or hides it. See [Progress Bar](/v4/basic-usage#progress-bar).
 - `before-close`, or `beforeClose` in React and `visitModal`, may keep the modal open. See [Before Close](/v4/close-modal#before-close).
 
@@ -498,6 +499,8 @@ putConfig({
     progress: { delay: 250 },
     portal: 'body',
     skeleton: null,
+    loading: null,
+    confirm: (message) => window.confirm(message),
     stack: 'cascade',
     role: 'dialog',
     closeLabel: 'Close',
@@ -526,7 +529,7 @@ putConfig({
 })
 ```
 
-The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option the [role](#role) of every dialog. The `closeLabel` option is covered in [Close Button Label](#close-button-label). The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton).
+The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option the [role](#role) of every dialog. The `closeLabel` option is covered in [Close Button Label](#close-button-label). The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton). The `loading` and `confirm` options are covered in [Loading Panel](#loading-panel) and [Confirming Unsaved Changes](#confirming-unsaved-changes).
 
 You don't need to pass the whole object. The keys you leave out get their default values, even when an earlier `putConfig` call set them:
 
@@ -581,6 +584,71 @@ The close button shows an icon, with the text `Close` for screen readers. To tra
 ```js
 putConfig('closeLabel', 'Sluiten')
 ```
+
+### Loading Panel
+
+An [instant modal](/v4/basic-usage#instant-modals) shows a loading panel until its page arrives: the styled modal, with the props of the `ModalLink` or the `config` option of `visitModal`, around a few pulsing lines. To show something else, set the `loading` option to a component whose root is a `Modal` or `HeadlessModal` component:
+
+::: code-group
+
+```vue [Vue]
+<!-- LoadingModal.vue -->
+<script setup>
+import { Modal } from '@inertiaui/modal-vue'
+</script>
+
+<template>
+    <Modal>
+        <p class="text-sm text-gray-500">Loading...</p>
+    </Modal>
+</template>
+```
+
+```jsx [React]
+// LoadingModal.jsx
+import { Modal } from '@inertiaui/modal-react'
+
+export default function LoadingModal() {
+    return (
+        <Modal>
+            <p className="text-sm text-gray-500">Loading...</p>
+        </Modal>
+    );
+}
+```
+
+:::
+
+```js
+import LoadingModal from './LoadingModal.vue'
+
+putConfig('loading', LoadingModal)
+```
+
+The `loading` prop of the `ModalRoot` component takes precedence over the option, for a [custom setup](/v4/custom-app-mounting). In Vue, a `loading` slot on `ModalRoot` comes between the two, and renders inside the styled modal:
+
+```js
+h(ModalRoot, null, {
+    default: () => h(App, props),
+    loading: () => h('p', 'Loading...'),
+})
+```
+
+Only the props of the link or the visit reach the loading panel, as the page's `Modal` component isn't known until the page arrives. Props the page's `Modal` declares, such as `max-width` or `slideover`, apply once it shows, so set them on the link as well, or the modal changes its size when the page replaces the loading panel.
+
+### Confirming Unsaved Changes
+
+A [guard](/v4/close-modal#unsaved-changes) asks the user before unsaved changes get lost, with `window.confirm` by default. To ask with a dialog of your own, set the `confirm` option to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
+
+```js
+putConfig('confirm', (message, { modal, reason }) => {
+    return new Promise((resolve) => {
+        openMyConfirmDialog({ message, onConfirm: () => resolve(true), onCancel: () => resolve(false) })
+    })
+})
+```
+
+The function receives the message of the guard, the modal, and the [reason](/v4/close-modal#close-reasons) it would close. A reload or closing the tab always asks with the browser's own dialog, as browsers allow no other.
 
 ### Reading Configuration
 
