@@ -280,6 +280,24 @@ html[data-inertiaui-modal-open] #chat-widget {
 
 To react in JavaScript, such as to pause a video, you may watch the attribute with a `MutationObserver`.
 
+### Fixed Elements
+
+While a blocking modal is open, the page doesn't scroll. On systems that show a scrollbar next to the page, such as Windows, the scrollbar goes away, and the backdrop covers the whole window, including the strip where the scrollbar was. The page keeps its width, so its content doesn't move.
+
+Elements with `position: fixed` are laid out against the window instead, so a header that spans its width grows by the width of the scrollbar, and a button anchored to its right edge moves by it. While the scrollbar is gone, the `<html>` element has the `--iui-scroll-lock-gap` variable with its width. To keep such elements in place, add the variable to their padding or offset:
+
+```css
+.site-header {
+    padding-right: calc(1rem + var(--iui-scroll-lock-gap, 0px));
+}
+
+.help-button {
+    right: calc(1rem + var(--iui-scroll-lock-gap, 0px));
+}
+```
+
+Without a scrollbar next to the page, such as on macOS by default and on phones, the variable isn't set, so the fallback of `0px` applies.
+
 ### Backdrop
 
 All modals share one backdrop, which shows while a [blocking](/v4/configuration#blocking) modal is open. Stacking modals doesn't darken the page further. To change its color, set the `--color-iui-modal-backdrop` token. The native dialog's own `::backdrop` stays transparent, so you don't need to style it.

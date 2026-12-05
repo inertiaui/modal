@@ -224,6 +224,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
             modal: config.blocking,
             // Focus the autofocus control in a div dialog, like focusInitialElement() does
             preferAutofocus: true,
+            // The backdrop also covers the scrollbar the scroll lock removes, while the page keeps its width
+            fullWidthBackdrop: true,
             dialog: () => dialogRef.current,
             panel: () => panelRef.current,
             onCancel: () => dismiss(modal, 'escape', configRef.current, panelRef.current),

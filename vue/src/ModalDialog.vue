@@ -95,6 +95,8 @@ const controller = createDialogController({
     modal: blocking,
     // Focus the autofocus control in a div dialog, like focusInitialElement() does
     preferAutofocus: true,
+    // The backdrop also covers the scrollbar the scroll lock removes, while the page keeps its width
+    fullWidthBackdrop: true,
     onCancel,
     onOpenChange: (open) => !open && leave(),
     transition,
