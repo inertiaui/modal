@@ -6,6 +6,9 @@ use Illuminate\Contracts\Support\Arrayable;
 
 class ModalVisit implements Arrayable
 {
+    /**
+     * Create a new modal visit instance.
+     */
     public function __construct(
         protected ?string $method = null,
         protected ?bool $navigate = null,
@@ -21,7 +24,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Creates a new instance of the modal configuration.
+     * Create a new modal visit.
      */
     public static function make(): self
     {
@@ -29,7 +32,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Creates a new instance of the modal configuration.
+     * Create a new modal visit.
      */
     public static function new(): self
     {
@@ -37,7 +40,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Sets the HTTP method for the modal visit.
+     * Set the HTTP method of the visit.
      */
     public function method(?string $method): self
     {
@@ -47,7 +50,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Configures whether the Base Route / URL feature should be used.
+     * Set whether the modal URL shows in the address bar, with a history entry of its own.
      */
     public function navigate(?bool $navigate = true): self
     {
@@ -57,7 +60,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Configures whether the modal replaces the modal it is opened from.
+     * Set whether the modal replaces the modal it is opened from.
      */
     public function replace(?bool $replace = true): self
     {
@@ -67,8 +70,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Configures whether the modal opens at once with a loading panel, and
-     * shows its page once the server responds.
+     * Set whether the modal opens at once with a loading panel, and shows its page once the server responds.
      */
     public function instant(?bool $instant = true): self
     {
@@ -78,8 +80,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Configures the progress bar of the modal visit. It shows once the request
-     * takes longer than the delay, in milliseconds.
+     * Set whether the visit shows a progress bar, and how many milliseconds it waits before it does.
      */
     public function progress(bool $show = true, ?int $delay = null): self
     {
@@ -93,7 +94,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Sets the data to be sent with the modal visit.
+     * Set the data to send with the visit.
      */
     public function data(?array $data): self
     {
@@ -103,7 +104,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Sets the headers to be sent with the modal visit.
+     * Set the headers to send with the visit.
      */
     public function headers(?array $headers): self
     {
@@ -113,7 +114,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Sets the configuration for the modal visit.
+     * Set the configuration of the modal, or build one with the given callback.
      */
     public function config(ModalConfig|callable|null $config): self
     {
@@ -127,7 +128,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Sets the query string array format for the modal visit.
+     * Set the format of the arrays in the query string of the visit.
      */
     public function queryStringArrayFormat(?QueryStringArrayFormat $queryStringArrayFormat): self
     {
@@ -137,7 +138,7 @@ class ModalVisit implements Arrayable
     }
 
     /**
-     * Converts the modal visit to an array.
+     * Get the instance as an array.
      */
     public function toArray(): array
     {

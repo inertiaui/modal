@@ -3,10 +3,7 @@
 namespace InertiaUI\Modal\Testing;
 
 /**
- * Helper class for Pest Browser testing with modal selectors.
- *
- * These helpers provide modal-specific selectors that can be used with
- * the Pest Browser plugin for testing modal functionality.
+ * The selectors of the modals, for browser tests with the Pest browser plugin.
  *
  * @example
  * // In your tests/Pest.php:
@@ -19,10 +16,7 @@ namespace InertiaUI\Modal\Testing;
 class PestModalHelpers
 {
     /**
-     * Get the selector for waiting for a modal to be fully entered.
-     *
-     * This selector waits for the modal to complete its enter animation
-     * and be fully visible to the user.
+     * Get the selector of a modal that finished its enter animation.
      */
     public static function waitForModalSelector(int $index = 0): string
     {
@@ -30,9 +24,7 @@ class PestModalHelpers
     }
 
     /**
-     * Get the modal container selector.
-     *
-     * This selector targets the modal dialog container element.
+     * Get the selector of a modal.
      */
     public static function modalSelector(int $index = 0): string
     {
@@ -40,9 +32,7 @@ class PestModalHelpers
     }
 
     /**
-     * Get the close button selector for a modal.
-     *
-     * This selector targets the close button within the modal.
+     * Get the selector of the close button of a modal.
      */
     public static function closeButtonSelector(int $index = 0): string
     {
@@ -50,9 +40,7 @@ class PestModalHelpers
     }
 
     /**
-     * Get the modal content selector.
-     *
-     * This selector targets the modal content area (for regular modals).
+     * Get the selector of the content of a modal.
      */
     public static function modalContentSelector(int $index = 0): string
     {
@@ -60,9 +48,7 @@ class PestModalHelpers
     }
 
     /**
-     * Get the slideover content selector.
-     *
-     * This selector targets the slideover content area.
+     * Get the selector of the content of a slideover.
      */
     public static function slideoverContentSelector(int $index = 0): string
     {

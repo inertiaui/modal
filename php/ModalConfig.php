@@ -7,6 +7,9 @@ use InvalidArgumentException;
 
 class ModalConfig implements Arrayable
 {
+    /**
+     * Create a new modal configuration instance.
+     */
     public function __construct(
         protected ?ModalType $type = null,
         protected ?bool $closeButton = null,
@@ -32,7 +35,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Creates a new instance of the modal configuration.
+     * Create a new modal configuration.
      */
     public static function make(): self
     {
@@ -40,7 +43,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Creates a new instance of the modal configuration.
+     * Create a new modal configuration.
      */
     public static function new(): self
     {
@@ -48,7 +51,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets the type to Modal.
+     * Show the page as a modal.
      */
     public function modal(): self
     {
@@ -58,7 +61,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets the type to Slideover.
+     * Show the page as a slideover.
      */
     public function slideover(): self
     {
@@ -68,7 +71,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Controls the visibility of the close button in the modal.
+     * Set whether the modal shows a close button.
      */
     public function closeButton(?bool $closeButton = true): self
     {
@@ -78,8 +81,8 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Determines if the modal requires an explicit closing action, e.g.
-     * no clicking outside the modal to close it and no escape key to close it.
+     * Set whether the modal only closes through an explicit action, such as its close button,
+     * instead of through a click outside it or the Escape key.
      */
     public function closeExplicitly(?bool $closeExplicitly = true): self
     {
@@ -89,7 +92,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Determines if clicking outside the modal closes it.
+     * Set whether a click outside the modal closes it.
      */
     public function closeOnClickOutside(?bool $closeOnClickOutside = true): self
     {
@@ -99,7 +102,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Determines if pressing the Escape key closes the modal.
+     * Set whether the Escape key closes the modal.
      */
     public function closeOnEscape(?bool $closeOnEscape = true): self
     {
@@ -109,7 +112,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets the CSS selector of the element in the modal to focus once it opens.
+     * Set the CSS selector of the element in the modal to focus once it opens.
      */
     public function initialFocus(?string $selector): self
     {
@@ -119,7 +122,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets the CSS selector of the element on the page to focus once the modal closes.
+     * Set the CSS selector of the element on the page to focus once the modal closes.
      */
     public function finalFocus(?string $selector): self
     {
@@ -129,8 +132,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Determines if the modal blocks the page beneath it. A modal that doesn't
-     * block leaves the page interactive.
+     * Set whether the modal blocks the page beneath it, or leaves the page interactive.
      */
     public function blocking(?bool $blocking = true): self
     {
@@ -140,7 +142,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets the maximum width of the modal using Tailwind conventions.
+     * Set the maximum width of the modal, from sm to 7xl or full.
      */
     public function maxWidth(?string $maxWidth): self
     {
@@ -154,8 +156,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Determines if the modal fills the screen, without the margin, radius,
-     * and border around its panel.
+     * Set whether the modal fills the screen, without the margin, radius, and border around its panel.
      */
     public function fullscreen(?bool $fullscreen = true): self
     {
@@ -165,8 +166,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Makes the modal fill the screen below a Tailwind breakpoint, from sm to
-     * 2xl. False keeps it from filling the screen at any width.
+     * Set the Tailwind breakpoint below which the modal fills the screen, or false to never fill it.
      */
     public function fullscreenBelow(string|false|null $breakpoint): self
     {
@@ -180,8 +180,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Determines if swiping the slideover toward its edge, or a bottom sheet
-     * down, closes it on touch screens.
+     * Set whether swiping a slideover toward its edge, or a bottom sheet down, closes it on touch screens.
      */
     public function swipeToClose(?bool $swipeToClose = true): self
     {
@@ -191,9 +190,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Shows the modal or slideover as a bottom sheet below a Tailwind
-     * breakpoint, from sm to 2xl. False keeps it from showing as a sheet at
-     * any width.
+     * Set the Tailwind breakpoint below which the modal shows as a bottom sheet, or false to never show it as one.
      */
     public function sheetBelow(string|false|null $breakpoint): self
     {
@@ -207,7 +204,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Defines custom padding classes for the modal content
+     * Set the padding classes of the modal content.
      */
     public function paddingClasses(?string $paddingClasses): self
     {
@@ -217,7 +214,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets custom classes for the modal panel element
+     * Set the classes of the modal panel.
      */
     public function panelClasses(?string $panelClasses): self
     {
@@ -227,7 +224,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets the position of the modal on the screen
+     * Set the position of the modal on the screen.
      */
     public function position(?ModalPosition $position): self
     {
@@ -237,8 +234,8 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets how the modal looks while another modal is open above it: cascade,
-     * dim, hide, blur, or the name of your own stack style.
+     * Set how the modal looks while another modal is open above it, such as cascade, dim, hide, blur,
+     * or the name of a stack style of your own.
      */
     public function stack(?string $stack): self
     {
@@ -248,8 +245,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets the role of the dialog. An alert dialog interrupts the user with an
-     * urgent message that needs a response, such as a confirmation.
+     * Set the role of the dialog, such as an alert dialog for an urgent message that needs a response.
      */
     public function role(?ModalRole $role): self
     {
@@ -259,8 +255,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Sets what scrolls once the modal is taller than the screen: the screen
-     * around the modal, or only its body, so the header and footer stay in view.
+     * Set what scrolls once the modal is taller than the screen, the screen around it or only its body.
      */
     public function scroll(?ModalScroll $scroll): self
     {
@@ -270,7 +265,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Positions the modal, or the slideover, at the bottom of the screen
+     * Position the modal or slideover at the bottom of the screen.
      */
     public function bottom(): self
     {
@@ -278,7 +273,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Centers the modal on the screen
+     * Center the modal on the screen.
      */
     public function center(): self
     {
@@ -286,7 +281,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Positions the slideover at the left side of the screen
+     * Position the slideover on the left side of the screen.
      */
     public function left(): self
     {
@@ -294,7 +289,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Positions the slideover at the right side of the screen
+     * Position the slideover on the right side of the screen.
      */
     public function right(): self
     {
@@ -302,7 +297,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Positions the modal, or the slideover, at the top of the screen
+     * Position the modal or slideover at the top of the screen.
      */
     public function top(): self
     {
@@ -310,7 +305,7 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Converts the modal configuration to an array.
+     * Get the instance as an array.
      */
     public function toArray(): array
     {

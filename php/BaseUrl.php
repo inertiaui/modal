@@ -55,12 +55,14 @@ class BaseUrl
     }
 
     /**
-     * Determine if the URI has the same origin as the request. A URI without a
-     * scheme uses the scheme of the request.
+     * Determine if the URI has the same origin as the request.
      */
     protected static function sameOrigin(Request $request, Uri $uri): bool
     {
         $current = Uri::of($request->getSchemeAndHttpHost());
+
+        // A URI without a scheme, such as "//example.com/users", is relative to the
+        // scheme of the page, so we will give it the scheme of the request.
         $uri = $uri->withScheme($uri->scheme() ?? $current->scheme() ?? 'http');
 
         return [$uri->scheme(), $uri->host(), $uri->port()] === [$current->scheme(), $current->host(), $current->port()];

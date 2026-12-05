@@ -34,7 +34,7 @@ class Modal implements Responsable
     protected ?string $baseUrl = null;
 
     /**
-     * Whether the modal replaces the modal it is opened from.
+     * Indicates if the modal replaces the modal it is opened from.
      */
     protected bool $replace = false;
 
@@ -105,16 +105,13 @@ class Modal implements Responsable
     }
 
     /**
-     * Determine the URL of the page beneath the modal.
-     *
-     * An open modal stack sends its base URL. A visit made by the Inertia router
-     * falls back to the page it came from. A direct visit, such as a refresh or
-     * a link from another site, uses the URL given to baseUrl() or baseRoute().
-     * URLs from the browser must share the application's origin, and a URL that
-     * points to the modal itself is skipped.
+     * Resolve the URL of the page beneath the modal.
      */
     public function resolveBaseUrl(Request $request): ?string
     {
+        // An open modal stack sends its base URL, and a visit by the Inertia router
+        // falls back to the page it came from. A direct visit, such as a refresh or
+        // a link from another site, uses the URL given to baseUrl() or baseRoute().
         $candidates = [
             [$request->header(self::HEADER_BASE_URL), true],
             [$request->header('X-Inertia') ? $request->headers->get('referer') : null, true],
@@ -126,6 +123,9 @@ class Modal implements Responsable
                 continue;
             }
 
+            // URLs from the browser must share the origin of the application, and we
+            // will skip a URL that points to the modal itself, since a modal can
+            // never be the page beneath itself, then try the next candidate.
             $url = BaseUrl::normalize($request, $url, $fromBrowser);
 
             if ($url !== null && ! BaseUrl::pointsTo($request, $url)) {
