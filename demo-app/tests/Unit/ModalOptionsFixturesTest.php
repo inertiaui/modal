@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use Closure;
+use Illuminate\Filesystem\Filesystem;
 use InertiaUI\Modal\ModalConfig;
 use InertiaUI\Modal\ModalRole;
 use InertiaUI\Modal\ModalScroll;
@@ -51,17 +52,24 @@ class ModalOptionsFixturesTest extends TestCase
                 ->modal()
                 ->role(ModalRole::Dialog)
                 ->scroll(ModalScroll::Inside),
-            'a slideover that scrolls outside' => fn () => ModalConfig::new()->slideover()->scroll(ModalScroll::Outside),
+            'a slideover that scrolls outside' => fn () => ModalConfig::new()
+                ->slideover()
+                ->scroll(ModalScroll::Outside),
             'a modal with Escape turned off and focus targets' => fn () => ModalConfig::new()
                 ->modal()
                 ->closeOnEscape(false)
                 ->initialFocus('#email')
                 ->finalFocus('[data-row="5"] .edit'),
             'a slideover at the bottom' => fn () => ModalConfig::new()->slideover()->bottom(),
-            'a fullscreen modal at the full width' => fn () => ModalConfig::new()->modal()->maxWidth('full')->fullscreen(),
+            'a fullscreen modal at the full width' => fn () => ModalConfig::new()
+                ->modal()
+                ->maxWidth('full')
+                ->fullscreen(),
             'a modal that fills the screen below md' => fn () => ModalConfig::new()->fullscreenBelow('md'),
             'a modal that never fills the screen' => fn () => ModalConfig::new()->fullscreenBelow(false),
-            'a slideover that does not close on a swipe' => fn () => ModalConfig::new()->slideover()->swipeToClose(false),
+            'a slideover that does not close on a swipe' => fn () => ModalConfig::new()
+                ->slideover()
+                ->swipeToClose(false),
             'a modal that shows as a sheet below md' => fn () => ModalConfig::new()->sheetBelow('md'),
             'a modal that never shows as a sheet' => fn () => ModalConfig::new()->sheetBelow(false),
             'a visit with every frontend default' => fn () => ModalVisit::new(),
@@ -71,7 +79,12 @@ class ModalOptionsFixturesTest extends TestCase
                 ->replace()
                 ->data(['name' => 'Taylor', 'roles' => [1, 2]])
                 ->headers(['X-Team' => '7'])
-                ->config(ModalConfig::new()->slideover()->right()->stack('dim')->role(ModalRole::AlertDialog)->scroll(ModalScroll::Inside))
+                ->config(ModalConfig::new()
+                    ->slideover()
+                    ->right()
+                    ->stack('dim')
+                    ->role(ModalRole::AlertDialog)
+                    ->scroll(ModalScroll::Inside))
                 ->queryStringArrayFormat(QueryStringArrayFormat::Indices)
                 ->progress(delay: 500)
                 ->instant(),
@@ -87,7 +100,7 @@ class ModalOptionsFixturesTest extends TestCase
 
     public static function fixtures(): iterable
     {
-        $fixtures = json_decode(file_get_contents(__DIR__.'/../Fixtures/modal-options.json'), true, flags: JSON_THROW_ON_ERROR);
+        $fixtures = (new Filesystem)->json(__DIR__.'/../Fixtures/modal-options.json', JSON_THROW_ON_ERROR);
 
         foreach ($fixtures as $fixture) {
             yield $fixture['name'] => [$fixture];

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Routing\Route;
@@ -19,7 +20,7 @@ class BaseUrlFixturesTest extends TestCase
 {
     public static function fixtures(): iterable
     {
-        $fixtures = json_decode(file_get_contents(__DIR__.'/../Fixtures/base-urls.json'), true, flags: JSON_THROW_ON_ERROR);
+        $fixtures = (new Filesystem)->json(__DIR__.'/../Fixtures/base-urls.json', JSON_THROW_ON_ERROR);
 
         foreach ($fixtures as $fixture) {
             yield $fixture['name'] => [$fixture];
@@ -28,22 +29,9 @@ class BaseUrlFixturesTest extends TestCase
 
     #[Test]
     #[DataProvider('fixtures')]
-    public function it_resolves_the_base_url_and_the_previous_url(array $fixture)
+    public function it_resolves_the_urls_of_the_fixture(array $fixture)
     {
-        $request = Request::create($fixture['request']);
-
-        if ($fixture['inertia']) {
-            $request->headers->set('X-Inertia', 'true');
-        }
-
-        if (isset($fixture['header'])) {
-            $request->headers->set(Modal::HEADER_BASE_URL, $fixture['header']);
-        }
-
-        if (isset($fixture['referer'])) {
-            $request->headers->set('referer', $fixture['referer']);
-        }
-
+        $request = $this->requestFor($fixture);
         $modal = new Modal('Component');
 
         if (isset($fixture['configured'])) {
@@ -63,5 +51,27 @@ class BaseUrlFixturesTest extends TestCase
             'baseUrl' => $modal->resolveBaseUrl($request),
             'previousUrl' => $request->headers->get('referer'),
         ]);
+    }
+
+    /**
+     * Create the request of the given fixture.
+     */
+    protected function requestFor(array $fixture): Request
+    {
+        $request = Request::create($fixture['request']);
+
+        if ($fixture['inertia']) {
+            $request->headers->set('X-Inertia', 'true');
+        }
+
+        if (isset($fixture['header'])) {
+            $request->headers->set(Modal::HEADER_BASE_URL, $fixture['header']);
+        }
+
+        if (isset($fixture['referer'])) {
+            $request->headers->set('referer', $fixture['referer']);
+        }
+
+        return $request;
     }
 }

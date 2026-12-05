@@ -20,10 +20,10 @@ class ModalConfigTest extends TestCase
         $config = ModalConfig::new();
 
         $this->assertInstanceOf(ModalConfig::class, $config);
-        $this->assertEquals([
+        $this->assertSame([
             'type' => null,
-            'modal' => null,
-            'slideover' => null,
+            'modal' => false,
+            'slideover' => false,
             'closeButton' => null,
             'closeExplicitly' => null,
             'closeOnClickOutside' => null,
@@ -50,7 +50,7 @@ class ModalConfigTest extends TestCase
     {
         $config = ModalConfig::new()->modal();
 
-        $this->assertEquals(ModalType::Modal->value, $config->toArray()['type']);
+        $this->assertSame(ModalType::Modal->value, $config->toArray()['type']);
         $this->assertTrue($config->toArray()['modal']);
         $this->assertFalse($config->toArray()['slideover']);
     }
@@ -60,7 +60,7 @@ class ModalConfigTest extends TestCase
     {
         $config = ModalConfig::new()->slideover();
 
-        $this->assertEquals(ModalType::Slideover->value, $config->toArray()['type']);
+        $this->assertSame(ModalType::Slideover->value, $config->toArray()['type']);
         $this->assertFalse($config->toArray()['modal']);
         $this->assertTrue($config->toArray()['slideover']);
     }
@@ -113,16 +113,26 @@ class ModalConfigTest extends TestCase
     }
 
     #[Test]
-    public function it_can_configure_closing_on_outside_clicks_and_blocking()
+    public function it_can_configure_closing_on_outside_clicks()
     {
-        $config = ModalConfig::new()->closeOnClickOutside(false)->blocking(false);
+        $config = ModalConfig::new()->closeOnClickOutside(false);
 
         $this->assertFalse($config->toArray()['closeOnClickOutside']);
-        $this->assertFalse($config->toArray()['blocking']);
 
-        $config = ModalConfig::new()->closeOnClickOutside()->blocking();
+        $config = ModalConfig::new()->closeOnClickOutside();
 
         $this->assertTrue($config->toArray()['closeOnClickOutside']);
+    }
+
+    #[Test]
+    public function it_can_configure_blocking()
+    {
+        $config = ModalConfig::new()->blocking(false);
+
+        $this->assertFalse($config->toArray()['blocking']);
+
+        $config = ModalConfig::new()->blocking();
+
         $this->assertTrue($config->toArray()['blocking']);
     }
 
@@ -135,13 +145,21 @@ class ModalConfigTest extends TestCase
     }
 
     #[Test]
-    public function it_can_set_the_initial_and_final_focus_selectors()
+    public function it_can_set_the_initial_focus_selector()
     {
-        $config = ModalConfig::new()->initialFocus('#email')->finalFocus('[data-row="5"] .edit');
+        $config = ModalConfig::new()->initialFocus('#email');
 
         $this->assertSame('#email', $config->toArray()['initialFocus']);
-        $this->assertSame('[data-row="5"] .edit', $config->toArray()['finalFocus']);
         $this->assertNull($config->initialFocus(null)->toArray()['initialFocus']);
+    }
+
+    #[Test]
+    public function it_can_set_the_final_focus_selector()
+    {
+        $config = ModalConfig::new()->finalFocus('[data-row="5"] .edit');
+
+        $this->assertSame('[data-row="5"] .edit', $config->toArray()['finalFocus']);
+        $this->assertNull($config->finalFocus(null)->toArray()['finalFocus']);
     }
 
     #[Test]
@@ -150,7 +168,7 @@ class ModalConfigTest extends TestCase
     {
         $config = ModalConfig::new()->maxWidth($width);
 
-        $this->assertEquals($width, $config->toArray()['maxWidth']);
+        $this->assertSame($width, $config->toArray()['maxWidth']);
     }
 
     public static function validMaxWidthProvider(): array
@@ -242,7 +260,7 @@ class ModalConfigTest extends TestCase
     {
         $config = ModalConfig::new()->paddingClasses('p-4');
 
-        $this->assertEquals('p-4', $config->toArray()['paddingClasses']);
+        $this->assertSame('p-4', $config->toArray()['paddingClasses']);
     }
 
     #[Test]
@@ -250,7 +268,7 @@ class ModalConfigTest extends TestCase
     {
         $config = ModalConfig::new()->panelClasses('bg-white');
 
-        $this->assertEquals('bg-white', $config->toArray()['panelClasses']);
+        $this->assertSame('bg-white', $config->toArray()['panelClasses']);
     }
 
     #[Test]
@@ -258,16 +276,16 @@ class ModalConfigTest extends TestCase
     {
         $config = ModalConfig::new()->position(ModalPosition::Center);
 
-        $this->assertEquals(ModalPosition::Center->value, $config->toArray()['position']);
+        $this->assertSame(ModalPosition::Center->value, $config->toArray()['position']);
     }
 
     #[Test]
     #[DataProvider('positionMethodsProvider')]
-    public function it_can_set_a_predefined_positions(string $method, ModalPosition $expectedPosition)
+    public function it_can_set_a_predefined_position(string $method, ModalPosition $expectedPosition)
     {
         $config = ModalConfig::new()->$method();
 
-        $this->assertEquals($expectedPosition->value, $config->toArray()['position']);
+        $this->assertSame($expectedPosition->value, $config->toArray()['position']);
     }
 
     public static function positionMethodsProvider(): array
@@ -309,7 +327,7 @@ class ModalConfigTest extends TestCase
             ->swipeToClose(false)
             ->sheetBelow('sm');
 
-        $this->assertEquals([
+        $this->assertSame([
             'type' => ModalType::Modal->value,
             'modal' => true,
             'slideover' => false,

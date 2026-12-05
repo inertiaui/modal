@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Role;
+use Closure;
 use Database\Factories\UserFactory;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -15,6 +15,7 @@ use Inertia\Testing\AssertableInertia;
 use InertiaUI\Modal\Modal;
 use InertiaUI\Modal\ModalServiceProvider;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -85,19 +86,11 @@ class ModalTest extends TestCase
     }
 
     #[Test]
-    public function it_accepts_what_inertia_render_accepts()
+    public function it_accepts_an_enum_component_with_arrayable_props()
     {
         Route::get('/tests/enum-modal', fn () => Inertia::modal(ModalPage::EditUser, new Collection([
             'user' => ['id' => 1],
         ]))->replace());
-
-        Route::get('/tests/provider-modal', fn () => Inertia::modal('CreateRole', new class implements ProvidesInertiaProperties
-        {
-            public function toInertiaProperties(RenderContext $context): iterable
-            {
-                return ['name' => 'From provider'];
-            }
-        }));
 
         $this->get('/tests/enum-modal')
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -105,6 +98,20 @@ class ModalTest extends TestCase
                 ->where('user.id', 1)
                 ->where(Modal::PROP.'.replace', true)
             );
+    }
+
+    #[Test]
+    public function it_accepts_props_from_a_provider()
+    {
+        $props = new class implements ProvidesInertiaProperties
+        {
+            public function toInertiaProperties(RenderContext $context): iterable
+            {
+                return ['name' => 'From provider'];
+            }
+        };
+
+        Route::get('/tests/provider-modal', fn () => Inertia::modal('CreateRole', $props));
 
         $this->get('/tests/provider-modal')
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -143,51 +150,53 @@ class ModalTest extends TestCase
             ->assertRedirect(route('users.edit', $user));
     }
 
-    #[Test]
-    public function a_redirect_can_close_modals()
+    public static function closeInstructions(): array
     {
-        Route::post('/tests/close-modal', fn (Request $request) => back()->closeModal($request->boolean('all')))
-            ->middleware('web');
-
-        $this->post('/tests/close-modal')
-            ->assertSessionHas('inertia.flash_data', [ModalServiceProvider::FLASH_CLOSE => 'top']);
-
-        $this->post('/tests/close-modal', ['all' => true])
-            ->assertSessionHas('inertia.flash_data', [ModalServiceProvider::FLASH_CLOSE => 'all']);
+        return [
+            'the top modal' => [
+                fn () => back()->closeModal(),
+                'top',
+            ],
+            'all modals' => [
+                fn () => back()->closeModal(true),
+                'all',
+            ],
+            'one level, the same as the top modal' => [
+                fn () => back()->closeModal(levels: 1),
+                'top',
+            ],
+            'two levels' => [
+                fn () => back()->closeModal(levels: 2),
+                ['levels' => 2],
+            ],
+            'two levels with a result for the lowest' => [
+                fn () => back()->closeModal(levels: 2, result: ['id' => 5]),
+                ['levels' => 2, 'result' => ['id' => 5]],
+            ],
+            'all modals with a result, which ignores the levels' => [
+                fn () => back()->closeModal(all: true, levels: 3, result: 'done'),
+                ['all' => true, 'result' => 'done'],
+            ],
+            'an arrayable result' => [
+                fn () => back()->closeModal(result: new Collection(['id' => 6])),
+                ['levels' => 1, 'result' => ['id' => 6]],
+            ],
+            'a false result, since only null leaves the result out' => [
+                fn () => back()->closeModal(result: false),
+                ['levels' => 1, 'result' => false],
+            ],
+        ];
     }
 
     #[Test]
-    public function a_redirect_can_close_several_modals_with_a_result_for_the_lowest()
+    #[DataProvider('closeInstructions')]
+    public function a_redirect_can_close_modals(Closure $action, array|string $instruction)
     {
-        Route::post('/tests/close-levels', fn () => back()->closeModal(levels: 2, result: ['id' => 5]))->middleware('web');
-        Route::post('/tests/close-all-with-result', fn () => back()->closeModal(all: true, levels: 3, result: 'done'))->middleware('web');
-        Route::post('/tests/close-with-arrayable', fn () => back()->closeModal(result: new Collection(['id' => 6])))->middleware('web');
-        Route::post('/tests/close-with-false', fn () => back()->closeModal(result: false))->middleware('web');
-        Route::post('/tests/close-one-level', fn () => back()->closeModal(levels: 1))->middleware('web');
-        Route::post('/tests/close-two-levels', fn () => back()->closeModal(levels: 2))->middleware('web');
+        Route::post('/tests/close-modal', $action)->middleware('web');
 
-        $this->post('/tests/close-levels')
+        $this->post('/tests/close-modal')
             ->assertRedirect()
-            ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, ['levels' => 2, 'result' => ['id' => 5]])
-            ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE.'.result.id', 5);
-
-        // Closing all modals ignores the levels
-        $this->post('/tests/close-all-with-result')
-            ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, ['all' => true, 'result' => 'done']);
-
-        $this->post('/tests/close-with-arrayable')
-            ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, ['levels' => 1, 'result' => ['id' => 6]]);
-
-        // Only null leaves the result out
-        $this->post('/tests/close-with-false')
-            ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, ['levels' => 1, 'result' => false]);
-
-        // Without a result, closing the top modal sends the same instruction as closeModal()
-        $this->post('/tests/close-one-level')
-            ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, 'top');
-
-        $this->post('/tests/close-two-levels')
-            ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, ['levels' => 2]);
+            ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, $instruction);
     }
 
     #[Test]
@@ -202,7 +211,11 @@ class ModalTest extends TestCase
         $this->post('/tests/close-from-action')
             ->assertSessionHas('message', 'Saved')
             ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, ['levels' => 3, 'result' => ['saved' => true]]);
+    }
 
+    #[Test]
+    public function the_inertia_facade_can_close_all_modals()
+    {
         Route::post('/tests/close-all-from-action', function () {
             Inertia::closeModal(true);
 

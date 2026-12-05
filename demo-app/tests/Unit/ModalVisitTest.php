@@ -19,7 +19,7 @@ class ModalVisitTest extends TestCase
         $visit = ModalVisit::new();
 
         $this->assertInstanceOf(ModalVisit::class, $visit);
-        $this->assertEquals([
+        $this->assertSame([
             'method' => null,
             'navigate' => null,
             'replace' => null,
@@ -54,7 +54,7 @@ class ModalVisitTest extends TestCase
     {
         $visit = ModalVisit::new()->method($method);
 
-        $this->assertEquals($method, $visit->toArray()['method']);
+        $this->assertSame($method, $visit->toArray()['method']);
     }
 
     public static function httpMethodsProvider(): array
@@ -86,7 +86,7 @@ class ModalVisitTest extends TestCase
         $data = ['key' => 'value'];
         $visit = ModalVisit::new()->data($data);
 
-        $this->assertEquals($data, $visit->toArray()['data']);
+        $this->assertSame($data, $visit->toArray()['data']);
     }
 
     #[Test]
@@ -103,7 +103,7 @@ class ModalVisitTest extends TestCase
         $headers = ['X-Custom' => 'value'];
         $visit = ModalVisit::new()->headers($headers);
 
-        $this->assertEquals($headers, $visit->toArray()['headers']);
+        $this->assertSame($headers, $visit->toArray()['headers']);
     }
 
     #[Test]
@@ -120,17 +120,22 @@ class ModalVisitTest extends TestCase
         $config = ModalConfig::new()->modal()->maxWidth('2xl');
         $visit = ModalVisit::new()->config($config);
 
-        $this->assertEquals($config->toArray(), $visit->toArray()['config']);
+        $this->assertSame($config->toArray(), $visit->toArray()['config']);
     }
 
     #[Test]
     public function it_can_set_a_modal_config_from_a_callable()
     {
         $visit = ModalVisit::new()->config(function (ModalConfig $config) {
-            $config->slideover()->bottom()->maxWidth('3xl')->role(ModalRole::AlertDialog)->scroll(ModalScroll::Outside)->fullscreenBelow('sm');
+            $config->slideover()
+                ->bottom()
+                ->maxWidth('3xl')
+                ->role(ModalRole::AlertDialog)
+                ->scroll(ModalScroll::Outside)
+                ->fullscreenBelow('sm');
         });
 
-        $this->assertEquals([
+        $this->assertSame([
             'type' => 'slideover',
             'modal' => false,
             'slideover' => true,
@@ -161,7 +166,7 @@ class ModalVisitTest extends TestCase
         $format = QueryStringArrayFormat::Brackets;
         $visit = ModalVisit::new()->queryStringArrayFormat($format);
 
-        $this->assertEquals($format->value, $visit->toArray()['queryStringArrayFormat']);
+        $this->assertSame($format->value, $visit->toArray()['queryStringArrayFormat']);
     }
 
     #[Test]
@@ -179,7 +184,7 @@ class ModalVisitTest extends TestCase
             ->config($config)
             ->queryStringArrayFormat(QueryStringArrayFormat::Brackets);
 
-        $this->assertEquals([
+        $this->assertSame([
             'method' => 'POST',
             'navigate' => true,
             'replace' => null,

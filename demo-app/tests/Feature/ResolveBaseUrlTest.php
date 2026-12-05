@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use InertiaUI\Modal\Modal;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -31,7 +32,7 @@ class ResolveBaseUrlTest extends TestCase
     }
 
     #[Test]
-    public function it_prioritizes_the_header_over_the_referer_and_the_configured_base_url()
+    public function it_prefers_the_header_over_every_other_source()
     {
         $this->modal->baseUrl('/configured');
 
@@ -67,39 +68,47 @@ class ResolveBaseUrlTest extends TestCase
         $this->assertSame('/configured', $this->modal->resolveBaseUrl($request));
     }
 
+    public static function crossOriginUrls(): array
+    {
+        return [
+            'a header on another host' => [Modal::HEADER_BASE_URL, 'https://evil.test/phish'],
+            'a referer without a scheme on another host' => ['referer', '//evil.test/phish'],
+            'a referer on another port' => ['referer', 'http://localhost:8080/dashboard'],
+            'a backslash after the first slash' => [Modal::HEADER_BASE_URL, '/\\evil.test/phish'],
+            'backslashes instead of slashes' => [Modal::HEADER_BASE_URL, 'http:\\\\evil.test\\phish'],
+            'a backslash between two slashes' => [Modal::HEADER_BASE_URL, '/\\/evil.test'],
+        ];
+    }
+
     #[Test]
-    public function it_ignores_urls_from_the_browser_on_another_origin()
+    #[DataProvider('crossOriginUrls')]
+    public function it_ignores_urls_from_the_browser_on_another_origin(string $header, string $url)
     {
         $this->modal->baseUrl('/configured');
 
         $request = $this->inertiaRequest();
 
-        $request->headers->set(Modal::HEADER_BASE_URL, 'https://evil.test/phish');
-        $request->headers->set('referer', '//evil.test/phish');
+        $request->headers->set($header, $url);
 
         $this->assertSame('/configured', $this->modal->resolveBaseUrl($request));
-
-        $request = $this->inertiaRequest();
-
-        $request->headers->set('referer', 'http://localhost:8080/dashboard');
-
-        $this->assertSame('/configured', $this->modal->resolveBaseUrl($request));
-
-        foreach (['/\\evil.test/phish', 'http:\\\\evil.test\\phish', '/\\/evil.test'] as $url) {
-            $request = $this->inertiaRequest();
-
-            $request->headers->set(Modal::HEADER_BASE_URL, $url);
-
-            $this->assertSame('/configured', $this->modal->resolveBaseUrl($request), $url);
-        }
     }
 
     #[Test]
-    public function it_treats_the_default_port_and_host_case_as_the_same_origin()
+    public function it_treats_the_default_port_as_the_same_origin()
     {
         $request = $this->inertiaRequest();
 
-        $request->headers->set(Modal::HEADER_BASE_URL, '//LocalHost:80/dashboard');
+        $request->headers->set(Modal::HEADER_BASE_URL, '//localhost:80/dashboard');
+
+        $this->assertSame('/dashboard', $this->modal->resolveBaseUrl($request));
+    }
+
+    #[Test]
+    public function it_compares_hosts_without_regard_to_case()
+    {
+        $request = $this->inertiaRequest();
+
+        $request->headers->set(Modal::HEADER_BASE_URL, '//LocalHost/dashboard');
 
         $this->assertSame('/dashboard', $this->modal->resolveBaseUrl($request));
     }
