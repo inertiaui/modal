@@ -26,6 +26,9 @@ importers:
       '@inertiaui/vanilla':
         specifier: ^1.10.0
         version: 1.10.0
+      '@playwright/test':
+        specifier: ^1.61.1
+        version: 1.61.1
       '@rolldown/plugin-babel':
         specifier: ^0.2.4
         version: 0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
