@@ -209,6 +209,10 @@ Route::prefix('stack-api')->group(function () {
     });
 });
 
+// confirm(), alert(), and a ModalLink that asks before it opens its modal
+Route::get('confirm', fn () => Inertia::render('Confirm/Index'));
+Route::get('confirm/invite', fn () => Inertia::modal('Confirm/Invite')->baseUrl('/confirm'));
+
 require __DIR__.'/issues.php';
 
 // General pages

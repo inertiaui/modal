@@ -31,6 +31,14 @@ function modalSelector(int $index = 0): string
 }
 
 /**
+ * Get the selector of the alert dialog that confirm(), alert(), and guards open.
+ */
+function alertDialogSelector(int $index = 0): string
+{
+    return modalSelector($index).'[role="alertdialog"]';
+}
+
+/**
  * Get the close button selector for a modal.
  */
 function closeButtonSelector(int $index = 0): string

@@ -10,18 +10,17 @@ use Pest\Browser\Api\Webpage;
  */
 
 /**
- * Answer the confirm dialog of guarded modals, and count how often it asks.
+ * Answer the alert dialog that a guard opens above the modal: Confirm
+ * discards the changes, and Cancel keeps the modal open.
  */
-function answerConfirm(Webpage|AwaitableWebpage $page, bool $answer): Webpage|AwaitableWebpage
+function answerGuard(Webpage|AwaitableWebpage $page, bool $discard): Webpage|AwaitableWebpage
 {
-    $page->script('() => { window.confirmCount ??= 0; window.confirm = () => (window.confirmCount++, '.($answer ? 'true' : 'false').') }');
+    $page->assertPresent(waitForModalSelector(1))
+        ->assertPresent(alertDialogSelector(1))
+        ->assertSeeIn(modalSelector(1).' .im-modal-title', 'You have unsaved changes. Do you want to discard them?')
+        ->click(modalSelector(1).($discard ? ' .im-alert-dialog-action' : ' .im-alert-dialog-cancel'));
 
-    return $page;
-}
-
-function confirmCount(Webpage|AwaitableWebpage $page): int
-{
-    return (int) $page->script('() => window.confirmCount ?? 0');
+    return waitUntilMissingModal($page, 1);
 }
 
 it('returns the result of a nested modal to the modal that opened it, and the result of that modal to the page', function () {
@@ -68,54 +67,99 @@ it('closes two of three modals from the server, and gives the result to the moda
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps a guarded modal open on an Inertia visit and on Back while the user cancels, and closes it once they confirm', function () {
+it('keeps a guarded modal open on an Inertia visit, a close, and Back while the user cancels the alert dialog, and closes it once they confirm', function () {
     $page = visit('/stack-api')
         ->click("[data-testid='open-draft']")
         ->assertPresent(waitForModalSelector())
         ->assertPathIs('/stack-api/draft');
 
-    answerConfirm($page, false);
-
     // Without changes, nothing asks
     clickModalCloseButton($page);
     waitUntilMissingModal($page)->assertPathIs('/stack-api');
-
-    expect(confirmCount($page))->toBe(0);
 
     $page->click("[data-testid='open-draft']")
         ->assertPresent(waitForModalSelector())
         ->fill("[data-testid='draft-title']", 'Release notes')
         ->click("[data-testid='leave']");
 
+    answerGuard($page, false)->assertPathIs('/stack-api/draft');
+
     clickModalCloseButton($page);
+    answerGuard($page, false);
+
+    // While the dialog asks, the address bar already shows the page Back goes to
     $page->back();
-
-    // Give a visit or a history change that wasn't cancelled the time to land
-    usleep(500_000);
-
-    expect(confirmCount($page))->toBe(3);
-
-    $page->assertPresent(waitForModalSelector())
+    $page->assertPresent(alertDialogSelector(1))->assertPathIs('/stack-api');
+    answerGuard($page, false)
         ->assertPathIs('/stack-api/draft')
+        ->assertPresent(waitForModalSelector())
         ->assertValue("[data-testid='draft-title']", 'Release notes');
 
-    answerConfirm($page, true);
     $page->back();
+    answerGuard($page, true);
 
     waitUntilMissingModal($page)->assertPathIs('/stack-api');
-
-    expect(confirmCount($page))->toBe(4);
 
     $page->click("[data-testid='open-draft']")
         ->assertPresent(waitForModalSelector())
         ->fill("[data-testid='draft-title']", 'Roadmap')
         ->click("[data-testid='leave']");
 
+    answerGuard($page, true);
+
     waitUntilMissingModal($page)
         ->assertPathIs('/visit')
         ->assertNoJavaScriptErrors();
+});
 
-    expect(confirmCount($page))->toBe(5);
+it('rises the alert dialog of a guard into place above the modal, focuses Cancel, and keeps the modal open on Escape and a click outside', function () {
+    $page = visit('/stack-api')
+        ->click("[data-testid='open-draft']")
+        ->assertPresent(waitForModalSelector())
+        ->fill("[data-testid='draft-title']", 'Release notes');
+
+    foreach (['escape', 'outside'] as $dismissal) {
+        clickModalCloseButton($page);
+
+        // Read while it plays: the stacked entrance, not the zoom of a modal alone
+        $entrance = $page->script(<<<'JS'
+            new Promise((resolve) => {
+                const read = () => {
+                    const wrapper = document.querySelector('.im-dialog[data-inertiaui-modal-index="1"] .im-modal-wrapper')
+                    const [animation] = wrapper?.getAnimations() ?? []
+
+                    if (! animation) {
+                        return requestAnimationFrame(read)
+                    }
+
+                    const { duration, easing } = animation.effect.getTiming()
+
+                    resolve({ duration, easing, from: animation.effect.getKeyframes()[0].transform })
+                }
+
+                read()
+            })
+        JS);
+
+        expect($entrance)->toBe(['duration' => 400, 'easing' => 'cubic-bezier(0.32, 0.72, 0, 1)', 'from' => 'translateY(1rem) scale(0.97)']);
+
+        $page->assertPresent(waitForModalSelector(1))
+            ->assertPresent(alertDialogSelector(1))
+            ->assertScript("document.activeElement.textContent.trim() === 'Cancel'")
+            ->assertScript("document.querySelector('".alertDialogSelector(1)."').contains(document.activeElement)");
+
+        $dismissal === 'escape' ? pressEscape($page) : clickOutsideModal($page, 1);
+
+        waitUntilMissingModal($page, 1)
+            ->assertPresent(waitForModalSelector())
+            ->assertValue("[data-testid='draft-title']", 'Release notes')
+            ->assertScript("document.querySelector('".modalSelector()."').contains(document.activeElement)");
+    }
+
+    clickModalCloseButton($page);
+    answerGuard($page, true);
+
+    waitUntilMissingModal($page)->assertNoJavaScriptErrors();
 });
 
 it('opens an instant modal at once with a loading panel, then shows its page in the same dialog', function () {
