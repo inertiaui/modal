@@ -4,7 +4,7 @@ All notable changes to `inertiaui/modal` will be documented in this file.
 
 ## [Unreleased](https://github.com/inertiaui/modal/compare/3.2.0...4.x)
 
-- Add Inertia Modal for Laravel Rust, the `inertiaui-modal` crate in `rust/`, in beta. Its `modal` function renders a page as a modal with a base URL, and its `HandleModalRequests` middleware points redirects back at the page beneath the open modals. It closes modals from the server with `close_modal` and `close_all_modals`, builds `ModalVisit` and `ModalConfig` options, and asserts modal responses with the `AssertModal` trait.
+- Add Inertia Modal for Laravel Rust, the `inertiaui-modal` crate in `rust/`, in beta. Its `modal` function renders a page as a modal with a base URL, and its `HandleModalRequests` middleware points redirects back at the page beneath the open modals. It closes modals from the server with `close_modal` and `close_all_modals`, several at once with `close_modals`, and with a result for the opener with `close_modal_with`, `close_all_modals_with`, and `close_modals_with`. It also builds `ModalVisit` and `ModalConfig` options, and asserts modal responses with the `AssertModal` trait.
 - Add Laravel Rust tabs to the 4.x docs, and a page that compares Laravel PHP and Laravel Rust.
 
 ## 3.1.2 - 2026-06-04

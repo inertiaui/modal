@@ -170,9 +170,11 @@ app.post("/roles")
 
 :::
 
-When you pass [`levels`](/v4/close-modal#closing-from-the-server) or a [`result`](/v4/close-modal#returning-a-result), the value is an array instead. It holds the number of `levels` to close, or `'all' => true` for every modal, and the `result` when there is one. To assert a single part of the instruction, such as the result, you may use dot notation:
+When you pass [`levels`](/v4/close-modal#closing-from-the-server) or a [`result`](/v4/close-modal#returning-a-result), the value is an array instead. It holds the number of `levels` to close, or `'all' => true` for every modal, and the `result` when there is one. To assert a single part of the instruction, such as the result, you may use dot notation. The `flash` assertion of Laravel Rust reads the same paths:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use App\Models\Role;
 use InertiaUI\Modal\ModalServiceProvider;
 
@@ -180,6 +182,31 @@ $this->post(route('roles.store'), ['name' => 'Editor'])
     ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE.'.levels', 1)
     ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE.'.result.id', Role::firstWhere('name', 'Editor')->id);
 ```
+
+```rust [Laravel Rust]
+use inertiaui_modal::ModalServiceProvider;
+# use laravel::testing::prelude::*;
+
+use crate::models::Role;
+
+let response = app.post("/roles")
+    .from("/roles")
+    .form([("name", "Editor")])
+    .follow_redirects()
+    .await;
+let role = Role::query()
+    .filter(Role::name.eq("Editor"))
+    .first()
+    .await?
+    .expect("the form created the role");
+
+response
+    .assert_inertia()
+    .flash(&format!("{}.levels", ModalServiceProvider::FLASH_CLOSE), 1)
+    .flash(&format!("{}.result.id", ModalServiceProvider::FLASH_CLOSE), role.id);
+```
+
+:::
 
 ## Browser Testing
 

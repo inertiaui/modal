@@ -30,7 +30,10 @@ mod provider;
 pub mod testing;
 mod visit;
 
-pub use close::{CloseModal, close_all_modals, close_modal};
+pub use close::{
+    CloseModal, close_all_modals, close_all_modals_with, close_modal, close_modal_with,
+    close_modals, close_modals_with,
+};
 pub use config::{ModalConfig, ModalPosition, ModalRole, ModalScroll, ModalType};
 pub use middleware::HandleModalRequests;
 pub use modal::{Modal, modal};

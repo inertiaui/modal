@@ -217,17 +217,31 @@ Redirect::back().close_all_modals()
 
 The redirect keeps working like any other redirect, so you may chain methods such as `with` to flash a message to the page.
 
-To close more than the top modal, pass the number of modals to close as `levels`. A form in a nested modal may then close its own modal and the one beneath it, while the modals further down stay open:
+To close more than the top modal, pass the number of modals to close as `levels`. On Laravel Rust, chain the `close_modals` method with the number. A form in a nested modal may then close its own modal and the one beneath it, while the modals further down stay open:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 return back()->closeModal(levels: 2);
 ```
 
+```rust [Laravel Rust]
+# use inertiaui_modal::CloseModal;
+# use laravel::http::Redirect;
+# let _: Redirect =
+Redirect::back().close_modals(2)
+# ;
+```
+
+:::
+
 ### Returning a Result
 
-The `result` argument hands a value back to the opener, like the [`resolve`](#closing-with-a-result) method does in the browser. The result reaches the lowest modal that closes, whose opener stays open, while the modals above it close without one:
+The `result` argument hands a value back to the opener, like the [`resolve`](#closing-with-a-result) method does in the browser. On Laravel Rust, chain the `close_modal_with` method instead. The result reaches the lowest modal that closes, whose opener stays open, while the modals above it close without one:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use App\Http\Requests\StoreRoleRequest;
 use App\Models\Role;
 
@@ -242,11 +256,60 @@ class RoleController
 }
 ```
 
-The result may be any value that Inertia can send to the browser, such as an array, a string, or a number. An `Arrayable`, such as a model, becomes an array. Passing `null` closes the modal without a result. On Laravel Rust, the `close_modal` and `close_all_modals` methods don't take a number of levels or a result.
+```rust [Laravel Rust]
+use inertiaui_modal::CloseModal;
+use laravel::model::create;
+use laravel::prelude::*;
+use serde_json::json;
+
+use crate::models::Role;
+
+#[laravel::input(fills = Role)]
+#[validate(authenticated)]
+pub struct NewRole {
+    #[validate(required)]
+    pub name: String,
+}
+
+pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
+    let role = create!(Role { ..input }).await?;
+
+    Ok(Redirect::back().close_modal_with(json!({ "id": role.id, "name": role.name })))
+}
+```
+
+:::
+
+The result may be any value that Inertia can send to the browser, such as an array, a string, or a number. An `Arrayable`, such as a model, becomes an array. Passing `null` closes the modal without a result. On Laravel Rust, the result may be any value that implements `Serialize`, such as a model, and a result that serializes to `null`, such as `None`, closes the modal without one.
+
+To close several modals with a result, pass both `levels` and `result`, or `all: true` and `result` to close every modal. On Laravel Rust, chain the `close_modals_with` method with the number and the result, or the `close_all_modals_with` method with the result:
+
+::: code-group
+
+```php [Laravel PHP]
+// $role is the Role the form created...
+
+return back()->closeModal(levels: 2, result: ['id' => $role->id]);
+```
+
+```rust [Laravel Rust]
+# use inertiaui_modal::CloseModal;
+# use laravel::http::Redirect;
+# use serde_json::json;
+# use laravel::model::create;
+# let role = create!(crate::models::Role { name: "Editor" }).await?;
+// role is the Role the form created...
+
+# let _: Redirect =
+Redirect::back().close_modals_with(2, json!({ "id": role.id }))
+# ;
+```
+
+:::
 
 ### Closing From Other Code
 
-To close modals from code that doesn't build the redirect, such as an action class, you may call the `Inertia::closeModal` method. It accepts the same `all`, `levels`, and `result` arguments. On Laravel Rust, call the `close_modal` or `close_all_modals` function:
+To close modals from code that doesn't build the redirect, such as an action class, you may call the `Inertia::closeModal` method. It accepts the same `all`, `levels`, and `result` arguments. On Laravel Rust, call the function with the name of the method, such as `close_modal` or `close_modals_with`:
 
 ::: code-group
 

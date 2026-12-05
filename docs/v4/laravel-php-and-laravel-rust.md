@@ -28,6 +28,8 @@ See [Installation](/v4/installation) for both backends.
 | [Replace the modal beneath](/v4/nested-stacked-modals#replacing-from-the-server) | `->replace()` | `.replace(true)` |
 | [Close the top modal](/v4/close-modal#closing-from-the-server) | `back()->closeModal()` | `Redirect::back().close_modal()` |
 | Close every modal | `back()->closeModal(all: true)` | `Redirect::back().close_all_modals()` |
+| Close several modals | `back()->closeModal(levels: 2)` | `Redirect::back().close_modals(2)` |
+| [Close with a result](/v4/close-modal#returning-a-result) | `back()->closeModal(result: $role)` | `Redirect::back().close_modal_with(role)` |
 | [Close modals from other code](/v4/close-modal#closing-from-other-code) | `Inertia::closeModal()` | `inertiaui_modal::close_modal()?` |
 | [Build modal options](/v4/configuration#server-side-configuration) | `ModalVisit::make()->navigate()` | `ModalVisit::new().navigate(true)` |
 | [Assert a modal response](/v4/testing#asserting-modal-responses) | `->assertModal('Users/Edit', '/users')` | `.assert_modal("Users/Edit").assert_modal_base_url("/users")` |
@@ -60,7 +62,6 @@ Laravel PHP maps an international host name in a base URL to ASCII before it com
 | An enum as the component name | Yes | Yes, through `Into<String>` |
 | Redirecting back to the page beneath the modals | Yes | Yes |
 | Closing modals from the server | Yes | Yes |
-| [Closing several levels or with a result](/v4/close-modal#returning-a-result) from the server | Yes | No |
 | `ModalVisit` and `ModalConfig` | Yes | Yes |
 | A closure for `ModalVisit::config` | Yes | No, pass a `ModalConfig` |
 | `make` constructors | Yes | No, use `new` |

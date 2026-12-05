@@ -38,6 +38,12 @@ enum ModalPage {
     EditUser,
 }
 
+/// A value a modal closes with, as a model would be.
+#[derive(Debug, serde::Serialize)]
+struct Role {
+    id: i64,
+}
+
 impl From<ModalPage> for String {
     fn from(page: ModalPage) -> Self {
         match page {
@@ -118,6 +124,40 @@ fn application() -> Application {
                 });
                 routes.post("/tests/close-modal-function", || async {
                     inertiaui_modal::close_modal()?;
+
+                    Ok::<_, laravel::Error>(Redirect::back())
+                });
+                routes.post("/tests/close-levels", || async {
+                    Redirect::back().close_modals_with(2, json!({ "id": 5 }))
+                });
+                routes.post("/tests/close-all-with-result", || async {
+                    Redirect::back().close_all_modals_with("done")
+                });
+                routes.post("/tests/close-with-struct", || async {
+                    Redirect::back().close_modal_with(Role { id: 6 })
+                });
+                routes.post("/tests/close-with-false", || async {
+                    Redirect::back().close_modal_with(false)
+                });
+                routes.post("/tests/close-with-none", || async {
+                    Redirect::back().close_modal_with(None::<Role>)
+                });
+                routes.post("/tests/close-all-with-none", || async {
+                    Redirect::back().close_all_modals_with(())
+                });
+                routes.post("/tests/close-one-level", || async {
+                    Redirect::back().close_modals(1)
+                });
+                routes.post("/tests/close-two-levels", || async {
+                    Redirect::back().close_modals(2)
+                });
+                routes.post("/tests/close-from-action", || async {
+                    inertiaui_modal::close_modals_with(3, json!({ "saved": true }))?;
+
+                    Ok::<_, laravel::Error>(Redirect::back().with("message", "Saved"))
+                });
+                routes.post("/tests/close-all-from-action", || async {
+                    inertiaui_modal::close_all_modals()?;
 
                     Ok::<_, laravel::Error>(Redirect::back())
                 });
@@ -301,6 +341,83 @@ async fn a_redirect_can_close_modals(app: Application) {
             "inertia.flash_data",
             json!({ ModalServiceProvider::FLASH_CLOSE: "top" }),
         );
+}
+
+#[laravel::test(app = application)]
+async fn a_redirect_can_close_several_modals_with_a_result_for_the_lowest(app: Application) {
+    let close = |instruction| json!({ ModalServiceProvider::FLASH_CLOSE: instruction });
+
+    app.post("/tests/close-levels")
+        .await
+        .assert_redirect()
+        .assert_session_has(
+            "inertia.flash_data",
+            close(json!({ "levels": 2, "result": { "id": 5 } })),
+        );
+
+    // Closing all modals ignores the levels
+    app.post("/tests/close-all-with-result")
+        .await
+        .assert_session_has(
+            "inertia.flash_data",
+            close(json!({ "all": true, "result": "done" })),
+        );
+
+    app.post("/tests/close-with-struct")
+        .await
+        .assert_session_has(
+            "inertia.flash_data",
+            close(json!({ "levels": 1, "result": { "id": 6 } })),
+        );
+
+    // Only a result that serializes to null leaves the result out
+    app.post("/tests/close-with-false")
+        .await
+        .assert_session_has(
+            "inertia.flash_data",
+            close(json!({ "levels": 1, "result": false })),
+        );
+
+    app.post("/tests/close-with-none")
+        .await
+        .assert_session_has("inertia.flash_data", close(json!("top")));
+
+    app.post("/tests/close-all-with-none")
+        .await
+        .assert_session_has("inertia.flash_data", close(json!("all")));
+
+    // Without a result, closing the top modal sends the same instruction as close_modal()
+    app.post("/tests/close-one-level")
+        .await
+        .assert_session_has("inertia.flash_data", close(json!("top")));
+
+    app.post("/tests/close-two-levels")
+        .await
+        .assert_session_has("inertia.flash_data", close(json!({ "levels": 2 })));
+}
+
+#[laravel::test(app = application)]
+async fn the_functions_can_close_modals_from_any_response(app: Application) {
+    app.post("/tests/close-from-action")
+        .await
+        .assert_session_has("message", "Saved")
+        .assert_session_has(
+            "inertia.flash_data",
+            json!({ ModalServiceProvider::FLASH_CLOSE: { "levels": 3, "result": { "saved": true } } }),
+        );
+
+    app.post("/tests/close-all-from-action")
+        .await
+        .assert_session_has(
+            "inertia.flash_data",
+            json!({ ModalServiceProvider::FLASH_CLOSE: "all" }),
+        );
+}
+
+#[test]
+#[should_panic(expected = "Closing modals needs at least one level, 0 given.")]
+fn closing_modals_needs_at_least_one_level() {
+    let _ = inertiaui_modal::close_modals(0);
 }
 
 #[laravel::test(app = application)]

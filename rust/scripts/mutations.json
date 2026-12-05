@@ -92,8 +92,8 @@
     {
         "name": "closing all modals closes the top one",
         "file": "src/close.rs",
-        "old": "inertia::flash(ModalServiceProvider::FLASH_CLOSE, \"all\")",
-        "new": "inertia::flash(ModalServiceProvider::FLASH_CLOSE, \"top\")"
+        "old": "    flash_close(None, Value::Null)\n",
+        "new": "    flash_close(Some(1), Value::Null)\n"
     },
     {
         "name": "a visit sends empty data",
@@ -160,5 +160,35 @@
         "file": "src/config.rs",
         "old": "            initial_focus: Option<&'a str>,\n            final_focus: Option<&'a str>,\n            blocking: Option<bool>,",
         "new": "            blocking: Option<bool>,\n            initial_focus: Option<&'a str>,\n            final_focus: Option<&'a str>,"
+    },
+    {
+        "name": "closing one level without a result sends levels",
+        "file": "src/close.rs",
+        "old": "        (Some(1), Value::Null) => json!(\"top\"),\n",
+        "new": ""
+    },
+    {
+        "name": "closing all modals with a result sends levels",
+        "file": "src/close.rs",
+        "old": "(None, result) => json!({ \"all\": true, \"result\": result }),",
+        "new": "(None, result) => json!({ \"levels\": 1, \"result\": result }),"
+    },
+    {
+        "name": "a null result is sent",
+        "file": "src/close.rs",
+        "old": "(Some(levels), Value::Null) => json!({ \"levels\": levels }),",
+        "new": "(Some(levels), Value::Null) => json!({ \"levels\": levels, \"result\": null }),"
+    },
+    {
+        "name": "the result of several levels is dropped",
+        "file": "src/close.rs",
+        "old": "(Some(levels), result) => json!({ \"levels\": levels, \"result\": result }),",
+        "new": "(Some(levels), result) => json!({ \"levels\": levels, \"result\": null, \"_\": result }),"
+    },
+    {
+        "name": "zero levels are allowed",
+        "file": "src/close.rs",
+        "old": "            levels >= 1,\n",
+        "new": "            true || levels >= 1,\n"
     }
 ]
