@@ -487,6 +487,42 @@ export default function UserIndex() {
 
 :::
 
+### `sheet-below`
+
+The `sheet-below` prop shows the modal as a bottom sheet on screens narrower than a breakpoint: across the width of the screen, anchored to its bottom, with rounded top corners and a grab handle. The sheet slides up from the bottom, and the user may [swipe it down](#swipe-to-close) to close it. On wider screens, it stays a modal. Valid values are Tailwind's breakpoints: `sm`, `md`, `lg`, `xl`, and `2xl`. It's `false` by default:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/posts/1/share" sheet-below="sm">
+        Share
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function PostShow() {
+    return (
+        <ModalLink href="/posts/1/share" sheetBelow="sm">
+            Share
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+A sheet is as tall as its content, up to 85% of the screen, which the `--iui-modal-sheet-max-height` [variable](/v4/styling#sheet-height) sets. Beyond that, its body scrolls between its [header and footer](/v4/basic-usage#header-and-footer), whatever its [`scroll`](#scroll) prop. A sheet without a header or footer scrolls as a whole. A slideover may show as a sheet as well, and a sheet opened on top of another moves the one beneath up, like a [stacked](#stack) slideover at the bottom.
+
+The switch follows a media query, so an open modal turns into a sheet and back as the screen crosses the breakpoint, such as when a phone turns sideways. When the modal also fills the screen, filling the screen wins: a [`fullscreen`](#fullscreen) modal never shows as a sheet, and a modal with [`fullscreen-below`](#fullscreen-below) fills the screen below that breakpoint and shows as a sheet from there up to its `sheet-below` breakpoint.
+
+To show every modal as a sheet on phones, set it in the [default configuration](#default-configuration). The [confirm and alert dialogs](/v4/confirm-dialogs) stay in the middle of the screen at every width:
+
+```js
+putConfig('modal.sheetBelow', 'sm')
+```
+
 ### `slideover`
 
 The `slideover` prop opens the page as a slideover instead of a modal. It's `false` by default:
@@ -549,6 +585,38 @@ putConfig('stack', 'hide')
 
 You may also pass a name of your own and style it in your CSS. See [Stacked Modals](/v4/styling#stacked-modals) for the attributes and variables to style it with, and for changing the distances of the built-in styles.
 
+### `swipe-to-close`
+
+On touch screens, the user may swipe a slideover toward its edge, or a [bottom sheet](#sheet-below) down, to close it. The panel follows the finger, and the backdrop fades along. Letting go past 30% of the way, or with a quick flick, closes the modal, and otherwise, the panel springs back. The `swipe-to-close` prop turns this off. It's `true` by default:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" slideover :swipe-to-close="false">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" slideover swipeToClose={false}>
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+A swipe works with touch and a pen, but not with a mouse, so dragging with a mouse keeps selecting text, like it does on the rest of the page. A swipe doesn't start on a field, such as an input, textarea, or select, on a slider, on editable content, or while text in the panel is selected. While the content under the finger can still scroll toward the edge, the finger scrolls it, and the swipe takes over once the content reaches its end. To keep a swipe from starting on an element of your own, such as a carousel, give it the `data-inertiaui-no-swipe` attribute.
+
+A swipe closes the modal with the `swipe` [close reason](/v4/close-modal#close-reasons), so [`close-explicitly`](#close-explicitly) and a [before-close callback](/v4/close-modal#before-close) may keep it open. The panel then springs back, and the modal emits [`close-prevented`](/v4/close-modal#prevented-closes). The `close-on-escape` and `close-on-click-outside` props don't apply to a swipe. Only the modal on top of the stack swipes, and as it moves away, the modal beneath moves back toward where it was before.
+
+A centered modal doesn't swipe, unless it shows as a sheet.
+
 ## Visit Options
 
 The `ModalLink` component and the `visitModal` function accept a few more options, which apply to the visit that opens the modal rather than to the modal itself:
@@ -605,6 +673,8 @@ putConfig({
         scroll: 'outside',
         fullscreen: false,
         fullscreenBelow: false,
+        sheetBelow: false,
+        swipeToClose: true,
     },
     slideover: {
         closeButton: true,
@@ -618,6 +688,8 @@ putConfig({
         scroll: 'inside',
         fullscreen: false,
         fullscreenBelow: false,
+        sheetBelow: false,
+        swipeToClose: true,
     },
 })
 ```
@@ -908,6 +980,8 @@ The `ModalConfig` class has the following methods:
 - `maxWidth` accepts the values from `sm` to `7xl` and `full`, and throws an `InvalidArgumentException` for any other value.
 - `fullscreen` accepts a boolean, which defaults to `true`.
 - `fullscreenBelow` accepts a breakpoint from `sm` to `2xl`, or `false`, and throws an `InvalidArgumentException` for any other breakpoint.
+- `sheetBelow` accepts a breakpoint from `sm` to `2xl`, or `false`, and throws an `InvalidArgumentException` for any other breakpoint.
+- `swipeToClose` accepts a boolean, which defaults to `true`.
 - `position` accepts a `ModalPosition` enum. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for it. A slideover takes every position except `center`.
 - `paddingClasses` and `panelClasses` accept a string of classes.
 - `stack` accepts the name of a [stack style](#stack).

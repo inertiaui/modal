@@ -138,6 +138,16 @@ A slideover at the `top` or `bottom` spans the width of the screen and takes its
 }
 ```
 
+### Sheet Height
+
+A [bottom sheet](/v4/configuration#sheet-below) takes its height from its content as well, up to the `--iui-modal-sheet-max-height` variable, `85dvh` by default, so a strip of the page shows above it. A taller sheet scrolls its body inside:
+
+```css
+:root {
+    --iui-modal-sheet-max-height: 90dvh;
+}
+```
+
 ## Animations
 
 The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms. A slideover slides in from its side over 500 ms and out over 300 ms. The backdrop fades in and out over 150 ms. The durations and easing come from the following variables:
@@ -160,7 +170,9 @@ The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the e
 }
 ```
 
-When the `Esc` key or a click outside doesn't close a modal, its panel pulses for 300 ms, scaling up by 2% and back. See [Prevented Closes](/v4/close-modal#styling-the-pulse) to style it yourself.
+A [bottom sheet](/v4/configuration#sheet-below) slides in and out like a slideover at the bottom. When the user [swipes](/v4/configuration#swipe-to-close) a panel away, it leaves from where the finger let go, as fast as the swipe and at most as long as `--iui-modal-slideover-duration-out`, with the easing of `--iui-modal-stack-easing`. A panel that stays open springs back the same way.
+
+When the `Esc` key, a click outside, or a swipe doesn't close a modal, its panel pulses for 300 ms, scaling up by 2% and back. See [Prevented Closes](/v4/close-modal#styling-the-pulse) to style it yourself.
 
 Modals and the backdrop sit at a z-index of 50. For users who prefer reduced motion, modals open and close without animations, the panel doesn't pulse, and the modals beneath the top one take their [stacked look](#stacked-modals) at once.
 
@@ -246,12 +258,13 @@ The elements of a modal have their own class names, so you may target them in yo
 | `im-slideover-description` | The description of the slideover |
 | `im-slideover-body` | The element around the content of a slideover with a header, a footer, or inside scroll, which slideovers have by default |
 | `im-slideover-footer` | The footer of the slideover |
+| `im-sheet-handle` | The grab handle at the top of a [bottom sheet](/v4/configuration#sheet-below) |
 | `im-close-button` | The close button |
 | `im-modal-portal` | The element in the dialog that [popovers and dropdowns](/v4/basic-usage#popovers-and-dropdowns) may render into |
 | `im-backdrop` | The backdrop behind the modals |
 | `im-skeleton` | The default [skeleton](/v4/base-route-url#skeleton) beneath a modal you open with its URL |
 
-The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. While the modal has a title or description, its `aria-labelledby` and `aria-describedby` attributes point to them. The `<div>` dialog has a `role` attribute with the modal's [role](/v4/configuration#role), and the native `<dialog>` has one for `alertdialog` only. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished, and it has a `data-close-prevented` attribute while it [pulses](/v4/close-modal#styling-the-pulse). The panel and the backdrop have a `data-state` attribute, `open` or `closed`, as described in [Animation Hooks](#animation-hooks).
+The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. While the modal has a title or description, its `aria-labelledby` and `aria-describedby` attributes point to them. The `<div>` dialog has a `role` attribute with the modal's [role](/v4/configuration#role), and the native `<dialog>` has one for `alertdialog` only. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished, and it has a `data-close-prevented` attribute while it [pulses](/v4/close-modal#styling-the-pulse). While the modal shows as a [bottom sheet](/v4/configuration#sheet-below), the panel has a `data-sheet` attribute and its `data-position` is `bottom`, and while the user [swipes](/v4/configuration#swipe-to-close) it, it has a `data-swiping` attribute. The panel and the backdrop have a `data-state` attribute, `open` or `closed`, as described in [Animation Hooks](#animation-hooks).
 
 ### Open Modals
 

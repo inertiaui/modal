@@ -519,6 +519,7 @@ The `reason` of the event is one of the following values:
 | `escape` | The user pressed the `Esc` key. |
 | `outside` | The user clicked outside the modal. |
 | `close-button` | The user clicked the close button. |
+| `swipe` | The user [swiped](/v4/configuration#swipe-to-close) the slideover or sheet away. |
 | `back` | The user went back in the browser history. |
 | `navigation` | A visit went to another page than the one beneath the modals. |
 | `server` | The server closed the modal with `closeModal`. |
@@ -534,7 +535,7 @@ Closing a modal asks the modals stacked on it first, with the same reason. A chi
 
 ## Prevented Closes
 
-A modal may stay open when the user presses the `Esc` key or clicks outside it: the [`closeExplicitly`](/v4/configuration#close-explicitly), [`closeOnEscape`](/v4/configuration#close-on-escape), and [`closeOnClickOutside`](/v4/configuration#close-on-click-outside) options turn them off, and a [before-close callback](#before-close) may cancel the close. So the user sees that the modal stays open on purpose, its panel then pulses briefly, like the static backdrop of a Bootstrap modal.
+A modal may stay open when the user presses the `Esc` key, clicks outside it, or [swipes it away](/v4/configuration#swipe-to-close): the [`closeExplicitly`](/v4/configuration#close-explicitly), [`closeOnEscape`](/v4/configuration#close-on-escape), and [`closeOnClickOutside`](/v4/configuration#close-on-click-outside) options turn them off, and a [before-close callback](#before-close) may cancel the close. So the user sees that the modal stays open on purpose, its panel then pulses briefly, like the static backdrop of a Bootstrap modal. A swiped panel springs back first.
 
 The modal also emits a `close-prevented` event, which you may listen to on the `ModalLink`, `Modal`, and `HeadlessModal` components, such as to explain why the modal stays open:
 
@@ -577,7 +578,7 @@ visitModal('/roles/create', {
 })
 ```
 
-The event receives an object with the `reason`, which is `escape` or `outside`, and `preventedBy`, which is one of the following values:
+The event receives an object with the `reason`, which is `escape`, `outside`, or `swipe`, and `preventedBy`, which is one of the following values:
 
 | Prevented By | Description |
 | --- | --- |
@@ -586,7 +587,7 @@ The event receives an object with the `reason`, which is `escape` or `outside`, 
 | `closeOnClickOutside` | The user clicked outside the modal, and the `closeOnClickOutside` option is `false`. |
 | `beforeClose` | A before-close callback returned `false` or called `cancel`, or the user kept the changes of a [guarded](#unsaved-changes) modal. |
 
-Only the `Esc` key and outside clicks emit the event. Your own code knows when its `close` call returns `false`.
+Only the `Esc` key, outside clicks, and swipes emit the event. Your own code knows when its `close` call returns `false`.
 
 ### Styling the Pulse
 
