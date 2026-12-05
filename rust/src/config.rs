@@ -46,10 +46,29 @@ pub enum ModalScroll {
     Outside,
 }
 
-/// The widths that `max_width` accepts, from Tailwind's `sm` to `7xl`.
-const MAX_WIDTHS: [&str; 10] = [
-    "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl",
+/// The widths that `max_width` accepts, from Tailwind's `sm` to `7xl`, and `full`.
+const MAX_WIDTHS: [&str; 11] = [
+    "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "full",
 ];
+
+/// The Tailwind breakpoints that `fullscreen_below` accepts.
+const BREAKPOINTS: [&str; 5] = ["sm", "md", "lg", "xl", "2xl"];
+
+/// Where a modal starts to fill the screen: below a breakpoint, or never.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum FullscreenBelow {
+    Breakpoint(String),
+    Never,
+}
+
+impl Serialize for FullscreenBelow {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Breakpoint(breakpoint) => serializer.serialize_str(breakpoint),
+            Self::Never => serializer.serialize_bool(false),
+        }
+    }
+}
 
 /// The options of a single modal, built on the server: its type, how it closes and how it
 /// looks.
@@ -86,6 +105,8 @@ pub struct ModalConfig {
     stack: Option<String>,
     role: Option<ModalRole>,
     scroll: Option<ModalScroll>,
+    fullscreen: Option<bool>,
+    fullscreen_below: Option<FullscreenBelow>,
 }
 
 impl ModalConfig {
@@ -151,19 +172,51 @@ impl ModalConfig {
         self
     }
 
-    /// Set the maximum width with Tailwind's names, from `sm` to `7xl`.
+    /// Set the maximum width with Tailwind's names, from `sm` to `7xl`, or `full` to span the
+    /// width of the screen.
     ///
     /// # Panics
     ///
-    /// Panics when the width isn't one of `sm`, `md`, `lg`, `xl` and `2xl` through `7xl`.
+    /// Panics when the width isn't one of `sm`, `md`, `lg`, `xl`, `2xl` through `7xl`, and
+    /// `full`.
     #[track_caller]
     pub fn max_width(mut self, width: &str) -> Self {
         assert!(
             MAX_WIDTHS.contains(&width),
-            "Invalid max width provided. Please use a value between sm and 7xl."
+            "Invalid max width provided. Please use a value between sm and 7xl, or full."
         );
 
         self.max_width = Some(width.to_owned());
+        self
+    }
+
+    /// Whether the modal fills the screen, without the margin, radius, and border around its
+    /// panel.
+    pub fn fullscreen(mut self, fullscreen: bool) -> Self {
+        self.fullscreen = Some(fullscreen);
+        self
+    }
+
+    /// Make the modal fill the screen below a Tailwind breakpoint, from `sm` to `2xl`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the breakpoint isn't one of `sm`, `md`, `lg`, `xl`, and `2xl`.
+    #[track_caller]
+    pub fn fullscreen_below(mut self, breakpoint: &str) -> Self {
+        assert!(
+            BREAKPOINTS.contains(&breakpoint),
+            "Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl."
+        );
+
+        self.fullscreen_below = Some(FullscreenBelow::Breakpoint(breakpoint.to_owned()));
+        self
+    }
+
+    /// Keep the modal from filling the screen at any width, even when the frontend's
+    /// configuration sets a breakpoint for every modal. It sends `false` for `fullscreenBelow`.
+    pub fn without_fullscreen_below(mut self) -> Self {
+        self.fullscreen_below = Some(FullscreenBelow::Never);
         self
     }
 
@@ -206,7 +259,7 @@ impl ModalConfig {
         self
     }
 
-    /// Place the modal at the bottom of the screen.
+    /// Place the modal, or the slideover, at the bottom of the screen.
     pub fn bottom(self) -> Self {
         self.position(ModalPosition::Bottom)
     }
@@ -226,7 +279,7 @@ impl ModalConfig {
         self.position(ModalPosition::Right)
     }
 
-    /// Place the modal at the top of the screen.
+    /// Place the modal, or the slideover, at the top of the screen.
     pub fn top(self) -> Self {
         self.position(ModalPosition::Top)
     }
@@ -255,6 +308,8 @@ impl Serialize for ModalConfig {
             stack: Option<&'a str>,
             role: Option<ModalRole>,
             scroll: Option<ModalScroll>,
+            fullscreen: Option<bool>,
+            fullscreen_below: Option<&'a FullscreenBelow>,
         }
 
         Config {
@@ -275,6 +330,8 @@ impl Serialize for ModalConfig {
             stack: self.stack.as_deref(),
             role: self.role,
             scroll: self.scroll,
+            fullscreen: self.fullscreen,
+            fullscreen_below: self.fullscreen_below.as_ref(),
         }
         .serialize(serializer)
     }

@@ -134,8 +134,8 @@
     {
         "name": "the role and scroll behavior swap places",
         "file": "src/config.rs",
-        "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n        }",
-        "new": "            scroll: Option<ModalScroll>,\n            role: Option<ModalRole>,\n        }"
+        "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n            fullscreen: Option<bool>,\n",
+        "new": "            scroll: Option<ModalScroll>,\n            role: Option<ModalRole>,\n            fullscreen: Option<bool>,\n"
     },
     {
         "name": "Escape is left on",
@@ -190,5 +190,35 @@
         "file": "src/close.rs",
         "old": "            levels >= 1,\n",
         "new": "            true || levels >= 1,\n"
+    },
+    {
+        "name": "a full width is rejected",
+        "file": "src/config.rs",
+        "old": "\"7xl\", \"full\",\n];",
+        "new": "\"7xl\", \"7xl\",\n];"
+    },
+    {
+        "name": "fullscreen is dropped",
+        "file": "src/config.rs",
+        "old": "fullscreen: self.fullscreen,",
+        "new": "fullscreen: None,"
+    },
+    {
+        "name": "never filling the screen sends null",
+        "file": "src/config.rs",
+        "old": "Self::Never => serializer.serialize_bool(false),",
+        "new": "Self::Never => serializer.serialize_none(),"
+    },
+    {
+        "name": "any breakpoint is accepted",
+        "file": "src/config.rs",
+        "old": "            BREAKPOINTS.contains(&breakpoint),\n",
+        "new": "            true || BREAKPOINTS.contains(&breakpoint),\n"
+    },
+    {
+        "name": "the fullscreen keys come before the role",
+        "file": "src/config.rs",
+        "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a FullscreenBelow>,\n",
+        "new": "            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a FullscreenBelow>,\n            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n"
     }
 ]

@@ -50,6 +50,19 @@ fn options(name: &str) -> Value {
                 .initial_focus("#email")
                 .final_focus(r#"[data-row="5"] .edit"#)
         ),
+        "a slideover at the bottom" => json!(ModalConfig::new().slideover().bottom()),
+        "a fullscreen modal at the full width" => json!(
+            ModalConfig::new()
+                .modal()
+                .max_width("full")
+                .fullscreen(true)
+        ),
+        "a modal that fills the screen below md" => {
+            json!(ModalConfig::new().fullscreen_below("md"))
+        }
+        "a modal that never fills the screen" => {
+            json!(ModalConfig::new().without_fullscreen_below())
+        }
         "a visit with every frontend default" => json!(ModalVisit::new()),
         "a visit with every option" => json!(
             ModalVisit::new()
@@ -89,7 +102,7 @@ fn options_match_the_shared_fixtures() {
         "../../demo-app/tests/Fixtures/modal-options.json"
     ))
     .unwrap();
-    assert_eq!(fixtures.len(), 17);
+    assert_eq!(fixtures.len(), 21);
 
     for fixture in fixtures {
         let name = fixture["name"].as_str().unwrap();
@@ -110,12 +123,14 @@ fn the_options_keep_the_order_of_laravel_php() {
 
     assert_eq!(
         config,
-        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null}"#
+        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null}"#
     );
 }
 
 #[test]
-#[should_panic(expected = "Invalid max width provided. Please use a value between sm and 7xl.")]
+#[should_panic(
+    expected = "Invalid max width provided. Please use a value between sm and 7xl, or full."
+)]
 fn a_max_width_outside_tailwinds_names_panics() {
     let _ = ModalConfig::new().max_width("8xl");
 }
@@ -123,11 +138,27 @@ fn a_max_width_outside_tailwinds_names_panics() {
 #[test]
 fn every_tailwind_width_is_a_max_width() {
     for width in [
-        "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl",
+        "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "full",
     ] {
         assert_eq!(
             json!(ModalConfig::new().max_width(width))["maxWidth"],
             width
+        );
+    }
+}
+
+#[test]
+#[should_panic(expected = "Invalid breakpoint provided. Please use sm, md, lg, xl, or 2xl.")]
+fn a_breakpoint_outside_tailwinds_names_panics() {
+    let _ = ModalConfig::new().fullscreen_below("3xl");
+}
+
+#[test]
+fn every_tailwind_breakpoint_fills_the_screen_below_it() {
+    for breakpoint in ["sm", "md", "lg", "xl", "2xl"] {
+        assert_eq!(
+            json!(ModalConfig::new().fullscreen_below(breakpoint))["fullscreenBelow"],
+            breakpoint
         );
     }
 }
