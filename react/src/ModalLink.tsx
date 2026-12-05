@@ -9,6 +9,7 @@ import {
     stack,
     visitModal,
     type BeforeCloseCallback,
+    type ClosePreventedEvent,
     type HttpMethod,
     type Modal,
     type ModalEventListener,
@@ -25,6 +26,9 @@ const configProps = [
     'closeButton',
     'closeExplicitly',
     'closeOnClickOutside',
+    'closeOnEscape',
+    'initialFocus',
+    'finalFocus',
     'blocking',
     'maxWidth',
     'position',
@@ -69,6 +73,8 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     onFocus?: () => void
     /** A modal opened on top of this one. */
     onBlur?: () => void
+    /** Escape or a click outside didn't close the modal. */
+    onClosePrevented?: (event: ClosePreventedEvent) => void
     onPrefetching?: () => void
     onPrefetched?: () => void
     children?: ReactNode | ((props: { loading: boolean }) => ReactNode)

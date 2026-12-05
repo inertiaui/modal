@@ -3,6 +3,7 @@ export interface ModalTypeConfig {
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;
+    closeOnEscape: boolean;
     maxWidth: string;
     paddingClasses: string;
     panelClasses: string;

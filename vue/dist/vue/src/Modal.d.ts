@@ -22,6 +22,18 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: BooleanConstructor;
         readonly default: undefined;
     };
+    closeOnEscape: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    initialFocus: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    finalFocus: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
     blocking: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -83,6 +95,18 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: BooleanConstructor;
         readonly default: undefined;
     };
+    closeOnEscape: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    initialFocus: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    finalFocus: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
     blocking: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -126,18 +150,21 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     /** The description beneath the title, which describes the dialog. */
     description: StringConstructor;
 }>> & Readonly<{}>, {
+    closeExplicitly: boolean;
+    closeOnEscape: boolean;
+    closeOnClickOutside: boolean;
     slideover: boolean;
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
     role: import('./inertiauiModal').ModalRole;
     closeButton: boolean;
-    closeExplicitly: boolean;
-    closeOnClickOutside: boolean;
     maxWidth: string;
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
     scroll: import('./inertiauiModal').ModalScroll;
+    initialFocus: string | HTMLElement | null;
+    finalFocus: string | HTMLElement | null;
     blocking: boolean;
 }, SlotsType<{
     default?: ModalSlot;

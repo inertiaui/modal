@@ -271,6 +271,10 @@ async function openPage(page: PageResponse, options: OpenOptions = {}): Promise<
 
     Object.entries(options.listeners ?? {}).forEach(([event, listener]) => modal.on(event, listener))
 
+    if (options.onClosePrevented) {
+        modal.on('close-prevented', options.onClosePrevented)
+    }
+
     const replaced = options.index === undefined && (options.replace ?? meta.replace) ? stack.top() : null
 
     if (replaced && navigate && replaced.navigate) {
@@ -307,6 +311,10 @@ function openLocalModal(name: string, options: VisitOptions): Promise<Modal> {
     })
 
     Object.entries(options.listeners ?? {}).forEach(([event, listener]) => modal.on(event, listener))
+
+    if (options.onClosePrevented) {
+        modal.on('close-prevented', options.onClosePrevented)
+    }
 
     if (options.replace) {
         stack.top()?.close('replace', { force: true })
@@ -753,9 +761,16 @@ function rememberedStateWith(links: HistoryLink[]): Record<string, unknown> {
     const modals = links
         .map((link) => ({ link, modal: stack.find(link.id) }))
         .filter(({ modal }) => modal?.page)
-        .map(({ link, modal }) => ({ id: link.id, pushed: link.pushed, page: modal!.page!, config: modal!.config }))
+        .map(({ link, modal }) => ({ id: link.id, pushed: link.pushed, page: modal!.page!, config: storableConfig(modal!.config) }))
 
     return modals.length ? { ...remembered, [HISTORY_KEY]: { baseUrl: currentBaseUrl(), modals } satisfies HistorySnapshot } : remembered
+}
+
+/**
+ * The config of a modal without the elements it may hold, such as a portal or a focus target, which the history can't store.
+ */
+function storableConfig(config: ModalProps): ModalProps {
+    return Object.fromEntries(Object.entries(config).filter(([, value]) => !(value instanceof Element)))
 }
 
 function snapshotOf(page: PageResponse): HistorySnapshot | null {

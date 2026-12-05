@@ -159,4 +159,37 @@
             transition: none;
         }
     }
+
+    /*
+     * A short pulse when Escape or a click outside didn't close the modal. It
+     * animates transform, which adds to the translate and scale of the stack
+     * styles. A slideover only widens, from the edge it's anchored to.
+     */
+    @media (prefers-reduced-motion: no-preference) {
+        .im-modal-content[data-close-prevented] {
+            transform-origin: center;
+            animation: iui-modal-close-prevented 300ms ease-in-out;
+        }
+
+        .im-slideover-content[data-close-prevented] {
+            transform-origin: right;
+            animation: iui-modal-close-prevented-slideover 300ms ease-in-out;
+        }
+
+        .im-slideover-content[data-position='left'][data-close-prevented] {
+            transform-origin: left;
+        }
+    }
+}
+
+@keyframes iui-modal-close-prevented {
+    50% {
+        transform: scale(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-slideover {
+    50% {
+        transform: scaleX(1.02);
+    }
 }

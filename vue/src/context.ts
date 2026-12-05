@@ -23,6 +23,9 @@ export interface ResolvedModalConfig {
     closeButton: boolean
     closeExplicitly: boolean
     closeOnClickOutside: boolean
+    closeOnEscape: boolean
+    initialFocus: string | HTMLElement | null
+    finalFocus: string | HTMLElement | null
     blocking: boolean
     maxWidth: string
     position: string
@@ -177,6 +180,9 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
         closeButton: pick('closeButton'),
         closeExplicitly: pick('closeExplicitly'),
         closeOnClickOutside: pick('closeOnClickOutside'),
+        closeOnEscape: pick('closeOnEscape'),
+        initialFocus: options.initialFocus ?? component.initialFocus ?? null,
+        finalFocus: options.finalFocus ?? component.finalFocus ?? null,
         blocking: options.blocking ?? component.blocking ?? true,
         maxWidth: pick('maxWidth'),
         position: pick('position'),

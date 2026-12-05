@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use InertiaUI\Modal\ModalConfig;
+use InertiaUI\Modal\ModalVisit;
 
 $deferred = fn (string $data) => Inertia::defer(fn () => request()->header('X-InertiaUI-Modal-Base-Url')
     ? 'Deferred data with Base URL header: '.$data
@@ -167,6 +169,15 @@ Route::post('/test-modal-header-check', function () {
 // When visited directly (e.g. page refresh), the server has no base URL to fall back to,
 // so it returns the modal component as the Inertia page. HeadlessModal must not crash.
 Route::get('/standalone-modal', fn () => Inertia::modal('StandaloneModal'))->name('standalone-modal');
+
+// Dismissal and focus options, with a modal visit configured on the server
+Route::get('/dismissal', fn () => Inertia::render('Dismissal', [
+    'editVisit' => ModalVisit::make()->config(fn (ModalConfig $config) => $config
+        ->closeOnEscape(false)
+        ->initialFocus('#email')
+        ->finalFocus('#dismissal-heading')
+    ),
+]));
 
 require __DIR__.'/issues.php';
 

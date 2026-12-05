@@ -2,7 +2,7 @@ import { animate, cancelAnimations, createDialogController, prefersReducedMotion
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import { getConfig, stack, trackPanel, type Modal } from '../../common'
+import { dismiss, focusTarget, getConfig, stack, trackPanel, type Modal } from '../../common'
 import { toModal } from './context'
 import { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
 import type { ResolvedModalConfig } from './types'
@@ -52,10 +52,13 @@ export function portalTarget(portal: string | HTMLElement): HTMLElement {
 }
 
 /**
- * Focus the panel's first control, unless focus is already inside, such as on
- * an element with autoFocus. An element with the autofocus attribute wins.
+ * Focus the initialFocus element, or the panel's first control, unless focus
+ * is already inside, such as on an element with autoFocus. An element with
+ * the autofocus attribute wins.
  */
-function focusInitialElement(panel: HTMLElement): void {
+function focusInitialElement(panel: HTMLElement, initialFocus: ResolvedModalConfig['initialFocus']): void {
+    focusTarget(initialFocus, panel)?.focus({ preventScroll: true })
+
     const active = panel.ownerDocument.activeElement
 
     // Opening a native dialog focuses the panel itself, before its content renders
@@ -66,6 +69,14 @@ function focusInitialElement(panel: HTMLElement): void {
     const element = panel.querySelector<HTMLElement>('[autofocus]') ?? panel.querySelector<HTMLElement>(focusableSelector) ?? panel
 
     element.focus({ preventScroll: true })
+}
+
+/**
+ * Determine if the node is inside an element with data-inertiaui-portal, such
+ * as a toast or a popover that renders into the dialog, outside the panel.
+ */
+function inPortal(node: Node): boolean {
+    return Boolean((node instanceof Element ? node : node.parentElement)?.closest('[data-inertiaui-portal]'))
 }
 
 /**
@@ -115,6 +126,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
     const wrapperRef = useRef<HTMLDivElement>(null)
     const panelRef = useRef<HTMLDivElement>(null)
     const pointerDownOutside = useRef(false)
+    // A modal that doesn't block leaves focus alone once the user moved it to the page
+    const returnsFocus = useRef(true)
     const configRef = useRef(config)
     configRef.current = config
 
@@ -130,14 +143,13 @@ export default function ModalDialog({ modal: view, config, title, description, h
             preferAutofocus: true,
             dialog: () => dialogRef.current,
             panel: () => panelRef.current,
-            onCancel: () => {
-                if (!configRef.current.closeExplicitly) {
-                    modal.close('escape')
-                }
-            },
+            onCancel: () => dismiss(modal, 'escape', configRef.current, panelRef.current),
             onOpenChange: (open) => {
                 if (!open) {
+                    const target = returnsFocus.current ? configRef.current.finalFocus : null
+
                     modal.afterLeave()
+                    focusTarget(target, document)?.focus({ preventScroll: true })
                 }
             },
             transition: (visible) => {
@@ -199,7 +211,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
 
     useLayoutEffect(() => {
         if (ready && panelRef.current && modal.isOpen) {
-            focusInitialElement(panelRef.current)
+            focusInitialElement(panelRef.current, configRef.current.initialFocus)
         }
     }, [ready])
 
@@ -221,6 +233,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
             return
         }
 
+        returnsFocus.current = config.blocking || Boolean(dialogRef.current?.contains(document.activeElement))
+
         if (controller.isOpen) {
             controller.close()
         } else {
@@ -232,7 +246,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
         target instanceof Node &&
         Boolean(dialogRef.current?.contains(target)) &&
         !panelRef.current?.contains(target) &&
-        !modal.portalContainer?.contains(target)
+        !modal.portalContainer?.contains(target) &&
+        !inPortal(target)
 
     const setPortalContainer = (element: HTMLDivElement | null) => {
         if (element && modal.portalContainer !== element) {
@@ -267,12 +282,11 @@ export default function ModalDialog({ modal: view, config, title, description, h
             }}
             onClick={(event) => {
                 const outside = pointerDownOutside.current && isOutside(event.target)
-                const { closeOnClickOutside, closeExplicitly } = configRef.current
 
                 pointerDownOutside.current = false
 
-                if (outside && blocking && closeOnClickOutside && !closeExplicitly && modal.isOpen && modal.onTopOfStack) {
-                    modal.close('outside')
+                if (outside && blocking && modal.isOpen && modal.onTopOfStack) {
+                    dismiss(modal, 'outside', configRef.current, panelRef.current)
                 }
             }}
         >

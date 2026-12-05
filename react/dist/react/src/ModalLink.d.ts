@@ -1,5 +1,5 @@
 import { ElementType, ReactNode } from 'react';
-import { BeforeCloseCallback, HttpMethod, ModalProps, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
+import { BeforeCloseCallback, ClosePreventedEvent, HttpMethod, ModalProps, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
 export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     /** The role of the modal's dialog, or any other role for the link itself. */
     role?: ModalRole | (string & {}) | null;
@@ -28,6 +28,8 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     onFocus?: () => void;
     /** A modal opened on top of this one. */
     onBlur?: () => void;
+    /** Escape or a click outside didn't close the modal. */
+    onClosePrevented?: (event: ClosePreventedEvent) => void;
     onPrefetching?: () => void;
     onPrefetched?: () => void;
     children?: ReactNode | ((props: {

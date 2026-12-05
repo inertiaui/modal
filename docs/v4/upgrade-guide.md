@@ -168,6 +168,14 @@ putConfig('slideover.maxWidth', 'md')
 
 The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms, while its backdrop fades over 150 ms. A slideover slides in over 500 ms and out over 300 ms. Modals sit at a z-index of 50.
 
+When the `Esc` key or an outside click doesn't close a modal, such as one with `closeExplicitly`, its panel now pulses briefly. To turn the pulse off, see [Styling the Pulse](/v4/close-modal#styling-the-pulse), or remove its animation:
+
+```css
+:is(.im-modal-content, .im-slideover-content)[data-close-prevented] {
+    animation: none;
+}
+```
+
 The modals beneath the top one no longer blur. They cascade instead: they shrink and move up, so their top edge shows above the modal in front. To keep the blur, set the [`stack`](/v4/configuration#stack) option:
 
 ```js

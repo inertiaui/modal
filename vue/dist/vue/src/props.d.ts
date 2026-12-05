@@ -22,6 +22,18 @@ export declare const modalOptionProps: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
     };
+    readonly closeOnEscape: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    readonly initialFocus: {
+        readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    readonly finalFocus: {
+        readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
     readonly blocking: {
         readonly type: BooleanConstructor;
         readonly default: undefined;

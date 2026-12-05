@@ -4,6 +4,7 @@ export interface ModalTypeConfig {
     closeButton: boolean
     closeExplicitly: boolean
     closeOnClickOutside: boolean
+    closeOnEscape: boolean
     maxWidth: string
     paddingClasses: string
     panelClasses: string
@@ -40,6 +41,7 @@ const defaultConfig = (): ModalConfig => ({
         closeButton: true,
         closeExplicitly: false,
         closeOnClickOutside: true,
+        closeOnEscape: true,
         maxWidth: 'lg',
         paddingClasses: 'p-iui-modal-padding',
         panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
@@ -50,6 +52,7 @@ const defaultConfig = (): ModalConfig => ({
         closeButton: true,
         closeExplicitly: false,
         closeOnClickOutside: true,
+        closeOnEscape: true,
         maxWidth: 'sm',
         paddingClasses: 'p-iui-modal-slideover-padding',
         panelClasses:

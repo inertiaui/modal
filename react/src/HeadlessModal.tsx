@@ -6,6 +6,7 @@ import {
     kebabCase,
     rejectNullValues,
     stack,
+    trackBlockingModal,
     type Modal,
     type ModalProps,
     type ModalRole,
@@ -41,6 +42,9 @@ export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalCon
         closeButton: pick('closeButton'),
         closeExplicitly: pick('closeExplicitly'),
         closeOnClickOutside: pick('closeOnClickOutside'),
+        closeOnEscape: pick('closeOnEscape'),
+        initialFocus: options.initialFocus ?? props.initialFocus ?? null,
+        finalFocus: options.finalFocus ?? props.finalFocus ?? null,
         maxWidth: pick('maxWidth'),
         paddingClasses: pick('paddingClasses'),
         panelClasses: pick('panelClasses'),
@@ -91,6 +95,8 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
             })
         }
     }, [modal])
+
+    useLayoutEffect(() => (config.blocking ? trackBlockingModal(modal) : undefined), [modal, config.blocking])
 
     const listeners = listenerProps(props as Record<string, unknown>)
 

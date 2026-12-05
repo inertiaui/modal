@@ -25,6 +25,18 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: BooleanConstructor;
         readonly default: undefined;
     };
+    closeOnEscape: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    initialFocus: {
+        readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    finalFocus: {
+        readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
     blocking: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -113,7 +125,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "error" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "blur" | "error" | "close" | "focus" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "error" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-leave")[], "blur" | "error" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     role: {
         type: PropType<ModalRole | (string & {})>;
         default: undefined;
@@ -132,6 +144,18 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     closeOnClickOutside: {
         readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeOnEscape: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    initialFocus: {
+        readonly type: PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    finalFocus: {
+        readonly type: PropType<string | HTMLElement | null>;
         readonly default: undefined;
     };
     blocking: {
@@ -229,9 +253,14 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     onClose?: ((...args: any[]) => any) | undefined;
     onBlur?: ((...args: any[]) => any) | undefined;
     onFocus?: ((...args: any[]) => any) | undefined;
+    "onClose-prevented"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
     replace: boolean;
+    closeExplicitly: boolean;
+    closeOnEscape: boolean;
+    closeOnClickOutside: boolean;
+    beforeClose: BeforeCloseCallback;
     slideover: boolean;
     navigate: boolean;
     progress: ProgressOption;
@@ -239,8 +268,6 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     stack: import('./inertiauiModal').StackStyle;
     role: (string & {}) | ModalRole;
     closeButton: boolean;
-    closeExplicitly: boolean;
-    closeOnClickOutside: boolean;
     maxWidth: string;
     paddingClasses: string | false;
     panelClasses: string | false;
@@ -251,10 +278,11 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     headers: Record<string, string>;
     queryStringArrayFormat: QueryStringArrayFormat;
     prefetch: PrefetchOption;
+    initialFocus: string | HTMLElement | null;
+    finalFocus: string | HTMLElement | null;
     blocking: boolean;
     as: string | object;
     cacheFor: string | number | [string | number, string | number] | undefined;
-    beforeClose: BeforeCloseCallback;
     cacheTags: string | string[];
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
 export default _default;

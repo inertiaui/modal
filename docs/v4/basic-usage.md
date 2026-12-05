@@ -72,6 +72,7 @@ The `Modal` component emits several events that you may listen to:
 - `after-leave`: Triggered after the modal has been removed from the DOM.
 - `blur`: Triggered when the modal loses focus because another modal opened on top of it.
 - `close`: Triggered when the modal closes.
+- `close-prevented`: Triggered when the `Esc` key or a click outside didn't close the modal. See [Prevented Closes](/v4/close-modal#prevented-closes).
 - `focus`: Triggered when the modal gains focus because the modal on top of it closed.
 - `success`: Triggered when the modal has been fetched and opened.
 
@@ -282,6 +283,16 @@ export default function RoleSelect() {
 :::
 
 In Vue, `portalContainer` is a computed ref, so the template reads its `value`. Outside a modal, `useModal` returns `null`, so the popover renders into `body` as usual. The shadcn/ui components render their portal themselves, so add a container prop to your `PopoverContent`, `SelectContent`, or `DropdownMenuContent` component and pass it to the portal. Clicks inside the portal container don't count as clicks outside the modal.
+
+### Elements Outside the Panel
+
+Some components render outside the modal's panel on their own, such as the toasts of a notification library or the calendar of a date picker. A click on them would then count as a click outside the modal and close it. To prevent this, add the `data-inertiaui-portal` attribute to the element they render into, or to the element itself. Clicks inside any element with this attribute don't count as clicks outside the modal:
+
+```html
+<div data-inertiaui-portal>
+    <!-- The toasts of your notification library -->
+</div>
+```
 
 ## `ModalLink` Component
 
@@ -713,7 +724,7 @@ export default function UserIndex() {
 
 :::
 
-Then there are the `close` and `after-leave` events. The `close` event fires when the modal closes, and the `after-leave` event fires after the modal has been removed from the DOM.
+Then there are the `close` and `after-leave` events. The `close` event fires when the modal closes, and the `after-leave` event fires after the modal has been removed from the DOM. The `close-prevented` event fires when the `Esc` key or a click outside didn't close the modal, as described in [Prevented Closes](/v4/close-modal#prevented-closes).
 
 > [!WARNING] ModalLink Events and Browser Navigation
 > A modal that the Forward button reopens, or that a direct visit opened, isn't linked to a `ModalLink`. Closing such a modal doesn't trigger the `close` and `after-leave` events of the link that first opened it.
@@ -785,12 +796,13 @@ visitModal('/users/create', {
     onError: () => console.log('Modal visit failed'),
     onClose: () => console.log('Modal closed'),
     onAfterLeave: () => console.log('Modal removed from DOM'),
+    onClosePrevented: ({ reason, preventedBy }) => console.log('Modal stayed open'),
 })
 ```
 
 Modals open in the browser only, so call `visitModal` from an event handler or an effect, never while a component renders on the server.
 
-The `config` option customizes the behavior and style of the modal, and takes the props listed in [Configuration](/v4/configuration). The `queryStringArrayFormat` option may be `brackets` or `indices`. The other options are covered on their own pages: `navigate` in [Base Route / URL](/v4/base-route-url), `replace` in [Nested / Stacked Modals](/v4/nested-stacked-modals#replacing-a-modal), `listeners` in [Event Bus](/v4/event-bus), and `beforeClose` in [Close Modal](/v4/close-modal#before-close).
+The `config` option customizes the behavior and style of the modal, and takes the props listed in [Configuration](/v4/configuration). The `queryStringArrayFormat` option may be `brackets` or `indices`. The other options are covered on their own pages: `navigate` in [Base Route / URL](/v4/base-route-url), `replace` in [Nested / Stacked Modals](/v4/nested-stacked-modals#replacing-a-modal), `listeners` in [Event Bus](/v4/event-bus), and `beforeClose` and `onClosePrevented` in [Close Modal](/v4/close-modal).
 
 ### The Modal Instance
 

@@ -1,6 +1,6 @@
 # Close Modal
 
-Modals and slideovers close in several ways: through the close button, the `Esc` key, a click outside the modal, the browser's Back button, your own code, or an instruction from the server. This page covers each of them, and how to keep a modal open with a before-close callback.
+Modals and slideovers close in several ways: through the close button, the `Esc` key, a click outside the modal, the browser's Back button, your own code, or an instruction from the server. This page covers each of them, how to keep a modal open with a before-close callback, and how a modal lets the user know that it stays open.
 
 ## Closing From the Client
 
@@ -290,3 +290,83 @@ The `reason` of the event is one of the following values:
 A modal always closes for the `back`, `navigation`, `server`, and `replace` reasons. The `cancelable` flag is `false` for them, and calling `cancel` has no effect. The callbacks still run, so you may use them to clean up.
 
 Closing a modal asks the modals stacked on it first, with the same reason. A child modal that stays open keeps its parent open as well.
+
+## Prevented Closes
+
+A modal may stay open when the user presses the `Esc` key or clicks outside it: the [`closeExplicitly`](/v4/configuration#close-explicitly), [`closeOnEscape`](/v4/configuration#close-on-escape), and [`closeOnClickOutside`](/v4/configuration#close-on-click-outside) options turn them off, and a [before-close callback](#before-close) may cancel the close. So the user sees that the modal stays open on purpose, its panel then pulses briefly, like the static backdrop of a Bootstrap modal.
+
+The modal also emits a `close-prevented` event, which you may listen to on the `ModalLink`, `Modal`, and `HeadlessModal` components, such as to explain why the modal stays open:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink
+        href="/roles/create"
+        :close-explicitly="true"
+        @close-prevented="toast('Save or cancel the role first.')"
+    >
+        Add Role
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function EditUser() {
+    return (
+        <ModalLink
+            href="/roles/create"
+            closeExplicitly={true}
+            onClosePrevented={() => toast('Save or cancel the role first.')}
+        >
+            Add Role
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+The `visitModal` function accepts the same listener in its `onClosePrevented` option:
+
+```js
+visitModal('/roles/create', {
+    config: { closeExplicitly: true },
+    onClosePrevented: ({ reason, preventedBy }) => console.log(reason, preventedBy),
+})
+```
+
+The event receives an object with the `reason`, which is `escape` or `outside`, and `preventedBy`, which is one of the following values:
+
+| Prevented By | Description |
+| --- | --- |
+| `closeExplicitly` | The modal has the `closeExplicitly` option. It wins over the other two options. |
+| `closeOnEscape` | The user pressed the `Esc` key, and the `closeOnEscape` option is `false`. |
+| `closeOnClickOutside` | The user clicked outside the modal, and the `closeOnClickOutside` option is `false`. |
+| `beforeClose` | A before-close callback returned `false` or called `cancel`. |
+
+Only the `Esc` key and outside clicks emit the event. Your own code knows when its `close` call returns `false`.
+
+### Styling the Pulse
+
+While it pulses, the panel has a `data-close-prevented` attribute with the reason. The theme animates it with a short scale of the panel's `transform`, which adds to the `translate` and `scale` of the [stack styles](/v4/styling#stacked-modals). Users who prefer reduced motion see no pulse.
+
+The attribute stays until the panel's animation finishes, so a style of your own needs an animation as well. For example, to shake the panel instead:
+
+```css
+@keyframes shake {
+    25% {
+        transform: translateX(-0.5rem);
+    }
+
+    75% {
+        transform: translateX(0.5rem);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .im-modal-content[data-close-prevented] {
+        animation: shake 200ms ease-in-out;
+    }
+}
+```

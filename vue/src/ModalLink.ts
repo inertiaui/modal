@@ -2,7 +2,17 @@ import { shouldIntercept, type RequestPayload } from '@inertiajs/core'
 import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
 
 import { prefetch, visitModal } from '../../common'
-import type { BeforeCloseCallback, HttpMethod, Modal, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common'
+import type {
+    BeforeCloseCallback,
+    ClosePreventedEvent,
+    HttpMethod,
+    Modal,
+    ModalRole,
+    PrefetchOption,
+    PrefetchOptions,
+    ProgressOption,
+    QueryStringArrayFormat,
+} from '../../common'
 import { elementAttrs, modalListeners, watchModal } from './context'
 import { modalOptionProps, modalOptions } from './props'
 
@@ -38,7 +48,7 @@ export default defineComponent({
         ...modalOptionProps,
         role: { type: String as PropType<ModalRole | (string & {})>, default: undefined },
     },
-    emits: ['after-leave', 'blur', 'close', 'error', 'focus', 'start', 'success', 'prefetching', 'prefetched'],
+    emits: ['after-leave', 'blur', 'close', 'close-prevented', 'error', 'focus', 'start', 'success', 'prefetching', 'prefetched'],
     setup(props, { slots, attrs, emit }) {
         const loading = ref(false)
         let hoverTimeout: ReturnType<typeof setTimeout> | undefined
@@ -87,6 +97,7 @@ export default defineComponent({
                 progress: props.progress,
                 beforeClose: props.beforeClose,
                 listeners: modalListeners(attrs),
+                onClosePrevented: (event: ClosePreventedEvent) => emit('close-prevented', event),
             })
                 .then((modal: Modal) => {
                     unwatch?.()

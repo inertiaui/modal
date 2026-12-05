@@ -17,6 +17,18 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: BooleanConstructor;
         readonly default: undefined;
     };
+    closeOnEscape: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    initialFocus: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    finalFocus: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
     blocking: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -55,7 +67,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
     name: StringConstructor;
-}>, () => VNodeChild, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "close" | "focus" | "success" | "after-leave")[], "blur" | "close" | "focus" | "success" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}>, () => VNodeChild, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "close" | "focus" | "close-prevented" | "success" | "after-leave")[], "blur" | "close" | "focus" | "close-prevented" | "success" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     slideover: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -70,6 +82,18 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
     closeOnClickOutside: {
         readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    closeOnEscape: {
+        readonly type: BooleanConstructor;
+        readonly default: undefined;
+    };
+    initialFocus: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
+        readonly default: undefined;
+    };
+    finalFocus: {
+        readonly type: import('vue').PropType<string | HTMLElement | null>;
         readonly default: undefined;
     };
     blocking: {
@@ -115,20 +139,24 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     onClose?: ((...args: any[]) => any) | undefined;
     onBlur?: ((...args: any[]) => any) | undefined;
     onFocus?: ((...args: any[]) => any) | undefined;
+    "onClose-prevented"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
+    closeExplicitly: boolean;
+    closeOnEscape: boolean;
+    closeOnClickOutside: boolean;
     slideover: boolean;
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
     role: import('./inertiauiModal').ModalRole;
     closeButton: boolean;
-    closeExplicitly: boolean;
-    closeOnClickOutside: boolean;
     maxWidth: string;
     paddingClasses: string | false;
     panelClasses: string | false;
     position: string;
     scroll: import('./inertiauiModal').ModalScroll;
+    initialFocus: string | HTMLElement | null;
+    finalFocus: string | HTMLElement | null;
     blocking: boolean;
 }, SlotsType<{
     default?: (props: HeadlessModalSlotProps) => VNodeChild;

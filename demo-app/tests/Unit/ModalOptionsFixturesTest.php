@@ -54,6 +54,11 @@ class ModalOptionsFixturesTest extends TestCase
                 ->role(ModalRole::Dialog)
                 ->scroll(ModalScroll::Inside),
             'a slideover that scrolls outside' => fn () => ModalConfig::new()->slideover()->scroll(ModalScroll::Outside),
+            'a modal with Escape turned off and focus targets' => fn () => ModalConfig::new()
+                ->modal()
+                ->closeOnEscape(false)
+                ->initialFocus('#email')
+                ->finalFocus('[data-row="5"] .edit'),
             'a visit with every frontend default' => fn () => ModalVisit::new(),
             'a visit with every option' => fn () => ModalVisit::new()
                 ->method('post')

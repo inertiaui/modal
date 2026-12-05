@@ -22,6 +22,9 @@ class ModalConfig implements Arrayable
         protected ?string $stack = null,
         protected ?ModalRole $role = null,
         protected ?ModalScroll $scroll = null,
+        protected ?bool $closeOnEscape = null,
+        protected ?string $initialFocus = null,
+        protected ?string $finalFocus = null,
     ) {
         //
     }
@@ -89,6 +92,36 @@ class ModalConfig implements Arrayable
     public function closeOnClickOutside(?bool $closeOnClickOutside = true): self
     {
         $this->closeOnClickOutside = $closeOnClickOutside;
+
+        return $this;
+    }
+
+    /**
+     * Determines if pressing the Escape key closes the modal.
+     */
+    public function closeOnEscape(?bool $closeOnEscape = true): self
+    {
+        $this->closeOnEscape = $closeOnEscape;
+
+        return $this;
+    }
+
+    /**
+     * Sets the CSS selector of the element in the modal to focus once it opens.
+     */
+    public function initialFocus(?string $selector): self
+    {
+        $this->initialFocus = $selector;
+
+        return $this;
+    }
+
+    /**
+     * Sets the CSS selector of the element on the page to focus once the modal closes.
+     */
+    public function finalFocus(?string $selector): self
+    {
+        $this->finalFocus = $selector;
 
         return $this;
     }
@@ -233,6 +266,9 @@ class ModalConfig implements Arrayable
             'closeButton' => $this->closeButton,
             'closeExplicitly' => $this->closeExplicitly,
             'closeOnClickOutside' => $this->closeOnClickOutside,
+            'closeOnEscape' => $this->closeOnEscape,
+            'initialFocus' => $this->initialFocus,
+            'finalFocus' => $this->finalFocus,
             'blocking' => $this->blocking,
             'maxWidth' => $this->maxWidth,
             'paddingClasses' => $this->paddingClasses,

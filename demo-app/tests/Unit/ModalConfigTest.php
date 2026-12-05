@@ -29,6 +29,9 @@ class ModalConfigTest extends TestCase
             'closeButton' => null,
             'closeExplicitly' => null,
             'closeOnClickOutside' => null,
+            'closeOnEscape' => null,
+            'initialFocus' => null,
+            'finalFocus' => null,
             'blocking' => null,
             'maxWidth' => null,
             'paddingClasses' => null,
@@ -113,6 +116,24 @@ class ModalConfigTest extends TestCase
         $config = ModalConfig::new()->closeOnClickOutside()->blocking();
         $this->assertTrue($config->toArray()['closeOnClickOutside']);
         $this->assertTrue($config->toArray()['blocking']);
+    }
+
+    #[Test]
+    public function it_can_configure_closing_on_escape()
+    {
+        $this->assertFalse(ModalConfig::new()->closeOnEscape(false)->toArray()['closeOnEscape']);
+        $this->assertTrue(ModalConfig::new()->closeOnEscape()->toArray()['closeOnEscape']);
+        $this->assertNull(ModalConfig::new()->closeOnClickOutside(false)->toArray()['closeOnEscape']);
+    }
+
+    #[Test]
+    public function it_can_set_the_initial_and_final_focus_selectors()
+    {
+        $config = ModalConfig::new()->initialFocus('#email')->finalFocus('[data-row="5"] .edit');
+
+        $this->assertSame('#email', $config->toArray()['initialFocus']);
+        $this->assertSame('[data-row="5"] .edit', $config->toArray()['finalFocus']);
+        $this->assertNull($config->initialFocus(null)->toArray()['initialFocus']);
     }
 
     #[Test]
@@ -211,6 +232,9 @@ class ModalConfigTest extends TestCase
             'closeButton' => true,
             'closeExplicitly' => null,
             'closeOnClickOutside' => null,
+            'closeOnEscape' => null,
+            'initialFocus' => null,
+            'finalFocus' => null,
             'blocking' => null,
             'maxWidth' => '2xl',
             'paddingClasses' => 'p-4',

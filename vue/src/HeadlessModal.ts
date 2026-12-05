@@ -13,7 +13,7 @@ import {
     type VNodeChild,
 } from 'vue'
 
-import { stack } from '../../common'
+import { stack, trackBlockingModal, type ClosePreventedEvent } from '../../common'
 import { contextFor, exposeFor, modalKey, modalListeners, useStackVersion, watchModal, type HeadlessModalSlotProps, type InternalModalContext } from './context'
 import ModalScope from './ModalScope'
 import { modalOptionProps, modalOptions } from './props'
@@ -32,13 +32,14 @@ export default defineComponent({
         name: String,
         ...modalOptionProps,
     },
-    emits: ['focus', 'blur', 'close', 'success', 'after-leave'],
+    emits: ['focus', 'blur', 'close', 'close-prevented', 'success', 'after-leave'],
     slots: Object as SlotsType<{ default?: (props: HeadlessModalSlotProps) => VNodeChild }>,
     setup(props, { slots, attrs, emit, expose }) {
         const events = {
             onFocus: () => emit('focus'),
             onBlur: () => emit('blur'),
             onClose: () => emit('close'),
+            onClosePrevented: (event: ClosePreventedEvent) => emit('close-prevented', event),
             onSuccess: () => emit('success'),
             onAfterLeave: () => emit('after-leave'),
         }
@@ -102,12 +103,14 @@ export default defineComponent({
 
             cleanups = [
                 ...Object.entries(modalListeners(attrs)).map(([event, listener]) => modal.on(event, listener)),
+                modal.on('close-prevented', events.onClosePrevented),
                 watchModal(modal, {
                     focus: events.onFocus,
                     blur: events.onBlur,
                     close: events.onClose,
                     afterLeave: events.onAfterLeave,
                 }),
+                context.config.value.blocking ? trackBlockingModal(modal) : () => {},
             ]
 
             if (modal.isOpen) {

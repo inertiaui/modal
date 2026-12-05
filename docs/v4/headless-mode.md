@@ -114,7 +114,9 @@ You may also call the methods through a ref, as the `closeModal` function in the
 
 The `HeadlessModal` component keeps the modal in the stack, and the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works in everything it renders. It renders no dialog and adds no behavior to the page, though. Your UI renders the dialog and its backdrop, moves focus into it, locks the page's scroll, and closes the modal on the `Esc` key and on outside clicks.
 
-Only the top modal should respond to the `Esc` key and outside clicks, which `onTopOfStack` tells you, and only as far as the `closeExplicitly` and `closeOnClickOutside` options of `config` allow. Pass the matching [close reason](/v4/close-modal#close-reasons) to `close`, such as `close('escape')`, so [before-close callbacks](/v4/close-modal#before-close) know why the modal closes.
+Only the top modal should respond to the `Esc` key and outside clicks, which `onTopOfStack` tells you, and only as far as the `closeExplicitly`, `closeOnEscape`, and `closeOnClickOutside` options of `config` allow. Pass the matching [close reason](/v4/close-modal#close-reasons) to `close`, such as `close('escape')`, so [before-close callbacks](/v4/close-modal#before-close) know why the modal closes. When your UI keeps the modal open, you may let listeners know with `emit('close-prevented', { reason: 'escape', preventedBy: 'closeOnEscape' })`, the event of [Prevented Closes](/v4/close-modal#prevented-closes).
+
+The `initialFocus` and `finalFocus` options of `config` hold the [elements to focus](/v4/configuration#initial-focus) once the modal opens and closes, as a selector or an element, or `null`. The `data-inertiaui-modal-open` attribute of the [`<html>` element](/v4/styling#open-modals) needs nothing from your UI, as `HeadlessModal` sets it.
 
 Once the modal closes, `isOpen` turns `false`, so your UI may play its leave transition. The modal keeps rendering until you call `afterLeave`, once the transition has finished. The modal then leaves the stack, and `shouldRender` turns `false`.
 

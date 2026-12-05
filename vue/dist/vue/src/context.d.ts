@@ -8,6 +8,9 @@ export interface ResolvedModalConfig {
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;
+    closeOnEscape: boolean;
+    initialFocus: string | HTMLElement | null;
+    finalFocus: string | HTMLElement | null;
     blocking: boolean;
     maxWidth: string;
     position: string;

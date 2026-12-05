@@ -114,8 +114,90 @@ export default function UserIndex() {
 
 :::
 
-> [!TIP] closeExplicitly vs closeOnClickOutside
-> Use `closeExplicitly` to turn off **both** outside clicks and the `Esc` key. Use `closeOnClickOutside` to turn off outside clicks while `Esc` still closes the modal.
+### `close-on-escape`
+
+The `close-on-escape` prop controls whether the `Esc` key closes the modal, and is `true` by default. To keep the modal open on `Esc` while outside clicks still close it, you may set the prop to `false`:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/create" :close-on-escape="false">
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink href="/users/create" closeOnEscape={false}>
+            Create User
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+> [!TIP] closeExplicitly, closeOnClickOutside, and closeOnEscape
+> Use `closeExplicitly` to turn off **both** outside clicks and the `Esc` key, whatever the other two props say. Use `closeOnClickOutside` or `closeOnEscape` to turn off one of them while the other still closes the modal. When one of them keeps the modal open, the panel pulses and the modal emits a `close-prevented` event, as described in [Prevented Closes](/v4/close-modal#prevented-closes).
+
+### `final-focus`
+
+Once a modal closes, focus returns to the element that had it before the modal opened, usually the link or button that opened it. Sometimes that element is gone, such as the delete button of a row you just deleted, or there never was one, such as on a direct visit to the modal's URL. The `final-focus` prop sets the element to focus instead, as a CSS selector or an element:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink :href="`/users/${user.id}/delete`" final-focus="#users-heading">
+        Delete
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserRow({ user }) {
+    return (
+        <ModalLink href={`/users/${user.id}/delete`} finalFocus="#users-heading">
+            Delete
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+Inertia Modal looks up the selector on the whole page once the modal has closed. When nothing matches, focus stays where the browser put it. An element that isn't focusable by itself, such as a heading, needs a `tabindex="-1"` attribute. A modal that doesn't [block](#blocking) the page leaves focus alone when the user already moved it to the page.
+
+### `initial-focus`
+
+Once a modal opens, Inertia Modal focuses the first element in it with the `autofocus` attribute, or else its first control. The `initial-focus` prop sets the element to focus instead, as a CSS selector of an element in the modal, or an element in it:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/users/1/edit" initial-focus="#email">
+        Change Email
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserShow() {
+    return (
+        <ModalLink href="/users/1/edit" initialFocus="#email">
+            Change Email
+        </ModalLink>
+    );
+}
+```
+
+:::
+
+The content of a modal renders once the modal opens, so a selector is the way to point to an element in it. When the selector matches nothing, the `autofocus` element or the first control gets focus as usual.
 
 ### `max-width`
 
@@ -423,6 +505,7 @@ putConfig({
         closeButton: true,
         closeExplicitly: false,
         closeOnClickOutside: true,
+        closeOnEscape: true,
         maxWidth: 'lg',
         paddingClasses: 'p-iui-modal-padding',
         panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
@@ -433,6 +516,7 @@ putConfig({
         closeButton: true,
         closeExplicitly: false,
         closeOnClickOutside: true,
+        closeOnEscape: true,
         maxWidth: 'sm',
         paddingClasses: 'p-iui-modal-slideover-padding',
         panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l',
@@ -652,7 +736,8 @@ let quiet = ModalVisit::new().without_progress();
 The `ModalConfig` class has the following methods:
 
 - `modal` and `slideover` set the type.
-- `closeButton`, `closeExplicitly`, `closeOnClickOutside`, and `blocking` accept a boolean, which defaults to `true`.
+- `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `closeOnEscape`, and `blocking` accept a boolean, which defaults to `true`.
+- `initialFocus` and `finalFocus` accept a CSS selector, like the [`initial-focus`](#initial-focus) and [`final-focus`](#final-focus) props.
 - `maxWidth` accepts the values from `sm` to `7xl`, and throws an `InvalidArgumentException` for any other value.
 - `position` accepts a `ModalPosition` enum. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for it.
 - `paddingClasses` and `panelClasses` accept a string of classes.

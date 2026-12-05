@@ -1,11 +1,13 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 
-import { putConfig, stack, type CloseReason } from '../../common'
+import { putConfig, stack, type ClosePreventedEvent, type CloseReason } from '../../common'
 import { useModal } from '../src/context'
+import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
+import ModalLink from '../src/ModalLink'
 import { ModalDescription, ModalTitle } from '../src/ModalParts'
 import type { HeadlessModalProps } from '../src/types'
 import { open, renderApp } from './app'
@@ -422,5 +424,181 @@ describe('Modal', () => {
         expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).toContain('min-h-full')
         expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).not.toContain('h-full')
         expect(outside.querySelector('.im-slideover-body')).toBeNull()
+    })
+})
+
+describe('Modal dismissal and focus', () => {
+    const cancel = (dialog: Element) => act(async () => void fireEvent(dialog, new Event('cancel', { cancelable: true })))
+    const clickOutside = () => act(async () => clickOn(document.querySelector('.im-modal-container')!))
+
+    it('turns off Escape alone with closeOnEscape, while an outside click still closes the modal', async () => {
+        renderApp()
+        const modal = await openEditUser({ config: { closeOnEscape: false } })
+
+        await cancel(dialogs()[0])
+        expect(modal.isOpen).toBe(true)
+
+        await clickOutside()
+        expect(modal.state).toBe('closed')
+    })
+
+    it('lets closeExplicitly win over closeOnEscape and closeOnClickOutside', async () => {
+        renderApp()
+        const modal = await openEditUser({ config: { closeExplicitly: true, closeOnEscape: true, closeOnClickOutside: true } })
+
+        await cancel(dialogs()[0])
+        await clickOutside()
+
+        expect(modal.isOpen).toBe(true)
+    })
+
+    it.each([true, false])('keeps the modal open on a click in a data-inertiaui-portal element (native dialog: %s)', async (native) => {
+        putConfig('useNativeDialog', native)
+        renderApp()
+        const modal = await openEditUser()
+
+        // Such as a toast that a library appends to the dialog, outside the panel
+        const toast = document.createElement('div')
+        toast.setAttribute('data-inertiaui-portal', '')
+        toast.innerHTML = '<button type="button">Undo</button>'
+        dialogs()[0].append(toast)
+
+        await act(async () => clickOn(screen.getByText('Undo')))
+        expect(modal.isOpen).toBe(true)
+
+        await clickOutside()
+        expect(modal.state).toBe('closed')
+    })
+
+    it('emits close-prevented with what kept the modal open, to visitModal and Modal listeners', async () => {
+        const fromComponent: ClosePreventedEvent[] = []
+        components.Guarded = () => <Modal onClosePrevented={(event: ClosePreventedEvent) => fromComponent.push(event)}>Guarded</Modal>
+
+        renderApp()
+        const events: ClosePreventedEvent[] = []
+        const onClosePrevented = (event: ClosePreventedEvent) => void events.push(event)
+        const openGuarded = (options: Parameters<typeof open>[1]) => {
+            respondWith(modalPage('Guarded', '/guarded'))
+
+            return open('/guarded', { ...options, onClosePrevented })
+        }
+
+        const noEscape = await openGuarded({ config: { closeOnEscape: false } })
+        await cancel(dialogs()[0])
+        await clickOutside()
+        expect(noEscape.state).toBe('closed')
+
+        const noOutside = await openGuarded({ config: { closeOnClickOutside: false } })
+        await clickOutside()
+        await act(async () => void (await noOutside.close()))
+
+        const explicit = await openGuarded({ config: { closeExplicitly: true } })
+        await cancel(dialogs()[0])
+        await clickOutside()
+        await act(async () => void (await explicit.close()))
+
+        const guarded = await openGuarded({ beforeClose: () => false })
+        await cancel(dialogs()[0])
+        await clickOutside()
+        expect(guarded.isOpen).toBe(true)
+
+        expect(events).toEqual([
+            { reason: 'escape', preventedBy: 'closeOnEscape' },
+            { reason: 'outside', preventedBy: 'closeOnClickOutside' },
+            { reason: 'escape', preventedBy: 'closeExplicitly' },
+            { reason: 'outside', preventedBy: 'closeExplicitly' },
+            { reason: 'escape', preventedBy: 'beforeClose' },
+            { reason: 'outside', preventedBy: 'beforeClose' },
+        ])
+        expect(fromComponent).toEqual(events)
+    })
+
+    it('passes close-prevented to the onClosePrevented prop of ModalLink', async () => {
+        const events: ClosePreventedEvent[] = []
+
+        render(
+            <ModalLink href="/users/1/edit" closeOnEscape={false} onClosePrevented={(event: ClosePreventedEvent) => events.push(event)}>
+                Edit
+            </ModalLink>,
+        )
+        renderApp()
+        respondWith(modalPage('EditUser', '/users/1/edit', { name: 'Ann' }))
+        await act(async () => fireEvent.click(screen.getByText('Edit')))
+        await vi.waitFor(() => expect(dialogs()).toHaveLength(1))
+
+        await cancel(dialogs()[0])
+        expect(events).toEqual([{ reason: 'escape', preventedBy: 'closeOnEscape' }])
+    })
+
+    it('pulses the panel with data-close-prevented, and removes it once its animation ends', async () => {
+        renderApp()
+        await openEditUser({ config: { closeExplicitly: true } })
+        const panel = document.querySelector<HTMLElement>('.im-modal-content')!
+        const values: Array<string | null> = []
+
+        new MutationObserver(() => values.push(panel.getAttribute('data-close-prevented'))).observe(panel, {
+            attributeFilter: ['data-close-prevented'],
+        })
+
+        await clickOutside()
+
+        expect(values).toEqual(['outside', null])
+    })
+
+    it('focuses the initialFocus element over the autoFocus element, and the finalFocus element once it closes', async () => {
+        components.Profile = () => (
+            <Modal>
+                <input aria-label="Name" autoFocus />
+                <input aria-label="Email" id="email" />
+            </Modal>
+        )
+
+        renderApp()
+        const heading = document.createElement('h2')
+        heading.tabIndex = -1
+        heading.id = 'heading'
+        document.body.append(heading)
+
+        respondWith(modalPage('Profile', '/profile'))
+        const modal = await open('/profile', { config: { initialFocus: '#email', finalFocus: '#heading' } })
+        expect(document.activeElement).toBe(screen.getByLabelText('Email'))
+
+        await act(async () => void (await modal.close()))
+        expect(document.activeElement).toBe(heading)
+
+        // A selector that matches nothing falls back to the autoFocus element
+        respondWith(modalPage('Profile', '/profile'))
+        await open('/profile', { config: { initialFocus: '#missing' } })
+        expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+    })
+
+    it('sets data-inertiaui-modal-open on the document element while a blocking modal is open', async () => {
+        const isSet = () => document.documentElement.hasAttribute('data-inertiaui-modal-open')
+        renderApp()
+
+        const nonBlocking = await openEditUser({ config: { blocking: false } })
+        expect(isSet()).toBe(false)
+        await act(async () => void (await nonBlocking.close()))
+
+        // A headless modal stays closing until it calls afterLeave(), like a dialog playing its leave transition
+        components.HeadlessChild = () => <HeadlessModal>{() => <p>Child</p>}</HeadlessModal>
+
+        const parent = await openEditUser()
+        respondWith(modalPage('HeadlessChild', '/child'))
+        const child = await open('/child')
+        expect(isSet()).toBe(true)
+
+        await act(async () => void (await child.close()))
+        await act(() => new Promise((resolve) => setTimeout(resolve)))
+        expect(child.state).toBe('closing')
+        expect(isSet()).toBe(true)
+
+        await act(async () => child.afterLeave())
+        await act(() => new Promise((resolve) => setTimeout(resolve)))
+        expect(stack.modals).toEqual([parent])
+        expect(isSet()).toBe(true)
+
+        await act(async () => void (await parent.close()))
+        await vi.waitFor(() => expect(isSet()).toBe(false))
     })
 })

@@ -2,11 +2,12 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, onMounted, ref, Teleport } from 'vue'
 
-import { putConfig, stack, type CloseReason } from '../../common'
+import { putConfig, stack, type ClosePreventedEvent, type CloseReason } from '../../common'
 import { useModal, type HeadlessModalSlotProps } from '../src/context'
+import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
 import { ModalDescription, ModalTitle } from '../src/ModalParts'
-import { clickOn, dialogs, open, renderApp } from './app'
+import { clickOn, dialogs, open, renderApp, settle } from './app'
 import { components, modalPage, respondWith } from './setup'
 
 components.EditUser = defineComponent({
@@ -444,5 +445,180 @@ describe('Modal', () => {
         expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).toContain('min-h-full')
         expect(outside.querySelector('.im-slideover-positioner')!.className.split(' ')).not.toContain('h-full')
         expect(outside.querySelector('.im-slideover-body')).toBeNull()
+    })
+})
+
+describe('Modal dismissal and focus', () => {
+    /**
+     * The values data-close-prevented took on the panels, as their removals report them.
+     */
+    function watchPulses(): string[] {
+        const pulses: string[] = []
+
+        new MutationObserver((records) => records.forEach((record) => record.oldValue !== null && pulses.push(record.oldValue))).observe(document.body, {
+            subtree: true,
+            attributeFilter: ['data-close-prevented'],
+            attributeOldValue: true,
+        })
+
+        return pulses
+    }
+
+    it('turns off Escape alone with closeOnEscape, while an outside click still closes the modal', async () => {
+        renderApp()
+        const modal = await openEditUser({ config: { closeOnEscape: false } })
+
+        await cancel(dialogs()[0])
+        expect(modal.isOpen).toBe(true)
+
+        clickOn(document.querySelector('.im-modal-container')!)
+        await flushPromises()
+        expect(modal.state).toBe('closed')
+    })
+
+    it('lets closeExplicitly win over closeOnEscape and closeOnClickOutside', async () => {
+        renderApp()
+        const modal = await openEditUser({ config: { closeExplicitly: true, closeOnEscape: true, closeOnClickOutside: true } })
+
+        await cancel(dialogs()[0])
+        clickOn(document.querySelector('.im-modal-container')!)
+        await flushPromises()
+
+        expect(modal.isOpen).toBe(true)
+    })
+
+    it('emits close-prevented with what kept the modal open, and pulses the panel', async () => {
+        const fromComponent: ClosePreventedEvent[] = []
+
+        components.Guarded = defineComponent({
+            setup: () => () => h(Modal, { onClosePrevented: (event: ClosePreventedEvent) => fromComponent.push(event) }, () => 'Guarded'),
+        })
+
+        renderApp()
+        const pulses = watchPulses()
+        const events: ClosePreventedEvent[] = []
+        const onClosePrevented = (event: ClosePreventedEvent) => events.push(event)
+        const openGuarded = (options: Parameters<typeof open>[1]) => {
+            respondWith(modalPage('Guarded', '/guarded'))
+
+            return open('/guarded', { ...options, onClosePrevented })
+        }
+
+        const noEscape = await openGuarded({ config: { closeOnEscape: false } })
+        await cancel(dialogs()[0])
+        clickOn(document.querySelector('.im-modal-container')!)
+        await flushPromises()
+        expect(noEscape.state).toBe('closed')
+
+        const noOutside = await openGuarded({ config: { closeOnClickOutside: false } })
+        clickOn(document.querySelector('.im-modal-container')!)
+        await flushPromises()
+
+        await noOutside.close()
+        await flushPromises()
+        const explicit = await openGuarded({ config: { closeExplicitly: true } })
+        await cancel(dialogs()[0])
+        clickOn(document.querySelector('.im-modal-container')!)
+        await flushPromises()
+
+        await explicit.close()
+        await flushPromises()
+        const guarded = await openGuarded({ beforeClose: () => false })
+        await cancel(dialogs()[0])
+        clickOn(document.querySelector('.im-modal-container')!)
+        await flushPromises()
+        expect(guarded.isOpen).toBe(true)
+
+        expect(events).toEqual([
+            { reason: 'escape', preventedBy: 'closeOnEscape' },
+            { reason: 'outside', preventedBy: 'closeOnClickOutside' },
+            { reason: 'escape', preventedBy: 'closeExplicitly' },
+            { reason: 'outside', preventedBy: 'closeExplicitly' },
+            { reason: 'escape', preventedBy: 'beforeClose' },
+            { reason: 'outside', preventedBy: 'beforeClose' },
+        ])
+        expect(fromComponent).toEqual(events)
+        expect(pulses).toEqual(['escape', 'outside', 'escape', 'outside', 'escape', 'outside'])
+        expect(document.querySelector('[data-close-prevented]')).toBeNull()
+    })
+
+    it('focuses the initialFocus element, as a selector in the panel or an element, over the autofocus element', async () => {
+        components.Profile = defineComponent({
+            setup: () => () =>
+                h(Modal, null, () => [
+                    h('input', { 'aria-label': 'Name', autofocus: true }),
+                    h('input', { 'aria-label': 'Email', id: 'email' }),
+                    h('button', { type: 'button', id: 'save' }, 'Save'),
+                ]),
+        })
+
+        renderApp()
+        respondWith(modalPage('Profile', '/profile'))
+        await open('/profile', { config: { initialFocus: '#email' } })
+        expect(document.activeElement?.id).toBe('email')
+
+        stack.reset()
+        await flushPromises()
+
+        // A selector that matches nothing falls back to the autofocus element
+        respondWith(modalPage('Profile', '/profile'))
+        await open('/profile', { config: { initialFocus: '#missing' } })
+        expect(document.activeElement?.getAttribute('aria-label')).toBe('Name')
+    })
+
+    it('focuses the finalFocus element once the modal closes, such as when its trigger is gone', async () => {
+        const heading = document.createElement('h2')
+        heading.tabIndex = -1
+        heading.id = 'heading'
+        const trigger = document.createElement('button')
+
+        renderApp(() => null)
+        document.body.append(heading, trigger)
+        trigger.focus()
+
+        const bySelector = await openEditUser({ config: { finalFocus: '#heading' } })
+        trigger.remove()
+        await bySelector.close()
+        await flushPromises()
+        expect(document.activeElement).toBe(heading)
+
+        const other = document.createElement('button')
+        document.body.append(other)
+        other.focus()
+        const byElement = await openEditUser({ config: { finalFocus: heading } })
+        await byElement.close()
+        await flushPromises()
+        expect(document.activeElement).toBe(heading)
+    })
+
+    it('sets data-inertiaui-modal-open on the document element while a blocking modal is open', async () => {
+        const root = document.documentElement
+        renderApp()
+
+        const nonBlocking = await openEditUser({ config: { blocking: false } })
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(false)
+        await nonBlocking.close()
+        await vi.waitFor(() => expect(stack.modals).toEqual([]))
+
+        // A headless modal stays closing until it calls afterLeave(), like a dialog playing its leave transition
+        components.HeadlessChild = defineComponent({ setup: () => () => h(HeadlessModal, null, () => h('p', 'Child')) })
+
+        const parent = await openEditUser()
+        respondWith(modalPage('HeadlessChild', '/child'))
+        const child = await open('/child')
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
+
+        await child.close()
+        await settle()
+        expect(child.state).toBe('closing')
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
+
+        child.afterLeave()
+        await settle()
+        expect(stack.modals).toEqual([parent])
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
+
+        await parent.close()
+        await vi.waitFor(() => expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(false))
     })
 })

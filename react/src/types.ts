@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { Modal, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common'
+import type { ClosePreventedEvent, Modal, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common'
 
 /**
  * The options of a modal after combining the visit's config, the component's
@@ -11,6 +11,9 @@ export interface ResolvedModalConfig {
     closeButton: boolean
     closeExplicitly: boolean
     closeOnClickOutside: boolean
+    closeOnEscape: boolean
+    initialFocus: string | HTMLElement | null
+    finalFocus: string | HTMLElement | null
     blocking: boolean
     maxWidth: string
     paddingClasses: string
@@ -54,6 +57,8 @@ export interface HeadlessModalProps extends ModalProps {
     onFocus?: () => void
     onBlur?: () => void
     onAfterLeave?: () => void
+    /** Escape or a click outside didn't close the modal. */
+    onClosePrevented?: (event: ClosePreventedEvent) => void
     /** Listeners for events the modal emits, such as onUserUpdated for 'user-updated'. */
     [listener: `on${string}`]: unknown
 }

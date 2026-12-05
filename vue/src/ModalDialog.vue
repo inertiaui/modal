@@ -21,7 +21,7 @@ const focusableSelector = [
 import { animate, cancelAnimations, createDialogController, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 
-import { getConfig, stack, trackPanel } from '../../common'
+import { dismiss, focusTarget, getConfig, stack, trackPanel } from '../../common'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
 import { useStackVersion, type InternalModalContext } from './context'
@@ -70,7 +70,7 @@ const controller = createDialogController({
     // Focus the autofocus control in a div dialog, like focusInitialElement() does
     preferAutofocus: true,
     onCancel,
-    onOpenChange: (open) => !open && context.afterLeave(),
+    onOpenChange: (open) => !open && leave(),
     transition,
 })
 
@@ -78,6 +78,8 @@ const native = controller.native
 
 let transitions = 0
 let untrackPanel = () => {}
+// A modal that doesn't block leaves focus alone once the user moved it to the page
+let returnsFocus = true
 // A div dialog that opened beneath others mounts once it's on top, without playing its entrance again
 let deferred = false
 let quiet = false
@@ -127,11 +129,16 @@ function afterModalsAbove(): Promise<void> {
 }
 
 /**
- * Focus the panel's first control, unless focus is already inside, such as
- * on a field a component focused. An element with autofocus wins (#293).
+ * Focus the initialFocus element, or the panel's first control, unless focus
+ * is already inside, such as on a field a component focused. An element with
+ * autofocus wins (#293).
  */
 function focusInitialElement(): void {
     const panel = panelEl.value
+    const target = panel && focusTarget(config.value.initialFocus, panel)
+
+    target?.focus({ preventScroll: true })
+
     const active = panel?.ownerDocument.activeElement
 
     if (!panel || (active !== panel && panel.contains(active ?? null))) {
@@ -144,9 +151,19 @@ function focusInitialElement(): void {
 }
 
 function onCancel(): void {
-    if ((modal.onTopOfStack || !blocking) && !config.value.closeExplicitly) {
-        modal.close('escape')
+    if (modal.onTopOfStack || !blocking) {
+        dismiss(modal, 'escape', config.value, panelEl.value)
     }
+}
+
+/**
+ * Remove the modal from the stack once the dialog closed, and focus the finalFocus element.
+ */
+function leave(): void {
+    const target = returnsFocus ? config.value.finalFocus : null
+
+    context.afterLeave()
+    focusTarget(target, document)?.focus({ preventScroll: true })
 }
 
 function isInside(target: EventTarget | null): boolean {
@@ -177,8 +194,8 @@ function onClick(event: MouseEvent): void {
 
     pressedOutside = releasedOutside = false
 
-    if (outside && blocking && modal.isOpen && modal.onTopOfStack && config.value.closeOnClickOutside && !config.value.closeExplicitly) {
-        modal.close('outside')
+    if (outside && blocking && modal.isOpen && modal.onTopOfStack) {
+        dismiss(modal, 'outside', config.value, panelEl.value)
     }
 }
 
@@ -263,6 +280,7 @@ watch(context.onTopOfStack, (onTop) => {
 
 watch(context.isOpen, (open) => {
     if (!open) {
+        returnsFocus = blocking || Boolean(dialogEl.value?.contains(document.activeElement))
         toggleBackdrop(modal.id, false)
         controller.close()
     }

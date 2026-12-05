@@ -24,6 +24,16 @@ export interface BeforeCloseEvent {
  */
 export type BeforeCloseCallback = (event: BeforeCloseEvent) => void | boolean | Promise<void | boolean>
 
+/**
+ * What the close-prevented event of a modal receives when Escape or a click
+ * outside didn't close it: how the user tried to close it, and the option or
+ * the beforeClose callback that kept it open.
+ */
+export interface ClosePreventedEvent {
+    reason: 'escape' | 'outside'
+    preventedBy: 'closeExplicitly' | 'closeOnEscape' | 'closeOnClickOutside' | 'beforeClose'
+}
+
 export type ModalState = 'open' | 'closing' | 'closed'
 
 /**
@@ -68,6 +78,11 @@ export interface ModalProps {
     closeButton?: boolean
     closeExplicitly?: boolean
     closeOnClickOutside?: boolean
+    closeOnEscape?: boolean
+    /** The element to focus once the modal opens, or a selector of an element in its panel. */
+    initialFocus?: string | HTMLElement | null
+    /** The element to focus once the modal closes, or a selector of an element on the page. */
+    finalFocus?: string | HTMLElement | null
     /** False lets the page beneath stay interactive, with a dialog opened by show() instead of showModal(). */
     blocking?: boolean
     maxWidth?: string
@@ -140,6 +155,7 @@ export interface VisitOptions {
     onError?: (error: unknown) => void
     onClose?: () => void
     onAfterLeave?: () => void
+    onClosePrevented?: (event: ClosePreventedEvent) => void
 }
 
 export type PrefetchOption = boolean | 'hover' | 'click' | 'mount' | Array<'hover' | 'click' | 'mount'>

@@ -94,6 +94,7 @@ var defaultConfig = () => ({
 		closeButton: true,
 		closeExplicitly: false,
 		closeOnClickOutside: true,
+		closeOnEscape: true,
 		maxWidth: "lg",
 		paddingClasses: "p-iui-modal-padding",
 		panelClasses: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal",
@@ -104,6 +105,7 @@ var defaultConfig = () => ({
 		closeButton: true,
 		closeExplicitly: false,
 		closeOnClickOutside: true,
+		closeOnEscape: true,
 		maxWidth: "sm",
 		paddingClasses: "p-iui-modal-slideover-padding",
 		panelClasses: "min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l",
@@ -233,6 +235,100 @@ function setPath(target, path, value) {
 		current = current[key];
 	});
 	current[keys[keys.length - 1]] = value;
+}
+//#endregion
+//#region ../common/merge.ts
+/**
+* Fill in the once props a response left out because the request said the
+* given page already has them.
+*/
+function fillOnceProps(response, from) {
+	Object.entries(response.onceProps ?? {}).forEach(([key, onceProp]) => {
+		const existing = from?.onceProps?.[key];
+		if (existing && getPath(response.props, onceProp.prop) === void 0) {
+			setPath(response.props, onceProp.prop, getPath(from.props, existing.prop));
+			onceProp.expiresAt = existing.expiresAt;
+		}
+	});
+	return response;
+}
+/**
+* Merge the response of a reload into the page it reloads, the way Inertia
+* merges a reload of the main page. On a partial reload, props the server
+* marks as merge, prepend, or deep merge are combined with their current
+* values, and every prop the response leaves out keeps its current value.
+*/
+function mergePage(current, response, { partial = false, only = [], except = [] } = {}) {
+	fillOnceProps(response, current);
+	if (!partial || response.component !== current.component) return response;
+	const props = { ...response.props };
+	const matchPropsOn = response.matchPropsOn ?? [];
+	const mergeProp = (prop, append) => {
+		const incoming = getPath(props, prop);
+		const existing = getPath(current.props, prop);
+		if (Array.isArray(incoming)) setPath(props, prop, mergeOrMatchItems(existing ?? [], incoming, prop, matchPropsOn, append));
+		else if (isObject(incoming)) setPath(props, prop, {
+			...existing ?? {},
+			...incoming
+		});
+	};
+	(response.mergeProps ?? []).forEach((prop) => mergeProp(prop, true));
+	(response.prependProps ?? []).forEach((prop) => mergeProp(prop, false));
+	(response.deepMergeProps ?? []).forEach((prop) => setPath(props, prop, deepMerge(getPath(current.props, prop), getPath(props, prop), prop, matchPropsOn)));
+	new Set([...only, ...except].filter((prop) => prop.includes(".")).map((prop) => prop.split(".")[0])).forEach((key) => {
+		if (isObject(current.props[key]) && isObject(props[key])) props[key] = deepMergeObjects(current.props[key], props[key]);
+	});
+	return {
+		...response,
+		props: {
+			...current.props,
+			...props
+		},
+		deferredProps: current.deferredProps,
+		scrollProps: {
+			...current.scrollProps,
+			...response.scrollProps
+		},
+		onceProps: {
+			...current.onceProps,
+			...response.onceProps
+		}
+	};
+}
+function isObject(value) {
+	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function deepMergeObjects(target, source) {
+	const result = { ...target };
+	Object.keys(source).forEach((key) => {
+		result[key] = isObject(target[key]) && isObject(source[key]) ? deepMergeObjects(target[key], source[key]) : source[key];
+	});
+	return result;
+}
+function deepMerge(target, source, path, matchPropsOn) {
+	if (Array.isArray(source)) return mergeOrMatchItems(target, source, path, matchPropsOn, true);
+	if (isObject(source)) return Object.keys(source).reduce((result, key) => {
+		result[key] = deepMerge(isObject(target) ? target[key] : void 0, source[key], `${path}.${key}`, matchPropsOn);
+		return result;
+	}, { ...isObject(target) ? target : {} });
+	return source;
+}
+/**
+* Append or prepend the incoming items, replacing existing items that share
+* the key the server asked to match on, such as matchOn: 'users.data.id'.
+*/
+function mergeOrMatchItems(existing, incoming, path, matchPropsOn, append) {
+	const items = Array.isArray(existing) ? existing : [];
+	const matchOn = matchPropsOn.find((key) => key.split(".").slice(0, -1).join(".") === path);
+	if (!matchOn) return append ? [...items, ...incoming] : [...incoming, ...items];
+	const property = matchOn.split(".").pop();
+	const keyOf = (item) => isObject(item) && property in item ? item[property] : void 0;
+	const incomingByKey = new Map(incoming.filter((item) => keyOf(item) !== void 0).map((item) => [keyOf(item), item]));
+	if (append) {
+		const existingKeys = new Set(items.map(keyOf).filter((key) => key !== void 0));
+		return [...items.map((item) => incomingByKey.has(keyOf(item)) ? incomingByKey.get(keyOf(item)) : item), ...incoming.filter((item) => keyOf(item) === void 0 || !existingKeys.has(keyOf(item)))];
+	}
+	return [...incoming, ...items.filter((item) => keyOf(item) === void 0 || !incomingByKey.has(keyOf(item)))];
 }
 //#endregion
 //#region ../common/inertia.ts
@@ -455,100 +551,6 @@ function showErrorDialog(data) {
 * Pages fetched ahead of time by prefetch(), by method, URL, and data.
 */
 var prefetchCache = new ResponseCache();
-//#endregion
-//#region ../common/merge.ts
-/**
-* Fill in the once props a response left out because the request said the
-* given page already has them.
-*/
-function fillOnceProps(response, from) {
-	Object.entries(response.onceProps ?? {}).forEach(([key, onceProp]) => {
-		const existing = from?.onceProps?.[key];
-		if (existing && getPath(response.props, onceProp.prop) === void 0) {
-			setPath(response.props, onceProp.prop, getPath(from.props, existing.prop));
-			onceProp.expiresAt = existing.expiresAt;
-		}
-	});
-	return response;
-}
-/**
-* Merge the response of a reload into the page it reloads, the way Inertia
-* merges a reload of the main page. On a partial reload, props the server
-* marks as merge, prepend, or deep merge are combined with their current
-* values, and every prop the response leaves out keeps its current value.
-*/
-function mergePage(current, response, { partial = false, only = [], except = [] } = {}) {
-	fillOnceProps(response, current);
-	if (!partial || response.component !== current.component) return response;
-	const props = { ...response.props };
-	const matchPropsOn = response.matchPropsOn ?? [];
-	const mergeProp = (prop, append) => {
-		const incoming = getPath(props, prop);
-		const existing = getPath(current.props, prop);
-		if (Array.isArray(incoming)) setPath(props, prop, mergeOrMatchItems(existing ?? [], incoming, prop, matchPropsOn, append));
-		else if (isObject(incoming)) setPath(props, prop, {
-			...existing ?? {},
-			...incoming
-		});
-	};
-	(response.mergeProps ?? []).forEach((prop) => mergeProp(prop, true));
-	(response.prependProps ?? []).forEach((prop) => mergeProp(prop, false));
-	(response.deepMergeProps ?? []).forEach((prop) => setPath(props, prop, deepMerge(getPath(current.props, prop), getPath(props, prop), prop, matchPropsOn)));
-	new Set([...only, ...except].filter((prop) => prop.includes(".")).map((prop) => prop.split(".")[0])).forEach((key) => {
-		if (isObject(current.props[key]) && isObject(props[key])) props[key] = deepMergeObjects(current.props[key], props[key]);
-	});
-	return {
-		...response,
-		props: {
-			...current.props,
-			...props
-		},
-		deferredProps: current.deferredProps,
-		scrollProps: {
-			...current.scrollProps,
-			...response.scrollProps
-		},
-		onceProps: {
-			...current.onceProps,
-			...response.onceProps
-		}
-	};
-}
-function isObject(value) {
-	return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-function deepMergeObjects(target, source) {
-	const result = { ...target };
-	Object.keys(source).forEach((key) => {
-		result[key] = isObject(target[key]) && isObject(source[key]) ? deepMergeObjects(target[key], source[key]) : source[key];
-	});
-	return result;
-}
-function deepMerge(target, source, path, matchPropsOn) {
-	if (Array.isArray(source)) return mergeOrMatchItems(target, source, path, matchPropsOn, true);
-	if (isObject(source)) return Object.keys(source).reduce((result, key) => {
-		result[key] = deepMerge(isObject(target) ? target[key] : void 0, source[key], `${path}.${key}`, matchPropsOn);
-		return result;
-	}, { ...isObject(target) ? target : {} });
-	return source;
-}
-/**
-* Append or prepend the incoming items, replacing existing items that share
-* the key the server asked to match on, such as matchOn: 'users.data.id'.
-*/
-function mergeOrMatchItems(existing, incoming, path, matchPropsOn, append) {
-	const items = Array.isArray(existing) ? existing : [];
-	const matchOn = matchPropsOn.find((key) => key.split(".").slice(0, -1).join(".") === path);
-	if (!matchOn) return append ? [...items, ...incoming] : [...incoming, ...items];
-	const property = matchOn.split(".").pop();
-	const keyOf = (item) => isObject(item) && property in item ? item[property] : void 0;
-	const incomingByKey = new Map(incoming.filter((item) => keyOf(item) !== void 0).map((item) => [keyOf(item), item]));
-	if (append) {
-		const existingKeys = new Set(items.map(keyOf).filter((key) => key !== void 0));
-		return [...items.map((item) => incomingByKey.has(keyOf(item)) ? incomingByKey.get(keyOf(item)) : item), ...incoming.filter((item) => keyOf(item) === void 0 || !existingKeys.has(keyOf(item)))];
-	}
-	return [...incoming, ...items.filter((item) => keyOf(item) === void 0 || !incomingByKey.has(keyOf(item)))];
-}
 //#endregion
 //#region ../common/stack.ts
 /**
@@ -913,6 +915,87 @@ var ModalStack = class {
 };
 var stack = new ModalStack();
 //#endregion
+//#region ../common/dialog.ts
+/**
+* The attribute on the panel while it shows that a close was prevented, which the theme pulses.
+*/
+var CLOSE_PREVENTED_ATTRIBUTE = "data-close-prevented";
+/**
+* The attribute on the document element while a blocking modal is open.
+*/
+var OPEN_ATTRIBUTE = "data-inertiaui-modal-open";
+/**
+* Close the modal on Escape or a click outside it. When an option or a
+* beforeClose callback keeps it open, the modal emits close-prevented and
+* the panel gets data-close-prevented until its animation finishes.
+*/
+function dismiss(modal, reason, options, panel) {
+	const preventedBy = options.closeExplicitly ? "closeExplicitly" : reason === "escape" ? !options.closeOnEscape && "closeOnEscape" : !options.closeOnClickOutside && "closeOnClickOutside";
+	if (preventedBy) {
+		preventClose(modal, {
+			reason,
+			preventedBy
+		}, panel);
+		return;
+	}
+	modal.close(reason).then((closed) => {
+		if (!closed && modal.isOpen) preventClose(modal, {
+			reason,
+			preventedBy: "beforeClose"
+		}, panel);
+	});
+}
+var pulses = /* @__PURE__ */ new WeakMap();
+function preventClose(modal, event, panel) {
+	modal.emit("close-prevented", event);
+	if (!panel) return;
+	const pulse = {};
+	pulses.set(panel, pulse);
+	panel.removeAttribute(CLOSE_PREVENTED_ATTRIBUTE);
+	const running = panel.getAnimations?.() ?? [];
+	panel.setAttribute(CLOSE_PREVENTED_ATTRIBUTE, event.reason);
+	const started = (panel.getAnimations?.() ?? []).filter((animation) => !running.includes(animation));
+	Promise.allSettled(started.map((animation) => animation.finished)).then(() => {
+		if (pulses.get(panel) === pulse) panel.removeAttribute(CLOSE_PREVENTED_ATTRIBUTE);
+	});
+}
+/**
+* The element of a focus option inside the root: the first match of a selector, or the element itself.
+*/
+function focusTarget(target, root) {
+	if (!target) return null;
+	return typeof target === "string" ? root.querySelector(target) : root.contains(target) ? target : null;
+}
+var blockingModals = /* @__PURE__ */ new Set();
+var unsubscribe$1 = null;
+var removal;
+/**
+* Count the modal as blocking the page, until the returned function is
+* called. The document element has data-inertiaui-modal-open while one of
+* the blocking modals is open.
+*/
+function trackBlockingModal(modal) {
+	blockingModals.add(modal);
+	unsubscribe$1 ??= stack.subscribe(syncOpenState);
+	syncOpenState();
+	return () => {
+		blockingModals.delete(modal);
+		syncOpenState();
+		if (blockingModals.size === 0) {
+			unsubscribe$1?.();
+			unsubscribe$1 = null;
+		}
+	};
+}
+function syncOpenState() {
+	clearTimeout(removal);
+	if ([...blockingModals].some((modal) => modal.isOpen)) {
+		document.documentElement.setAttribute(OPEN_ATTRIBUTE, "");
+		return;
+	}
+	removal = setTimeout(() => document.documentElement.removeAttribute(OPEN_ATTRIBUTE));
+}
+//#endregion
 //#region ../common/engine.ts
 /**
 * The key under the main page's remembered state that holds the navigate
@@ -1088,6 +1171,7 @@ async function openPage(page, options = {}) {
 		onAfterLeave: options.onAfterLeave
 	});
 	Object.entries(options.listeners ?? {}).forEach(([event, listener]) => modal.on(event, listener));
+	if (options.onClosePrevented) modal.on("close-prevented", options.onClosePrevented);
 	const replaced = options.index === void 0 && (options.replace ?? meta.replace) ? stack.top() : null;
 	if (replaced && navigate && replaced.navigate) {
 		state.history = state.history.map((link) => link.id === replaced.id ? {
@@ -1114,6 +1198,7 @@ function openLocalModal(name, options) {
 		onAfterLeave: options.onAfterLeave
 	});
 	Object.entries(options.listeners ?? {}).forEach(([event, listener]) => modal.on(event, listener));
+	if (options.onClosePrevented) modal.on("close-prevented", options.onClosePrevented);
 	if (options.replace) stack.top()?.close("replace", { force: true });
 	return Promise.resolve(stack.add(modal));
 }
@@ -1461,7 +1546,7 @@ function rememberedStateWith(links) {
 		id: link.id,
 		pushed: link.pushed,
 		page: modal.page,
-		config: modal.config
+		config: storableConfig(modal.config)
 	}));
 	return modals.length ? {
 		...remembered,
@@ -1470,6 +1555,12 @@ function rememberedStateWith(links) {
 			modals
 		}
 	} : remembered;
+}
+/**
+* The config of a modal without the elements it may hold, such as a portal or a focus target, which the history can't store.
+*/
+function storableConfig(config) {
+	return Object.fromEntries(Object.entries(config).filter(([, value]) => !(value instanceof Element)));
 }
 function snapshotOf(page) {
 	const snapshot = page.rememberedState?.[HISTORY_KEY];
@@ -1645,6 +1736,9 @@ function resolveConfig(declared, visit) {
 		closeButton: pick("closeButton"),
 		closeExplicitly: pick("closeExplicitly"),
 		closeOnClickOutside: pick("closeOnClickOutside"),
+		closeOnEscape: pick("closeOnEscape"),
+		initialFocus: options.initialFocus ?? component.initialFocus ?? null,
+		finalFocus: options.finalFocus ?? component.finalFocus ?? null,
 		blocking: options.blocking ?? component.blocking ?? true,
 		maxWidth: pick("maxWidth"),
 		position: pick("position"),
@@ -1863,6 +1957,18 @@ var modalOptionProps = {
 		type: Boolean,
 		default: void 0
 	},
+	closeOnEscape: {
+		type: Boolean,
+		default: void 0
+	},
+	initialFocus: {
+		type: [String, Object],
+		default: void 0
+	},
+	finalFocus: {
+		type: [String, Object],
+		default: void 0
+	},
 	blocking: {
 		type: Boolean,
 		default: void 0
@@ -1925,6 +2031,7 @@ var HeadlessModal_default = defineComponent({
 		"focus",
 		"blur",
 		"close",
+		"close-prevented",
 		"success",
 		"after-leave"
 	],
@@ -1934,6 +2041,7 @@ var HeadlessModal_default = defineComponent({
 			onFocus: () => emit("focus"),
 			onBlur: () => emit("blur"),
 			onClose: () => emit("close"),
+			onClosePrevented: (event) => emit("close-prevented", event),
 			onSuccess: () => emit("success"),
 			onAfterLeave: () => emit("after-leave")
 		};
@@ -1978,12 +2086,17 @@ var HeadlessModal_default = defineComponent({
 		context.declared.value = () => modalOptions(props);
 		onMounted(() => {
 			modal.mounted = true;
-			cleanups = [...Object.entries(modalListeners(attrs)).map(([event, listener]) => modal.on(event, listener)), watchModal(modal, {
-				focus: events.onFocus,
-				blur: events.onBlur,
-				close: events.onClose,
-				afterLeave: events.onAfterLeave
-			})];
+			cleanups = [
+				...Object.entries(modalListeners(attrs)).map(([event, listener]) => modal.on(event, listener)),
+				modal.on("close-prevented", events.onClosePrevented),
+				watchModal(modal, {
+					focus: events.onFocus,
+					blur: events.onBlur,
+					close: events.onClose,
+					afterLeave: events.onAfterLeave
+				}),
+				context.config.value.blocking ? trackBlockingModal(modal) : () => {}
+			];
 			if (modal.isOpen) emit("success");
 		});
 		onBeforeUnmount(() => {
@@ -2511,12 +2624,13 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 			modal: blocking,
 			preferAutofocus: true,
 			onCancel,
-			onOpenChange: (open) => !open && context.afterLeave(),
+			onOpenChange: (open) => !open && leave(),
 			transition
 		});
 		const native = controller.native;
 		let transitions = 0;
 		let untrackPanel = () => {};
+		let returnsFocus = true;
 		let deferred = false;
 		let quiet = false;
 		async function transition(visible) {
@@ -2553,17 +2667,27 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 			});
 		}
 		/**
-		* Focus the panel's first control, unless focus is already inside, such as
-		* on a field a component focused. An element with autofocus wins (#293).
+		* Focus the initialFocus element, or the panel's first control, unless focus
+		* is already inside, such as on a field a component focused. An element with
+		* autofocus wins (#293).
 		*/
 		function focusInitialElement() {
 			const panel = panelEl.value;
+			(panel && focusTarget(config.value.initialFocus, panel))?.focus({ preventScroll: true });
 			const active = panel?.ownerDocument.activeElement;
 			if (!panel || active !== panel && panel.contains(active ?? null)) return;
 			(panel.querySelector("[autofocus]") ?? panel.querySelector(focusableSelector) ?? panel).focus({ preventScroll: true });
 		}
 		function onCancel() {
-			if ((modal.onTopOfStack || !blocking) && !config.value.closeExplicitly) modal.close("escape");
+			if (modal.onTopOfStack || !blocking) dismiss(modal, "escape", config.value, panelEl.value);
+		}
+		/**
+		* Remove the modal from the stack once the dialog closed, and focus the finalFocus element.
+		*/
+		function leave() {
+			const target = returnsFocus ? config.value.finalFocus : null;
+			context.afterLeave();
+			focusTarget(target, document)?.focus({ preventScroll: true });
 		}
 		function isInside(target) {
 			if (!(target instanceof Node)) return false;
@@ -2581,7 +2705,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 		function onClick(event) {
 			const outside = pressedOutside && releasedOutside && !isInside(event.target);
 			pressedOutside = releasedOutside = false;
-			if (outside && blocking && modal.isOpen && modal.onTopOfStack && config.value.closeOnClickOutside && !config.value.closeExplicitly) modal.close("outside");
+			if (outside && blocking && modal.isOpen && modal.onTopOfStack) dismiss(modal, "outside", config.value, panelEl.value);
 		}
 		function onNativeClose() {
 			const dialog = dialogEl.value;
@@ -2634,6 +2758,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 		});
 		watch(context.isOpen, (open) => {
 			if (!open) {
+				returnsFocus = blocking || Boolean(dialogEl.value?.contains(document.activeElement));
 				toggleBackdrop(modal.id, false);
 				controller.close();
 			}
@@ -2867,6 +2992,7 @@ var ModalLink_default = defineComponent({
 		"after-leave",
 		"blur",
 		"close",
+		"close-prevented",
 		"error",
 		"focus",
 		"start",
@@ -2912,7 +3038,8 @@ var ModalLink_default = defineComponent({
 				replace: props.replace,
 				progress: props.progress,
 				beforeClose: props.beforeClose,
-				listeners: modalListeners(attrs)
+				listeners: modalListeners(attrs),
+				onClosePrevented: (event) => emit("close-prevented", event)
 			}).then((modal) => {
 				unwatch?.();
 				unwatch = watchModal(modal, {

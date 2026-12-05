@@ -127,7 +127,9 @@ Modals default to `lg` and slideovers to `sm`. Redefining a token changes what i
 
 The animations follow the starter kits as well. A modal fades in and scales up from 95% over 200 ms. A slideover slides in from its side over 500 ms and out over 300 ms. The backdrop fades in and out over 150 ms.
 
-Modals and the backdrop sit at a z-index of 50. For users who prefer reduced motion, modals open and close without animations, and the modals beneath the top one take their [stacked look](#stacked-modals) at once.
+When the `Esc` key or a click outside doesn't close a modal, its panel pulses for 300 ms, scaling up by 2% and back. See [Prevented Closes](/v4/close-modal#styling-the-pulse) to style it yourself.
+
+Modals and the backdrop sit at a z-index of 50. For users who prefer reduced motion, modals open and close without animations, the panel doesn't pulse, and the modals beneath the top one take their [stacked look](#stacked-modals) at once.
 
 ## Stacked Modals
 
@@ -203,7 +205,19 @@ The elements of a modal have their own class names, so you may target them in yo
 | `im-backdrop` | The backdrop behind the modals |
 | `im-skeleton` | The default [skeleton](/v4/base-route-url#skeleton) beneath a modal you open with its URL |
 
-The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. While the modal has a title or description, its `aria-labelledby` and `aria-describedby` attributes point to them. The `<div>` dialog has a `role` attribute with the modal's [role](/v4/configuration#role), and the native `<dialog>` has one for `alertdialog` only. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished.
+The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. While the modal has a title or description, its `aria-labelledby` and `aria-describedby` attributes point to them. The `<div>` dialog has a `role` attribute with the modal's [role](/v4/configuration#role), and the native `<dialog>` has one for `alertdialog` only. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished, and it has a `data-close-prevented` attribute while it [pulses](/v4/close-modal#styling-the-pulse).
+
+### Open Modals
+
+While a [blocking](/v4/configuration#blocking) modal is open, the `<html>` element has a `data-inertiaui-modal-open` attribute. It stays while you close a modal on top of another one, and goes once the last one closes. Modals that leave the page interactive don't set it. You may use it to hide elements that would show above the backdrop, such as a chat widget:
+
+```css
+html[data-inertiaui-modal-open] #chat-widget {
+    display: none;
+}
+```
+
+To react in JavaScript, such as to pause a video, you may watch the attribute with a `MutationObserver`.
 
 ### Backdrop
 

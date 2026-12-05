@@ -232,6 +232,21 @@ describe('the modal engine', () => {
         expect(router.replace).not.toHaveBeenCalled()
     })
 
+    it('leaves the elements of a modal config out of its history entry, which the browser cannot clone', async () => {
+        const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+
+        await engine.visitModal('/users/1/edit', {
+            navigate: true,
+            config: { slideover: true, finalFocus: document.body, initialFocus: '#email', portal: document.body },
+        })
+        await flush()
+
+        const [snapshot] = router.push.mock.calls[0][0].rememberedState._inertiaui_modal.modals
+        expect(snapshot.config).toEqual({ slideover: true, initialFocus: '#email' })
+        expect(() => structuredClone(snapshot)).not.toThrow()
+    })
+
     it('sends reloads of the page beneath a modal URL to the base URL, without changing the URL', async () => {
         const { engine, fire, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
