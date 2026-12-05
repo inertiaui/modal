@@ -41,12 +41,13 @@ const modalPositionClasses: Record<string, string> = {
     bottom: 'items-end',
 }
 
-// A slideover at the top or bottom is clipped while it slides, so it adds no scrollbar to the screen
+// The positioner clips a slideover while it slides in, without becoming a scroll container itself.
+// So the panel adds no scrollbar and nothing to scroll, which focus would otherwise scroll in Safari.
 const slideoverPositionClasses: Record<string, string> = {
-    left: 'justify-start',
-    right: 'justify-end',
-    top: 'items-start overflow-hidden',
-    bottom: 'items-end overflow-hidden',
+    left: 'justify-start overflow-clip',
+    right: 'justify-end overflow-clip',
+    top: 'items-start overflow-clip',
+    bottom: 'items-end overflow-clip',
 }
 
 interface FullscreenClasses {

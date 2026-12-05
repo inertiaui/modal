@@ -186,10 +186,10 @@ describe('Modal', () => {
         const classes = (dialog: HTMLElement, part: string) => dialog.querySelector(`.im-slideover-${part}`)!.className
 
         // Its content sets its height, up to the max height token while its body scrolls inside, and it ignores the max width
-        expect(classes(bottom, 'positioner')).toBe('im-slideover-positioner flex h-full items-end overflow-hidden')
+        expect(classes(bottom, 'positioner')).toBe('im-slideover-positioner flex h-full items-end overflow-clip')
         expect(classes(bottom, 'wrapper')).toBe('im-slideover-wrapper flex w-full max-h-(--iui-modal-slideover-max-height)')
         expect(classes(bottom, 'content')).toContain('w-full flex min-h-0 flex-col gap-4 p-iui-modal-slideover-padding')
-        expect(classes(top, 'positioner')).toBe('im-slideover-positioner flex min-h-full items-start overflow-hidden')
+        expect(classes(top, 'positioner')).toBe('im-slideover-positioner flex min-h-full items-start overflow-clip')
         expect(classes(top, 'wrapper')).toBe('im-slideover-wrapper flex w-full')
         expect([bottom, top].map((dialog) => dialog.querySelector<HTMLElement>('.im-slideover-content')!.dataset.position)).toEqual(['bottom', 'top'])
         expect(classes(bottom, 'content')).toContain('data-[position=top]:border-b data-[position=bottom]:border-t')

@@ -23,7 +23,7 @@ export default function ModalSizes() {
             <Container>
                 <h2 className="text-lg font-medium text-gray-900">Modal Sizes</h2>
 
-                <p className="mt-1 text-sm text-gray-500">Slideovers at the top and bottom, modals that fill the screen, and the full width.</p>
+                <p className="mt-1 text-sm text-gray-500">Slideovers on every side, modals that fill the screen, and the full width.</p>
 
                 <div className="mt-4 flex flex-wrap gap-2">
                     <ModalLink href="#filters" slideover position="bottom" data-testid="open-bottom" className={linkClasses}>
@@ -32,6 +32,10 @@ export default function ModalSizes() {
 
                     <ModalLink href="#news" slideover position="top" data-testid="open-top" className={linkClasses}>
                         Top slideover
+                    </ModalLink>
+
+                    <ModalLink href="#invite" slideover position="left" data-testid="open-left" className={linkClasses}>
+                        Left slideover
                     </ModalLink>
 
                     <ModalLink href="#editor" fullscreen data-testid="open-fullscreen" className={linkClasses}>

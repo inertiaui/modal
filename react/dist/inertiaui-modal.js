@@ -2731,10 +2731,10 @@ var modalPositionClasses = {
 	bottom: "items-end"
 };
 var slideoverPositionClasses = {
-	left: "justify-start",
-	right: "justify-end",
-	top: "items-start overflow-hidden",
-	bottom: "items-end overflow-hidden"
+	left: "justify-start overflow-clip",
+	right: "justify-end overflow-clip",
+	top: "items-start overflow-clip",
+	bottom: "items-end overflow-clip"
 };
 /**
 * The classes that make a modal fill the screen, always or below a breakpoint,

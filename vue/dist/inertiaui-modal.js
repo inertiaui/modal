@@ -3007,10 +3007,10 @@ var modalPositions = {
 	bottom: "justify-center items-end"
 };
 var slideoverPositions = {
-	left: "justify-start",
-	right: "justify-end",
-	top: "items-start overflow-hidden",
-	bottom: "items-end overflow-hidden"
+	left: "justify-start overflow-clip",
+	right: "justify-end overflow-clip",
+	top: "items-start overflow-clip",
+	bottom: "items-end overflow-clip"
 };
 function positionClass(slideover, position) {
 	return slideover ? slideoverPositions[position] ?? slideoverPositions.right : modalPositions[position] ?? modalPositions.center;

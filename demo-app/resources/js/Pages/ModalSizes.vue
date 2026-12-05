@@ -21,7 +21,7 @@ function afterEnter() {
     <Container>
         <h2 class="text-lg font-medium text-gray-900">Modal Sizes</h2>
 
-        <p class="mt-1 text-sm text-gray-500">Slideovers at the top and bottom, modals that fill the screen, and the full width.</p>
+        <p class="mt-1 text-sm text-gray-500">Slideovers on every side, modals that fill the screen, and the full width.</p>
 
         <div class="mt-4 flex flex-wrap gap-2">
             <ModalLink
@@ -42,6 +42,16 @@ function afterEnter() {
                 class="rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600"
             >
                 Top slideover
+            </ModalLink>
+
+            <ModalLink
+                href="#invite"
+                slideover
+                position="left"
+                data-testid="open-left"
+                class="rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600"
+            >
+                Left slideover
             </ModalLink>
 
             <ModalLink href="#editor" fullscreen data-testid="open-fullscreen" class="rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600">

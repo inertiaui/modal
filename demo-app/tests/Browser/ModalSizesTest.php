@@ -81,6 +81,104 @@ function enterAnimation(Webpage|AwaitableWebpage $page): array
     JS);
 }
 
+/**
+ * Record the panel of a slideover while it enters: how far it is from its
+ * final position, toward its edge, and the scroll offsets around it. On a
+ * timer, as headless WebKit runs few animation frames.
+ *
+ * @return array<int, array{distance: float, scroll: float}>
+ */
+function slideoverEntrance(Webpage|AwaitableWebpage $page, int $index, callable $open): array
+{
+    $page->script(<<<JS
+        window.entranceFrames = []
+
+        const timer = setInterval(() => {
+            const dialog = document.querySelector('.im-slideover-dialog[data-inertiaui-modal-index="{$index}"]')
+            const panel = dialog?.querySelector('.im-slideover-content')
+
+            if (panel) {
+                const { left, top } = panel.getBoundingClientRect()
+                const scrollers = [dialog, ...dialog.querySelectorAll('.im-slideover-container, .im-slideover-positioner')]
+
+                window.entranceFrames.push({
+                    position: panel.dataset.position,
+                    left,
+                    top,
+                    scroll: scrollers.reduce((total, element) => total + element.scrollLeft + element.scrollTop, 0),
+                })
+
+                if (panel.dataset.inertiauiModalEntered === 'true') {
+                    clearInterval(timer)
+                }
+            }
+        }, 10)
+    JS);
+
+    $open();
+    $page->assertPresent(waitForModalSelector($index));
+
+    $frames = $page->script('window.entranceFrames');
+
+    // Where the panel ends up, once its wrapper plays no animation anymore
+    $final = $page->script(<<<JS
+        new Promise((resolve) => {
+            const settle = () => {
+                const dialog = document.querySelector('.im-slideover-dialog[data-inertiaui-modal-index="{$index}"]')
+
+                if (dialog.querySelector('.im-slideover-wrapper').getAnimations().length) {
+                    return setTimeout(settle, 10)
+                }
+
+                const { left, top } = dialog.querySelector('.im-slideover-content').getBoundingClientRect()
+
+                resolve({ left, top })
+            }
+
+            settle()
+        })
+    JS);
+
+    return array_map(fn (array $frame): array => [
+        'distance' => match ($frame['position']) {
+            'left' => $final['left'] - $frame['left'],
+            'top' => $final['top'] - $frame['top'],
+            'bottom' => $frame['top'] - $final['top'],
+            default => $frame['left'] - $final['left'],
+        },
+        'scroll' => $frame['scroll'],
+    ], $frames);
+}
+
+it('slides a slideover in from its edge, without scrolling the screen around it, also when focus moves into it', function (string $url, string $open, ?string $stacked) {
+    $page = visit($url)->assertPresent("[data-testid='{$open}']");
+
+    if ($stacked) {
+        $page->click("[data-testid='{$open}']")->assertPresent(waitForModalSelector());
+    }
+
+    $frames = slideoverEntrance($page, $stacked ? 1 : 0, fn () => $page->click($stacked ?? "[data-testid='{$open}']"));
+
+    // It starts out at its edge, instead of showing at its final position first
+    expect(count($frames))->toBeGreaterThan(3)
+        ->and($frames[0]['distance'])->toBeGreaterThan(100);
+
+    // And never drifts past its final position, as nothing around it scrolls
+    foreach ($frames as $frame) {
+        expect($frame['scroll'])->toBe(0)
+            ->and($frame['distance'])->toBeGreaterThan(-1);
+    }
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'right' => ['/stack-styles', 'open-slideover-cascade', null],
+    'right, stacked' => ['/stack-styles', 'open-slideover-cascade', 'Invite member'],
+    'left' => ['/modal-sizes', 'open-left', null],
+    'top' => ['/modal-sizes', 'open-top', null],
+    'bottom' => ['/modal-sizes', 'open-bottom', null],
+    'bottom, stacked' => ['/modal-sizes', 'open-bottom', 'More filters'],
+]);
+
 it('opens a slideover at the bottom across the screen, with its height from its content and a border on its top edge', function () {
     $page = visit('/modal-sizes')
         ->click("[data-testid='open-bottom']")
