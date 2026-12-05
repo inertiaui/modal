@@ -1,10 +1,9 @@
-import { animate, cancelAnimations, prefersReducedMotion } from '@inertiaui/vanilla'
+import { animate, cancelAnimations, createDialogController, prefersReducedMotion } from '@inertiaui/vanilla'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { getConfig, stack, type Modal } from '../../common'
 import { toModal } from './context'
-import { createDialogController } from './dialogController'
 import type { ResolvedModalConfig } from './types'
 
 /**
@@ -122,6 +121,8 @@ export default function ModalDialog({ modal: view, config, children }: ModalDial
         createDialogController({
             native: getConfig('useNativeDialog') !== false,
             modal: config.blocking,
+            // Focus the autofocus control in a div dialog, like focusInitialElement() does
+            preferAutofocus: true,
             dialog: () => dialogRef.current,
             panel: () => panelRef.current,
             onCancel: () => {

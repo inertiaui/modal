@@ -18,14 +18,13 @@ const focusableSelector = [
 </script>
 
 <script setup lang="ts">
-import { animate, cancelAnimations, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
+import { animate, cancelAnimations, createDialogController, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
 import { getConfig, stack } from '../../common'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
 import type { InternalModalContext } from './context'
-import { createDialogController } from './dialogController'
 import { maxWidthClass, motion, positionClass } from './styles'
 
 const props = defineProps<{ context: InternalModalContext }>()
@@ -57,6 +56,8 @@ const controller = createDialogController({
     // Feature detection decides, unless the config asks for the div dialog
     native: getConfig('useNativeDialog') === false ? false : undefined,
     modal: blocking,
+    // Focus the autofocus control in a div dialog, like focusInitialElement() does
+    preferAutofocus: true,
     onCancel,
     onOpenChange: (open) => !open && context.afterLeave(),
     transition,

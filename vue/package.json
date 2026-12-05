@@ -34,7 +34,7 @@
         "test": "vitest"
     },
     "dependencies": {
-        "@inertiaui/vanilla": "^1.9.2"
+        "@inertiaui/vanilla": "^1.10.0"
     },
     "peerDependencies": {
         "@inertiajs/core": "^3.11.0",

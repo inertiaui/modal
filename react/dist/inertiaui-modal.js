@@ -1,4 +1,4 @@
-import { animate, cancelAnimations, createDialogController, createFocusTrap, generateId, isStandardDomEvent, kebabCase, lockScroll, markInert, onEscapeKey, prefersReducedMotion, rejectNullValues } from "@inertiaui/vanilla";
+import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, prefersReducedMotion, rejectNullValues } from "@inertiaui/vanilla";
 import { getScrollableParent, http, isPropsObject, isPropsObjectOrCallback, mergeDataIntoQueryString, normalizeLayouts, progress, router, shouldIntercept } from "@inertiajs/core";
 import { cloneElement, createContext, createElement, forwardRef, isValidElement, memo, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { App, Deferred as Deferred$1, InfiniteScroll as InfiniteScroll$1, WhenVisible as WhenVisible$1, usePage } from "@inertiajs/react";
@@ -1955,114 +1955,6 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 	return /* @__PURE__ */ jsx(Fragment, { children: reverse ? rendered.reverse() : rendered });
 }
 //#endregion
-//#region src/dialogController.ts
-var supportsDialog = typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function";
-/**
-* createDialogController() of @inertiaui/vanilla, with the native and modal
-* options of its next release. The default, a native modal dialog, already
-* uses vanilla's controller. Until the release, the div fallback and
-* non-modal dialogs use the copy below, which leaves initial focus to the
-* component. Delete this file and import vanilla's controller once it ships.
-*/
-function createDialogController$1(options) {
-	if (options.native !== false && options.modal !== false && supportsDialog) return createDialogController(options);
-	return createFallbackDialogController(options);
-}
-var dialogs = [];
-function createFallbackDialogController(options) {
-	const native = options.native !== false && supportsDialog;
-	const modal = options.modal !== false;
-	const entry = {};
-	let open = false;
-	let closing = false;
-	let revision = 0;
-	let mounted = null;
-	let previousFocus = null;
-	let cleanups = [];
-	function cleanup() {
-		revision++;
-		closing = false;
-		const top = dialogs[dialogs.length - 1] === entry;
-		const index = dialogs.indexOf(entry);
-		if (index !== -1) dialogs.splice(index, 1);
-		cleanups.forEach((callback) => callback());
-		cleanups = [];
-		if (native && mounted?.open) mounted.close();
-		if (!native && modal && top && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
-		previousFocus = null;
-		mounted = null;
-	}
-	function show() {
-		revision++;
-		if (closing) {
-			closing = false;
-			options.transition?.(true);
-		}
-		if (open) return;
-		open = true;
-		options.onOpenChange?.(true);
-	}
-	async function close() {
-		if (!open || closing) return;
-		closing = true;
-		const current = ++revision;
-		await options.transition?.(false);
-		if (current !== revision) return;
-		open = false;
-		cleanup();
-		options.onOpenChange?.(false);
-	}
-	function mount() {
-		const dialog = options.dialog();
-		const panel = options.panel();
-		if (!open || !dialog || !panel) return;
-		cleanup();
-		mounted = dialog;
-		previousFocus = dialog.ownerDocument.activeElement;
-		if (modal) {
-			dialogs.push(entry);
-			cleanups.push(lockScroll());
-		}
-		if (native) if (modal) {
-			const cancel = (event) => {
-				event.preventDefault();
-				options.onCancel?.();
-			};
-			dialog.addEventListener("cancel", cancel);
-			cleanups.push(() => dialog.removeEventListener("cancel", cancel));
-			dialog.showModal();
-		} else dialog.show();
-		else if (modal) {
-			for (let current = dialog; current?.parentElement; current = current.parentElement) {
-				for (const sibling of Array.from(current.parentElement.children)) if (sibling !== current && sibling instanceof HTMLElement) cleanups.push(markInert(sibling));
-				if (current.parentElement === dialog.ownerDocument.body) break;
-			}
-			cleanups.push(createFocusTrap(panel, {
-				initialFocus: false,
-				returnFocus: false
-			}));
-		}
-		if (!native || !modal) cleanups.push(onEscapeKey((event) => {
-			if (event.defaultPrevented) return;
-			if (modal ? dialogs[dialogs.length - 1] !== entry : !dialog.contains(dialog.ownerDocument.activeElement)) return;
-			event.preventDefault();
-			event.stopPropagation();
-			options.onCancel?.();
-		}));
-		options.transition?.(true);
-	}
-	return {
-		native,
-		get isOpen() {
-			return open;
-		},
-		open: show,
-		close,
-		mount,
-		cleanup
-	};
-}
-//#endregion
 //#region src/ModalDialog.tsx
 /**
 * The open modals whose dialog blocks the page, which share one backdrop.
@@ -2143,9 +2035,10 @@ function ModalDialog({ modal: view, config, children }) {
 	configRef.current = config;
 	const [ready, setReady] = useState(false);
 	const [entered, setEntered] = useState(false);
-	const [controller] = useState(() => createDialogController$1({
+	const [controller] = useState(() => createDialogController({
 		native: getConfig("useNativeDialog") !== false,
 		modal: config.blocking,
+		preferAutofocus: true,
 		dialog: () => dialogRef.current,
 		panel: () => panelRef.current,
 		onCancel: () => {
