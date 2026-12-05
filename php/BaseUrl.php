@@ -66,8 +66,13 @@ class BaseUrl
         $current = Uri::of($request->getSchemeAndHttpHost());
 
         // A URI without a scheme, such as "//example.com/users", is relative to the
-        // scheme of the page, so we will give it the scheme of the request.
-        $uri = $uri->withScheme($uri->scheme() ?? $current->scheme() ?? 'http');
+        // scheme of the page, so we will give it the scheme of the request. Then a
+        // URI with an empty host, such as "///users", can't be read as a URL.
+        try {
+            $uri = $uri->withScheme($uri->scheme() ?? $current->scheme() ?? 'http');
+        } catch (UriException) {
+            return false;
+        }
 
         return $uri->scheme() === $current->scheme()
             && $uri->host() === $current->host()

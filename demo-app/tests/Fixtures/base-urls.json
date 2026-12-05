@@ -1108,10 +1108,6 @@
         "expected": {
             "baseUrl": "/configured",
             "previousUrl": null
-        },
-        "knownDifference": "Laravel PHP fails the request, because Uri::withScheme() rejects the empty host.",
-        "laravelPhp": {
-            "throws": "League\\Uri\\Exceptions\\SyntaxError"
         }
     },
     {
@@ -1123,10 +1119,6 @@
         "expected": {
             "baseUrl": "/configured",
             "previousUrl": null
-        },
-        "knownDifference": "Laravel PHP fails the request, because Uri::withScheme() rejects the empty host.",
-        "laravelPhp": {
-            "throws": "League\\Uri\\Exceptions\\SyntaxError"
         }
     },
     {
@@ -1138,10 +1130,6 @@
         "expected": {
             "baseUrl": "/configured",
             "previousUrl": "///evil.test/phish"
-        },
-        "knownDifference": "Laravel PHP fails the request, because Uri::withScheme() rejects the empty host.",
-        "laravelPhp": {
-            "throws": "League\\Uri\\Exceptions\\SyntaxError"
         }
     },
     {
@@ -1153,9 +1141,10 @@
             "baseUrl": null,
             "previousUrl": null
         },
-        "knownDifference": "Laravel PHP fails the request, because Uri::withScheme() rejects the empty host.",
+        "knownDifference": "Laravel PHP keeps a configured URL with an empty host as it is, as it keeps a configured URL on another origin. Laravel Rust skips it.",
         "laravelPhp": {
-            "throws": "League\\Uri\\Exceptions\\SyntaxError"
+            "baseUrl": "///users",
+            "previousUrl": null
         }
     }
 ]

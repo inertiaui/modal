@@ -77,6 +77,8 @@ class ResolveBaseUrlTest extends TestCase
             'a backslash after the first slash' => [Modal::HEADER_BASE_URL, '/\\evil.test/phish'],
             'backslashes instead of slashes' => [Modal::HEADER_BASE_URL, 'http:\\\\evil.test\\phish'],
             'a backslash between two slashes' => [Modal::HEADER_BASE_URL, '/\\/evil.test'],
+            'a header with an empty host' => [Modal::HEADER_BASE_URL, '///evil.test/phish'],
+            'a referer with an empty host' => ['referer', '///evil.test/phish'],
         ];
     }
 

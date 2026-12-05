@@ -143,7 +143,7 @@ pub(crate) fn normalize(origin: &Origin, url: &str, from_browser: bool) -> Optio
     let uri = Uri::parse(url)?;
 
     match &uri.authority {
-        // Laravel PHP fails the request on an empty host, such as in `///example.com`...
+        // Both backends treat an empty host, such as in `///example.com`, as another origin...
         Some(authority) if authority.host.is_empty() => return None,
         Some(authority) => {
             let scheme = uri.scheme.unwrap_or(&origin.scheme);
@@ -436,7 +436,7 @@ mod tests {
             differences += usize::from(fixture.known_difference.is_some());
         }
 
-        assert_eq!(differences, 6, "the known differences with Laravel PHP");
+        assert_eq!(differences, 3, "the known differences with Laravel PHP");
     }
 
     #[test]

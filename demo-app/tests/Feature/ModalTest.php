@@ -150,6 +150,16 @@ class ModalTest extends TestCase
             ->assertRedirect(route('users.edit', $user));
     }
 
+    #[Test]
+    public function back_ignores_a_base_url_with_an_empty_host()
+    {
+        $user = UserFactory::new()->create();
+
+        $this->from(route('users.edit', $user))
+            ->put(route('users.update', $user), [], [Modal::HEADER_BASE_URL => '///evil.test/users'])
+            ->assertRedirect(route('users.edit', $user));
+    }
+
     public static function closeInstructions(): array
     {
         return [
