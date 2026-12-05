@@ -1,0 +1,275 @@
+name: Rust Quality, Style, and Tests
+
+on:
+    pull_request:
+        branches: [develop]
+        paths:
+            - 'rust/**'
+            # The example app compiles the Laravel Rust examples in the docs.
+            - 'docs/**/*.md'
+            # The crate reads these fixtures of the PHP tests.
+            - 'demo-app/tests/Fixtures/base-urls.json'
+            - 'demo-app/tests/Fixtures/modal-options.json'
+            # The example app's browser tests render these pages of the PHP demo with the committed Vue bundle.
+            - 'demo-app/resources/js/Pages/Issues/**'
+            - 'demo-app/resources/js/Pages/Container.vue'
+            - 'demo-app/resources/css/app.css'
+            - 'vue/dist/**'
+            - 'vue/theme.css'
+            - 'package.json'
+            - 'pnpm-lock.yaml'
+            - '.github/workflows/rust.yml'
+    push:
+        paths:
+            - 'rust/**'
+            - 'docs/**/*.md'
+            - 'demo-app/tests/Fixtures/base-urls.json'
+            - 'demo-app/tests/Fixtures/modal-options.json'
+            - 'demo-app/resources/js/Pages/Issues/**'
+            - 'demo-app/resources/js/Pages/Container.vue'
+            - 'demo-app/resources/css/app.css'
+            - 'vue/dist/**'
+            - 'vue/theme.css'
+            - 'package.json'
+            - 'pnpm-lock.yaml'
+            - '.github/workflows/rust.yml'
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+    cancel-in-progress: true
+
+permissions: {}
+
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+
+jobs:
+    quality:
+        name: Rust Quality and Style
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        permissions:
+            contents: read
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Rust
+              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              with:
+                  toolchain: stable
+                  components: rustfmt, clippy
+
+            - name: Check formatting
+              run: |
+                  cargo fmt --manifest-path rust/Cargo.toml --all --check
+                  cargo fmt --manifest-path rust/examples/laravel/Cargo.toml --check
+
+            - name: Cache Cargo
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+              with:
+                  workspaces: |
+                      rust -> target
+                      rust/examples/laravel -> target
+                  cache-on-failure: true
+
+            # rust/ holds the published crate. The example app in rust/examples/laravel is a workspace of its own.
+            - name: Run Clippy
+              run: |
+                  cargo clippy --manifest-path rust/Cargo.toml --locked --all-targets --all-features -- -D warnings
+                  cargo clippy --manifest-path rust/examples/laravel/Cargo.toml --locked --all-targets --all-features -- -D warnings
+
+            - name: Build the API documentation
+              env:
+                  RUSTDOCFLAGS: -D warnings
+              run: |
+                  cargo doc --manifest-path rust/Cargo.toml --locked --no-deps --all-features
+                  cargo doc --manifest-path rust/examples/laravel/Cargo.toml --locked --no-deps --all-features
+
+            # Builds the crate from its packaged files only, as crates.io receives them.
+            - name: Check the crate's package
+              run: cargo publish --manifest-path rust/Cargo.toml --locked --dry-run
+
+    tests:
+        name: Rust Tests (${{ matrix.name }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 40
+        permissions:
+            contents: read
+        env:
+            # rust/rust-toolchain.toml selects stable, so each entry selects its toolchain here.
+            RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: stable
+                      rust: stable
+                    # 1.99 is the rust-version of the crate and of laravel-rust.
+                    - name: Rust 1.99
+                      rust: '1.99'
+                    # The crate accepts every laravel-rust 0.1 release.
+                    - name: laravel-rust 0.1.0
+                      rust: stable
+                      dependencies: cargo update -p laravel-rust --precise 0.1.0
+                    - name: newest laravel-rust 0.1
+                      rust: stable
+                      dependencies: cargo update -p laravel-rust
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Rust
+              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              with:
+                  toolchain: ${{ matrix.rust }}
+
+            - name: Select the laravel-rust version
+              if: matrix.dependencies
+              env:
+                  DEPENDENCIES: ${{ matrix.dependencies }}
+              run: |
+                  (cd rust && $DEPENDENCIES)
+                  (cd rust/examples/laravel && $DEPENDENCIES)
+
+            - name: Cache Cargo
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+              with:
+                  key: ${{ matrix.name }}
+                  workspaces: |
+                      rust -> target
+                      rust/examples/laravel -> target
+                  cache-on-failure: true
+
+            # The example's frontend imports the committed Vue bundle and the Tailwind plugin of the PHP demo.
+            - name: Install pnpm
+              uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+            - name: Setup Node.js
+              uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+              with:
+                  node-version: lts/*
+                  cache: pnpm
+
+            - name: Build the example's frontend
+              run: |
+                  pnpm install --frozen-lockfile
+                  node rust/examples/laravel/frontend/build.mjs
+
+            - name: Test the crate
+              working-directory: rust
+              run: cargo test --locked --all-features --no-fail-fast
+
+            # Includes the ignored test that serves the frontend build, and the examples in the docs.
+            - name: Test the example app
+              working-directory: rust/examples/laravel
+              run: cargo test --locked --all-features --no-fail-fast -- --include-ignored
+
+    browser:
+        name: Rust Browser Tests
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        permissions:
+            contents: read
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Rust
+              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              with:
+                  toolchain: stable
+
+            - name: Cache Cargo
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+              with:
+                  key: browser
+                  workspaces: rust/examples/laravel -> target
+                  cache-on-failure: true
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+            - name: Setup Node.js
+              uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+              with:
+                  node-version: lts/*
+                  cache: pnpm
+
+            # Playwright starts the example with cargo run, so building it first keeps the build out of its timeout.
+            - name: Build the example app
+              run: |
+                  pnpm install --frozen-lockfile
+                  node rust/examples/laravel/frontend/build.mjs
+                  cargo build --manifest-path rust/examples/laravel/Cargo.toml --locked
+
+            - name: Install Chromium
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: Run the browser tests
+              run: pnpm exec playwright test -c rust/examples/laravel/browser
+
+            - name: Upload the test results
+              if: failure()
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: browser-test-results-rust
+                  path: |
+                      rust/examples/laravel/browser/test-results
+                      rust/examples/laravel/storage/logs
+
+    audit:
+        name: Rust Security Audit
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Install cargo-audit
+              uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+              with:
+                  tool: cargo-audit
+
+            - name: Audit the crate
+              working-directory: rust
+              run: cargo audit
+
+            - name: Audit the example app
+              working-directory: rust/examples/laravel
+              run: cargo audit
