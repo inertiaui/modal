@@ -1,6 +1,7 @@
+import { animate, cancelAnimations, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, h, reactive, Teleport, Transition, type VNode } from 'vue'
 
-import { getConfig } from '../../common'
+import { backdropMotion, getConfig } from '../../common'
 
 /**
  * The open blocking modals that show the backdrop. The whole stack shares
@@ -31,17 +32,46 @@ export function toggleBackdrop(id: string, show: boolean): void {
     )
 }
 
+/**
+ * Fade the backdrop in or out with the Web Animations API, over the duration
+ * of its token. Unlike a CSS transition, a fade-out that starts as the fade-in
+ * ends doesn't take the fade-in's end for its own.
+ */
+function fade(element: Element, show: boolean, done: () => void): void {
+    const backdrop = element as HTMLElement
+
+    if (!show) {
+        backdrop.dataset.state = 'closed'
+    }
+
+    if (!supportsWebAnimations()) {
+        done()
+
+        return
+    }
+
+    cancelAnimations(backdrop)
+
+    if (prefersReducedMotion()) {
+        done()
+
+        return
+    }
+
+    const { keyframes, duration, easing } = backdropMotion(backdrop, show)
+
+    animate(backdrop, keyframes, { duration, easing, fill: show ? 'none' : 'forwards' }).then(done)
+}
+
 export function renderBackdrop(): VNode {
     return h(Teleport, { to: (getConfig('portal') as string | HTMLElement | null) ?? 'body' }, [
         h(
             Transition,
             {
-                enterActiveClass: 'transition-opacity duration-(--iui-modal-backdrop-duration) ease-out motion-reduce:transition-none',
-                enterFromClass: 'opacity-0',
-                leaveActiveClass: 'transition-opacity duration-(--iui-modal-backdrop-duration) ease-in motion-reduce:transition-none',
-                leaveToClass: 'opacity-0',
+                css: false,
+                onEnter: (element: Element, done: () => void) => fade(element, true, done),
                 // The backdrop leaves the render once it starts fading out
-                onBeforeLeave: (element: Element) => ((element as HTMLElement).dataset.state = 'closed'),
+                onLeave: (element: Element, done: () => void) => fade(element, false, done),
             },
             () =>
                 visible.value ? h('div', { class: 'im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50', 'aria-hidden': 'true', 'data-state': 'open' }) : null,

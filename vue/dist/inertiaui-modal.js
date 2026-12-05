@@ -1959,6 +1959,16 @@ function motion(panel, slideover, position, show) {
 	};
 }
 /**
+* The keyframes, duration, and easing of the backdrop fading in or out.
+*/
+function backdropMotion(backdrop, show) {
+	return {
+		keyframes: show ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+		duration: durationToken(getComputedStyle(backdrop), "--iui-modal-backdrop-duration", 150),
+		easing: "ease"
+	};
+}
+/**
 * A duration token in milliseconds, such as 200ms or 0.2s.
 */
 function durationToken(style, name, fallback) {
@@ -2873,13 +2883,35 @@ function toggleBackdrop(id, show) {
 		owners.delete(id);
 	}));
 }
+/**
+* Fade the backdrop in or out with the Web Animations API, over the duration
+* of its token. Unlike a CSS transition, a fade-out that starts as the fade-in
+* ends doesn't take the fade-in's end for its own.
+*/
+function fade(element, show, done) {
+	const backdrop = element;
+	if (!show) backdrop.dataset.state = "closed";
+	if (!supportsWebAnimations()) {
+		done();
+		return;
+	}
+	cancelAnimations(backdrop);
+	if (prefersReducedMotion()) {
+		done();
+		return;
+	}
+	const { keyframes, duration, easing } = backdropMotion(backdrop, show);
+	animate(backdrop, keyframes, {
+		duration,
+		easing,
+		fill: show ? "none" : "forwards"
+	}).then(done);
+}
 function renderBackdrop() {
 	return h(Teleport, { to: getConfig("portal") ?? "body" }, [h(Transition, {
-		enterActiveClass: "transition-opacity duration-(--iui-modal-backdrop-duration) ease-out motion-reduce:transition-none",
-		enterFromClass: "opacity-0",
-		leaveActiveClass: "transition-opacity duration-(--iui-modal-backdrop-duration) ease-in motion-reduce:transition-none",
-		leaveToClass: "opacity-0",
-		onBeforeLeave: (element) => element.dataset.state = "closed"
+		css: false,
+		onEnter: (element, done) => fade(element, true, done),
+		onLeave: (element, done) => fade(element, false, done)
 	}, () => visible.value ? h("div", {
 		class: "im-backdrop bg-iui-modal-backdrop fixed inset-0 z-50",
 		"aria-hidden": "true",
