@@ -72,9 +72,11 @@ class ModalVisitTest extends TestCase
     public function it_can_configure_navigation()
     {
         $visit = ModalVisit::new()->navigate();
+
         $this->assertTrue($visit->toArray()['navigate']);
 
         $visit = ModalVisit::new()->navigate(false);
+
         $this->assertFalse($visit->toArray()['navigate']);
     }
 

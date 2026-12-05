@@ -24,6 +24,7 @@ class ResolveBaseUrlTest extends TestCase
     protected function inertiaRequest(string $uri = '/users/1/edit'): Request
     {
         $request = Request::create('http://localhost'.$uri);
+
         $request->headers->set('X-Inertia', 'true');
 
         return $request;
@@ -35,6 +36,7 @@ class ResolveBaseUrlTest extends TestCase
         $this->modal->baseUrl('/configured');
 
         $request = $this->inertiaRequest();
+
         $request->headers->set(Modal::HEADER_BASE_URL, 'http://localhost/from-header?filter[name]=a b&page=2#top');
         $request->headers->set('referer', 'http://localhost/from-referer');
 
@@ -47,6 +49,7 @@ class ResolveBaseUrlTest extends TestCase
         $this->modal->baseUrl('/configured');
 
         $request = $this->inertiaRequest();
+
         $request->headers->set('referer', 'http://localhost/dashboard');
 
         $this->assertSame('/dashboard', $this->modal->resolveBaseUrl($request));
@@ -58,6 +61,7 @@ class ResolveBaseUrlTest extends TestCase
         $this->modal->baseUrl('/configured');
 
         $request = Request::create('http://localhost/users/1/edit');
+
         $request->headers->set('referer', 'http://localhost/dashboard');
 
         $this->assertSame('/configured', $this->modal->resolveBaseUrl($request));
@@ -69,18 +73,21 @@ class ResolveBaseUrlTest extends TestCase
         $this->modal->baseUrl('/configured');
 
         $request = $this->inertiaRequest();
+
         $request->headers->set(Modal::HEADER_BASE_URL, 'https://evil.test/phish');
         $request->headers->set('referer', '//evil.test/phish');
 
         $this->assertSame('/configured', $this->modal->resolveBaseUrl($request));
 
         $request = $this->inertiaRequest();
+
         $request->headers->set('referer', 'http://localhost:8080/dashboard');
 
         $this->assertSame('/configured', $this->modal->resolveBaseUrl($request));
 
         foreach (['/\\evil.test/phish', 'http:\\\\evil.test\\phish', '/\\/evil.test'] as $url) {
             $request = $this->inertiaRequest();
+
             $request->headers->set(Modal::HEADER_BASE_URL, $url);
 
             $this->assertSame('/configured', $this->modal->resolveBaseUrl($request), $url);
@@ -91,6 +98,7 @@ class ResolveBaseUrlTest extends TestCase
     public function it_treats_the_default_port_and_host_case_as_the_same_origin()
     {
         $request = $this->inertiaRequest();
+
         $request->headers->set(Modal::HEADER_BASE_URL, '//LocalHost:80/dashboard');
 
         $this->assertSame('/dashboard', $this->modal->resolveBaseUrl($request));
@@ -102,6 +110,7 @@ class ResolveBaseUrlTest extends TestCase
         $this->modal->baseUrl('/users');
 
         $request = $this->inertiaRequest('/users/1/edit/');
+
         $request->headers->set(Modal::HEADER_BASE_URL, 'http://localhost/users/1/edit');
         $request->headers->set('referer', '/users/1/edit?tab=roles#section');
 
@@ -112,6 +121,7 @@ class ResolveBaseUrlTest extends TestCase
     public function it_decodes_paths_when_comparing_them()
     {
         $request = $this->inertiaRequest('/users/John%20Doe/edit');
+
         $request->headers->set('referer', 'http://localhost/users/John%20Doe/edit');
 
         $this->assertNull($this->modal->resolveBaseUrl($request));

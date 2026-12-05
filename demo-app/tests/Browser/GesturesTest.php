@@ -186,6 +186,7 @@ it('leaves a mouse drag, a move toward another side, fields, and content that ca
 
     // The tags scroll back toward the start as the pointer moves toward the edge
     $page->script("document.querySelector('[data-testid=tags]').scrollLeft = 120");
+
     $moves['a strip that can scroll'] = swipeTopPanel($page, [$far, 0], on: '[data-testid=tags]');
 
     foreach ($moves as $move => $during) {
@@ -229,6 +230,7 @@ it('moves the slideover beneath back along with the swipe of the one on top', fu
     [$alone] = gesturePanels($page);
 
     $page->click('Open details')->assertPresent(waitForModalSelector(1));
+
     [$beneath, $top] = gesturePanels($page);
 
     $during = swipeTopPanel($page, [0.75 * $top['width'], 0]);
@@ -239,6 +241,7 @@ it('moves the slideover beneath back along with the swipe of the one on top', fu
         ->and((float) $during['depth'])->toEqualWithDelta(0.25, 0.02);
 
     waitUntilMissingModal($page, 1);
+
     [$after] = gesturePanels($page);
 
     expect($after['left'])->toEqualWithDelta($alone['left'], 0.5)
@@ -282,11 +285,13 @@ it('shows a bottom sheet on a phone, with its body scrolling inside, and closes 
 
     // With its body scrolled down, a move down scrolls it back instead
     $page->script("document.querySelector('.im-modal-body').scrollTop = 200");
+
     $scrolled = swipeTopPanel($page, [0, 200], on: '.im-modal-body');
 
     expect([$scrolled['swiping'], abs($scrolled['y']) < 0.5])->toBe([false, true]);
 
     $page->script("document.querySelector('.im-modal-body').scrollTop = 0");
+
     $during = swipeTopPanel($page, [0, 0.5 * $sheet['height']], on: '.im-modal-body');
 
     expect($during['y'])->toEqualWithDelta(0.5 * $sheet['height'], 1)
@@ -302,6 +307,7 @@ it('shows a bottom sheet on a phone, with its body scrolling inside, and closes 
 it('turns a sheet into a dialog or slideover and back as the screen changes while it is open', function () {
     $page = openGesture(gesturesOnPhone(), 'open-sheet');
     [$single] = gesturePanels($page);
+
     $page->click('Open another sheet')->assertPresent(waitForModalSelector(1));
 
     $resize = function (int $width) use ($page): array {
@@ -341,8 +347,11 @@ it('shows a slideover as a sheet below its breakpoint, and lets fullscreen win b
     [$sheet] = gesturePanels($page);
 
     $page->page()->setViewportSize(1024, 844);
+
     [$slideover] = gesturePanels($page);
+
     $page->page()->setViewportSize(390, 844);
+
     [$back] = gesturePanels($page);
 
     expect([$sheet['sheet'], $sheet['position']])->toBe([true, 'bottom'])
@@ -358,8 +367,11 @@ it('shows a slideover as a sheet below its breakpoint, and lets fullscreen win b
 
     // Fullscreen below sm, which is 640px, and a sheet from there up to md
     openGesture($page, 'open-fullscreen-sheet');
+
     [$fills] = gesturePanels($page);
+
     $page->page()->setViewportSize(700, 844);
+
     [$between] = gesturePanels($page);
 
     expect([$fills['sheet'], $fills['radius']])->toBe([false, '0px'])

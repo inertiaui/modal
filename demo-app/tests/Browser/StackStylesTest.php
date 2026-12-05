@@ -36,6 +36,7 @@ it('moves the modals beneath up so their top edge shows above the modal in front
     $alone = stackedPanels($page)[0];
 
     $page->click('Invite member')->assertPresent(waitForModalSelector(1));
+
     [$team, $invite] = stackedPanels($page);
 
     // The taller invite modal would cover the team modal without the measured offset
@@ -45,6 +46,7 @@ it('moves the modals beneath up so their top edge shows above the modal in front
         ->and($invite['top'] - $team['top'])->toEqualWithDelta(16, 1);
 
     $page->click('Choose role')->assertPresent(waitForModalSelector(2));
+
     [$team, $invite, $role] = stackedPanels($page);
 
     expect([$team['depth'], $invite['depth'], $role['depth']])->toBe(['2', '1', null])
@@ -56,6 +58,7 @@ it('moves the modals beneath up so their top edge shows above the modal in front
     waitUntilMissingModal($page, 2);
     $page->click('Cancel');
     waitUntilMissingModal($page, 1);
+
     [$team] = stackedPanels($page);
 
     expect($team['depth'])->toBeNull()
@@ -73,6 +76,7 @@ it('moves a slideover beneath another away from its inner edge', function () {
     $alone = stackedPanels($page)[0];
 
     $page->click('Invite member')->assertPresent(waitForModalSelector(1));
+
     [$team, $invite] = stackedPanels($page);
 
     expect($team['depth'])->toBe('1')
@@ -83,6 +87,7 @@ it('moves a slideover beneath another away from its inner edge', function () {
 
     // A confirm modal over the slideover moves it by the peek alone
     $page->click('Remove Wade')->assertPresent(waitForModalSelector(1));
+
     [$team] = stackedPanels($page);
 
     expect($team['depth'])->toBe('1')

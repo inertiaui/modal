@@ -256,6 +256,7 @@ it('renders a page that fails to render once instead of remounting it without en
     $page = visit('/issues/299');
 
     usleep(500_000);
+
     $renders = $page->script('window.brokenPageRenders');
 
     // React retries a failed render a few times, then gives up

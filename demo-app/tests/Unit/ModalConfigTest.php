@@ -92,9 +92,11 @@ class ModalConfigTest extends TestCase
     public function it_can_configure_the_close_button()
     {
         $config = ModalConfig::new()->closeButton();
+
         $this->assertTrue($config->toArray()['closeButton']);
 
         $config = ModalConfig::new()->closeButton(false);
+
         $this->assertFalse($config->toArray()['closeButton']);
     }
 
@@ -102,9 +104,11 @@ class ModalConfigTest extends TestCase
     public function it_can_configure_the_explicit_closing()
     {
         $config = ModalConfig::new()->closeExplicitly();
+
         $this->assertTrue($config->toArray()['closeExplicitly']);
 
         $config = ModalConfig::new()->closeExplicitly(false);
+
         $this->assertFalse($config->toArray()['closeExplicitly']);
     }
 
@@ -112,10 +116,12 @@ class ModalConfigTest extends TestCase
     public function it_can_configure_closing_on_outside_clicks_and_blocking()
     {
         $config = ModalConfig::new()->closeOnClickOutside(false)->blocking(false);
+
         $this->assertFalse($config->toArray()['closeOnClickOutside']);
         $this->assertFalse($config->toArray()['blocking']);
 
         $config = ModalConfig::new()->closeOnClickOutside()->blocking();
+
         $this->assertTrue($config->toArray()['closeOnClickOutside']);
         $this->assertTrue($config->toArray()['blocking']);
     }
@@ -143,6 +149,7 @@ class ModalConfigTest extends TestCase
     public function it_can_set_a_max_width(string $width)
     {
         $config = ModalConfig::new()->maxWidth($width);
+
         $this->assertEquals($width, $config->toArray()['maxWidth']);
     }
 
@@ -259,6 +266,7 @@ class ModalConfigTest extends TestCase
     public function it_can_set_a_predefined_positions(string $method, ModalPosition $expectedPosition)
     {
         $config = ModalConfig::new()->$method();
+
         $this->assertEquals($expectedPosition->value, $config->toArray()['position']);
     }
 

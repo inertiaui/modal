@@ -220,6 +220,7 @@ it('opens a slideover at the top across the screen, with a border on its bottom 
 
 it('moves a slideover at the bottom up beneath a taller one, which stops at the max height and scrolls its body', function () {
     $page = visit('/modal-sizes')->assertSee('Modal Sizes');
+
     $page->page()->setViewportSize(1024, 600);
     $page->click("[data-testid='open-bottom']")
         ->assertPresent(waitForModalSelector());
@@ -227,6 +228,7 @@ it('moves a slideover at the bottom up beneath a taller one, which stops at the 
     ['panels' => [$alone]] = sizedPanels($page);
 
     $page->click('More filters')->assertPresent(waitForModalSelector(1));
+
     ['screen' => $screen, 'panels' => [$filters, $advanced], 'body' => $body, 'footer' => $footer] = sizedPanels($page);
 
     // The taller slideover stops at 80vh, and only its body scrolls, with the footer at the bottom of the screen
@@ -243,6 +245,7 @@ it('moves a slideover at the bottom up beneath a taller one, which stops at the 
 
     $page->click('Done');
     waitUntilMissingModal($page, 1);
+
     ['panels' => [$filters]] = sizedPanels($page);
 
     expect($filters['depth'])->toBeNull()
@@ -250,6 +253,7 @@ it('moves a slideover at the bottom up beneath a taller one, which stops at the 
 
     // A modal in front moves it up by the peek alone, as its edge already shows beside the modal
     $page->click('Reset filters')->assertPresent(waitForModalSelector(1));
+
     ['panels' => [$filters]] = sizedPanels($page);
 
     expect($filters['depth'])->toBe('1')
@@ -346,11 +350,15 @@ it('emits after-enter once the enter animation finished, and only once', functio
 
 it('plays the animations with the durations and easing of the motion tokens', function () {
     $page = visit('/modal-sizes')->assertSee('Modal Sizes');
+
     $page->page()->addStyleTag(':root { --iui-modal-duration: 0.9s; --iui-modal-easing: linear; --iui-modal-slideover-duration-in: 700ms }');
+
     $openedAt = $page->script('performance.now()');
 
     $page->click("[data-testid='open-entered']");
+
     $modal = enterAnimation($page);
+
     waitForModal($page);
     sizedPanels($page);
 
@@ -369,6 +377,7 @@ it('plays the animations with the durations and easing of the motion tokens', fu
 
 it('marks the panel and the backdrop open, and closed while they leave', function () {
     $page = visit('/modal-sizes')->assertSee('Modal Sizes');
+
     $page->page()->addStyleTag(':root { --iui-modal-duration: 2s; --iui-modal-backdrop-duration: 2s }');
 
     $page->click("[data-testid='open-full-width']")->assertPresent(waitForModalSelector());

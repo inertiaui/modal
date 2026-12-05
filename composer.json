@@ -9,6 +9,7 @@
         "inertiajs/inertia-laravel": "^3.8"
     },
     "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
         "larastan/larastan": "^3.9",
         "laravel/pint": "^1.14",
         "orchestra/testbench": "^10.0||^11.0",
@@ -22,9 +23,17 @@
             "InertiaUI\\Modal\\": "php/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "InertiaUI\\Modal\\Tests\\": "tests/"
+        }
+    },
     "scripts": {
         "analyse": "vendor/bin/phpstan analyse --memory-limit=512M",
-        "format": "vendor/bin/pint",
+        "format": [
+            "vendor/bin/pint",
+            "vendor/bin/php-cs-fixer fix"
+        ],
         "refactor": "vendor/bin/rector",
         "lint": "pnpm run lint",
         "fmt": "pnpm run format",

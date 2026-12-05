@@ -13,6 +13,7 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 
     // Check that body has scroll lock after first modal opens
     $overflow = $page->script('window.getComputedStyle(document.body).overflow');
+
     expect($overflow)->toBe('hidden');
 
     // Open nested modal
@@ -21,6 +22,7 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 
     // Body should still have scroll lock after nested modal opens
     $overflow = $page->script('window.getComputedStyle(document.body).overflow');
+
     expect($overflow)->toBe('hidden');
 
     // Close nested modal
@@ -29,6 +31,7 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 
     // Body should still have scroll lock (first modal still open)
     $overflow = $page->script('window.getComputedStyle(document.body).overflow');
+
     expect($overflow)->toBe('hidden');
 
     // Close first modal
@@ -37,6 +40,7 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 
     // Body should no longer have scroll lock
     $overflow = $page->script('window.getComputedStyle(document.body).overflow');
+
     expect($overflow)->not->toBe('hidden');
 
     $page->assertNoJavaScriptErrors();

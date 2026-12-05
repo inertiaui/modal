@@ -6,6 +6,7 @@ it('indicates when a modal is loading', function (bool $navigate) {
 
     // Before click
     $beforeClick = $page->page()->locator("[data-testid='modal-link']")->textContent();
+
     expect($beforeClick)->toBe('Open Slideover');
 
     // Set up a MutationObserver to catch the loading state before clicking
@@ -28,6 +29,7 @@ it('indicates when a modal is loading', function (bool $navigate) {
 
     // Check if loading state was observed
     $foundLoading = $page->page()->evaluate('window.__loadingStateObserved');
+
     expect($foundLoading)->toBeTrue('Loading state was never visible');
 
     // After modal opens, loading should be done
