@@ -20,7 +20,7 @@ class PestModalHelpers
      */
     public static function waitForModalSelector(int $index = 0): string
     {
-        return '.im-dialog[data-inertiaui-modal-index="'.$index.'"] div[data-inertiaui-modal-entered="true"]';
+        return static::modalSelector($index).' div[data-inertiaui-modal-entered="true"]';
     }
 
     /**
@@ -28,7 +28,7 @@ class PestModalHelpers
      */
     public static function modalSelector(int $index = 0): string
     {
-        return '.im-dialog[data-inertiaui-modal-index="'.$index.'"]';
+        return ".im-dialog[data-inertiaui-modal-index=\"{$index}\"]";
     }
 
     /**
@@ -36,7 +36,7 @@ class PestModalHelpers
      */
     public static function closeButtonSelector(int $index = 0): string
     {
-        return '.im-dialog[data-inertiaui-modal-index="'.$index.'"] .im-close-button';
+        return static::modalSelector($index).' .im-close-button';
     }
 
     /**
@@ -44,7 +44,7 @@ class PestModalHelpers
      */
     public static function modalContentSelector(int $index = 0): string
     {
-        return '.im-dialog[data-inertiaui-modal-index="'.$index.'"] .im-modal-content';
+        return static::modalSelector($index).' .im-modal-content';
     }
 
     /**
@@ -52,6 +52,6 @@ class PestModalHelpers
      */
     public static function slideoverContentSelector(int $index = 0): string
     {
-        return '.im-dialog[data-inertiaui-modal-index="'.$index.'"] .im-slideover-content';
+        return static::modalSelector($index).' .im-slideover-content';
     }
 }
