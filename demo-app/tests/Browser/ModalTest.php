@@ -111,9 +111,12 @@ it('can reload with data and headers', function () {
         ->waitForText($firstUser->name)
         ->click("[data-testid='edit-user-{$firstUser->id}']")
         ->assertPresent(waitForModalSelector())
+        ->press('Random Key from Header')
+        ->assertSeeIn("[data-testid='randomKey']", 'from-header')
+        // Like router.reload(), the data stays in the modal's URL for later reloads
         ->press('Random Key from Data')
         ->assertSeeIn("[data-testid='randomKey']", 'from-data')
         ->press('Random Key from Header')
-        ->assertSeeIn("[data-testid='randomKey']", 'from-header')
+        ->assertSeeIn("[data-testid='randomKey']", 'from-data')
         ->assertNoJavaScriptErrors();
 });

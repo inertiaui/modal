@@ -86,20 +86,13 @@ function clickModalCloseButton(Webpage|AwaitableWebpage $page, int $index = 0): 
 }
 
 /**
- * Click outside the modal content (on the modal container).
- * Uses dispatchEvent to trigger the mousedown.self handler directly.
+ * Click outside the modal content: a real click in the top-left corner of
+ * the dialog, which covers the viewport, so both pointerdown and click land
+ * outside the panel.
  */
 function clickOutsideModal(Webpage|AwaitableWebpage $page, int $index = 0): Webpage|AwaitableWebpage
 {
-    // Use JavaScript to dispatch a mousedown event on the container element itself
-    // This simulates clicking on the container (not its children), triggering @mousedown.self
-    $page->page()->evaluate('() => {
-        const container = document.querySelector(".im-modal-container, .im-slideover-container");
-        if (container) {
-            const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
-            container.dispatchEvent(event);
-        }
-    }');
+    $page->page()->locator(modalSelector($index))->click(['position' => ['x' => 5, 'y' => 5]]);
 
     return $page;
 }

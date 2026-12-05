@@ -15,8 +15,9 @@ it('can have a modal with different max widths', function (string $size, int $ex
 })->with('sizeAndPixels');
 
 it('can have a slideover with different max widths', function (string $size, int $expectedWidth) {
+    // Wide enough that 3/4 of the viewport, the width of a slideover on small screens, exceeds 7xl
     $page = visit('/max-width')
-        ->resize(1680, 900)
+        ->resize(1920, 1080)
         ->waitForText('Max Width')
         ->click("[data-testid='slideover-size-{$size}']")
         ->waitForText('Edit User');

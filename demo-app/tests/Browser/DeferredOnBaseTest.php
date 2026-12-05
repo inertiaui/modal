@@ -39,8 +39,9 @@ it('can perform a partial request on a base url when visiting the modal url dire
 
     clickModalCloseButton($page);
 
+    // The page beneath loaded in its own request, so closing the modal doesn't reload it
     waitUntilMissingModal($page)
-        ->assertSeeIn("[data-testid='deferred']", 'Deferred data without Base URL header: page users')
+        ->assertSeeIn("[data-testid='deferred']", 'Deferred data with Base URL header: page users')
         ->assertPathIs('/users')
         ->assertNoJavaScriptErrors();
 });

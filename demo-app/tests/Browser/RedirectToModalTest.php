@@ -29,6 +29,8 @@ it('can submit a form and redirect back to the same modal', function () {
         ->press('Update and refresh')
         ->waitForText('User updated successfully!')
         ->assertSeeIn(modalSelector(), 'Edit User '.$newName)
+        // The modal refreshed instead of stacking a copy of itself
+        ->assertNotPresent(modalSelector(1))
         ->assertPathIs('/users/'.$user->id.'/edit');
 
     test()->assertDatabaseHas('users', [
