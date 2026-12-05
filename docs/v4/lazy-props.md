@@ -4,7 +4,9 @@ Lazy props delay the evaluation of a prop, so the modal doesn't receive it when 
 
 To make a prop lazy, use Inertia's `optional` method and pass a callback that returns the data:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Inertia\Inertia;
 
 // $team is the Team model of the route...
@@ -14,6 +16,29 @@ return Inertia::modal('Teams/Show', [
     'members' => Inertia::optional(fn () => $team->members),
 ]);
 ```
+
+```rust [Laravel Rust]
+use inertiaui_modal::{Modal, modal};
+use laravel::inertia::{self, props};
+
+use crate::models::{Member, Team};
+
+pub async fn show(team: Team) -> Modal {
+    let team_id = team.id;
+
+    modal("Teams/Show", props! {
+        team,
+        members => inertia::optional(async move || {
+            Member::query()
+                .filter(Member::team_id.eq(team_id))
+                .get()
+                .await
+        }),
+    })
+}
+```
+
+:::
 
 On the frontend, load the lazy prop with the `reload` method. See [Reload Props](/v4/reload-props) for everything `reload` accepts:
 

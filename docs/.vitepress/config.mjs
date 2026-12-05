@@ -6,6 +6,8 @@ import { createInertiaUiDocsConfig, createInertiaUiSeoTransform, extractInertiaU
 import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
 
+import { hideRustSetupLines } from './rust-setup-lines.mjs'
+
 const sharedConfig = createInertiaUiDocsConfig({
     productSlug: 'inertia-modal',
     githubLink: 'https://github.com/inertiaui/modal',
@@ -24,6 +26,13 @@ const OG_IMAGE = 'https://inertiaui.com/inertia-modal/docs/icon-1024x1024.png'
 const TWITTER_HANDLE = '@pascalbaljet'
 const SOFTWARE_REQUIREMENTS = 'PHP 8.2+, Laravel 12+, Inertia Laravel 3+, Vue 3.4+ or React 19, Tailwind CSS 4+'
 const ARTICLE_DEPENDENCIES = 'See the versioned Requirements page for Laravel, Inertia.js, Vue, React, and Tailwind CSS compatibility.'
+
+// Runs before the other plugins, so the LLM exports also read the pages without the Rust setup lines.
+const rustSetupLines = {
+    name: 'hide-rust-setup-lines',
+    enforce: 'pre',
+    transform: (code, id) => (id.endsWith('.md') ? hideRustSetupLines(code) : null),
+}
 
 const v0Sidebar = [
     {
@@ -144,6 +153,7 @@ const v4Sidebar = [
             { text: 'Requirements', link: '/v4/requirements' },
             { text: 'Installation', link: '/v4/installation' },
             { text: 'Upgrade Guide', link: '/v4/upgrade-guide' },
+            { text: 'Laravel PHP and Laravel Rust', link: '/v4/laravel-php-and-laravel-rust' },
             { text: 'AI-Assisted Coding', link: '/v4/ai-assisted-coding' },
         ],
     },
@@ -230,7 +240,7 @@ function sectionFor(slug) {
     const versionPrefix = /^v[0-9]+\//.test(slug) ? slug.split('/')[0] : ''
     const pageSlug = versionPrefix ? slug.slice(versionPrefix.length + 1) : slug
     const baseUrl = versionPrefix ? `${SITE_URL}/${versionPrefix}` : SITE_URL
-    const gettingStarted = ['introduction', 'requirements', 'installation', 'upgrade-guide', 'ai-assisted-coding']
+    const gettingStarted = ['introduction', 'requirements', 'installation', 'upgrade-guide', 'laravel-php-and-laravel-rust', 'ai-assisted-coding']
     const usage = [
         'basic-usage',
         'configuration',
@@ -423,6 +433,6 @@ export default defineConfig({
     },
     transformPageData,
     vite: {
-        plugins: [llmstxt()],
+        plugins: [rustSetupLines, llmstxt()],
     },
 })

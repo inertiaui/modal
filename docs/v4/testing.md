@@ -1,14 +1,14 @@
 # Testing
 
-Inertia Modal adds assertions to Laravel's HTTP tests, so you may check that a route responds with a modal, and that a form closes it. For browser tests, it provides the selectors of its markup.
+Inertia Modal adds assertions to Laravel's HTTP tests, so you may check that a route responds with a modal, and that a form closes it. For browser tests, it provides the selectors of its markup. Laravel PHP and Laravel Rust run the same assertions, with the names of each backend.
 
 ## Asserting Modal Responses
 
-The `assertModal` method asserts that the response is a modal, rendered with `Inertia::modal`. You may pass the component name to check it as well:
+The `assertModal` method asserts that the response is a modal, rendered with `Inertia::modal`. You may pass the component name to check it as well. On Laravel Rust, import the `AssertModal` trait, whose `assert_modal` method takes the component name:
 
 ::: code-group
 
-```php [Pest]
+```php [Laravel PHP]
 use App\Models\User;
 
 test('the edit form opens in a modal', function () {
@@ -19,7 +19,30 @@ test('the edit form opens in a modal', function () {
 });
 ```
 
-```php [PHPUnit]
+```rust [Laravel Rust]
+use inertiaui_modal::testing::AssertModal;
+use laravel::testing::prelude::*;
+
+use crate::http::handlers::users;
+use crate::models::User;
+
+#[laravel::test]
+async fn the_edit_form_opens_in_a_modal(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get(route!(users::edit, &user)?)
+        .await
+        .assert_modal("Users/Edit");
+
+    Ok(())
+}
+```
+
+:::
+
+With PHPUnit, the same test is a method of your test case:
+
+```php
 use App\Models\User;
 use Tests\TestCase;
 
@@ -35,27 +58,58 @@ class EditUserTest extends TestCase
 }
 ```
 
-:::
+To check the [base URL](/v4/base-route-url) as well, pass it as the second argument. On Laravel Rust, chain the `assert_modal_base_url` method. A test request is a direct visit, so the base URL is the one from `baseRoute` or `baseUrl`. For a URL on your app's own origin, the modal holds the path with its query string:
 
-To check the [base URL](/v4/base-route-url) as well, pass it as the second argument. A test request is a direct visit, so the base URL is the one from `baseRoute` or `baseUrl`. For a URL on your app's own origin, the modal holds the path with its query string:
+::: code-group
 
-```php
+```php [Laravel PHP]
 // $user is a User the test created...
 
 $this->get(route('users.edit', $user))
     ->assertModal('Users/Edit', '/users');
 ```
 
-To assert that the modal has no base URL, pass `null`:
+```rust [Laravel Rust]
+# use inertiaui_modal::testing::AssertModal;
+# use laravel::testing::prelude::*;
+# use crate::http::handlers::users;
+# let user = crate::models::User::factory().create().await?;
+// user is a User the test created...
 
-```php
+app.get(route!(users::edit, &user)?)
+    .await
+    .assert_modal("Users/Edit")
+    .assert_modal_base_url("/users");
+```
+
+:::
+
+To assert that the modal has no base URL, pass `null`, or `None` on Laravel Rust:
+
+::: code-group
+
+```php [Laravel PHP]
 $this->get(route('roles.create'))
     ->assertModal('Roles/Create', null);
 ```
 
-The `assertModal` method returns the response, so you may chain Inertia's `assertInertia` method to check the modal's props:
+```rust [Laravel Rust]
+# use inertiaui_modal::testing::AssertModal;
+# use laravel::testing::prelude::*;
+# use crate::http::handlers::roles;
+app.get(route!(roles::create)?)
+    .await
+    .assert_modal("Roles/Create")
+    .assert_modal_base_url(None);
+```
 
-```php
+:::
+
+The `assertModal` method returns the response, so you may chain Inertia's `assertInertia` method to check the modal's props. On Laravel Rust, the `assert_inertia` method returns the page to assert on:
+
+::: code-group
+
+```php [Laravel PHP]
 use Inertia\Testing\AssertableInertia as Assert;
 
 // $user is a User the test created...
@@ -68,17 +122,53 @@ $this->get(route('users.edit', $user))
     );
 ```
 
+```rust [Laravel Rust]
+use inertiaui_modal::testing::AssertModal;
+# use laravel::testing::prelude::*;
+# use crate::http::handlers::users;
+# let user = crate::models::User::factory().create().await?;
+
+// user is a User the test created...
+
+app.get(route!(users::edit, &user)?)
+    .await
+    .assert_modal("Users/Edit")
+    .assert_modal_base_url("/users")
+    .assert_inertia()
+    .equals("user.id", user.id)
+    .has("roles");
+```
+
+:::
+
 ## Asserting Closed Modals
 
-The [`closeModal`](/v4/close-modal#closing-from-the-server) method sends its instruction to the browser as Inertia flash data. To assert that a response closes the modal, you may use Inertia's `assertInertiaFlash` method with the `ModalServiceProvider::FLASH_CLOSE` key. Its value is `top` for the top modal and `all` for every modal:
+The [`closeModal`](/v4/close-modal#closing-from-the-server) method sends its instruction to the browser as Inertia flash data. To assert that a response closes the modal, you may use Inertia's `assertInertiaFlash` method with the `ModalServiceProvider::FLASH_CLOSE` key. Its value is `top` for the top modal and `all` for every modal. On Laravel Rust, follow the redirect and check the page's flash data with the `flash` assertion:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Modal\ModalServiceProvider;
 
 $this->post(route('roles.store'), ['name' => 'Editor'])
     ->assertRedirect()
     ->assertInertiaFlash(ModalServiceProvider::FLASH_CLOSE, 'top');
 ```
+
+```rust [Laravel Rust]
+use inertiaui_modal::ModalServiceProvider;
+# use laravel::testing::prelude::*;
+
+app.post("/roles")
+    .from("/roles")
+    .form([("name", "Editor")])
+    .follow_redirects()
+    .await
+    .assert_inertia()
+    .flash(ModalServiceProvider::FLASH_CLOSE, "top");
+```
+
+:::
 
 ## Browser Testing
 
@@ -106,3 +196,13 @@ it('edits a user in a modal', function () {
 ```
 
 A modal stacked on top of it has position `1`, so `PestModalHelpers::waitForModalSelector(1)` waits for the second modal.
+
+The `PestModalHelpers` class belongs to Laravel PHP. The selectors themselves are plain CSS, so you may use them with any browser testing tool, such as Playwright on Laravel Rust. For the modal at position `0`, they are:
+
+| Method | Selector |
+| --- | --- |
+| `waitForModalSelector` | `.im-dialog[data-inertiaui-modal-index="0"] div[data-inertiaui-modal-entered="true"]` |
+| `modalSelector` | `.im-dialog[data-inertiaui-modal-index="0"]` |
+| `closeButtonSelector` | `.im-dialog[data-inertiaui-modal-index="0"] .im-close-button` |
+| `modalContentSelector` | `.im-dialog[data-inertiaui-modal-index="0"] .im-modal-content` |
+| `slideoverContentSelector` | `.im-dialog[data-inertiaui-modal-index="0"] .im-slideover-content` |

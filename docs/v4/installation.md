@@ -1,6 +1,8 @@
 # Installation
 
-There are two ways to install Inertia Modal. First, you may install the package with Composer. This package contains the Laravel package as well as the frontend packages, so the frontend package always stays in sync with the backend package. Alternatively, you may install the frontend package separately with npm, but then you manage the versions of the frontend and backend packages yourself.
+Inertia Modal works with Laravel PHP and Laravel Rust, and both use the same Vue and React packages. On Laravel PHP, there are two ways to install it. First, you may install the package with Composer. This package contains the Laravel package as well as the frontend packages, so the frontend package always stays in sync with the backend package. Alternatively, you may install the frontend package separately with npm, but then you manage the versions of the frontend and backend packages yourself.
+
+On Laravel Rust, you install the crate with [Cargo](#cargo-installation) and the frontend package with [npm](#npm-installation).
 
 ## Composer Installation
 
@@ -40,9 +42,35 @@ pnpm add file:vendor/inertiaui/modal/react
 pnpm needs the `file:` protocol, as in `pnpm add file:...`, instead of `pnpm install`. This makes pnpm resolve transitive dependencies such as `@inertiaui/vanilla` correctly.
 :::
 
+## Cargo Installation
+
+On Laravel Rust, add the `inertiaui-modal` crate to your application. The crate is in beta, so the command names its version:
+
+```bash
+cargo add inertiaui-modal@0.1.0-beta.1
+```
+
+::: warning Beta
+Inertia Modal for Laravel Rust is in beta, like Laravel Rust itself. Releases before 1.0 may include breaking changes.
+:::
+
+The crate works with every `laravel-rust` 0.1 release and needs its `inertia` feature, which new applications enable. Next, add the `ModalServiceProvider` to the `with_providers` call in your application's `src/app.rs`:
+
+```rust
+use inertiaui_modal::ModalServiceProvider;
+use laravel::Application;
+
+Application::configure()
+    .with_providers(|providers| {
+        providers.add(ModalServiceProvider);
+    })
+```
+
+The provider adds the `HandleModalRequests` middleware to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from npm.
+
 ## NPM Installation
 
-You may also install the frontend package separately:
+You may also install the frontend package separately. On Laravel Rust, this is how you install it:
 
 ::: code-group
 

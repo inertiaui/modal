@@ -78,9 +78,11 @@ Closing a modal also closes the modals stacked on top of it, starting with the t
 
 ## Closing From the Server
 
-A form in a modal usually submits with Inertia's [form helper](https://inertiajs.com/docs/v3/the-basics/forms) and redirects back. A redirect back to the page beneath the modals keeps them open, so validation errors show in the modal. A redirect to the URL of the top modal keeps it open as well, and refreshes its props. To close the modal once the form succeeds, chain the `closeModal` method to the redirect:
+A form in a modal usually submits with Inertia's [form helper](https://inertiajs.com/docs/v3/the-basics/forms) and redirects back. A redirect back to the page beneath the modals keeps them open, so validation errors show in the modal. A redirect to the URL of the top modal keeps it open as well, and refreshes its props. To close the modal once the form succeeds, chain the `closeModal` method to the redirect. On Laravel Rust, import the `CloseModal` trait and chain its `close_modal` method:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use App\Http\Requests\StoreRoleRequest;
 use App\Models\Role;
 
@@ -95,19 +97,56 @@ class RoleController
 }
 ```
 
-The `closeModal` method closes the top modal, so a parent modal beneath it stays open. To close every modal, pass `all: true`:
+```rust [Laravel Rust]
+use inertiaui_modal::CloseModal;
+use laravel::model::create;
+use laravel::prelude::*;
 
-```php
+use crate::models::Role;
+
+#[laravel::input(fills = Role)]
+#[validate(authenticated)]
+pub struct NewRole {
+    #[validate(required)]
+    pub name: String,
+}
+
+pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
+    create!(Role { ..input }).await?;
+
+    Ok(Redirect::back().close_modal())
+}
+```
+
+:::
+
+The `closeModal` method closes the top modal, so a parent modal beneath it stays open. To close every modal, pass `all: true`, or chain the `close_all_modals` method on Laravel Rust:
+
+::: code-group
+
+```php [Laravel PHP]
 return back()->closeModal(all: true);
 ```
+
+```rust [Laravel Rust]
+# use inertiaui_modal::CloseModal;
+# use laravel::http::Redirect;
+# let _: Redirect =
+Redirect::back().close_all_modals()
+# ;
+```
+
+:::
 
 The redirect keeps working like any other redirect, so you may chain methods such as `with` to flash a message to the page.
 
 ### Closing From Other Code
 
-To close modals from code that doesn't build the redirect, such as an action class, you may call the `Inertia::closeModal` method. It accepts the same `all` argument:
+To close modals from code that doesn't build the redirect, such as an action class, you may call the `Inertia::closeModal` method. It accepts the same `all` argument. On Laravel Rust, call the `close_modal` or `close_all_modals` function:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use App\Models\Role;
 use Inertia\Inertia;
 
@@ -124,7 +163,23 @@ class CreateRole
 }
 ```
 
-Both methods send the instruction as [Inertia flash data](https://inertiajs.com/docs/v3/data-props/flash-data), so it reaches the browser with the next Inertia page response, such as the page a redirect leads to.
+```rust [Laravel Rust]
+use laravel::model::create;
+
+use crate::models::Role;
+
+pub async fn create_role(name: &str) -> laravel::Result<Role> {
+    let role = create!(Role { name }).await?;
+
+    inertiaui_modal::close_modal()?;
+
+    Ok(role)
+}
+```
+
+:::
+
+These methods and functions send the instruction as [Inertia flash data](https://inertiajs.com/docs/v3/data-props/flash-data), so it reaches the browser with the next Inertia page response, such as the page a redirect leads to.
 
 ## Before Close
 

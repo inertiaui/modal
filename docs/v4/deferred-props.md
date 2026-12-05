@@ -6,7 +6,9 @@ Like regular Inertia pages, a modal may defer a prop, so it loads after the moda
 
 Deferring modal props works the same as [deferring page props](https://inertiajs.com/docs/v3/data-props/deferred-props) in Inertia. Use the `defer` method and pass a callback that returns the data:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Inertia\Inertia;
 
 // $invoice is the Invoice model of the route...
@@ -17,9 +19,34 @@ return Inertia::modal('Invoices/Show', [
 ]);
 ```
 
+```rust [Laravel Rust]
+use inertiaui_modal::{Modal, modal};
+use laravel::inertia::{self, props};
+
+use crate::models::{Invoice, InvoiceLine};
+
+pub async fn show(invoice: Invoice) -> Modal {
+    let invoice_id = invoice.id;
+
+    modal("Invoices/Show", props! {
+        invoice,
+        lines => inertia::defer(async move || {
+            InvoiceLine::query()
+                .filter(InvoiceLine::invoice_id.eq(invoice_id))
+                .get()
+                .await
+        }),
+    })
+}
+```
+
+:::
+
 Once the modal opens, Inertia Modal requests its deferred props from the modal's URL. Props in the same group load together, with one request per group, as on a regular page:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 return Inertia::modal('Invoices/Show', [
     'invoice' => $invoice,
     'lines' => Inertia::defer(fn () => $invoice->lines),
@@ -27,6 +54,41 @@ return Inertia::modal('Invoices/Show', [
     'refunds' => Inertia::defer(fn () => $invoice->refunds, 'billing'),
 ]);
 ```
+
+```rust [Laravel Rust]
+# use inertiaui_modal::{Modal, modal};
+# use laravel::inertia::{self, props};
+# use crate::models::{Invoice, InvoiceLine, Payment, Refund};
+pub async fn show(invoice: Invoice) -> Modal {
+    let invoice_id = invoice.id;
+
+    modal("Invoices/Show", props! {
+        invoice,
+        lines => inertia::defer(async move || {
+            InvoiceLine::query()
+                .filter(InvoiceLine::invoice_id.eq(invoice_id))
+                .get()
+                .await
+        }),
+        payments => inertia::defer(async move || {
+            Payment::query()
+                .filter(Payment::invoice_id.eq(invoice_id))
+                .get()
+                .await
+        })
+        .group("billing"),
+        refunds => inertia::defer(async move || {
+            Refund::query()
+                .filter(Refund::invoice_id.eq(invoice_id))
+                .get()
+                .await
+        })
+        .group("billing"),
+    })
+}
+```
+
+:::
 
 ## `Deferred` Component
 

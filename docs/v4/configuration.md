@@ -544,9 +544,11 @@ resetConfig()
 
 ## Server-Side Configuration
 
-Sometimes the server decides how a modal opens, such as for the row actions of a table. To build the options in PHP, you may use the `ModalVisit` and `ModalConfig` classes. Their `toArray` output matches the options of the `visitModal` function, so you may pass them to the frontend as a prop:
+Sometimes the server decides how a modal opens, such as for the row actions of a table. To build the options on the server, you may use `ModalVisit` and `ModalConfig`. On Laravel PHP, their `toArray` output matches the options of the `visitModal` function. On Laravel Rust, they serialize to the same JSON. Either way, you may pass them to the frontend as a prop:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Modal\ModalConfig;
 use InertiaUI\Modal\ModalVisit;
 
@@ -562,15 +564,44 @@ return Inertia::render('Users/Index', [
 ]);
 ```
 
-On the page, pass the prop to `visitModal` as its options. Options you didn't set in PHP arrive as `null`, so they keep their defaults:
+```rust [Laravel Rust]
+use inertiaui_modal::{ModalConfig, ModalVisit};
+use laravel::inertia::{self, Page, props};
+
+use crate::models::User;
+
+pub async fn index() -> laravel::Result<Page> {
+    let users = User::query()
+        .order_by(User::id)
+        .paginate(15)
+        .await?;
+
+    Ok(inertia::render("Users/Index", props! {
+        users,
+        editModal => ModalVisit::new()
+            .navigate(true)
+            .config(
+                ModalConfig::new()
+                    .slideover()
+                    .max_width("xl")
+            ),
+    }))
+}
+```
+
+:::
+
+On the page, pass the prop to `visitModal` as its options. Options you didn't set on the server arrive as `null`, so they keep their defaults:
 
 ```js
 visitModal(`/users/${user.id}/edit`, props.editModal)
 ```
 
-The `ModalVisit` class has the `method`, `navigate`, `replace`, `progress`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. The `config` method accepts a `ModalConfig` instance or a closure that receives one:
+The `ModalVisit` class has the `method`, `navigate`, `replace`, `progress`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. On Laravel Rust, the `ModalVisit` struct has the same methods in snake case, and its `navigate` and `replace` methods take the boolean to send. The `config` method accepts a `ModalConfig` instance or a closure that receives one. On Laravel Rust, it accepts a `ModalConfig`:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Modal\ModalConfig;
 use InertiaUI\Modal\ModalVisit;
 
@@ -581,15 +612,42 @@ $visit = ModalVisit::make()
     );
 ```
 
-The `progress` method sets the delay of the [progress bar](#progress-bar) in milliseconds. To hide the progress bar for the visit, pass `false`:
+```rust [Laravel Rust]
+use inertiaui_modal::{ModalConfig, ModalVisit};
 
-```php
+let visit = ModalVisit::new()
+    .config(
+        ModalConfig::new()
+            .slideover()
+            .left()
+    );
+```
+
+:::
+
+The `progress` method sets the delay of the [progress bar](#progress-bar) in milliseconds. To hide the progress bar for the visit, pass `false`. On Laravel Rust, the `progress_delay` method takes a `Duration`, and the `without_progress` method hides the progress bar:
+
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Modal\ModalVisit;
 
 $visit = ModalVisit::make()->progress(delay: 500);
 
 $quiet = ModalVisit::make()->progress(false);
 ```
+
+```rust [Laravel Rust]
+use std::time::Duration;
+
+use inertiaui_modal::ModalVisit;
+
+let visit = ModalVisit::new().progress_delay(Duration::from_millis(500));
+
+let quiet = ModalVisit::new().without_progress();
+```
+
+:::
 
 The `ModalConfig` class has the following methods:
 
@@ -601,3 +659,5 @@ The `ModalConfig` class has the following methods:
 - `stack` accepts the name of a [stack style](#stack).
 - `role` accepts a `ModalRole` enum: `ModalRole::Dialog` or `ModalRole::AlertDialog`.
 - `scroll` accepts a `ModalScroll` enum: `ModalScroll::Outside` or `ModalScroll::Inside`.
+
+On Laravel Rust, the `ModalConfig` struct has the same methods in snake case, such as `close_on_click_outside` and `max_width`, and the `ModalPosition`, `ModalRole`, and `ModalScroll` enums have the same cases. Its boolean methods take the value to send, and `max_width` panics for a value outside `sm` to `7xl`. Laravel PHP has a `make` method next to `new` on both classes, and Laravel Rust has `new`.

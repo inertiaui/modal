@@ -2,12 +2,29 @@
 
 Modals receive props like regular Inertia pages. Say you have a modal for editing a user:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 return Inertia::modal('Users/Edit', [
     'roles' => Role::pluck('name', 'id'),
     'user' => $user,
 ]);
 ```
+
+```rust [Laravel Rust]
+use inertiaui_modal::{Modal, modal};
+use laravel::inertia::props;
+
+use crate::models::{Role, User};
+
+pub async fn edit(user: User) -> laravel::Result<Modal> {
+    let roles = Role::all().await?;
+
+    Ok(modal("Users/Edit", props! { roles, user }))
+}
+```
+
+:::
 
 The modal component then receives these props:
 

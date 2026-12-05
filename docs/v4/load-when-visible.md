@@ -6,7 +6,9 @@ Like regular Inertia pages, a modal may have optional props, which the server on
 
 To make a prop optional, call the `optional` method and pass a callback that returns the data:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Inertia\Inertia;
 
 // $invoice is the Invoice model of the route...
@@ -16,6 +18,26 @@ return Inertia::modal('Invoices/Show', [
     'customer' => Inertia::optional(fn () => $invoice->customer),
 ]);
 ```
+
+```rust [Laravel Rust]
+use inertiaui_modal::{Modal, modal};
+use laravel::inertia::{self, props};
+
+use crate::models::{Customer, Invoice};
+
+pub async fn show(invoice: Invoice) -> Modal {
+    let customer_id = invoice.customer_id;
+
+    modal("Invoices/Show", props! {
+        invoice,
+        customer => inertia::optional(async move || {
+            Customer::find(customer_id).await
+        }),
+    })
+}
+```
+
+:::
 
 ## `WhenVisible` Component
 

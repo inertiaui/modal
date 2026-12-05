@@ -78,11 +78,27 @@ A `navigate` modal that replaces another `navigate` modal takes over its history
 
 The server may also decide that a modal replaces the one it's opened from, with the `replace` method:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 return Inertia::modal('Onboarding/StepTwo')
     ->baseRoute('dashboard')
     ->replace();
 ```
+
+```rust [Laravel Rust]
+use inertiaui_modal::{Modal, modal};
+
+use crate::http::handlers::dashboard;
+
+pub async fn step_two() -> Modal {
+    modal("Onboarding/StepTwo", ())
+        .base_route(dashboard::index, ())
+        .replace(true)
+}
+```
+
+:::
 
 This also applies when a form in a modal redirects to a modal route. The modal the redirect lands on replaces the top modal instead of stacking on it. A `replace` option on the `ModalLink` or the `visitModal` call takes precedence over the server.
 
@@ -241,7 +257,9 @@ Another example is reloading the parent modal's props once the child modal close
 
 A form in a nested modal submits like any other Inertia form. Once the controller redirects back with `closeModal`, only the top modal closes, and the parent modal stays open:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use App\Http\Requests\StoreRoleRequest;
 use App\Models\Role;
 
@@ -255,6 +273,29 @@ class RoleController
     }
 }
 ```
+
+```rust [Laravel Rust]
+use inertiaui_modal::CloseModal;
+use laravel::model::create;
+use laravel::prelude::*;
+
+use crate::models::Role;
+
+#[laravel::input(fills = Role)]
+#[validate(authenticated)]
+pub struct NewRole {
+    #[validate(required)]
+    pub name: String,
+}
+
+pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
+    create!(Role { ..input }).await?;
+
+    Ok(Redirect::back().close_modal())
+}
+```
+
+:::
 
 The form in the child modal uses Inertia's form helper:
 

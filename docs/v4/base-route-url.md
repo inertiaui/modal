@@ -8,28 +8,76 @@ By default, opening a modal doesn't change the URL. The page stays where it is, 
 
 ## Define a Base Route
 
-The base route is the page beneath the modal on a direct visit, such as a refresh, a bookmark, or a link from another site. To define it, return `Inertia::modal` from your controller instead of `Inertia::render`. It accepts the same arguments as `Inertia::render`, including `Arrayable` props, a `ProvidesInertiaProperties` class, and an enum as the component name:
+The base route is the page beneath the modal on a direct visit, such as a refresh, a bookmark, or a link from another site. To define it, return `Inertia::modal` from your controller instead of `Inertia::render`. On Laravel Rust, return the `modal` function from your handler instead of `inertia::render`. Each accepts the same arguments as the function it replaces. On Laravel PHP, that includes `Arrayable` props, a `ProvidesInertiaProperties` class, and an enum as the component name. On Laravel Rust, it includes props built with `props!` and any `Serialize` value:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 return Inertia::modal('Users/Edit', [
     'roles' => Role::pluck('name', 'id'),
     'user' => $user,
 ]);
 ```
 
-Then chain the `baseRoute` method to set the base route. Like Laravel's `route` helper, it accepts the route parameters as its second argument:
+```rust [Laravel Rust]
+use inertiaui_modal::{Modal, modal};
+use laravel::inertia::props;
 
-```php
+use crate::models::{Role, User};
+
+pub async fn edit(user: User) -> laravel::Result<Modal> {
+    let roles = Role::all().await?;
+
+    Ok(modal("Users/Edit", props! { roles, user }))
+}
+```
+
+:::
+
+Then chain the `baseRoute` method to set the base route. Like Laravel's `route` helper, it accepts the route parameters as its second argument. On Laravel Rust, the `base_route` method takes the route's handler and its parameters, as the `route!` macro does:
+
+::: code-group
+
+```php [Laravel PHP]
 return Inertia::modal('Users/Edit', ['user' => $user])
     ->baseRoute('users.index');
 ```
 
+```rust [Laravel Rust]
+use inertiaui_modal::{Modal, modal};
+use laravel::inertia::props;
+
+use crate::http::handlers::users;
+use crate::models::User;
+
+pub async fn edit(user: User) -> Modal {
+    modal("Users/Edit", props! { user })
+        .base_route(users::index, ())
+}
+```
+
+:::
+
 To use a URL instead of a named route, you may use the `baseUrl` method:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 return Inertia::modal('Users/Edit', ['user' => $user])
     ->baseUrl('/users');
 ```
+
+```rust [Laravel Rust]
+# use inertiaui_modal::{Modal, modal};
+# use laravel::inertia::props;
+# use crate::models::User;
+pub async fn edit(user: User) -> Modal {
+    modal("Users/Edit", props! { user })
+        .base_url("/users")
+}
+```
+
+:::
 
 ### How the Base URL Is Chosen
 
@@ -37,7 +85,7 @@ The base route only applies to direct visits. A modal you open from a page stays
 
 1. The page the modal opens from, or the page beneath the modals that are already open.
 2. For a visit made by Inertia's router, such as a redirect to a modal route, the page the visit came from.
-3. The URL you passed to `baseRoute` or `baseUrl`.
+3. The URL you passed to `baseRoute` or `baseUrl`, or to `base_route` or `base_url` on Laravel Rust.
 
 A URL from the browser only counts when it's on your app's own origin. The Referer header of a regular browser request, such as a link from another site, never counts as the base URL. A base URL that points to the modal itself is skipped as well.
 
@@ -116,9 +164,11 @@ While a modal URL shows in the address bar, the page beneath it still lives at i
 
 ## Redirecting Back
 
-Requests made while modals are open carry the URL of the page beneath them. Inertia Modal uses it as the previous URL of the request, so `back()` and validation redirects return to the page beneath the modals instead of to the modal URL in the address bar:
+Requests made while modals are open carry the URL of the page beneath them. Inertia Modal uses it as the previous URL of the request, so redirects back and validation redirects return to the page beneath the modals instead of to the modal URL in the address bar:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 
@@ -133,7 +183,36 @@ class UserController
 }
 ```
 
-A previous URL on another origin is ignored.
+```rust [Laravel Rust]
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::User;
+
+#[laravel::input(fills = User)]
+#[validate(authenticated)]
+pub struct UpdateUser {
+    #[validate(required)]
+    pub name: String,
+    #[validate(required, email)]
+    pub email: String,
+}
+
+pub async fn update(
+    mut user: User,
+    Valid(input): Valid<UpdateUser>,
+) -> laravel::Result<Redirect> {
+    update!(user { ..input }).await?;
+
+    Ok(Redirect::back())
+}
+```
+
+:::
+
+A previous URL on another origin is ignored. Your code reads the previous URL as the request's `Referer` header on both backends.
+
+On Laravel Rust, the `HandleModalRequests` middleware that the `ModalServiceProvider` registers does this work. `Redirect::back()` reads the `Referer` header the request arrived with, so the middleware points redirects to that URL at the page beneath the modals once the response is ready. It keeps the query string and the fragment that `with_query` and `with_fragment` add. A redirect built another way to the same URL changes as well.
 
 ## Direct Visits
 

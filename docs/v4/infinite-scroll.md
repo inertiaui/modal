@@ -4,9 +4,11 @@ Like regular Inertia pages, a modal may load a paginated list page by page as th
 
 ## Make a Prop Scrollable
 
-On the server, wrap the paginated data in Inertia's `scroll` method:
+On the server, wrap the paginated data in Inertia's `scroll` method. On Laravel Rust, use the `scroll_with` function, which takes a callback that fetches the page:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Inertia\Inertia;
 
 // $team is the Team model of the route...
@@ -16,6 +18,30 @@ return Inertia::modal('Teams/Members', [
     'members' => Inertia::scroll(fn () => $team->members()->paginate(20)),
 ]);
 ```
+
+```rust [Laravel Rust]
+use inertiaui_modal::{Modal, modal};
+use laravel::inertia::{self, props};
+
+use crate::models::{Member, Team};
+
+pub async fn members(team: Team) -> Modal {
+    let team_id = team.id;
+
+    modal("Teams/Members", props! {
+        team,
+        members => inertia::scroll_with(async move || {
+            Member::query()
+                .filter(Member::team_id.eq(team_id))
+                .order_by(Member::id)
+                .paginate(20)
+                .await
+        }),
+    })
+}
+```
+
+:::
 
 ## `InfiniteScroll` Component
 
