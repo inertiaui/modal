@@ -1,6 +1,6 @@
-import { App, usePage } from '@inertiajs/vue3'
+import { App, resetLayoutProps, setLayoutProps, usePage } from '@inertiajs/vue3'
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createApp, createSSRApp, defineComponent, h, inject, provide, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
@@ -121,6 +121,33 @@ describe('ModalRoot', () => {
         expect(byTestId('default-layout')!.textContent).toBe('All users')
         expect(document.querySelectorAll('[data-testid="modal"]')).toHaveLength(1)
         vueApp.unmount()
+    })
+
+    it('passes the layout props a page sets to its layout', async () => {
+        onTestFinished(resetLayoutProps)
+
+        const Layout = defineComponent({
+            props: { heading: String },
+            setup:
+                (props, { slots }) =>
+                () =>
+                    h('div', { 'data-testid': 'layout' }, [h('h2', props.heading), slots.default?.()]),
+        })
+        const Team = defineComponent({
+            setup() {
+                setLayoutProps({ heading: 'Team' })
+
+                return () => h('p', 'Members')
+            },
+        })
+
+        const team = () =>
+            h(App as Component, { initialPage: page('Team', '/team'), initialComponent: Team, resolveComponent: () => Team, defaultLayout: () => Layout })
+
+        mount(() => h(ModalRoot, null, team), { attachTo: document.body })
+        await flushPromises()
+
+        expect(byTestId('layout')!.textContent).toBe('TeamMembers')
     })
 
     it("throws when it doesn't wrap Inertia's App", () => {

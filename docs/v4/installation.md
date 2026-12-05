@@ -138,7 +138,15 @@ In React, `withModal` finds Inertia's app inside the element you pass it, so the
 
 Modals render next to your pages, inside Inertia's app. Anything you provide around the app, such as the `ThemeProvider` above or a Vue plugin, reaches the modals as well. A provider in a persistent layout doesn't, as the modals render outside the layout.
 
-<!-- TODO(adapter): on Inertia 3.11, setLayoutProps() values don't reach the layouts of pages rendered under withModal in React. Vue should work but is untested. Document the limitation, or the Inertia version that lifts it, once that's settled. -->
+::: warning Layout Props in React
+In React, the values a page passes to Inertia's [`setLayoutProps`](https://inertiajs.com/docs/v3/the-basics/layouts#dynamic-props) function don't reach its layouts while Inertia Modal wraps the app, as Inertia's React adapter only applies them to a page it renders itself. Pass these props with the `layout` property of the page instead, as [static props](https://inertiajs.com/docs/v3/the-basics/layouts#static-props) or [callback props](https://inertiajs.com/docs/v3/the-basics/layouts#callback-props):
+
+```jsx
+Profile.layout = (props) => [Layout, { title: `Profile: ${props.auth.user.name}` }]
+```
+
+The Vue package passes the values of `setLayoutProps` to the layouts as usual.
+:::
 
 The `withApp` option also runs during server-side rendering, so `withModal` covers SSR as well. To mount the app with your own `setup` function instead, use the `ModalRoot` component, as described in [Custom App Mounting](/v4/custom-app-mounting).
 

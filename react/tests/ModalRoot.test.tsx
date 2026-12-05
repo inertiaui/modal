@@ -77,6 +77,27 @@ describe('ModalRoot', () => {
         expect(screen.queryByTestId('default-layout')).toBeNull()
     })
 
+    it('passes the props of a layout callback to the layout, as setLayoutProps() values stay with Inertia', () => {
+        function TitledLayout({ title, children }: { title: string; children?: ReactNode }) {
+            return (
+                <main data-testid="layout">
+                    <h2>{title}</h2>
+                    {children}
+                </main>
+            )
+        }
+
+        function Profile() {
+            return <p>Ann</p>
+        }
+
+        Profile.layout = (props: { name: string }) => [TitledLayout, { title: `Profile: ${props.name}` }]
+
+        render(withModal(app(page('Profile', '/profile', { name: 'Ann' }), Profile)))
+
+        expect(screen.getByTestId('layout').textContent).toBe('Profile: AnnAnn')
+    })
+
     it('renders the skeleton for a modal page that renders as the main page', () => {
         const { unmount } = render(withModal(app(modalPage('EditUser', '/users/1/edit'), EditUser)))
 

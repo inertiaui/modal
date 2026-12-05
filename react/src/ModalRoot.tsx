@@ -38,8 +38,8 @@ import Skeleton from './Skeleton'
 type InertiaAppProps = ComponentProps<typeof App>
 
 type ChildrenOptions = PageRenderOptions & {
-    /** The page as Inertia renders it by default, where the children callback receives it. */
-    renderDefault?: () => ReactNode
+    /** The page as Inertia renders it by default, with the layout props of setLayoutProps(), where the children callback receives it. */
+    renderPage?: () => ReactNode
 }
 
 export interface ModalRootProps {
@@ -78,8 +78,8 @@ export function ModalRoot({ skeleton, loading, children }: ModalRootProps): Reac
                 <>
                     {renderChildren ? (
                         renderChildren(options as Parameters<typeof renderChildren>[0])
-                    ) : options.renderDefault ? (
-                        options.renderDefault()
+                    ) : options.renderPage ? (
+                        options.renderPage()
                     ) : (
                         <InertiaPage options={options} defaultLayout={defaultLayout as DefaultLayout | undefined} />
                     )}

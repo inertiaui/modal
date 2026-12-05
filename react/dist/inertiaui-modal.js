@@ -3837,7 +3837,7 @@ function ModalRoot({ skeleton, loading, children }) {
 		return cloneElement(element, {
 			initialComponent: initialComponentFor(initialPage, initialComponent, resolveSkeleton),
 			resolveComponent: resolveComponent && resolveWithSkeleton(resolveComponent, resolveSkeleton),
-			children: (options) => /* @__PURE__ */ jsxs(Fragment, { children: [renderChildren ? renderChildren(options) : options.renderDefault ? options.renderDefault() : /* @__PURE__ */ jsx(InertiaPage, {
+			children: (options) => /* @__PURE__ */ jsxs(Fragment, { children: [renderChildren ? renderChildren(options) : options.renderPage ? options.renderPage() : /* @__PURE__ */ jsx(InertiaPage, {
 				options,
 				defaultLayout
 			}), /* @__PURE__ */ jsx(ModalStack, { loading: loading ?? getConfig("loading") ?? ModalLoading })] })
