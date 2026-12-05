@@ -1,8 +1,8 @@
 # Installation
 
-Inertia Modal works with Laravel PHP and Laravel Rust, and both use the same Vue and React packages. On Laravel PHP, there are two ways to install it. First, you may install the package with Composer. This package contains the Laravel package as well as the frontend packages, so the frontend package always stays in sync with the backend package. Alternatively, you may install the frontend package separately with npm, but then you manage the versions of the frontend and backend packages yourself.
+Inertia Modal works with Laravel PHP and Laravel Rust, and both use the same Vue and React packages. On Laravel PHP, you may install it in two ways. The Composer package contains the Laravel package as well as the frontend packages, so the frontend package always stays in sync with the backend package. You may also install the frontend package separately with npm, but then you manage the versions of the frontend and backend packages yourself.
 
-On Laravel Rust, you install the crate with [Cargo](#cargo-installation) and the frontend package with [npm](#npm-installation).
+On Laravel Rust, install the crate with [Cargo](#cargo-installation) and the frontend package with [npm](#npm-installation).
 
 ## Composer Installation
 
@@ -66,11 +66,11 @@ Application::configure()
     })
 ```
 
-The provider adds the `HandleModalRequests` middleware to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from npm.
+The provider adds the `HandleModalRequests` middleware to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
 
 ## NPM Installation
 
-You may also install the frontend package separately. On Laravel Rust, this is how you install it:
+On Laravel Rust, or to manage the version of the frontend package yourself on Laravel PHP, install the Vue or React package from npm:
 
 ::: code-group
 
@@ -110,7 +110,7 @@ createInertiaApp({
 
 :::
 
-Your app may already have a `withApp` function, such as one that registers a plugin or wraps the app in a provider. In that case, call `withModal` from it:
+Your app may already have a `withApp` function, such as one that registers a plugin or wraps the app in a provider. To keep it, call `withModal` from that function:
 
 ::: code-group
 

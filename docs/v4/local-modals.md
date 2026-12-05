@@ -34,7 +34,7 @@ export default function Page() {
                 {/* ... */}
             </Modal>
         </div>
-    );
+    )
 }
 ```
 
@@ -48,11 +48,11 @@ visitModal('#confirm-action')
 
 The page must render the `Modal` component before you open it. Opening a name that no rendered `Modal` declares rejects the promise that `visitModal` returns.
 
-Local modals live in the same stack as the modals you open from a URL. They stack on other modals, accept the same [configuration](/v4/configuration) props, run [before-close callbacks](/v4/close-modal#before-close), and may [replace](/v4/nested-stacked-modals#replacing-a-modal) the top modal. The [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works inside them as well, so a child component may close the local modal it's rendered in. The component that declares the `Modal` sits outside the local modal, though, so `useModal` doesn't return it there. Use the slot props or a ref instead. Local modals have no URL, so the `navigate` option doesn't apply to them.
+Local modals live in the same stack as the modals you open from a URL. They stack on other modals, accept the same [configuration](/v4/configuration) props, run [before-close callbacks](/v4/close-modal#before-close), and may [replace](/v4/nested-stacked-modals#replacing-a-modal) the top modal. The [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works inside them as well, so a child component may close the local modal it's rendered in. The component that declares the `Modal` sits outside the local modal, so `useModal` doesn't return it there. Use the slot props or a ref in that component instead. Local modals have no URL, so the `navigate` option doesn't apply to them.
 
 ## Passing Props to Local Modals
 
-You may pass props to a local modal with the `props` option of the `visitModal` function. The modal's slot receives them:
+To pass props to a local modal, you may use the `props` option of the `visitModal` function. The modal's slot receives them:
 
 ::: code-group
 
@@ -106,13 +106,13 @@ export default function Page() {
                 )}
             </Modal>
         </div>
-    );
+    )
 }
 ```
 
 :::
 
-This is useful for a reusable confirmation modal, or to pass data to a local modal without a request to the server.
+Props make a local modal reusable, such as one confirmation modal for every item on the page, and pass data to it without a request to the server.
 
 ## Keeping a Local Modal Mounted
 
@@ -146,7 +146,7 @@ export default function Page() {
                 )}
             </Modal>
         </>
-    );
+    )
 }
 ```
 

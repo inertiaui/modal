@@ -1,6 +1,6 @@
 # Close Modal
 
-Modals and slideovers close in several ways: through the close button, the `Esc` key, a click outside the modal, the browser's Back button, your own code, or an instruction from the server. This page covers each of them, how a modal hands a result back to the code that opened it, how to keep a modal open with a before-close callback or a guard for unsaved changes, and how a modal lets the user know that it stays open.
+Modals and slideovers close in several ways: through the close button, the `Esc` key, a click outside the modal, the browser's Back button, your own code, or an instruction from the server. This page covers each of them. It also covers how a modal hands a result back to the code that opened it, how to keep a modal open with a before-close callback or a guard for unsaved changes, and how a modal lets the user know that it stays open.
 
 ## Closing From the Client
 
@@ -24,7 +24,7 @@ export default function MyModal() {
                 <button type="button" onClick={close}>Close</button>
             )}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -66,7 +66,7 @@ export default function MyModal() {
         <Modal ref={modalRef}>
             {/* ... */}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -98,7 +98,7 @@ export default function ChooseRole() {
                 <button type="button" onClick={() => resolve({ id: 5, name: 'Editor' })}>Use this role</button>
             )}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -134,7 +134,7 @@ export default function EditUser() {
         <ModalLink href="/roles/create" onClose={({ result }) => result && setRoleId(result.id)}>
             Add Role
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -151,7 +151,7 @@ if (result) {
 }
 ```
 
-The `onClose` option of `visitModal` and the `close` event of the `Modal` component receive the same object. The promise resolves once the modal really closes, after the [before-close callbacks](#before-close) let it, so it stays pending while a callback keeps the modal open. The result belongs to the modal you close: the modals stacked on top of it close first, without a result.
+The `onClose` option of `visitModal` and the `close` event of the `Modal` component receive the same object. The promise resolves once the modal closes, after the [before-close callbacks](#before-close) let it, so it stays pending while a callback keeps the modal open. The result belongs to the modal you close. The modals stacked on top of it close first, without a result.
 
 ## Closing From the Server
 
@@ -237,7 +237,7 @@ Redirect::back().close_modals(2)
 
 ### Returning a Result
 
-The `result` argument hands a value back to the opener, like the [`resolve`](#closing-with-a-result) method does in the browser. On Laravel Rust, chain the `close_modal_with` method instead. The result reaches the lowest modal that closes, whose opener stays open, while the modals above it close without one:
+The `result` argument hands a value back to the opener, like the [`resolve`](#closing-with-a-result) method does in the browser. On Laravel Rust, chain the `close_modal_with` method instead. The lowest modal that closes receives the result, and its opener stays open. The modals above it close without one:
 
 ::: code-group
 
@@ -280,7 +280,7 @@ pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
 
 :::
 
-The result may be any value that Inertia can send to the browser, such as an array, a string, or a number. An `Arrayable`, such as a model, becomes an array. Passing `null` closes the modal without a result. On Laravel Rust, the result may be any value that implements `Serialize`, such as a model, and a result that serializes to `null`, such as `None`, closes the modal without one.
+The result may be any value that Inertia can send to the browser, such as an array, a string, or a number. An `Arrayable`, such as a model, becomes an array. Passing `null` closes the modal without a result. On Laravel Rust, the result may be any value that implements `Serialize`, such as a model. A result that serializes to `null`, such as `None`, closes the modal without one.
 
 To close several modals with a result, pass both `levels` and `result`, or `all: true` and `result` to close every modal. On Laravel Rust, chain the `close_modals_with` method with the number and the result, or the `close_all_modals_with` method with the result:
 
@@ -399,13 +399,13 @@ export default function CreateRole() {
         <Modal>
             {/* ... */}
         </Modal>
-    );
+    )
 }
 ```
 
 :::
 
-The `onBeforeClose` method returns a function that removes the callback again, which React's `useEffect` calls before the effect runs again and when the component unmounts. The effect runs again whenever the form or the modal changes, which only swaps the callback for a new one. See [Effects in React](/v4/modal-props#effects-in-react) for effects that reload the modal. The callback may also return a promise, such as the one of the [`confirm`](/v4/confirm-dialogs) function. The modal then waits for the promise before it closes, and stays open once it resolves to `false`.
+The `onBeforeClose` method returns a function that removes the callback again, which React's `useEffect` calls before the effect runs again and when the component unmounts. The effect runs again whenever the form or the modal changes, and each run only swaps the callback for a new one. See [Effects in React](/v4/modal-props#effects-in-react) for effects that reload the modal. The callback may also return a promise, such as the one of the [`confirm`](/v4/confirm-dialogs) function. The modal then waits for the promise before it closes, and stays open once it resolves to `false`.
 
 The page that opens the modal may pass a callback as well, with the `before-close` prop of the `ModalLink` component, or `beforeClose` in React:
 
@@ -425,7 +425,7 @@ export default function EditUser() {
         <ModalLink href="/roles/create" beforeClose={({ reason }) => reason !== 'outside'}>
             Add Role
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -444,8 +444,8 @@ visitModal('/roles/create', {
 A form with unsaved changes may get lost in more ways than closing the modal: a reload, closing the tab, a visit to another page, or the browser's Back button. The `guard` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function protects the changes from all of them. It takes a function that tells whether there are unsaved changes, and while that function returns `true`:
 
 - Closing the modal asks the user first, in a [confirm dialog](/v4/confirm-dialogs), for every [close reason](#close-reasons) that may keep it open.
-- A visit to another page asks the user first. When the user stays, the visit is canceled, and when they confirm, it starts again.
-- The Back and Forward buttons ask the user first. When the user stays, the browser returns to the modal's history entry.
+- A visit to another page asks the user first. The visit is canceled once the user stays, and starts again once they confirm.
+- The Back and Forward buttons ask the user first. The browser returns to the modal's history entry once the user stays.
 - A reload, or closing the tab, shows the browser's own confirmation.
 
 ::: code-group
@@ -482,7 +482,7 @@ export default function CreateRole() {
         <Modal>
             {/* ... */}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -527,7 +527,7 @@ The `reason` of the event is one of the following values:
 | `programmatic` | Your code called the `close` or `resolve` method. |
 | `error` | The request of an [instant modal](/v4/basic-usage#instant-modals) failed. |
 
-A visit to another page, and the Back and Forward buttons, ask the callbacks before they leave the modal, with the `navigation` or `back` reason and `cancelable` set to `true`. A callback that keeps the modal open cancels the visit, or returns the browser to the modal's history entry. Once the visit lands, or the browser restored the history entry, the modals close and the callbacks run again with `cancelable` set to `false`. A visit that submits data, such as a form, doesn't ask, as its redirect may lead back to the page beneath the modals. A visit with Inertia's router or `Link` component asks as well when it opens another modal route, so open nested modals with `ModalLink` or `visitModal`.
+A visit to another page, and the Back and Forward buttons, ask the callbacks before they leave the modal, with the `navigation` or `back` reason and `cancelable` set to `true`. A callback that keeps the modal open cancels the visit, or returns the browser to the modal's history entry. Once the visit lands, or the browser restored the history entry, the modals close and the callbacks run again with `cancelable` set to `false`. A visit with a method other than `GET`, such as a form submission, doesn't ask, as its redirect may lead back to the page beneath the modals. A visit with Inertia's router or `Link` component asks as well when it opens another modal route, so open nested modals with `ModalLink` or `visitModal`.
 
 A modal always closes for the `server`, `replace`, and `error` reasons, when a modal request redirects to a page that isn't a modal, and when the component that declares a local modal unmounts. The `cancelable` flag is `false` for them, and calling `cancel` has no effect. The callbacks still run, so you may use them to clean up.
 
@@ -535,7 +535,7 @@ Closing a modal asks the modals stacked on it first, with the same reason. A chi
 
 ## Prevented Closes
 
-A modal may stay open when the user presses the `Esc` key, clicks outside it, or [swipes it away](/v4/configuration#swipe-to-close): the [`closeExplicitly`](/v4/configuration#close-explicitly), [`closeOnEscape`](/v4/configuration#close-on-escape), and [`closeOnClickOutside`](/v4/configuration#close-on-click-outside) options turn them off, and a [before-close callback](#before-close) may cancel the close. So the user sees that the modal stays open on purpose, its panel then pulses briefly, like the static backdrop of a Bootstrap modal. A swiped panel springs back first.
+A modal may stay open when the user presses the `Esc` key, clicks outside it, or [swipes it away](/v4/configuration#swipe-to-close). The [`closeExplicitly`](/v4/configuration#close-explicitly), [`closeOnEscape`](/v4/configuration#close-on-escape), and [`closeOnClickOutside`](/v4/configuration#close-on-click-outside) options turn these off, and a [before-close callback](#before-close) may cancel the close. The panel then pulses briefly, like the static backdrop of a Bootstrap modal, so the user sees that the modal stays open on purpose. A swiped panel springs back first.
 
 The modal also emits a `close-prevented` event, which you may listen to on the `ModalLink`, `Modal`, and `HeadlessModal` components, such as to explain why the modal stays open:
 
@@ -563,7 +563,7 @@ export default function EditUser() {
         >
             Add Role
         </ModalLink>
-    );
+    )
 }
 ```
 

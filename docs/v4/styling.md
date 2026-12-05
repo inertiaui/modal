@@ -50,7 +50,7 @@ The backdrop, shadow, and padding of the theme already match the kits. The focus
 
 ## Theming
 
-The theme follows the Inertia UI convention of Tailwind theme variables, prefixed with `iui-modal`. This part covers dark mode, the tokens, and the widths.
+The theme follows the Inertia UI convention of Tailwind theme variables, prefixed with `iui-modal`. This part covers dark mode, the tokens, the widths, and the heights of slideovers and sheets.
 
 ### Dark Mode
 
@@ -161,7 +161,9 @@ A modal fades in and scales up from 95% over 200 ms, like the Dialog of the star
 | `--iui-modal-slideover-easing` | `cubic-bezier(0.32, 0.72, 0, 1)` | The easing of a slideover |
 | `--iui-modal-backdrop-duration` | `150ms` | How long the backdrop takes to fade in and out |
 
-The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the easing any CSS easing function. Inertia Modal reads them each time a modal opens or closes, so you may override them like the tokens. It reads the modal and slideover variables from the panel, so you may also set those on a wrapper element, or for one modal in its [panel classes](/v4/configuration#panel-classes), such as `[--iui-modal-duration:300ms]`. The backdrop, which all modals share, reads its duration from its own element. For example, to shorten the animation of modals and give slideovers the timing of the Sheet of the starter kits:
+The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the easings take any CSS easing function. Inertia Modal reads them each time a modal opens or closes, so you may override them like the tokens. It reads the modal and slideover variables from the panel, so you may also set those on a wrapper element, or for one modal in its [panel classes](/v4/configuration#panel-classes), such as `[--iui-modal-duration:300ms]`. The backdrop, which all modals share, reads its duration from its own element.
+
+For example, to shorten the animation of modals and give slideovers the timing of the Sheet of the starter kits:
 
 ```css
 :root {
@@ -172,9 +174,9 @@ The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the e
 }
 ```
 
-A [bottom sheet](/v4/configuration#sheet-below) slides in and out like a slideover at the bottom. When the user [swipes](/v4/configuration#swipe-to-close) a panel away, it leaves from where the finger let go, as fast as the swipe and at most as long as `--iui-modal-slideover-duration-out`, with the easing of `--iui-modal-stack-easing`. A panel that stays open springs back the same way.
+A [bottom sheet](/v4/configuration#sheet-below) slides in and out like a slideover at the bottom. A panel the user [swipes](/v4/configuration#swipe-to-close) away leaves from where the finger let go, as fast as the swipe and at most as long as `--iui-modal-slideover-duration-out`, with the easing of `--iui-modal-stack-easing`. A panel that stays open springs back the same way.
 
-When the `Esc` key, a click outside, or a swipe doesn't close a modal, its panel pulses for 300 ms, scaling up by 2% and back. See [Prevented Closes](/v4/close-modal#styling-the-pulse) to style it yourself.
+A panel pulses for 300 ms, scaling up by 2% and back, once the `Esc` key, a click outside, or a swipe doesn't close its modal. See [Prevented Closes](/v4/close-modal#styling-the-pulse) to style it yourself.
 
 Modals and the backdrop sit at a z-index of 50. For users who prefer reduced motion, modals open and close without animations, the panel doesn't pulse, and the modals beneath the top one take their [stacked look](#stacked-modals) at once.
 
@@ -222,7 +224,7 @@ The panel of each modal has a `data-stack` attribute with its stack style. While
 | `--iui-modal-stack-depth` | The number of modals open on top of it, `0` for the top modal |
 | `--iui-modal-stack-offset` | How much further than the peek a cascading panel moves, so its edge clears a larger modal in front of it |
 
-With these, you may write a stack style of your own. Pass its name to the [`stack`](/v4/configuration#stack) prop or option, and style it in your CSS. The panel already transitions its `translate`, `scale`, `filter`, and `opacity`:
+With these, you may write a stack style of your own. Pass its name to the [`stack`](/v4/configuration#stack) prop or option, and style it in your CSS. The panel already transitions its `translate`, `scale`, `filter`, `opacity`, and `border-radius`:
 
 ```css
 .im-modal-content[data-stack='aside'][data-stack-depth] {
@@ -231,7 +233,7 @@ With these, you may write a stack style of your own. Pass its name to the [`stac
 }
 ```
 
-Modals use the `im-modal-content` class and slideovers the `im-slideover-content` class, so a style for both selects both.
+Modals use the `im-modal-content` class and slideovers use the `im-slideover-content` class, so a style for both selects both classes.
 
 ## Available Classes
 
@@ -264,6 +266,7 @@ The elements of a modal have their own class names, so you may target them in yo
 | `im-close-button` | The close button |
 | `im-modal-portal` | The element in the dialog that [popovers and dropdowns](/v4/basic-usage#popovers-and-dropdowns) may render into |
 | `im-backdrop` | The backdrop behind the modals |
+| `im-loading` | The pulsing lines of the default [loading panel](/v4/configuration#loading-panel) |
 | `im-skeleton` | The default [skeleton](/v4/base-route-url#skeleton) beneath a modal you open with its URL |
 
 The dialog element has `data-inertiaui-modal-id` and `data-inertiaui-modal-index` attributes. While the modal has a title or description, its `aria-labelledby` and `aria-describedby` attributes point to them. The `<div>` dialog has a `role` attribute with the modal's [role](/v4/configuration#role), and the native `<dialog>` has one for `alertdialog` only. The panel has a `data-position` attribute with the modal's [position](/v4/configuration#position), which the default slideover classes use to put the border on the inner side, such as `data-[position=left]:border-r`, and the `data-stack` and `data-stack-depth` attributes of [stacked modals](#stacked-modals). Its `data-inertiaui-modal-entered` attribute turns `true` once the enter animation has finished, and it has a `data-close-prevented` attribute while it [pulses](/v4/close-modal#styling-the-pulse). While the modal shows as a [bottom sheet](/v4/configuration#sheet-below), the panel has a `data-sheet` attribute and its `data-position` is `bottom`, and while the user [swipes](/v4/configuration#swipe-to-close) it, it has a `data-swiping` attribute. The panel and the backdrop have a `data-state` attribute, `open` or `closed`, as described in [Animation Hooks](#animation-hooks).

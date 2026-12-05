@@ -1,6 +1,6 @@
 # Confirm and Alert Dialogs
 
-Inertia Modal ships two functions that ask the user something in a dialog: `confirm` returns a promise that resolves to `true` or `false`, and `alert` returns a promise that resolves once the user dismisses it. The dialog looks like the AlertDialog of the Laravel starter kits, follows your [theme](/v4/styling), and opens on top of any open modals. Unlike the browser's own `window.confirm`, it doesn't block the page while it waits.
+Inertia Modal ships two functions that ask the user something in a dialog. The `confirm` function returns a promise that resolves to `true` or `false`, and the `alert` function returns a promise that resolves once the user dismisses it. The dialog looks like the AlertDialog of the Laravel starter kits, follows your [theme](/v4/styling), and opens on top of any open modals. Unlike the browser's own `window.confirm`, it doesn't block the page while it waits.
 
 ## Confirm
 
@@ -42,7 +42,7 @@ export default function DeleteUser({ user }) {
         <button type="button" onClick={deleteUser}>
             Delete
         </button>
-    );
+    )
 }
 ```
 
@@ -100,7 +100,7 @@ await alert({
 
 ## Confirming Before a Modal Opens
 
-The `confirm` prop of the `ModalLink` component asks before the modal opens. It takes a title, or an object with the same options as the `confirm` function. When the user cancels, the modal stays closed and the link sends no request:
+To ask before a modal opens, you may pass the `confirm` prop to the `ModalLink` component. It takes a title, or an object with the same options as the `confirm` function. Once the user cancels, the modal stays closed and the link sends no request:
 
 ::: code-group
 
@@ -134,7 +134,7 @@ export default function Imports() {
                 Start Over
             </ModalLink>
         </>
-    );
+    )
 }
 ```
 
@@ -144,7 +144,7 @@ The prop works for [local modals](/v4/local-modals) as well.
 
 ## Unsaved Changes
 
-A [guard](/v4/close-modal#unsaved-changes) for unsaved changes asks with the same dialog, with the message of the guard as its title. When the user goes Back, the address bar already shows the previous page while the dialog asks, and returns to the modal's URL once the user stays. To ask with the browser's own dialog instead, or with a dialog of your own, set the `confirm` option of the [configuration](/v4/configuration#confirming-unsaved-changes):
+A [guard](/v4/close-modal#unsaved-changes) for unsaved changes asks with the same dialog, with the message of the guard as its title. After the user goes Back, the address bar already shows the previous page while the dialog asks, and returns to the modal's URL once the user stays. To ask with the browser's own dialog instead, or with a dialog of your own, set the `confirm` option of the [configuration](/v4/configuration#confirming-unsaved-changes):
 
 ```js
 putConfig('confirm', (message) => window.confirm(message))
@@ -168,7 +168,7 @@ The options of a single dialog take precedence over the configuration.
 
 The dialog is a modal with the `alertdialog` [role](/v4/configuration#role), named and described by its title and description, and without a close button. Focus starts on the cancel button of a confirm dialog, the safe choice, and on the only button of an alert.
 
-It always opens as a modal of the `lg` width, never as a slideover or fullscreen, and the `Esc` key and outside clicks always close it, whatever the configuration says. It takes the other options from the [configuration](/v4/configuration) of modals, such as the position and the panel classes. The confirm button uses the foreground and surface tokens of the theme, and the destructive button the `--color-iui-modal-destructive` token, as listed in [Theme Tokens](/v4/styling#theme-tokens).
+It always opens as a modal of the `lg` width, never as a slideover, a fullscreen modal, or a sheet. The `Esc` key and outside clicks always close it, whatever the configuration says. It takes the other options from the [configuration](/v4/configuration) of modals, such as the position and the panel classes. The confirm button uses the foreground and surface tokens of the theme, and the destructive button uses the `--color-iui-modal-destructive` token, as listed in [Theme Tokens](/v4/styling#theme-tokens).
 
 To show something else, such as a form or a list, open a component of your own with the `visitModal` function, as described in [Opening a Component](/v4/basic-usage#opening-a-component). The `confirm` and `alert` functions open their dialog in the same way, and resolve with the [result](/v4/close-modal#closing-with-a-result) it closes with.
 

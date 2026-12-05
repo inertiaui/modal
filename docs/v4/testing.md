@@ -170,7 +170,7 @@ app.post("/roles")
 
 :::
 
-When you pass [`levels`](/v4/close-modal#closing-from-the-server) or a [`result`](/v4/close-modal#returning-a-result), the value is an array instead. It holds the number of `levels` to close, or `'all' => true` for every modal, and the `result` when there is one. To assert a single part of the instruction, such as the result, you may use dot notation. The `flash` assertion of Laravel Rust reads the same paths:
+To close more than one [level](/v4/close-modal#closing-from-the-server), or with a [`result`](/v4/close-modal#returning-a-result), the value is an array instead. It holds the number of `levels` to close, or `'all' => true` for every modal, and the `result` when there is one. To assert a single part of the instruction, such as the result, you may use dot notation. The `flash` assertion of Laravel Rust reads the same paths:
 
 ::: code-group
 

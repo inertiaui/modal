@@ -1,8 +1,8 @@
 # Lazy Props
 
-Lazy props delay the evaluation of a prop, so the modal doesn't receive it when it first opens. This follows the same concept as [Inertia's lazy data evaluation](https://inertiajs.com/docs/v3/data-props/partial-reloads#lazy-data-evaluation): the data only loads once you ask for it.
+Lazy props delay the evaluation of a prop, so the modal doesn't receive it when it first opens. They work like [Inertia's lazy data evaluation](https://inertiajs.com/docs/v3/data-props/partial-reloads#lazy-data-evaluation), so the data only loads once you ask for it.
 
-To make a prop lazy, use Inertia's `optional` method and pass a callback that returns the data:
+To make a prop lazy, use Inertia's `optional` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::optional` function:
 
 ::: code-group
 
@@ -40,7 +40,7 @@ pub async fn show(team: Team) -> Modal {
 
 :::
 
-On the frontend, load the lazy prop with the `reload` method. See [Reload Props](/v4/reload-props) for everything `reload` accepts:
+On the frontend, load the lazy prop with the `reload` method:
 
 ::: code-group
 
@@ -80,10 +80,10 @@ export default function Show({ team, members }) {
                 </>
             )}
         </Modal>
-    );
+    )
 }
 ```
 
 :::
 
-To load a lazy prop once part of the modal scrolls into view, see [Load When Visible](/v4/load-when-visible).
+See [Reload Props](/v4/reload-props) for everything the `reload` method accepts. To load a lazy prop once part of the modal scrolls into view, see [Load When Visible](/v4/load-when-visible).

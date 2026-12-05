@@ -28,13 +28,14 @@ On Laravel Rust, it requires:
 
 ## Frontend
 
-- Tailwind CSS 4.3+
+The Vue and React packages require Tailwind CSS 4.3 or later, and the Inertia adapter of their framework:
+
 - **React**: React 19+ with `@inertiajs/react` 3.11+
 - **Vue**: Vue 3.4+ with `@inertiajs/vue3` 3.11+
 
 ## TypeScript Support
 
-Both the React and Vue packages include TypeScript type definitions, and ship as ES modules only. You may import the types from the packages:
+Both the React and Vue packages include TypeScript type definitions. They ship as ES modules only. You may import the types from the packages:
 
 ::: code-group
 

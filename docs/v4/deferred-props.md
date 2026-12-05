@@ -4,7 +4,7 @@ Like regular Inertia pages, a modal may defer a prop, so it loads after the moda
 
 ## Make a Prop Deferred
 
-Deferring modal props works the same as [deferring page props](https://inertiajs.com/docs/v3/data-props/deferred-props) in Inertia. Use the `defer` method and pass a callback that returns the data:
+Deferring modal props works the same as [deferring page props](https://inertiajs.com/docs/v3/data-props/deferred-props) in Inertia. Use the `defer` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::defer` function:
 
 ::: code-group
 
@@ -42,7 +42,7 @@ pub async fn show(invoice: Invoice) -> Modal {
 
 :::
 
-Once the modal opens, Inertia Modal requests its deferred props from the modal's URL. Props in the same group load together, with one request per group, as on a regular page:
+Once the modal opens, Inertia Modal requests its deferred props from the modal's URL. Props in the same group load together, with one request per group, as on a regular page. To put props in a group, pass its name as the second argument of `defer`, or chain the `group` method on Laravel Rust:
 
 ::: code-group
 
@@ -133,7 +133,7 @@ export default function Show({ invoice, lines }) {
                 <InvoiceLines lines={lines} />
             </Deferred>
         </Modal>
-    );
+    )
 }
 ```
 

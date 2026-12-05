@@ -59,7 +59,7 @@ export default function CreateUserModal() {
                 {/* Form fields */}
             </form>
         </Modal>
-    );
+    )
 }
 ```
 
@@ -93,7 +93,7 @@ export default function CreateUserModal() {
         <Modal onClose={() => doSomething()}>
             {/* ... */}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -127,7 +127,7 @@ export default function EditUserModal() {
                 {/* Form fields */}
             </form>
         </Modal>
-    );
+    )
 }
 ```
 
@@ -169,11 +169,11 @@ export default function EditUserModal() {
 
 :::
 
-`ModalTitle` renders an `h2`, and `ModalDescription` a `p` in the muted color of the `--color-iui-modal-muted-foreground` token. You may pass classes and other attributes to both. Each modal has one title and one description. They also work inside a [`HeadlessModal`](/v4/headless-mode#title-and-description).
+`ModalTitle` renders an `h2`, and `ModalDescription` renders a `p` in the muted color of the `--color-iui-modal-muted-foreground` token. You may pass classes and other attributes to both. Each modal has one title and one description. Both components also work inside a [`HeadlessModal`](/v4/headless-mode#title-and-description).
 
 ### Header and Footer
 
-By default, the screen around a modal scrolls, so a long form pushes its buttons below the fold. To keep the header and the buttons in view, set the [`scroll`](/v4/configuration#scroll) prop to `inside` and pass the content of the header and footer separately. The modal then stays within the screen, and only the body between the header and footer scrolls. In Vue, use the `header` and `footer` slots. In React, use the `header` and `footer` props:
+By default, the screen around a modal scrolls, so a long form pushes its buttons out of view. To keep the header and the buttons in view, set the [`scroll`](/v4/configuration#scroll) prop to `inside` and pass the content of the header and footer separately. The modal then stays within the screen, and only the body between the header and footer scrolls. In Vue, use the `header` and `footer` slots. In React, use the `header` and `footer` props:
 
 ::: code-group
 
@@ -235,7 +235,7 @@ The footer sits outside the form, so the example gives the form an `id` and poin
 
 The `header` and `footer` slots receive the same props as the default slot. In React, the `header` and `footer` props accept an element or a function that receives the render props. The header looks like the DialogHeader of the starter kits and the footer like the DialogFooter, or like the SheetHeader and SheetFooter in a slideover. The `title` and `description` props render in the same header, above the `header` slot.
 
-Slideovers scroll inside by default, so their header and footer stay in view without the `scroll` prop. You may use the header and footer with `scroll` set to `outside` too, such as for their look alone. The `ModalHeader` and `ModalFooter` components render the same look anywhere in the default slot, but they scroll along with the body.
+Slideovers scroll inside by default, so their header and footer stay in view without the `scroll` prop. You may also use the header and footer with `scroll` set to `outside`, such as for their look alone. The `ModalHeader` and `ModalFooter` components render the same look anywhere in the default slot, but they scroll along with the body.
 
 ### Popovers and Dropdowns
 
@@ -297,7 +297,7 @@ Some components render outside the modal's panel on their own, such as the toast
 
 ## `ModalLink` Component
 
-The `ModalLink` component works like Inertia's [built-in `Link` component](https://inertiajs.com/links), but opens the linked route in a modal. It renders an anchor tag (`<a>`) with the given `href`:
+The `ModalLink` component works like Inertia's [built-in `Link` component](https://inertiajs.com/links), but opens the linked route in a modal. It renders an `<a>` element with the given `href`:
 
 ::: code-group
 
@@ -315,7 +315,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -351,7 +351,7 @@ export default function UserIndex() {
         >
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -377,7 +377,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" headers={{ 'X-Header': 'Value' }}>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -403,7 +403,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" as="button">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -461,7 +461,7 @@ export default function UserIndex() {
                 Create User
             </ModalLink>
         </>
-    );
+    )
 }
 ```
 
@@ -487,7 +487,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" prefetch="hover" cacheFor="1m">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -511,7 +511,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" prefetch="hover" cacheFor={['30s', '5m']}>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -537,7 +537,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" prefetch="hover" cacheTags="users">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -599,7 +599,7 @@ export default function UserIndex() {
         >
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -625,7 +625,7 @@ export default function UserIndex() {
         <ModalLink href="/users/create" progress={{ delay: 500 }}>
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -635,7 +635,7 @@ Passing `false` hides the progress bar for the link. To change the default for e
 
 ### Loading State
 
-The `ModalLink` component has a `loading` slot prop that you may use to show a loading state while the modal is being fetched:
+To show a loading state while the modal request runs, you may use the `loading` slot prop of the `ModalLink` component:
 
 ::: code-group
 
@@ -655,7 +655,7 @@ export default function UserIndex() {
                 <span>{loading ? 'Loading...' : 'Create User'}</span>
             )}
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -681,13 +681,13 @@ export default function UserIndex() {
         <ModalLink href="/users/create" instant maxWidth="2xl">
             Create User
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
-While it loads, the modal only knows the props of the `ModalLink`, not the ones the page's `Modal` component declares. Set the size and type on the link, such as `max-width` or `slideover`, so the loading panel already has the size of the page that replaces it. The loading panel replaces the progress bar, unless you pass the `progress` prop yourself.
+While it loads, the modal only knows the props of the `ModalLink`, not the ones the page's `Modal` component declares. Set the size and type on the link, such as `max-width` or `slideover`, so the loading panel already has the size of the page that replaces it. The loading panel takes the place of the progress bar, unless you pass the `progress` prop yourself.
 
 To open an instant modal from options you build on the server, as described in [Server-Side Configuration](/v4/configuration#server-side-configuration), chain the `instant` method to a `ModalVisit`:
 
@@ -712,7 +712,7 @@ let visit = ModalVisit::new()
 
 :::
 
-The user may close the loading panel like any modal, and the page that arrives later is then left out. When the request fails, the modal closes with the `error` [close reason](/v4/close-modal#close-reasons). When the server responds with a page that isn't a modal, such as the login page after the session expired, the modal closes and the page renders as usual. In both cases, the `error` event fires.
+The user may close the loading panel like any modal, and the page that arrives later is then left out. A failed request closes the modal with the `error` [close reason](/v4/close-modal#close-reasons). A response with a page that isn't a modal, such as the login page after the session expired, closes the modal and renders the page as usual. In both cases, the `error` event fires.
 
 The loading panel shows a few pulsing lines in the styled modal. To show something else, see [Loading Panel](/v4/configuration#loading-panel) in the configuration. A [`HeadlessModal`](/v4/headless-mode#loading-state) receives a `loading` slot prop instead.
 
@@ -750,7 +750,7 @@ export default function UserIndex() {
         >
             {/* ... */}
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -774,13 +774,13 @@ export default function UserIndex() {
         <ModalLink href="/users/create" onError={() => errorToast('Whoops! Something went wrong.')}>
             {/* ... */}
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
-Then there are the `after-enter`, `close`, and `after-leave` events. The `after-enter` event fires once the modal has finished its enter animation, the `close` event fires when the modal closes, and the `after-leave` event fires after the modal has been removed from the DOM. The `close` event receives the `reason` and the `result` the modal closed with, so a modal may [hand a value back](/v4/close-modal#closing-with-a-result) to the page or the modal that opened it. The `close-prevented` event fires when the `Esc` key or a click outside didn't close the modal, as described in [Prevented Closes](/v4/close-modal#prevented-closes):
+The `after-enter` event fires once the modal has finished its enter animation, the `close` event fires when the modal closes, and the `after-leave` event fires after the modal has been removed from the DOM. The `close` event receives the `reason` and the `result` the modal closed with, so a modal may [hand a value back](/v4/close-modal#closing-with-a-result) to the page or the modal that opened it. The `close-prevented` event fires when the `Esc` key or a click outside didn't close the modal, as described in [Prevented Closes](/v4/close-modal#prevented-closes):
 
 ::: code-group
 
@@ -798,7 +798,7 @@ export default function ReportIndex() {
         <ModalLink href="/reports/sales" onAfterEnter={() => drawChart()}>
             {/* ... */}
         </ModalLink>
-    );
+    )
 }
 ```
 
@@ -841,7 +841,7 @@ export default function UserIndex() {
 
     return (
         <button onClick={createUserModal}>Create User</button>
-    );
+    )
 }
 ```
 
@@ -891,7 +891,7 @@ export default function ConfirmDelete({ name }) {
                 </>
             )}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -910,7 +910,7 @@ if (result) {
 }
 ```
 
-A component modal stacks on other modals, may [replace](/v4/nested-stacked-modals#replacing-a-modal) the top modal, runs [before-close callbacks](/v4/close-modal#before-close), and emits events like a modal from a URL. It renders inside Inertia's app, so it reaches the providers and plugins around the app, and the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works in the components inside it. It has no URL, so the `navigate` option and the request options don't apply to it.
+A component modal stacks on other modals, may [replace](/v4/nested-stacked-modals#replacing-a-modal) the top modal, runs [before-close callbacks](/v4/close-modal#before-close), and emits events like a modal from a URL. It renders inside Inertia's app, so it reaches the providers and plugins around the app. The [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works in the components inside it. A component modal has no URL, so the `navigate` option and the request options don't apply to it.
 
 The `visitModal` function accepts an object of options as its second argument:
 
@@ -953,11 +953,11 @@ const modal = await visitModal('/users/create')
 modal.on('userCreated', (user) => console.log(user))
 ```
 
-Its `closed` property is a promise that resolves once the modal closes, with the `reason` and the `result` it closed with. See [Closing With a Result](/v4/close-modal#closing-with-a-result). An [instant modal](#instant-modals) resolves to the modal once its page shows. When the user closes it before that, the promise resolves to the closed modal.
+Its `closed` property is a promise that resolves once the modal closes, with the `reason` and the `result` it closed with. See [Closing With a Result](/v4/close-modal#closing-with-a-result) for more. For an [instant modal](#instant-modals), `visitModal` resolves to the modal once its page shows, or to the closed modal once the user closes it before that.
 
 ### Non-Modal Responses
 
-A modal route may return `Inertia::render` instead of `Inertia::modal`. Its page still opens as a modal, without a [base route](/v4/base-route-url) for direct visits. When the server redirects a modal request to another page, such as the login page after the session expired, Inertia Modal renders that page as a regular page instead, and the promise that `visitModal` returns rejects. Error responses go through Inertia's own error handling, like a regular visit.
+A modal route may return `Inertia::render` instead of `Inertia::modal`. Its page still opens as a modal, without a [base route](/v4/base-route-url) for direct visits. A modal request that the server redirects to another page, such as the login page after the session expired, renders that page as a regular page instead, and the promise that `visitModal` returns rejects. Error responses go through Inertia's own error handling, like a regular visit.
 
 ### Prefetching Programmatically
 

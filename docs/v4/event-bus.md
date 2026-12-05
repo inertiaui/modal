@@ -1,6 +1,6 @@
 # Event Bus
 
-Sometimes a modal needs to tell the page that opened it about something, such as a record it created. The `Modal` component provides an `emit` slot prop for this. Like [emitting events in Vue](https://vuejs.org/guide/components/events), it takes an event name and a payload:
+Sometimes a modal needs to tell the page that opened it about something, such as a record it created. To send an event to that page, you may use the `emit` slot prop of the `Modal` component. Like [emitting events in Vue](https://vuejs.org/guide/components/events), it takes an event name and a payload:
 
 ::: code-group
 
@@ -24,7 +24,7 @@ export default function MyModal() {
                 </button>
             )}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -66,7 +66,7 @@ export default function MyModal() {
         <Modal ref={modalRef}>
             {/* ... */}
         </Modal>
-    );
+    )
 }
 ```
 
@@ -91,22 +91,22 @@ The page that opened the modal listens to its events on the `ModalLink` componen
 ```jsx [React]
 export default function MyPage() {
     function handleIncrease(amount) {
-        console.log(`Increase by ${amount}`);
+        console.log(`Increase by ${amount}`)
     }
 
     return (
         <ModalLink href="/counter" onIncreaseBy={handleIncrease}>
             Open Counter
         </ModalLink>
-    );
+    )
 }
 ```
 
 :::
 
-Event names are matched in kebab case, so `emit('increaseBy')` reaches both an `increaseBy` and an `increase-by` listener. Listeners named like a standard DOM event, such as `@change` or `onChange`, stay on the link's element and don't receive modal events, so give your modal events other names.
+Inertia Modal matches event names in kebab case, so `emit('increaseBy')` reaches both an `increaseBy` and an `increase-by` listener. Listeners named like a standard DOM event, such as `@change` or `onChange`, stay on the link's element and don't receive modal events, so give your modal events other names.
 
-To add listeners to a modal you [open programmatically](/v4/basic-usage#programmatic-usage), use the `listeners` option:
+To add listeners to a modal you [open programmatically](/v4/basic-usage#programmatic-usage), pass them in the `listeners` option:
 
 ```js
 visitModal('/counter', {
@@ -126,7 +126,7 @@ const modal = await visitModal('/counter')
 const stopListening = modal.on('increaseBy', (amount) => console.log(amount))
 ```
 
-The listeners of a modal are removed once it has closed and left the screen.
+Inertia Modal removes the listeners of a modal once it has closed and left the screen.
 
 ## Nested / Stacked Modals
 
