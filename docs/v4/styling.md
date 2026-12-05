@@ -199,9 +199,9 @@ While another modal is open on top of a modal, the modal beneath takes its [stac
 | Variable | Default | Description |
 | --- | --- | --- |
 | `--iui-modal-stack-scale` | `0.05` | How much a cascading modal shrinks per level |
-| `--iui-modal-stack-peek` | `1rem` | How far the edge of a cascading modal shows past the modal in front |
+| `--iui-modal-stack-peek` | `1rem` | How far the edge of a cascading or dimmed modal shows past the modal in front |
 | `--iui-modal-stack-shade` | `0.08` | How much a cascading modal darkens per level |
-| `--iui-modal-stack-dim` | `0.8` | How much the `dim` style darkens a modal |
+| `--iui-modal-stack-dim` | `0.5` | How much the `dim` style darkens a modal |
 | `--iui-modal-stack-blur` | `4px` | The blur of the `blur` style |
 | `--iui-modal-stack-duration` | `400ms` | How long a modal takes to change to its stacked look and back |
 | `--iui-modal-stack-easing` | `cubic-bezier(0.32, 0.72, 0, 1)` | The easing of a modal as it changes to its stacked look and back |
@@ -222,7 +222,7 @@ The panel of each modal has a `data-stack` attribute with its stack style. While
 | Variable | Value |
 | --- | --- |
 | `--iui-modal-stack-depth` | The number of modals open on top of it, `0` for the top modal |
-| `--iui-modal-stack-offset` | How much further than the peek a cascading panel moves, so its edge clears a larger modal in front of it |
+| `--iui-modal-stack-offset` | How much further than the peek a cascading or dimmed panel moves, so its edge clears a larger modal in front of it |
 
 With these, you may write a stack style of your own. Pass its name to the [`stack`](/v4/configuration#stack) prop or option, and style it in your CSS. The panel already transitions its `translate`, `scale`, `filter`, `opacity`, and `border-radius`:
 

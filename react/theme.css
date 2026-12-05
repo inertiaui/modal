@@ -56,7 +56,7 @@
         --iui-modal-stack-scale: 0.05;
         --iui-modal-stack-peek: 1rem;
         --iui-modal-stack-shade: 0.08;
-        --iui-modal-stack-dim: 0.8;
+        --iui-modal-stack-dim: 0.5;
         --iui-modal-stack-blur: 4px;
         --iui-modal-stack-duration: 400ms;
         --iui-modal-stack-easing: cubic-bezier(0.32, 0.72, 0, 1);
@@ -107,7 +107,7 @@
  * the modal. While other modals are open above it, the panel also has
  * data-stack-depth, how many. The dialog measures the panels and sets
  * --iui-modal-stack-depth and --iui-modal-stack-offset on each one, how much
- * further than its peek a cascading panel moves so its edge clears the panels
+ * further than its peek a cascading or dimmed panel moves so its edge clears the panels
  * in front of it on the same side.
  */
 @layer components {
@@ -161,32 +161,33 @@
         opacity: clamp(0, 3 - var(--iui-modal-stack-depth), 1);
     }
 
-    .im-modal-content[data-stack='cascade'][data-stack-depth] {
+    .im-modal-content:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
         translate: 0 calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)));
     }
 
-    .im-modal-content[data-position='top'][data-stack='cascade'][data-stack-depth] {
+    .im-modal-content[data-position='top']:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
         translate: 0 calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth));
     }
 
-    .im-slideover-content[data-stack='cascade'][data-stack-depth] {
+    .im-slideover-content:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
         translate: calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth))) 0;
         /* Rounded once a full level deep, and flatter as a swipe of the one above brings it back */
         border-radius: calc(var(--radius-iui-modal) * min(1, var(--iui-modal-stack-depth)));
     }
 
-    .im-slideover-content[data-position='left'][data-stack='cascade'][data-stack-depth] {
+    .im-slideover-content[data-position='left']:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
         translate: calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)) 0;
     }
 
-    .im-slideover-content[data-position='top'][data-stack='cascade'][data-stack-depth] {
+    .im-slideover-content[data-position='top']:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
         translate: 0 calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth));
     }
 
-    .im-slideover-content[data-position='bottom'][data-stack='cascade'][data-stack-depth] {
+    .im-slideover-content[data-position='bottom']:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
         translate: 0 calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)));
     }
 
+    /* A dimmed panel moves back like a cascading one, without shrinking, so it shows behind the panel in front */
     :is(.im-modal-content, .im-slideover-content)[data-stack='dim'][data-stack-depth] {
         filter: brightness(calc(1 - var(--iui-modal-stack-dim)));
     }

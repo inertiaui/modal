@@ -559,7 +559,7 @@ export default function UserIndex() {
 
 The `stack` prop sets how a modal looks while another modal is open on top of it. The default is `cascade`: the modal shrinks a little and moves up, so its top edge shows above the modal in front, even when that modal is as large as it is. A slideover moves away from its edge instead, so one at the `bottom` moves up and one at the `top` moves down, and a modal at the `top` position moves down. Each level deeper shrinks it a little further, and modals three or more levels deep fade out.
 
-The other styles are `dim`, which darkens the modal beneath where it is, `hide`, which hides it until the modal on top closes, and `blur`, the blur of Inertia Modal 3.x:
+The other styles are `dim`, `hide`, and `blur`. The `dim` style darkens the modal beneath and moves it like `cascade` does, without shrinking it, so its edge still shows past the modal in front. The `hide` style hides the modal beneath until the modal on top closes, and `blur` blurs it, like Inertia Modal 3.x did:
 
 ::: code-group
 

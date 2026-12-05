@@ -96,6 +96,27 @@ it('moves a slideover beneath another away from its inner edge', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+it('moves a dimmed modal back without shrinking it, so its top edge shows above the modal in front', function (string $type, string $side) {
+    $page = visit('/stack-styles')
+        ->click("[data-testid='open-{$type}-dim']")
+        ->assertPresent(waitForModalSelector())
+        ->click('Invite member')
+        ->assertPresent(waitForModalSelector(1));
+
+    [$team, $invite] = stackedPanels($page);
+
+    // The invite modal is as wide as the team modal and taller, so without the move it would cover it
+    expect($team['depth'])->toBe('1')
+        ->and($team['scale'])->toBe('none')
+        ->and($team['filter'])->toBe('brightness(0.5)')
+        ->and($invite[$side] - $team[$side])->toEqualWithDelta(16, 1);
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'modal' => ['modal', 'top'],
+    'slideover' => ['slideover', 'left'],
+]);
+
 it('dims, hides, or blurs the modal beneath with the other stack styles', function (string $style, string $property, string $value) {
     $page = visit('/stack-styles')
         ->click("[data-testid='open-modal-{$style}']")
@@ -116,7 +137,7 @@ it('dims, hides, or blurs the modal beneath with the other stack styles', functi
 
     $page->assertNoJavaScriptErrors();
 })->with([
-    'dim' => ['dim', 'filter', 'brightness(0.2)'],
+    'dim' => ['dim', 'filter', 'brightness(0.5)'],
     'hide' => ['hide', 'opacity', '0'],
     'blur' => ['blur', 'filter', 'blur(4px)'],
 ]);
