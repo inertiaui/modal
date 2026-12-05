@@ -391,18 +391,60 @@ export default function CreateRole() {
 
 A validation error redirects back to the page beneath the modals as well, which keeps every modal open and shows the error in the form. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more.
 
-To hand the created role back to the parent modal, pass it as the `result`:
+To hand the created role back to the parent modal, pass it as the `result`. On Laravel Rust, chain the `close_modal_with` method instead:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 $role = Role::create($request->validated());
 
 return back()->closeModal(result: ['id' => $role->id, 'name' => $role->name]);
 ```
 
+```rust [Laravel Rust]
+# use inertiaui_modal::CloseModal;
+# use laravel::model::create;
+# use laravel::prelude::*;
+# use serde_json::json;
+# use crate::models::Role;
+# #[laravel::input(fills = Role)]
+# #[validate(authenticated)]
+# pub struct NewRole {
+#     #[validate(required)]
+#     pub name: String,
+# }
+# pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
+let role = create!(Role { ..input }).await?;
+
+Ok(Redirect::back().close_modal_with(json!({ "id": role.id, "name": role.name })))
+# }
+```
+
+:::
+
 ### Closing Several Levels
 
-A form in the third modal of a stack may finish the work of the second one as well, such as a role picker inside an invite modal. To close both, pass the number of modals to close as `levels`. The modals beneath them stay open, and the result goes to the lowest modal that closes, so the modal that opened it receives the result:
+A form in the third modal of a stack may finish the work of the second one as well, such as a role picker inside an invite modal. To close both, pass the number of modals to close as `levels`. On Laravel Rust, chain the `close_modals_with` method with the number and the result. The modals beneath them stay open, and the result goes to the lowest modal that closes, so the modal that opened it receives the result:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
+// $role is the Role the form created...
+
 return back()->closeModal(levels: 2, result: ['id' => $role->id]);
 ```
+
+```rust [Laravel Rust]
+# use inertiaui_modal::CloseModal;
+# use laravel::http::Redirect;
+# use laravel::model::create;
+# use serde_json::json;
+# let role = create!(crate::models::Role { name: "Editor" }).await?;
+// role is the Role the form created...
+
+# let _: Redirect =
+Redirect::back().close_modals_with(2, json!({ "id": role.id }))
+# ;
+```
+
+:::
