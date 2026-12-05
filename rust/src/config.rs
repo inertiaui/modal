@@ -75,6 +75,9 @@ pub struct ModalConfig {
     close_button: Option<bool>,
     close_explicitly: Option<bool>,
     close_on_click_outside: Option<bool>,
+    close_on_escape: Option<bool>,
+    initial_focus: Option<String>,
+    final_focus: Option<String>,
     blocking: Option<bool>,
     max_width: Option<String>,
     padding_classes: Option<String>,
@@ -119,6 +122,25 @@ impl ModalConfig {
     /// Whether a click outside the modal closes it.
     pub fn close_on_click_outside(mut self, close: bool) -> Self {
         self.close_on_click_outside = Some(close);
+        self
+    }
+
+    /// Whether the `Esc` key closes the modal. [`close_explicitly`](Self::close_explicitly) wins
+    /// over it.
+    pub fn close_on_escape(mut self, close: bool) -> Self {
+        self.close_on_escape = Some(close);
+        self
+    }
+
+    /// Set the CSS selector of the element in the modal to focus once it opens.
+    pub fn initial_focus(mut self, selector: impl Into<String>) -> Self {
+        self.initial_focus = Some(selector.into());
+        self
+    }
+
+    /// Set the CSS selector of the element on the page to focus once the modal closes.
+    pub fn final_focus(mut self, selector: impl Into<String>) -> Self {
+        self.final_focus = Some(selector.into());
         self
     }
 
@@ -222,6 +244,9 @@ impl Serialize for ModalConfig {
             close_button: Option<bool>,
             close_explicitly: Option<bool>,
             close_on_click_outside: Option<bool>,
+            close_on_escape: Option<bool>,
+            initial_focus: Option<&'a str>,
+            final_focus: Option<&'a str>,
             blocking: Option<bool>,
             max_width: Option<&'a str>,
             padding_classes: Option<&'a str>,
@@ -239,6 +264,9 @@ impl Serialize for ModalConfig {
             close_button: self.close_button,
             close_explicitly: self.close_explicitly,
             close_on_click_outside: self.close_on_click_outside,
+            close_on_escape: self.close_on_escape,
+            initial_focus: self.initial_focus.as_deref(),
+            final_focus: self.final_focus.as_deref(),
             blocking: self.blocking,
             max_width: self.max_width.as_deref(),
             padding_classes: self.padding_classes.as_deref(),

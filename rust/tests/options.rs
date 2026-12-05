@@ -43,6 +43,13 @@ fn options(name: &str) -> Value {
         "a slideover that scrolls outside" => {
             json!(ModalConfig::new().slideover().scroll(ModalScroll::Outside))
         }
+        "a modal with Escape turned off and focus targets" => json!(
+            ModalConfig::new()
+                .modal()
+                .close_on_escape(false)
+                .initial_focus("#email")
+                .final_focus(r#"[data-row="5"] .edit"#)
+        ),
         "a visit with every frontend default" => json!(ModalVisit::new()),
         "a visit with every option" => json!(
             ModalVisit::new()
@@ -82,7 +89,7 @@ fn options_match_the_shared_fixtures() {
         "../../demo-app/tests/Fixtures/modal-options.json"
     ))
     .unwrap();
-    assert_eq!(fixtures.len(), 16);
+    assert_eq!(fixtures.len(), 17);
 
     for fixture in fixtures {
         let name = fixture["name"].as_str().unwrap();
@@ -103,7 +110,7 @@ fn the_options_keep_the_order_of_laravel_php() {
 
     assert_eq!(
         config,
-        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null}"#
+        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null}"#
     );
 }
 

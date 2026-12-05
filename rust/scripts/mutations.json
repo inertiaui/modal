@@ -20,8 +20,8 @@
     {
         "name": "a backslash in the path is allowed",
         "file": "src/base_url.rs",
-        "old": "if url.split(['?', '#']).next().unwrap_or_default().contains('\\\\') {",
-        "new": "if false && url.split(['?', '#']).next().unwrap_or_default().contains('\\\\') {"
+        "old": "        .contains('\\\\')\n    {\n        return None;",
+        "new": "        .contains('\\\\')\n        && false\n    {\n        return None;"
     },
     {
         "name": "a URL that points to the modal itself counts",
@@ -136,5 +136,29 @@
         "file": "src/config.rs",
         "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n        }",
         "new": "            scroll: Option<ModalScroll>,\n            role: Option<ModalRole>,\n        }"
+    },
+    {
+        "name": "Escape is left on",
+        "file": "src/config.rs",
+        "old": "close_on_escape: self.close_on_escape,",
+        "new": "close_on_escape: None,"
+    },
+    {
+        "name": "the initial focus is dropped",
+        "file": "src/config.rs",
+        "old": "initial_focus: self.initial_focus.as_deref(),",
+        "new": "initial_focus: None,"
+    },
+    {
+        "name": "the final focus targets the initial focus",
+        "file": "src/config.rs",
+        "old": "final_focus: self.final_focus.as_deref(),",
+        "new": "final_focus: self.initial_focus.as_deref(),"
+    },
+    {
+        "name": "the focus targets come after blocking",
+        "file": "src/config.rs",
+        "old": "            initial_focus: Option<&'a str>,\n            final_focus: Option<&'a str>,\n            blocking: Option<bool>,",
+        "new": "            blocking: Option<bool>,\n            initial_focus: Option<&'a str>,\n            final_focus: Option<&'a str>,"
     }
 ]
