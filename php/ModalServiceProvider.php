@@ -26,29 +26,34 @@ class ModalServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->registerModalMacro();
+        $this->registerCloseModalMacros();
+        $this->useBaseUrlAsPreviousUrl();
+        $this->registerTestingMacros();
+    }
+
+    /**
+     * Register the Inertia::modal() macro, which renders a page as a modal.
+     */
+    protected function registerModalMacro(): void
+    {
         // Inertia::modal('Users/Edit', ['user' => $user])
         ResponseFactory::macro('modal', fn ($component, $props = []): Modal => new Modal($component, $props));
+    }
 
-        // Flash the instruction to close the top modals, or all of them, with the result the lowest of them closes with
-        $flashClose = static function (bool $all, int $levels, mixed $result): void {
-            if ($levels < 1) {
-                throw new InvalidArgumentException("Closing modals needs at least one level, {$levels} given.");
-            }
-
-            if ($result === null && ($all || $levels === 1)) {
-                Inertia::flash(ModalServiceProvider::FLASH_CLOSE, $all ? 'all' : 'top');
-
-                return;
-            }
-
-            Inertia::flash(ModalServiceProvider::FLASH_CLOSE, [
-                ...($all ? ['all' => true] : ['levels' => $levels]),
-                ...($result === null ? [] : ['result' => $result instanceof Arrayable ? $result->toArray() : $result]),
-            ]);
-        };
+    /**
+     * Register the closeModal() macros of redirects and the Inertia response factory.
+     */
+    protected function registerCloseModalMacros(): void
+    {
+        $flashClose = $this->flashCloseInstruction(...);
 
         // Close modals after the redirect, e.g. return back()->closeModal(result: ['id' => $role->id])
-        RedirectResponse::macro('closeModal', function (bool $all = false, int $levels = 1, mixed $result = null) use ($flashClose): RedirectResponse {
+        RedirectResponse::macro('closeModal', function (
+            bool $all = false,
+            int $levels = 1,
+            mixed $result = null,
+        ) use ($flashClose): RedirectResponse {
             /** @var RedirectResponse $this */
             $flashClose($all, $levels, $result);
 
@@ -56,12 +61,38 @@ class ModalServiceProvider extends ServiceProvider
         });
 
         // Close modals from any response, e.g. Inertia::closeModal(levels: 2)
-        ResponseFactory::macro('closeModal', function (bool $all = false, int $levels = 1, mixed $result = null) use ($flashClose): void {
+        ResponseFactory::macro('closeModal', function (
+            bool $all = false,
+            int $levels = 1,
+            mixed $result = null,
+        ) use ($flashClose): void {
             $flashClose($all, $levels, $result);
         });
+    }
 
-        $this->useBaseUrlAsPreviousUrl();
-        $this->registerTestingMacros();
+    /**
+     * Flash the instruction to close the top modals, or all of them, with the result
+     * that the lowest of the closed modals returns to the page or modal beneath it.
+     */
+    protected function flashCloseInstruction(bool $all, int $levels, mixed $result): void
+    {
+        if ($levels < 1) {
+            throw new InvalidArgumentException("Closing modals needs at least one level, {$levels} given.");
+        }
+
+        if ($result === null && ($all || $levels === 1)) {
+            Inertia::flash(self::FLASH_CLOSE, $all ? 'all' : 'top');
+
+            return;
+        }
+
+        $instruction = $all ? ['all' => true] : ['levels' => $levels];
+
+        if ($result !== null) {
+            $instruction['result'] = $result instanceof Arrayable ? $result->toArray() : $result;
+        }
+
+        Inertia::flash(self::FLASH_CLOSE, $instruction);
     }
 
     /**
