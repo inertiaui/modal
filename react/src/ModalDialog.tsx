@@ -238,7 +238,13 @@ export default function ModalDialog({ modal: view, config, title, description, h
                     return visible ? undefined : afterModalsAbove(modal)
                 }
 
-                const { keyframes, duration, easing } = motion(panelRef.current ?? wrapper, configRef.current.slideover, configRef.current.position, visible)
+                const { keyframes, duration, easing } = motion(
+                    panelRef.current ?? wrapper,
+                    configRef.current.slideover,
+                    configRef.current.position,
+                    visible,
+                    modal.getParentModal() !== null,
+                )
                 const animation = animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
 
                 if (!visible) {

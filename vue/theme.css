@@ -58,6 +58,7 @@
         --iui-modal-stack-dim: 0.8;
         --iui-modal-stack-blur: 4px;
         --iui-modal-stack-duration: 400ms;
+        --iui-modal-stack-easing: cubic-bezier(0.32, 0.72, 0, 1);
 
         /* How long modals, slideovers, and the backdrop take to move in and out, and their easing */
         --iui-modal-duration: 200ms;
@@ -109,7 +110,17 @@
     .im-slideover-content {
         transition-property: translate, scale, filter, opacity;
         transition-duration: var(--iui-modal-stack-duration);
-        transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+        transition-timing-function: var(--iui-modal-stack-easing);
+    }
+
+    /* A slideover beneath moves in step with the slideover that slides in above it, and back as that one slides out */
+    .im-slideover-content {
+        transition-duration: var(--iui-modal-slideover-duration-out);
+        transition-timing-function: var(--iui-modal-slideover-easing);
+    }
+
+    .im-slideover-content[data-stack-depth] {
+        transition-duration: var(--iui-modal-slideover-duration-in);
     }
 
     /* A cascading panel scales toward its free edge: the top of a modal, the bottom of one at the top, and the inner edge of a slideover */

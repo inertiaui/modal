@@ -104,7 +104,13 @@ async function transition(visible: boolean): Promise<void> {
         cancelAnimations(wrapper)
 
         if (!prefersReducedMotion() && !quiet) {
-            const { keyframes, duration, easing } = motion(panelEl.value ?? wrapper, slideover.value, config.value.position, visible)
+            const { keyframes, duration, easing } = motion(
+                panelEl.value ?? wrapper,
+                slideover.value,
+                config.value.position,
+                visible,
+                modal.getParentModal() !== null,
+            )
 
             // Leave no transform behind once it's in, as that would trap fixed elements in the panel
             await animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })

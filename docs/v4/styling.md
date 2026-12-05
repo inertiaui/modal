@@ -177,7 +177,7 @@ To run code once a modal has finished its enter animation, such as drawing a cha
 
 ## Stacked Modals
 
-While another modal is open on top of a modal, the modal beneath takes its [stack style](/v4/configuration#stack). By default, it cascades: it shrinks and moves until its edge shows past the modal in front. The theme draws the styles with the following variables:
+While another modal is open on top of a modal, the modal beneath takes its [stack style](/v4/configuration#stack). By default, it cascades: it shrinks and moves until its edge shows past the modal in front. A modal that opens on top of another rises into place with the same duration and easing, and turns opaque early, so the panels don't show through each other. A slideover beneath another slideover moves in step with it, with the durations and easing of the slideovers. The theme draws the styles with the following variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -187,6 +187,7 @@ While another modal is open on top of a modal, the modal beneath takes its [stac
 | `--iui-modal-stack-dim` | `0.8` | How much the `dim` style darkens a modal |
 | `--iui-modal-stack-blur` | `4px` | The blur of the `blur` style |
 | `--iui-modal-stack-duration` | `400ms` | How long a modal takes to change to its stacked look and back |
+| `--iui-modal-stack-easing` | `cubic-bezier(0.32, 0.72, 0, 1)` | The easing of a modal as it changes to its stacked look and back |
 
 You may override them like the tokens, such as for a tighter cascade:
 

@@ -64,4 +64,24 @@ describe('motion', () => {
         expect(from('bottom')).toEqual([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }])
         expect(motion(panel, true, 'bottom', false).keyframes).toEqual([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }])
     })
+
+    it('moves a modal above another with the stack, opaque for most of the way in and out', () => {
+        const panel = element()
+        const opacityAt = (keyframes: Keyframe[], offset: number) => keyframes.find((keyframe) => keyframe.offset === offset)?.opacity
+
+        const opening = motion(panel, false, 'center', true, true)
+        const closing = motion(panel, false, 'center', false, true)
+
+        expect([opening.duration, opening.easing]).toEqual([400, 'cubic-bezier(0.32, 0.72, 0, 1)'])
+        expect(opening.keyframes[0]).toEqual({ opacity: 0, transform: 'translateY(1rem) scale(0.97)' })
+        expect(opacityAt(opening.keyframes, 0.3)).toBe(1)
+        expect(opacityAt(closing.keyframes, 0.35)).toBe(0)
+        expect(motion(panel, false, 'top', true, true).keyframes[0]).toEqual({ opacity: 0, transform: 'translateY(-1rem) scale(0.97)' })
+
+        // A slideover slides from its side, also above another modal
+        expect(motion(panel, true, 'right', true, true).keyframes).toEqual(motion(panel, true, 'right', true).keyframes)
+
+        const tokens = element('--iui-modal-stack-duration: 250ms; --iui-modal-stack-easing: linear;')
+        expect([motion(tokens, false, 'center', true, true).duration, motion(tokens, false, 'center', true, true).easing]).toEqual([250, 'linear'])
+    })
 })

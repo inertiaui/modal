@@ -1923,6 +1923,10 @@ function snapshotOf(page) {
 //#endregion
 //#region ../common/motion.ts
 /**
+* The easing of the stack, which front-loads the motion and settles softly.
+*/
+var stackEasing = "cubic-bezier(0.32, 0.72, 0, 1)";
+/**
 * Where a slideover comes in from, by its position.
 */
 var slideFrom = {
@@ -1936,9 +1940,49 @@ var slideFrom = {
 * out: the modal fades and zooms from 0.95, and the slideover slides in from
 * its side. The duration and easing come from the motion tokens of the theme
 * on the panel, with the defaults of the starter kits when they're missing.
+*
+* A modal that opens or closes above another open modal moves with the stack
+* instead, in step with the modal beneath as it takes its stacked look and
+* back: it rises into place and turns opaque early, and it fades out early as
+* it leaves, so the panels don't show through each other.
 */
-function motion(panel, slideover, position, show) {
+function motion(panel, slideover, position, show, stacked = false) {
 	const style = getComputedStyle(panel);
+	if (stacked && !slideover) {
+		const shown = "translateY(0) scale(1)";
+		const hidden = `translateY(${position === "top" ? "-1rem" : "1rem"}) scale(0.97)`;
+		return {
+			keyframes: show ? [
+				{
+					opacity: 0,
+					transform: hidden
+				},
+				{
+					opacity: 1,
+					offset: .3
+				},
+				{
+					opacity: 1,
+					transform: shown
+				}
+			] : [
+				{
+					opacity: 1,
+					transform: shown
+				},
+				{
+					opacity: 0,
+					offset: .35
+				},
+				{
+					opacity: 0,
+					transform: hidden
+				}
+			],
+			duration: durationToken(style, "--iui-modal-stack-duration", 400),
+			easing: style.getPropertyValue("--iui-modal-stack-easing").trim() || stackEasing
+		};
+	}
 	const [from, to] = slideFrom[position] ?? slideFrom.right;
 	const hidden = slideover ? { transform: from } : {
 		opacity: 0,
@@ -2865,7 +2909,7 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 				if (visible) modal.afterEnter();
 				return visible ? void 0 : afterModalsAbove(modal);
 			}
-			const { keyframes, duration, easing } = motion(panelRef.current ?? wrapper, configRef.current.slideover, configRef.current.position, visible);
+			const { keyframes, duration, easing } = motion(panelRef.current ?? wrapper, configRef.current.slideover, configRef.current.position, visible, modal.getParentModal() !== null);
 			const animation = animate(wrapper, keyframes, {
 				duration,
 				easing,
