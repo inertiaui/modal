@@ -86,10 +86,12 @@ beforeEach(() => {
     responses.length = 0
 })
 
-afterEach(() => {
+afterEach(async () => {
     cleanup()
     act(() => stack.reset())
     flushPrefetchedModals()
     resetConfig()
     vi.clearAllMocks()
+    // The document element lets go of data-inertiaui-modal-open a task later
+    await new Promise((resolve) => setTimeout(resolve))
 })
