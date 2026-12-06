@@ -1039,6 +1039,16 @@
         }
     },
     {
+        "name": "a configured http URL without a host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "http:/dashboard",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        }
+    },
+    {
         "name": "a configured relative path",
         "request": "http://localhost/users/1/edit",
         "inertia": true,
@@ -1093,7 +1103,7 @@
             "baseUrl": "/configured",
             "previousUrl": null
         },
-        "knownDifference": "Laravel PHP maps international hosts with IDNA before it compares origins. Laravel Rust compares hosts as they are written, and browsers send them in ASCII.",
+        "knownDifference": "Laravel PHP maps international hosts with IDNA before it compares origins. Laravel Rust and Laravel Go compare hosts as they are written, and browsers send them in ASCII.",
         "laravelPhp": {
             "baseUrl": "/dashboard",
             "previousUrl": "http://localhost/dashboard"
@@ -1141,7 +1151,7 @@
             "baseUrl": null,
             "previousUrl": null
         },
-        "knownDifference": "Laravel PHP keeps a configured URL with an empty host as it is, as it keeps a configured URL on another origin. Laravel Rust skips it.",
+        "knownDifference": "Laravel PHP keeps a configured URL with an empty host as it is, as it keeps a configured URL on another origin. Laravel Rust and Laravel Go skip it.",
         "laravelPhp": {
             "baseUrl": "///users",
             "previousUrl": null
