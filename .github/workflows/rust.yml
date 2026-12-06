@@ -153,7 +153,7 @@ jobs:
               env:
                   LARAVEL_RUST: ${{ matrix.laravel-rust }}
               run: |
-                  version=$(cd "$RUNNER_TEMP" && cargo info "laravel-rust@$LARAVEL_RUST" | sed -n 's/^version: \([^ ]*\).*/\1/p')
+                  version=$(cd "$RUNNER_TEMP" && cargo info --color never "laravel-rust@$LARAVEL_RUST" | sed -n 's/^version: \([^ ]*\).*/\1/p')
                   test -n "$version"
                   echo "Testing laravel-rust $version"
                   (cd rust && cargo update -p laravel-rust --precise "$version")
