@@ -127,6 +127,7 @@ Route::post('/data', fn () => inertia('Data', [
 
 // Test redirect()->back() behavior (for issue #153)
 Route::post('/test-redirect-back', function () {
+    logger()->info('test-redirect-back', ['referer' => request()->headers->get('referer'), 'base' => request()->header('X-InertiaUI-Modal-Base-Url'), 'modal' => request()->header('X-InertiaUI-Modal'), 'previous' => session()->get('_previous.url')]);
     session()->flash('message', 'Redirect back worked correctly!');
 
     return back();
