@@ -1860,6 +1860,7 @@ function onPopstate(event) {
 		preserveState: true,
 		rememberedState: target.rememberedState ?? {}
 	});
+	if (expectingBack) return;
 	if (snapshot) reconcile(snapshot);
 	else {
 		stack.closeAll("back", { force: true });

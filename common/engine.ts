@@ -865,6 +865,12 @@ function onPopstate(event: PopStateEvent): void {
         rememberedState: target.rememberedState ?? {},
     } as Parameters<typeof inertia.router.replace>[0])
 
+    if (expectingBack) {
+        // The engine went back over the entries of modals that already closed, so the modals
+        // still open stay, such as a modal without an entry that replaced a navigate modal
+        return
+    }
+
     if (snapshot) {
         reconcile(snapshot)
     } else {

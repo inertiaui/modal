@@ -303,6 +303,25 @@ describe('the modal engine', () => {
         expect(window.history.state.page.rememberedState).toEqual({ filters: 'active' })
     })
 
+    it('keeps a modal that replaced a navigate modal open when going back over the history entry of the replaced one', async () => {
+        const { engine, stack, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Wizard/Two', '/wizard/2', '/users'))
+        respondWith(modalPage('Wizard/One', '/wizard/1', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+
+        await engine.visitModal('/wizard/2', { navigate: true })
+        await flush()
+        const first = await engine.visitModal('/wizard/1', { replace: true })
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(-1)
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page: page('Users/Index', '/users') } }))
+        await flush()
+
+        expect(first.isOpen).toBe(true)
+        expect(stack.modals).toEqual([first])
+    })
+
     it('leaves the elements of a modal config out of its history entry, which the browser cannot clone', async () => {
         const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
