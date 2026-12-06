@@ -122,6 +122,29 @@ export function backdropMotion(backdrop: Element, show: boolean): Motion {
 }
 
 /**
+ * Resolve once the leaving element can't be seen anymore, or its motion
+ * finished. A modal that leaves above another fades out early, and its
+ * dialog shouldn't keep the modal beneath inert for the rest of the motion.
+ */
+export function untilHidden(element: Element, finished: Promise<unknown>): Promise<unknown> {
+    let frame = 0
+
+    const hidden = new Promise<void>((resolve) => {
+        const check = () => {
+            if (getComputedStyle(element).opacity === '0') {
+                resolve()
+            } else {
+                frame = requestAnimationFrame(check)
+            }
+        }
+
+        frame = requestAnimationFrame(check)
+    })
+
+    return Promise.race([finished, hidden]).finally(() => cancelAnimationFrame(frame))
+}
+
+/**
  * A duration token in milliseconds, such as 200ms or 0.2s.
  */
 function durationToken(style: CSSStyleDeclaration, name: string, fallback: number): number {

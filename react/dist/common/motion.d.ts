@@ -42,3 +42,9 @@ export declare function towardEdge(edge: string, distance: number | `${number}%`
  * fades out from where it is, such as from where a swipe faded it to.
  */
 export declare function backdropMotion(backdrop: Element, show: boolean): Motion;
+/**
+ * Resolve once the leaving element can't be seen anymore, or its motion
+ * finished. A modal that leaves above another fades out early, and its
+ * dialog shouldn't keep the modal beneath inert for the rest of the motion.
+ */
+export declare function untilHidden(element: Element, finished: Promise<unknown>): Promise<unknown>;

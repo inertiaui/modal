@@ -40,6 +40,7 @@ import {
     swipeEdge,
     swipeExit,
     trackPanel,
+    untilHidden,
 } from '../../common'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
@@ -145,7 +146,9 @@ async function transition(visible: boolean): Promise<void> {
                 swiped ?? motion(panelEl.value ?? wrapper, spans.value, position.value, visible, modal.getParentModal() !== null)
 
             // Leave no transform behind once it's in, as that would trap fixed elements in the panel
-            await animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
+            const animation = animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
+
+            await (visible ? animation : untilHidden(wrapper, animation))
         }
     }
 

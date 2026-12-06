@@ -1195,10 +1195,17 @@ function focusAfterLeave(modal, target) {
 		handedFocus.set(beneath, elements);
 		return () => {};
 	}
-	return () => elements.some((element) => {
-		element.focus({ preventScroll: true });
-		return document.activeElement === element;
-	});
+	return () => {
+		const restored = document.activeElement;
+		elements.some((element) => {
+			element.focus({ preventScroll: true });
+			return document.activeElement === element;
+		});
+		if (restored === document.activeElement && (restored instanceof HTMLInputElement || restored instanceof HTMLTextAreaElement || restored instanceof HTMLElement && restored.isContentEditable)) {
+			restored.blur();
+			restored.focus({ preventScroll: true });
+		}
+	};
 }
 var blockingModals = /* @__PURE__ */ new Set();
 var unsubscribe$1 = null;
@@ -2222,6 +2229,22 @@ function backdropMotion(backdrop, show) {
 		duration: durationToken(style, "--iui-modal-backdrop-duration", 150),
 		easing: "ease"
 	};
+}
+/**
+* Resolve once the leaving element can't be seen anymore, or its motion
+* finished. A modal that leaves above another fades out early, and its
+* dialog shouldn't keep the modal beneath inert for the rest of the motion.
+*/
+function untilHidden(element, finished) {
+	let frame = 0;
+	const hidden = new Promise((resolve) => {
+		const check = () => {
+			if (getComputedStyle(element).opacity === "0") resolve();
+			else frame = requestAnimationFrame(check);
+		};
+		frame = requestAnimationFrame(check);
+	});
+	return Promise.race([finished, hidden]).finally(() => cancelAnimationFrame(frame));
 }
 /**
 * A duration token in milliseconds, such as 200ms or 0.2s.
@@ -3632,11 +3655,12 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 				cancelAnimations(wrapper);
 				if (!prefersReducedMotion() && !quiet) {
 					const { keyframes, duration, easing } = swiped ?? motion(panelEl.value ?? wrapper, spans.value, position.value, visible, modal.getParentModal() !== null);
-					await animate(wrapper, keyframes, {
+					const animation = animate(wrapper, keyframes, {
 						duration,
 						easing,
 						fill: visible ? "none" : "forwards"
 					});
+					await (visible ? animation : untilHidden(wrapper, animation));
 				}
 			}
 			quiet = false;
