@@ -1,6 +1,6 @@
 # Custom App Mounting
 
-The `withModal` function from the [Inertia.js configuration](/v4/installation#inertia-js-configuration) covers most apps. To mount the app with your own `setup` function instead, wrap Inertia's `App` in the `ModalRoot` component. `ModalRoot` renders the modal stack next to your pages, and renders the [skeleton](/v4/base-route-url#skeleton) beneath a modal that opens on a [direct visit](/v4/base-route-url#direct-visits). It reads the initial page from the `App`, so it needs no props of its own. `ModalRoot` throws an error when it finds no `App` among its children.
+The `withModal` function from the [Inertia.js configuration](/installation#inertia-js-configuration) covers most apps. To mount the app with your own `setup` function instead, wrap Inertia's `App` in the `ModalRoot` component. `ModalRoot` renders the modal stack next to your pages, and renders the [skeleton](/base-route-url#skeleton) beneath a modal that opens on a [direct visit](/base-route-url#direct-visits). It reads the initial page from the `App`, so it needs no props of its own. `ModalRoot` throws an error when it finds no `App` among its children.
 
 ## Vue
 
@@ -44,7 +44,7 @@ createInertiaApp({
 
 ## Skeleton
 
-To use another [skeleton](/v4/base-route-url#skeleton) than the one from the configuration, pass a component to the `skeleton` prop of `ModalRoot`:
+To use another [skeleton](/base-route-url#skeleton) than the one from the configuration, pass a component to the `skeleton` prop of `ModalRoot`:
 
 ::: code-group
 

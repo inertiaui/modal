@@ -6,7 +6,7 @@
 <a name="upgrade-4.0"></a>
 ## Upgrading To 4.0 From 3.x
 
-Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `ModalLink`, `Modal`, `HeadlessModal`, `visitModal`, `useModal`, `Inertia::modal`, `baseRoute`, and `baseUrl` work as before. Most changes are about the app setup, the styling, and how modals behave on direct visits, in the browser history, and after form submissions. The [upgrade guide in the documentation](https://inertiaui.com/inertia-modal/docs/v4/upgrade-guide) has the same steps.
+Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `ModalLink`, `Modal`, `HeadlessModal`, `visitModal`, `useModal`, `Inertia::modal`, `baseRoute`, and `baseUrl` work as before. Most changes are about the app setup, the styling, and how modals behave on direct visits, in the browser history, and after form submissions. The [upgrade guide in the documentation](https://inertiaui.com/inertia-modal/docs/upgrade-guide) has the same steps.
 
 #### High Impact Changes
 
@@ -81,7 +81,7 @@ createInertiaApp({
 })
 ```
 
-Apps that call `renderApp` or render `ModalRoot` in their own `setup` function may switch to `withApp: withModal` as well. To keep the `setup` function, wrap the app in `ModalRoot` instead, as described in [Custom App Mounting](https://inertiaui.com/inertia-modal/docs/v4/custom-app-mounting). The `withApp` option also runs during server-side rendering, so `withModal` covers SSR too.
+Apps that call `renderApp` or render `ModalRoot` in their own `setup` function may switch to `withApp: withModal` as well. To keep the `setup` function, wrap the app in `ModalRoot` instead, as described in [Custom App Mounting](https://inertiaui.com/inertia-modal/docs/custom-app-mounting). The `withApp` option also runs during server-side rendering, so `withModal` covers SSR too.
 
 <a name="tailwind-and-styling"></a>
 ### Tailwind and Styling
@@ -103,7 +103,7 @@ Modals and slideovers now look like the Dialog and Sheet of the Laravel starter 
 @import '@inertiaui/modal-vue/shadcn.css';
 ```
 
-Styles you wrote for 3.x may need an update. The colors, radius, shadow, padding, and widths now come from `--*-iui-modal-*` tokens, which you may override in your CSS. The `im-*` class names of 3.x remain. All modals now share one `im-backdrop` element, also with the native dialog, whose own `::backdrop` stays transparent. To change the backdrop, set the `--color-iui-modal-backdrop` token instead of styling `dialog.im-dialog::backdrop`. See [Styling](https://inertiaui.com/inertia-modal/docs/v4/styling) for the tokens and the class names you may target.
+Styles you wrote for 3.x may need an update. The colors, radius, shadow, padding, and widths now come from `--*-iui-modal-*` tokens, which you may override in your CSS. The `im-*` class names of 3.x remain. All modals now share one `im-backdrop` element, also with the native dialog, whose own `::backdrop` stays transparent. To change the backdrop, set the `--color-iui-modal-backdrop` token instead of styling `dialog.im-dialog::backdrop`. See [Styling](https://inertiaui.com/inertia-modal/docs/styling) for the tokens and the class names you may target.
 
 <a name="closing-modals-after-form-submissions"></a>
 ### Closing Modals After Form Submissions
@@ -124,7 +124,7 @@ The `closeModal` method closes the top modal. To close every modal, pass `all: t
 return back()->closeModal(all: true);
 ```
 
-Nested modals no longer need Axios for their forms. A form in a nested modal may submit with Inertia's `useForm` or router, and `closeModal` closes only that modal. See [Closing From the Server](https://inertiaui.com/inertia-modal/docs/v4/close-modal#closing-from-the-server) for more.
+Nested modals no longer need Axios for their forms. A form in a nested modal may submit with Inertia's `useForm` or router, and `closeModal` closes only that modal. See [Closing From the Server](https://inertiaui.com/inertia-modal/docs/close-modal#closing-from-the-server) for more.
 
 <a name="default-widths-and-animations"></a>
 ### Default Widths and Animations
@@ -164,7 +164,7 @@ On a direct visit to a modal URL, Inertia Modal 3.x rendered the base route on t
 
 The `Modal::beforeBaseRerender` and `Modal::excludeMiddlewareOnBaseUrl` methods were only needed for the subrequest, and are gone. Remove any calls to them from your service providers.
 
-The Referer header now counts as the base URL only on Inertia requests from the same origin. A direct visit, such as a refresh, a bookmark, or a link from another site, uses the URL from `baseRoute` or `baseUrl`. See [Direct Visits](https://inertiaui.com/inertia-modal/docs/v4/base-route-url#direct-visits) to customize the skeleton.
+The Referer header now counts as the base URL only on Inertia requests from the same origin. A direct visit, such as a refresh, a bookmark, or a link from another site, uses the URL from `baseRoute` or `baseUrl`. See [Direct Visits](https://inertiaui.com/inertia-modal/docs/base-route-url#direct-visits) to customize the skeleton.
 
 <a name="the-usemodalstack-function"></a>
 <a name="programmatic-usage-in-react"></a>
@@ -172,7 +172,7 @@ The Referer header now counts as the base URL only on Inertia requests from the 
 
 **Likelihood Of Impact: Medium**
 
-The `useModalStack` function now returns the same members in Vue and React: the `stack` of open modals, `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, and `reset`, are gone. Use `visitModal` to open a modal, and the length of `stack` to count the modals. In Vue, `stack` is a computed ref, so read `stack.value` in your script. See [The Modal Stack](https://inertiaui.com/inertia-modal/docs/v4/programmatic-usage#the-modal-stack) for more.
+The `useModalStack` function now returns the same members in Vue and React: the `stack` of open modals, `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, and `reset`, are gone. Use `visitModal` to open a modal, and the length of `stack` to count the modals. In Vue, `stack` is a computed ref, so read `stack.value` in your script. See [The Modal Stack](https://inertiaui.com/inertia-modal/docs/programmatic-usage#the-modal-stack) for more.
 
 In React, the `useModalStack` hook no longer needs a `ModalStackProvider`. You may also import `visitModal` from the package directly, like in Vue:
 
@@ -189,7 +189,7 @@ export default function UserIndex() {
 
 **Likelihood Of Impact: Low**
 
-The `modalPropNames` and `dialogUtils` exports are gone, as is the React `useModalIndex` hook. To read a modal's position in the stack, use the `index` property of the [`useModal`](https://inertiaui.com/inertia-modal/docs/v4/modal-props#accessing-props-using-usemodal) function. The dialog utilities live in the `@inertiaui/vanilla` package. Import the `CleanupFunction`, `FocusTrapOptions`, and `EscapeKeyOptions` types from that package as well, as Inertia Modal no longer re-exports them.
+The `modalPropNames` and `dialogUtils` exports are gone, as is the React `useModalIndex` hook. To read a modal's position in the stack, use the `index` property of the [`useModal`](https://inertiaui.com/inertia-modal/docs/modal-props#accessing-props-using-usemodal) function. The dialog utilities live in the `@inertiaui/vanilla` package. Import the `CleanupFunction`, `FocusTrapOptions`, and `EscapeKeyOptions` types from that package as well, as Inertia Modal no longer re-exports them.
 
 The Vue `ModalInstance` export is now only a type, as in React, so it no longer works as a value, such as in an `instanceof` check. Types that described the 3.x stack, such as `ModalResponseData`, `ModalStackContextValue`, and `LocalModal`, are gone.
 
@@ -247,7 +247,7 @@ The `onSuccess` callback of a modal's `reload` method now receives the modal's p
 
 **Likelihood Of Impact: Low**
 
-The `InertiaUI\Modal\Testing\DuskModalMacros` class is gone. Remove your `Browser::mixin` call for it. To test that a route responds with a modal, you may use the new `assertModal` assertion, as described in [Testing](https://inertiaui.com/inertia-modal/docs/v4/testing).
+The `InertiaUI\Modal\Testing\DuskModalMacros` class is gone. Remove your `Browser::mixin` call for it. To test that a route responds with a modal, you may use the new `assertModal` assertion, as described in [Testing](https://inertiaui.com/inertia-modal/docs/testing).
 
 <a name="upgrade-0.6"></a>
 ## From < v0.6 to v0.6

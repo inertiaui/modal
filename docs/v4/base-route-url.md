@@ -201,7 +201,7 @@ visitModal('/users/create', { navigate: true })
 
 ### Configure Globally
 
-Instead of adding the `navigate` prop to each `ModalLink`, you may turn it on for every modal with the `putConfig` function, like the other [configuration options](/v4/configuration#default-configuration):
+Instead of adding the `navigate` prop to each `ModalLink`, you may turn it on for every modal with the `putConfig` function, like the other [configuration options](/configuration#default-configuration):
 
 ::: code-group
 
@@ -232,7 +232,7 @@ An Inertia visit while modals are open, such as a form submission from a modal, 
 - A visit that lands back on the page beneath the modals keeps them open, such as a redirect back with validation errors.
 - A visit to any other page closes every modal.
 
-To close a modal once its form succeeds, redirect back with `closeModal`, as described in [Closing From the Server](/v4/close-modal#closing-from-the-server).
+To close a modal once its form succeeds, redirect back with `closeModal`, as described in [Closing From the Server](/close-modal#closing-from-the-server).
 
 A visit from a `navigate` modal replaces the modal's history entry, so the Back and Forward buttons don't return to a form that was already submitted.
 
@@ -369,4 +369,4 @@ putConfig('skeleton', AppSkeleton)
 
 :::
 
-The skeleton renders as the page, so it receives the props of the modal page, including your shared data, and may use a layout like any other page. The `skeleton` prop of the `ModalRoot` component takes precedence over the option, as described in [Custom App Mounting](/v4/custom-app-mounting#skeleton).
+The skeleton renders as the page, so it receives the props of the modal page, including your shared data, and may use a layout like any other page. The `skeleton` prop of the `ModalRoot` component takes precedence over the option, as described in [Custom App Mounting](/custom-app-mounting#skeleton).

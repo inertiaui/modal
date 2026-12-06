@@ -81,7 +81,7 @@ class EditUserTest extends TestCase
 }
 ```
 
-To check the [base URL](/v4/base-route-url) as well, pass it as the second argument. On Laravel Rust, chain the `assert_modal_base_url` method, and on Laravel Go, call the `modaltest.AssertBaseURL` function. A test request is a direct visit, so the base URL is the one from `baseRoute` or `baseUrl`. For a URL on your app's own origin, the modal holds the path with its query string, so pass the path instead of the full URL, such as `route('users.index', absolute: false)` instead of `route('users.index')` on Laravel PHP, and the path instead of `client.Route(...)` on Laravel Go:
+To check the [base URL](/base-route-url) as well, pass it as the second argument. On Laravel Rust, chain the `assert_modal_base_url` method, and on Laravel Go, call the `modaltest.AssertBaseURL` function. A test request is a direct visit, so the base URL is the one from `baseRoute` or `baseUrl`. For a URL on your app's own origin, the modal holds the path with its query string, so pass the path instead of the full URL, such as `route('users.index', absolute: false)` instead of `route('users.index')` on Laravel PHP, and the path instead of `client.Route(...)` on Laravel Go:
 
 ::: code-group
 
@@ -233,7 +233,7 @@ modaltest.AssertModal(t, res, "Users/Edit").
 
 ## Asserting Closed Modals
 
-The [`closeModal`](/v4/close-modal#closing-from-the-server) method sends its instruction to the browser as Inertia flash data. To assert that a response closes the modal, you may use Inertia's `assertInertiaFlash` method with the `ModalServiceProvider::FLASH_CLOSE` key. Its value is `top` for the top modal and `all` for every modal. On Laravel Rust, follow the redirect and check the page's flash data with the `flash` assertion. On Laravel Go, the test client follows the redirect, so you may check the page's flash data with the `AssertFlash` method and the `modal.FlashClose` key:
+The [`closeModal`](/close-modal#closing-from-the-server) method sends its instruction to the browser as Inertia flash data. To assert that a response closes the modal, you may use Inertia's `assertInertiaFlash` method with the `ModalServiceProvider::FLASH_CLOSE` key. Its value is `top` for the top modal and `all` for every modal. On Laravel Rust, follow the redirect and check the page's flash data with the `flash` assertion. On Laravel Go, the test client follows the redirect, so you may check the page's flash data with the `AssertFlash` method and the `modal.FlashClose` key:
 
 ::: code-group
 
@@ -278,7 +278,7 @@ client.From("/roles").
 
 :::
 
-To close more than one [level](/v4/close-modal#closing-from-the-server), or with a [`result`](/v4/close-modal#returning-a-result), the value is an array instead. It holds the number of `levels` to close, or `'all' => true` for every modal, and the `result` when there is one. To assert a single part of the instruction, such as the result, you may use dot notation. The `flash` assertion of Laravel Rust and the `AssertFlash` method of Laravel Go read the same paths:
+To close more than one [level](/close-modal#closing-from-the-server), or with a [`result`](/close-modal#returning-a-result), the value is an array instead. It holds the number of `levels` to close, or `'all' => true` for every modal, and the `result` when there is one. To assert a single part of the instruction, such as the result, you may use dot notation. The `flash` assertion of Laravel Rust and the `AssertFlash` method of Laravel Go read the same paths:
 
 ::: code-group
 
@@ -346,7 +346,7 @@ res.AssertFlash(modal.FlashClose+".levels", 1).
 
 ## Testing Requests From a Modal
 
-While modals are open, the browser sends the path of the page beneath them in the `X-InertiaUI-Modal-Base-Url` header, so [redirects back](/v4/base-route-url#redirecting-back) return to that page instead of to the modal URL in the address bar. To test a form in a modal the same way, send the header with the `Modal::HEADER_BASE_URL` constant, or `modal.HeaderBaseURL` on Laravel Go. Pass a path, as the browser does: a full URL on another origin than the test request is ignored:
+While modals are open, the browser sends the path of the page beneath them in the `X-InertiaUI-Modal-Base-Url` header, so [redirects back](/base-route-url#redirecting-back) return to that page instead of to the modal URL in the address bar. To test a form in a modal the same way, send the header with the `Modal::HEADER_BASE_URL` constant, or `modal.HeaderBaseURL` on Laravel Go. Pass a path, as the browser does: a full URL on another origin than the test request is ignored:
 
 ::: code-group
 

@@ -5,7 +5,7 @@ Inertia Modal 4.x requires Inertia.js 3.11 or later:
 | Inertia Modal | Inertia.js | Laravel | Status |
 |---------------|------------|---------|--------|
 | **4.x** | **3.11+** | 12+ | **Current** |
-| 3.x | v3 | 12+ | Supported ([docs](/introduction)) |
+| 3.x | v3 | 12+ | Supported ([docs](/v3/introduction)) |
 | 2.x | v2 | 11.11+ | Supported ([docs](/v2/introduction)) |
 | 0.x | v1 | - | Unsupported |
 

@@ -190,7 +190,7 @@ export default function EditRole({ permissions, roles }) {
 
 :::
 
-A child component of the modal may call the `reload` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function as well.
+A child component of the modal may call the `reload` method of the [`useModal`](/modal-props#accessing-props-using-usemodal) function as well.
 
 ## Polling
 
@@ -225,7 +225,7 @@ export default function ExportStatus({ export: exportJob }) {
 
 :::
 
-The React effect depends on `modal.id` instead of `modal`, as `useModal` returns a new object after every reload, which would restart the polling. See [Effects in React](/v4/modal-props#effects-in-react) for more.
+The React effect depends on `modal.id` instead of `modal`, as `useModal` returns a new object after every reload, which would restart the polling. See [Effects in React](/modal-props#effects-in-react) for more.
 
 Polling stops once the modal closes. To start polling later, such as from a button, pass `autoStart: false` as the third argument and call `start` yourself:
 
@@ -235,7 +235,7 @@ const { start, stop } = modal.poll(2000, { only: ['export'] }, { autoStart: fals
 
 ## Example With Nested / Stacked Modal
 
-The `reload` function also helps with [nested modals](/v4/nested-stacked-modals). For example, you may reload the parent modal once the child modal closes:
+The `reload` function also helps with [nested modals](/nested-stacked-modals). For example, you may reload the parent modal once the child modal closes:
 
 ::: code-group
 

@@ -3,5 +3,10 @@
 /inertia-modal/docs/   /inertia-modal/docs/introduction   301
 /inertia-modal/docs/llms.md   /inertia-modal/docs/llms.txt   200
 /inertia-modal/docs/llms-full.md   /inertia-modal/docs/llms-full.txt   200
-/inertia-modal/docs/v4/laravel-php-and-laravel-rust   /inertia-modal/docs/v4/laravel-php-rust-and-go   301
-/inertia-modal/docs/v4/laravel-php-and-laravel-rust.md   /inertia-modal/docs/v4/laravel-php-rust-and-go.md   301
+/inertia-modal/docs/laravel-php-and-laravel-rust   /inertia-modal/docs/laravel-php-rust-and-go   301
+/inertia-modal/docs/laravel-php-and-laravel-rust.md   /inertia-modal/docs/laravel-php-rust-and-go.md   301
+/inertia-modal/docs/v4/laravel-php-and-laravel-rust   /inertia-modal/docs/laravel-php-rust-and-go   301
+/inertia-modal/docs/v4/laravel-php-and-laravel-rust.md   /inertia-modal/docs/laravel-php-rust-and-go.md   301
+/inertia-modal/docs/v4   /inertia-modal/docs/introduction   301
+/inertia-modal/docs/v4/   /inertia-modal/docs/introduction   301
+/inertia-modal/docs/v4/*   /inertia-modal/docs/:splat   301

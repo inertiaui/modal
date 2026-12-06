@@ -4,7 +4,7 @@ The `Modal` component renders your page in a panel. This page covers how to keep
 
 ## Header and Footer
 
-By default, the screen around a modal scrolls, so a long form pushes its buttons out of view. To keep the header and the buttons in view, set the [`scroll`](/v4/configuration#scroll) prop to `inside` and pass the content of the header and footer separately. The modal then stays within the screen, and only the body between the header and footer scrolls. In Vue, use the `header` and `footer` slots. In React, use the `header` and `footer` props:
+By default, the screen around a modal scrolls, so a long form pushes its buttons out of view. To keep the header and the buttons in view, set the [`scroll`](/configuration#scroll) prop to `inside` and pass the content of the header and footer separately. The modal then stays within the screen, and only the body between the header and footer scrolls. In Vue, use the `header` and `footer` slots. In React, use the `header` and `footer` props:
 
 ::: code-group
 
@@ -70,7 +70,7 @@ Slideovers scroll inside by default, so their header and footer stay in view wit
 
 ## Popovers and Dropdowns
 
-A blocking modal uses the native `<dialog>` element, which the browser shows above the rest of the page. A popover, dropdown, or select that renders its content into `body`, as the shadcn/ui components of the Laravel starter kits do, then ends up behind the modal. To show it above the modal, render it into the modal's portal container instead. The `portalContainer` property of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function holds that element:
+A blocking modal uses the native `<dialog>` element, which the browser shows above the rest of the page. A popover, dropdown, or select that renders its content into `body`, as the shadcn/ui components of the Laravel starter kits do, then ends up behind the modal. To show it above the modal, render it into the modal's portal container instead. The `portalContainer` property of the [`useModal`](/modal-props#accessing-props-using-usemodal) function holds that element:
 
 ::: code-group
 

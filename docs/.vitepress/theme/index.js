@@ -25,8 +25,8 @@ export default createInertiaUiTheme(DefaultTheme, {
 
         function updateVersionLabel() {
             const path = route.path
-            let label = 'v3'
-            if (path.includes('/v4/')) label = 'v4'
+            let label = 'v4'
+            if (path.includes('/v3/')) label = 'v3'
             else if (path.includes('/v2/')) label = 'v2'
             else if (path.includes('/v0/')) label = 'v0'
 

@@ -72,7 +72,7 @@ export default function MyModal() {
 
 :::
 
-A child component of the modal may emit events with the `emit` method of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function as well.
+A child component of the modal may emit events with the `emit` method of the [`useModal`](/modal-props#accessing-props-using-usemodal) function as well.
 
 ## Listening to Events
 
@@ -106,7 +106,7 @@ export default function MyPage() {
 
 Inertia Modal matches event names in kebab case, so `emit('increaseBy')` reaches both an `increaseBy` and an `increase-by` listener. Listeners named like a standard DOM event, such as `@change` or `onChange`, stay on the link's element and don't receive modal events, so give your modal events other names.
 
-To add listeners to a modal you [open programmatically](/v4/basic-usage#programmatic-usage), pass them in the `listeners` option:
+To add listeners to a modal you [open programmatically](/basic-usage#programmatic-usage), pass them in the `listeners` option:
 
 ```js
 visitModal('/counter', {
@@ -130,4 +130,4 @@ Inertia Modal removes the listeners of a modal once it has closed and left the s
 
 ## Nested / Stacked Modals
 
-To communicate between nested modals, see [Nested / Stacked Modals](/v4/nested-stacked-modals#communicating-between-modals).
+To communicate between nested modals, see [Nested / Stacked Modals](/nested-stacked-modals#communicating-between-modals).

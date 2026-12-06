@@ -1,6 +1,6 @@
 # Inertia Modal Reference
 
-The full reference for `inertiaui/modal` 4. The documentation lives at https://inertiaui.com/inertia-modal/docs/v4/introduction.
+The full reference for `inertiaui/modal` 4. The documentation lives at https://inertiaui.com/inertia-modal/docs/introduction.
 
 Contents: Requirements, Installation, App Setup, Styling, Backend, Components, Programmatic Usage, Local Modals, Navigation and History, Direct Visits, Closing Modals, Nested Modals, Event Bus, Reloading Props, Configuration, Testing.
 

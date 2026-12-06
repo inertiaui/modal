@@ -5,7 +5,7 @@
 
 Inertia Modal is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS. With Inertia Modal, you can easily **open any route in a Modal or Slideover** without having to change anything about your existing routes or controllers.
 
-You may find the documentation at [https://inertiaui.com/inertia-modal/docs/v4/introduction](https://inertiaui.com/inertia-modal/docs/v4/introduction) and a video demo at [https://www.youtube.com/watch?v=KAKOosmWV14](https://www.youtube.com/watch?v=KAKOosmWV14).
+You may find the documentation at [https://inertiaui.com/inertia-modal/docs/introduction](https://inertiaui.com/inertia-modal/docs/introduction) and a video demo at [https://www.youtube.com/watch?v=KAKOosmWV14](https://www.youtube.com/watch?v=KAKOosmWV14).
 
 ## Sponsor Us
 

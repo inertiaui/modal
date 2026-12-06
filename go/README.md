@@ -5,7 +5,7 @@
 
 Open any route of a Laravel Go app in a modal or slideover, with the same Vue and React components as [Inertia Modal for Laravel PHP](https://github.com/inertiaui/modal). A handler returns `modal.Render` instead of `inertia.Render`, and a direct visit to the modal URL renders the modal on top of the page at its base URL.
 
-**Read the [documentation](https://inertiaui.com/inertia-modal/docs/v4/installation) to install the module and the frontend package.**
+**Read the [documentation](https://inertiaui.com/inertia-modal/docs/installation) to install the module and the frontend package.**
 
 The module is in beta, so the command names its version:
 

@@ -113,4 +113,4 @@ export default function Show({ team, members }) {
 
 :::
 
-See [Reload Props](/v4/reload-props) for everything the `reload` method accepts. To load a lazy prop once part of the modal scrolls into view, see [Load When Visible](/v4/load-when-visible).
+See [Reload Props](/reload-props) for everything the `reload` method accepts. To load a lazy prop once part of the modal scrolls into view, see [Load When Visible](/load-when-visible).

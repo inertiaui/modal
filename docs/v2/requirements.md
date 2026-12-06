@@ -4,12 +4,13 @@ Inertia Modal's major version is aligned with Inertia.js:
 
 | Inertia Modal | Inertia.js | Laravel | Status |
 |---------------|------------|---------|--------|
-| 3.x | v3 | 12+ | Current ([docs](/introduction)) |
+| 4.x | 3.11+ | 12+ | Current ([docs](/introduction)) |
+| 3.x | v3 | 12+ | Supported ([docs](/v3/introduction)) |
 | **2.x** | **v2** | 11.11+ | **Supported** |
 | 0.x | v1 | — | Unsupported |
 
 ::: warning Version Matching
-Inertia Modal 2.x **only** works with Inertia.js v2. If you're using Inertia.js v3, use [Inertia Modal 3.x](/introduction) instead.
+Inertia Modal 2.x **only** works with Inertia.js v2. If you're using Inertia.js v3, use [Inertia Modal 4.x](/introduction) instead.
 :::
 
 ## Backend

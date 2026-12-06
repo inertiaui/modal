@@ -30,11 +30,11 @@ export default function EditUser() {
 
 Only the top modal handles the `Esc` key, outside clicks, and focus. Closing a modal also closes the modals stacked on top of it, starting with the top one.
 
-The modals beneath the top one cascade: they shrink and move up, so their top edge shows above the modal in front, even when that modal is as large as they are. To dim, hide, or blur them instead, see the [`stack`](/v4/configuration#stack) option.
+The modals beneath the top one cascade: they shrink and move up, so their top edge shows above the modal in front, even when that modal is as large as they are. To dim, hide, or blur them instead, see the [`stack`](/configuration#stack) option.
 
 ## Replacing a Modal
 
-To swap the top modal for a new one instead of stacking on it, such as for the steps of a wizard, you may add the `replace` prop to the `ModalLink` component. The top modal closes with the `replace` [close reason](/v4/close-modal#close-reasons), and the new modal opens in its place:
+To swap the top modal for a new one instead of stacking on it, such as for the steps of a wizard, you may add the `replace` prop to the `ModalLink` component. The top modal closes with the `replace` [close reason](/close-modal#close-reasons), and the new modal opens in its place:
 
 ::: code-group
 
@@ -270,7 +270,7 @@ export default function EditUser() {
 
 :::
 
-Another example is reloading the parent modal's props once the child modal closes, as described in [Reload Props](/v4/reload-props#example-with-nested-stacked-modal).
+Another example is reloading the parent modal's props once the child modal closes, as described in [Reload Props](/reload-props#example-with-nested-stacked-modal).
 
 ## Returning a Result to the Parent
 
@@ -312,7 +312,7 @@ export default function EditUser() {
 
 :::
 
-The child modal closes with a result through its `resolve` method, or from the server with the `result` argument of `closeModal`, as the next section shows. The result goes to the `ModalLink` that opened the child modal, so each level only hears from the modal right above it. See [Closing With a Result](/v4/close-modal#closing-with-a-result) for the other ways to receive it.
+The child modal closes with a result through its `resolve` method, or from the server with the `result` argument of `closeModal`, as the next section shows. The result goes to the `ModalLink` that opened the child modal, so each level only hears from the modal right above it. See [Closing With a Result](/close-modal#closing-with-a-result) for the other ways to receive it.
 
 ## Form Submissions in Nested Modals
 
@@ -444,7 +444,7 @@ export default function CreateRole() {
 
 :::
 
-A validation error redirects back to the page beneath the modals as well, which keeps every modal open and shows the error in the form. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more.
+A validation error redirects back to the page beneath the modals as well, which keeps every modal open and shows the error in the form. See [Closing From the Server](/close-modal#closing-from-the-server) for more.
 
 To hand the created role back to the parent modal, pass it as the `result`. On Laravel Rust, chain the `close_modal_with` method instead, and on Laravel Go, call `modal.CloseWith`:
 

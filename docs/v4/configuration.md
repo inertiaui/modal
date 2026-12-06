@@ -4,7 +4,7 @@ The `ModalLink` and `Modal` components accept several props that customize the b
 
 ## Available Props
 
-You may use the following props on both the `ModalLink` and `Modal` components. The props you pass to `ModalLink` take precedence over the ones you pass to `Modal`, which take precedence over the [default configuration](#default-configuration). The `visitModal` function takes the same props in its `config` option, as described in [Programmatic Usage](/v4/programmatic-usage#options).
+You may use the following props on both the `ModalLink` and `Modal` components. The props you pass to `ModalLink` take precedence over the ones you pass to `Modal`, which take precedence over the [default configuration](#default-configuration). The `visitModal` function takes the same props in its `config` option, as described in [Programmatic Usage](/programmatic-usage#options).
 
 ### `blocking`
 
@@ -60,7 +60,7 @@ export default function UserIndex() {
 
 :::
 
-To render your own close button, see [Close Modal](/v4/close-modal). To translate the text screen readers announce for the close button, see [Close Button Label](#close-button-label).
+To render your own close button, see [Close Modal](/close-modal). To translate the text screen readers announce for the close button, see [Close Button Label](#close-button-label).
 
 ### `close-explicitly`
 
@@ -143,7 +143,7 @@ export default function UserIndex() {
 :::
 
 > [!TIP] closeExplicitly, closeOnClickOutside, and closeOnEscape
-> Use `closeExplicitly` to turn off outside clicks, the `Esc` key, **and** swipes, whatever the other two props say. Use `closeOnClickOutside` or `closeOnEscape` to turn off one of them while the other still closes the modal. Once one of them keeps the modal open, the panel pulses and the modal emits a `close-prevented` event, as described in [Prevented Closes](/v4/close-modal#prevented-closes).
+> Use `closeExplicitly` to turn off outside clicks, the `Esc` key, **and** swipes, whatever the other two props say. Use `closeOnClickOutside` or `closeOnEscape` to turn off one of them while the other still closes the modal. Once one of them keeps the modal open, the panel pulses and the modal emits a `close-prevented` event, as described in [Prevented Closes](/close-modal#prevented-closes).
 
 ### `final-focus`
 
@@ -175,7 +175,7 @@ Inertia Modal looks up the selector on the whole page once the modal has closed.
 
 ### `fullscreen`
 
-The `fullscreen` prop makes the modal fill the screen, without the margin around it and without its radius, border, and shadow. It's `false` by default. A fullscreen modal works well with [inside scroll](#scroll), so its [header and footer](/v4/modal-layout#header-and-footer) stay at the top and bottom of the screen while its body scrolls:
+The `fullscreen` prop makes the modal fill the screen, without the margin around it and without its radius, border, and shadow. It's `false` by default. A fullscreen modal works well with [inside scroll](#scroll), so its [header and footer](/modal-layout#header-and-footer) stay at the top and bottom of the screen while its body scrolls:
 
 ::: code-group
 
@@ -289,13 +289,13 @@ export default function UserIndex() {
 
 :::
 
-Each value reads its width from a `--container-iui-modal-*` token, which follows Tailwind's container scale. To change what a value means, such as making every `xl` modal wider, redefine its token as described in [Styling](/v4/styling#widths).
+Each value reads its width from a `--container-iui-modal-*` token, which follows Tailwind's container scale. To change what a value means, such as making every `xl` modal wider, redefine its token as described in [Styling](/styling#widths).
 
 With `full`, a modal spans the width of the screen, minus the margin around it, and a slideover keeps three quarters of the width, like the Sheet of the starter kits. To fill the whole screen instead, see [`fullscreen`](#fullscreen). A slideover at the `top` or `bottom` always spans the width of the screen, so it ignores `max-width`.
 
 ### `padding-classes`
 
-The `padding-classes` prop sets the padding classes of the modal content. The default is `p-iui-modal-padding` for modals and `p-iui-modal-slideover-padding` for slideovers, which read the padding tokens of the [theme](/v4/styling). To change the padding of every modal, you may customize those tokens instead:
+The `padding-classes` prop sets the padding classes of the modal content. The default is `p-iui-modal-padding` for modals and `p-iui-modal-slideover-padding` for slideovers, which read the padding tokens of the [theme](/styling). To change the padding of every modal, you may customize those tokens instead:
 
 ::: code-group
 
@@ -385,7 +385,7 @@ export default function UserIndex() {
 
 :::
 
-To change the element for every modal, see [Default Portal](#default-portal). To render popovers and dropdowns above a modal, see [Popovers and Dropdowns](/v4/modal-layout#popovers-and-dropdowns).
+To change the element for every modal, see [Default Portal](#default-portal). To render popovers and dropdowns above a modal, see [Popovers and Dropdowns](/modal-layout#popovers-and-dropdowns).
 
 ### `position`
 
@@ -413,7 +413,7 @@ export default function UserIndex() {
 
 :::
 
-A slideover at the `top` or `bottom` slides in from that edge and spans the width of the screen, like the Sheet of the starter kits on those sides. Its content sets its height, up to 80% of the screen, after which its body [scrolls inside](#scroll). The `--iui-modal-slideover-max-height` token sets that limit, as described in [Styling](/v4/styling#slideover-height):
+A slideover at the `top` or `bottom` slides in from that edge and spans the width of the screen, like the Sheet of the starter kits on those sides. Its content sets its height, up to 80% of the screen, after which its body [scrolls inside](#scroll). The `--iui-modal-slideover-max-height` token sets that limit, as described in [Styling](/styling#slideover-height):
 
 ::: code-group
 
@@ -463,11 +463,11 @@ export default function UserIndex() {
 
 :::
 
-The native `<dialog>` element has the `dialog` role of its own, so it only gets a `role` attribute for `alertdialog`. An alert dialog should have a title and a description, as described in [Title and Description](/v4/basic-usage#title-and-description). On `ModalLink`, any other `role`, such as `menuitem`, stays on the link element itself.
+The native `<dialog>` element has the `dialog` role of its own, so it only gets a `role` attribute for `alertdialog`. An alert dialog should have a title and a description, as described in [Title and Description](/basic-usage#title-and-description). On `ModalLink`, any other `role`, such as `menuitem`, stays on the link element itself.
 
 ### `scroll`
 
-The `scroll` prop sets what scrolls once a modal is taller than the screen. With `outside`, the screen around the modal scrolls, along with the whole modal. With `inside`, the modal stays within the screen and only its body scrolls, so its [header and footer](/v4/modal-layout#header-and-footer) stay in view. Modals default to `outside`, and slideovers to `inside`:
+The `scroll` prop sets what scrolls once a modal is taller than the screen. With `outside`, the screen around the modal scrolls, along with the whole modal. With `inside`, the modal stays within the screen and only its body scrolls, so its [header and footer](/modal-layout#header-and-footer) stay in view. Modals default to `outside`, and slideovers to `inside`:
 
 ::: code-group
 
@@ -517,7 +517,7 @@ export default function PostShow() {
 
 :::
 
-A sheet is as tall as its content, up to 85% of the screen, which the `--iui-modal-sheet-max-height` [variable](/v4/styling#sheet-height) sets. Beyond that, its body scrolls between its [header and footer](/v4/modal-layout#header-and-footer), whatever its [`scroll`](#scroll) prop. A sheet without a header or footer scrolls as a whole. A slideover may show as a sheet as well, and a sheet opened on top of another moves the one beneath up, like a [stacked](#stack) slideover at the bottom.
+A sheet is as tall as its content, up to 85% of the screen, which the `--iui-modal-sheet-max-height` [variable](/styling#sheet-height) sets. Beyond that, its body scrolls between its [header and footer](/modal-layout#header-and-footer), whatever its [`scroll`](#scroll) prop. A sheet without a header or footer scrolls as a whole. A slideover may show as a sheet as well, and a sheet opened on top of another moves the one beneath up, like a [stacked](#stack) slideover at the bottom.
 
 The switch follows a media query, so an open modal turns into a sheet and back as the screen crosses the breakpoint, such as when a phone turns sideways. Filling the screen wins over the sheet. A [`fullscreen`](#fullscreen) modal never shows as a sheet, and a modal with [`fullscreen-below`](#fullscreen-below) fills the screen below that breakpoint and shows as a sheet from there up to its `sheet-below` breakpoint.
 
@@ -527,7 +527,7 @@ To show every modal as a sheet on phones, set it in the [default configuration](
 putConfig('modal.sheetBelow', 'sm')
 ```
 
-The [confirm and alert dialogs](/v4/confirm-dialogs) still stay in the middle of the screen at every width.
+The [confirm and alert dialogs](/confirm-dialogs) still stay in the middle of the screen at every width.
 
 ### `slideover`
 
@@ -589,7 +589,7 @@ The style belongs to the modal beneath, so a `dim` modal stays dimmed under any 
 putConfig('stack', 'hide')
 ```
 
-You may also pass a name of your own and style it in your CSS. See [Stacked Modals](/v4/styling#stacked-modals) for the attributes and variables to style it with, and for changing the distances of the built-in styles.
+You may also pass a name of your own and style it in your CSS. See [Stacked Modals](/styling#stacked-modals) for the attributes and variables to style it with, and for changing the distances of the built-in styles.
 
 ### `swipe-to-close`
 
@@ -619,7 +619,7 @@ export default function UserIndex() {
 
 A swipe works with touch and a pen, but not with a mouse, so dragging with a mouse keeps selecting text, like it does on the rest of the page. A swipe doesn't start on a field, such as an input, textarea, or select, or on a slider, a video or audio element, a draggable element, or editable content. It doesn't start while text in the panel is selected either. While the content under the finger can still scroll toward the edge, the finger scrolls it, and the swipe takes over once the content reaches its end. To keep a swipe from starting on an element of your own, such as a carousel, give it the `data-inertiaui-no-swipe` attribute.
 
-A swipe closes the modal with the `swipe` [close reason](/v4/close-modal#close-reasons), so [`close-explicitly`](#close-explicitly) and a [before-close callback](/v4/close-modal#before-close) may keep it open. The panel then springs back, and the modal emits [`close-prevented`](/v4/close-modal#prevented-closes). The `close-on-escape` and `close-on-click-outside` props don't apply to a swipe. Only the modal on top of the stack swipes, and as it moves away, the modal beneath moves back toward where it was before.
+A swipe closes the modal with the `swipe` [close reason](/close-modal#close-reasons), so [`close-explicitly`](#close-explicitly) and a [before-close callback](/close-modal#before-close) may keep it open. The panel then springs back, and the modal emits [`close-prevented`](/close-modal#prevented-closes). The `close-on-escape` and `close-on-click-outside` props don't apply to a swipe. Only the modal on top of the stack swipes, and as it moves away, the modal beneath moves back toward where it was before.
 
 A centered modal doesn't swipe, unless it shows as a sheet.
 
@@ -627,11 +627,11 @@ A centered modal doesn't swipe, unless it shows as a sheet.
 
 The `ModalLink` component and the `visitModal` function accept a few more options, which apply to the visit that opens the modal rather than to the modal itself:
 
-- `navigate` shows the modal URL in the address bar and gives the modal a history entry. See [Base Route / URL](/v4/base-route-url).
-- `replace` closes the modal on top of the stack and opens the new modal in its place. See [Replacing a Modal](/v4/nested-stacked-modals#replacing-a-modal).
-- `instant` opens the modal at once with a loading panel, and shows the page once the server responds. See [Instant Modals](/v4/prefetching#instant-modals).
-- `progress` sets the delay of the progress bar, or hides it. See [Progress Bar](/v4/prefetching#progress-bar).
-- `before-close`, or `beforeClose` in React and `visitModal`, may keep the modal open. See [Before Close](/v4/close-modal#before-close).
+- `navigate` shows the modal URL in the address bar and gives the modal a history entry. See [Base Route / URL](/base-route-url).
+- `replace` closes the modal on top of the stack and opens the new modal in its place. See [Replacing a Modal](/nested-stacked-modals#replacing-a-modal).
+- `instant` opens the modal at once with a loading panel, and shows the page once the server responds. See [Instant Modals](/prefetching#instant-modals).
+- `progress` sets the delay of the progress bar, or hides it. See [Progress Bar](/prefetching#progress-bar).
+- `before-close`, or `beforeClose` in React and `visitModal`, may keep the modal open. See [Before Close](/close-modal#before-close).
 
 ## Default Configuration
 
@@ -700,9 +700,9 @@ putConfig({
 })
 ```
 
-The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option sets the [role](#role) of every dialog. The `confirmText`, `cancelText`, and `okText` options hold the default texts of the buttons of the `confirm` and `alert` functions, as described in [Button Texts](/v4/confirm-dialogs#button-texts).
+The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option sets the [role](#role) of every dialog. The `confirmText`, `cancelText`, and `okText` options hold the default texts of the buttons of the `confirm` and `alert` functions, as described in [Button Texts](/confirm-dialogs#button-texts).
 
-The other options have their own sections: `closeLabel` in [Close Button Label](#close-button-label), `loading` in [Loading Panel](#loading-panel), and `confirm` in [Confirming Unsaved Changes](#confirming-unsaved-changes). The `navigate` option is covered in [Base Route / URL](/v4/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/v4/base-route-url#skeleton).
+The other options have their own sections: `closeLabel` in [Close Button Label](#close-button-label), `loading` in [Loading Panel](#loading-panel), and `confirm` in [Confirming Unsaved Changes](#confirming-unsaved-changes). The `navigate` option is covered in [Base Route / URL](/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/base-route-url#skeleton).
 
 You don't need to pass the whole object. The keys you leave out get their default values, even when an earlier `putConfig` call set them:
 
@@ -760,7 +760,7 @@ putConfig('closeLabel', 'Sluiten')
 
 ### Loading Panel
 
-An [instant modal](/v4/prefetching#instant-modals) shows a loading panel until its page arrives: the styled modal, with the props of the `ModalLink` or the `config` option of `visitModal`, around a few pulsing lines. To show something else, set the `loading` option to a component whose root is a `Modal` or `HeadlessModal` component:
+An [instant modal](/prefetching#instant-modals) shows a loading panel until its page arrives: the styled modal, with the props of the `ModalLink` or the `config` option of `visitModal`, around a few pulsing lines. To show something else, set the `loading` option to a component whose root is a `Modal` or `HeadlessModal` component:
 
 ::: code-group
 
@@ -798,7 +798,7 @@ import LoadingModal from './LoadingModal.vue'
 putConfig('loading', LoadingModal)
 ```
 
-The `loading` prop of the `ModalRoot` component takes precedence over the option, for a [custom setup](/v4/custom-app-mounting). In Vue, a `loading` slot on `ModalRoot` comes between the two, and renders inside the styled modal:
+The `loading` prop of the `ModalRoot` component takes precedence over the option, for a [custom setup](/custom-app-mounting). In Vue, a `loading` slot on `ModalRoot` comes between the two, and renders inside the styled modal:
 
 ```js
 h(ModalRoot, null, {
@@ -811,7 +811,7 @@ Only the props of the link or the visit reach the loading panel, as the page's `
 
 ### Confirming Unsaved Changes
 
-A [guard](/v4/close-modal#unsaved-changes) asks the user before unsaved changes get lost, with the [`confirm`](/v4/confirm-dialogs) function of the package by default. To ask with a dialog of your own, set the `confirm` option to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
+A [guard](/close-modal#unsaved-changes) asks the user before unsaved changes get lost, with the [`confirm`](/confirm-dialogs) function of the package by default. To ask with a dialog of your own, set the `confirm` option to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
 
 ```js
 putConfig('confirm', (message, { modal, reason }) => {
@@ -821,7 +821,7 @@ putConfig('confirm', (message, { modal, reason }) => {
 })
 ```
 
-The function receives the message of the guard, the modal, and the [reason](/v4/close-modal#close-reasons) it would close. To ask with the browser's own dialog instead, return the answer of `window.confirm`:
+The function receives the message of the guard, the modal, and the [reason](/close-modal#close-reasons) it would close. To ask with the browser's own dialog instead, return the answer of `window.confirm`:
 
 ```js
 putConfig('confirm', (message) => window.confirm(message))

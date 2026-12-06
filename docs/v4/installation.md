@@ -66,7 +66,7 @@ Application::configure()
     })
 ```
 
-The provider adds the `HandleModalRequests` middleware to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
+The provider adds the `HandleModalRequests` middleware to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
 
 New Laravel Rust applications start with React. To use Vue instead, set up Inertia's Vue adapter as described in the [Inertia documentation](https://inertiajs.com/docs/v3/installation/client-side-setup).
 
@@ -101,7 +101,7 @@ func Options() laravel.Options {
 }
 ```
 
-Go lists the module as `// indirect` in your `go.mod` file until your code imports it, so run `go mod tidy` once you've added the package. The package adds the `modal.Middleware` to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
+Go lists the module as `// indirect` in your `go.mod` file until your code imports it, so run `go mod tidy` once you've added the package. The package adds the `modal.Middleware` to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
 
 New Laravel Go applications start with React as well. To use Vue instead, set up Inertia's Vue adapter as described in the [Inertia documentation](https://inertiajs.com/docs/v3/installation/client-side-setup).
 
@@ -185,7 +185,7 @@ Profile.layout = (props) => [Layout, { title: `Profile: ${props.auth.user.name}`
 The Vue package passes the values of `setLayoutProps` to the layouts as usual.
 :::
 
-The `withApp` option also runs during server-side rendering, so `withModal` covers SSR as well. To mount the app with your own `setup` function instead, use the `ModalRoot` component, as described in [Custom App Mounting](/v4/custom-app-mounting).
+The `withApp` option also runs during server-side rendering, so `withModal` covers SSR as well. To mount the app with your own `setup` function instead, use the `ModalRoot` component, as described in [Custom App Mounting](/custom-app-mounting).
 
 ## Tailwind Configuration
 
@@ -205,4 +205,4 @@ Inertia Modal builds on Tailwind CSS 4.3 or later. Import the package theme in y
 
 :::
 
-The theme also tells Tailwind where to find the package's classes, so your CSS needs no `@source` line for Inertia Modal. Apps built on a Laravel starter kit should import `shadcn.css` as well, so the modals pick up the kit's colors and radius. See [Styling](/v4/styling) for both files and the tokens you may customize.
+The theme also tells Tailwind where to find the package's classes, so your CSS needs no `@source` line for Inertia Modal. Apps built on a Laravel starter kit should import `shadcn.css` as well, so the modals pick up the kit's colors and radius. See [Styling](/styling) for both files and the tokens you may customize.

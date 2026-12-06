@@ -24,7 +24,7 @@ const ORGANIZATION = 'Inertia UI'
 const ORGANIZATION_URL = 'https://inertiaui.com'
 const OG_IMAGE = 'https://inertiaui.com/inertia-modal/docs/icon-1024x1024.png'
 const TWITTER_HANDLE = '@pascalbaljet'
-const SOFTWARE_REQUIREMENTS = 'PHP 8.2+, Laravel 12+, Inertia Laravel 3+, Vue 3.4+ or React 19, Tailwind CSS 4+'
+const SOFTWARE_REQUIREMENTS = 'Laravel 12+ on PHP 8.2+, Laravel Rust, or Laravel Go; Inertia.js 3.11+, Vue 3.4+ or React 19, Tailwind CSS 4.3+'
 const ARTICLE_DEPENDENCIES = 'See the versioned Requirements page for Laravel, Inertia.js, Vue, React, and Tailwind CSS compatibility.'
 
 // Runs before the other plugins, so the LLM exports also read the pages without the Rust and Go setup lines.
@@ -111,36 +111,36 @@ const v3Sidebar = [
     {
         text: 'Getting Started',
         items: [
-            { text: 'Introduction', link: '/introduction' },
-            { text: 'Requirements', link: '/requirements' },
-            { text: 'Installation', link: '/installation' },
-            { text: 'Upgrade Guide', link: '/upgrade-guide' },
-            { text: 'AI-Assisted Coding', link: '/ai-assisted-coding' },
+            { text: 'Introduction', link: '/v3/introduction' },
+            { text: 'Requirements', link: '/v3/requirements' },
+            { text: 'Installation', link: '/v3/installation' },
+            { text: 'Upgrade Guide', link: '/v3/upgrade-guide' },
+            { text: 'AI-Assisted Coding', link: '/v3/ai-assisted-coding' },
         ],
     },
     {
         text: 'Usage',
         items: [
-            { text: 'Basic Usage', link: '/basic-usage' },
-            { text: 'Configuration', link: '/configuration' },
-            { text: 'Modal Props', link: '/modal-props' },
-            { text: 'Base Route / URL', link: '/base-route-url' },
-            { text: 'Close Modal', link: '/close-modal' },
-            { text: 'Event Bus', link: '/event-bus' },
-            { text: 'Nested / Stacked Modals', link: '/nested-stacked-modals' },
-            { text: 'Reload Props', link: '/reload-props' },
-            { text: 'Lazy Props', link: '/lazy-props' },
-            { text: 'Deferred Props', link: '/deferred-props' },
-            { text: 'Load When Visible', link: '/load-when-visible' },
-            { text: 'Local Modals', link: '/local-modals' },
-            { text: 'Styling', link: '/styling' },
+            { text: 'Basic Usage', link: '/v3/basic-usage' },
+            { text: 'Configuration', link: '/v3/configuration' },
+            { text: 'Modal Props', link: '/v3/modal-props' },
+            { text: 'Base Route / URL', link: '/v3/base-route-url' },
+            { text: 'Close Modal', link: '/v3/close-modal' },
+            { text: 'Event Bus', link: '/v3/event-bus' },
+            { text: 'Nested / Stacked Modals', link: '/v3/nested-stacked-modals' },
+            { text: 'Reload Props', link: '/v3/reload-props' },
+            { text: 'Lazy Props', link: '/v3/lazy-props' },
+            { text: 'Deferred Props', link: '/v3/deferred-props' },
+            { text: 'Load When Visible', link: '/v3/load-when-visible' },
+            { text: 'Local Modals', link: '/v3/local-modals' },
+            { text: 'Styling', link: '/v3/styling' },
         ],
     },
     {
         text: 'Advanced',
         items: [
-            { text: 'Custom App Mounting', link: '/custom-app-mounting' },
-            { text: 'Headless Mode', link: '/headless-mode' },
+            { text: 'Custom App Mounting', link: '/v3/custom-app-mounting' },
+            { text: 'Headless Mode', link: '/v3/headless-mode' },
         ],
     },
 ]
@@ -149,83 +149,59 @@ const v4Sidebar = [
     {
         text: 'Getting Started',
         items: [
-            { text: 'Introduction', link: '/v4/introduction' },
-            { text: 'Requirements', link: '/v4/requirements' },
-            { text: 'Installation', link: '/v4/installation' },
-            { text: 'Upgrade Guide', link: '/v4/upgrade-guide' },
-            { text: 'Laravel PHP, Rust, and Go', link: '/v4/laravel-php-rust-and-go' },
-            { text: 'AI-Assisted Coding', link: '/v4/ai-assisted-coding' },
+            { text: 'Introduction', link: '/introduction' },
+            { text: 'Requirements', link: '/requirements' },
+            { text: 'Installation', link: '/installation' },
+            { text: 'Upgrade Guide', link: '/upgrade-guide' },
+            { text: 'Laravel PHP, Rust, and Go', link: '/laravel-php-rust-and-go' },
+            { text: 'AI-Assisted Coding', link: '/ai-assisted-coding' },
         ],
     },
     {
         text: 'Usage',
         items: [
-            { text: 'Basic Usage', link: '/v4/basic-usage' },
-            { text: 'Configuration', link: '/v4/configuration' },
-            { text: 'Modal Layout', link: '/v4/modal-layout' },
-            { text: 'Modal Props', link: '/v4/modal-props' },
-            { text: 'Base Route / URL', link: '/v4/base-route-url' },
-            { text: 'Close Modal', link: '/v4/close-modal' },
-            { text: 'Event Bus', link: '/v4/event-bus' },
-            { text: 'Nested / Stacked Modals', link: '/v4/nested-stacked-modals' },
-            { text: 'Prefetching and Instant Modals', link: '/v4/prefetching' },
-            { text: 'Reload Props', link: '/v4/reload-props' },
-            { text: 'Lazy Props', link: '/v4/lazy-props' },
-            { text: 'Deferred Props', link: '/v4/deferred-props' },
-            { text: 'Load When Visible', link: '/v4/load-when-visible' },
-            { text: 'Infinite Scroll', link: '/v4/infinite-scroll' },
-            { text: 'Local Modals', link: '/v4/local-modals' },
-            { text: 'Confirm and Alert Dialogs', link: '/v4/confirm-dialogs' },
-            { text: 'Styling', link: '/v4/styling' },
+            { text: 'Basic Usage', link: '/basic-usage' },
+            { text: 'Configuration', link: '/configuration' },
+            { text: 'Modal Layout', link: '/modal-layout' },
+            { text: 'Modal Props', link: '/modal-props' },
+            { text: 'Base Route / URL', link: '/base-route-url' },
+            { text: 'Close Modal', link: '/close-modal' },
+            { text: 'Event Bus', link: '/event-bus' },
+            { text: 'Nested / Stacked Modals', link: '/nested-stacked-modals' },
+            { text: 'Prefetching and Instant Modals', link: '/prefetching' },
+            { text: 'Reload Props', link: '/reload-props' },
+            { text: 'Lazy Props', link: '/lazy-props' },
+            { text: 'Deferred Props', link: '/deferred-props' },
+            { text: 'Load When Visible', link: '/load-when-visible' },
+            { text: 'Infinite Scroll', link: '/infinite-scroll' },
+            { text: 'Local Modals', link: '/local-modals' },
+            { text: 'Confirm and Alert Dialogs', link: '/confirm-dialogs' },
+            { text: 'Styling', link: '/styling' },
         ],
     },
     {
         text: 'Advanced',
         items: [
-            { text: 'Programmatic Usage', link: '/v4/programmatic-usage' },
-            { text: 'Custom App Mounting', link: '/v4/custom-app-mounting' },
-            { text: 'Headless Mode', link: '/v4/headless-mode' },
-            { text: 'Testing', link: '/v4/testing' },
+            { text: 'Programmatic Usage', link: '/programmatic-usage' },
+            { text: 'Custom App Mounting', link: '/custom-app-mounting' },
+            { text: 'Headless Mode', link: '/headless-mode' },
+            { text: 'Testing', link: '/testing' },
         ],
     },
 ]
 
-// Build rewrites: v3/foo.md -> foo.md (v3 is default/stable)
-const v3Files = [
-    'introduction',
-    'requirements',
-    'installation',
-    'upgrade-guide',
-    'ai-assisted-coding',
-    'basic-usage',
-    'configuration',
-    'modal-props',
-    'base-route-url',
-    'close-modal',
-    'event-bus',
-    'nested-stacked-modals',
-    'reload-props',
-    'lazy-props',
-    'deferred-props',
-    'load-when-visible',
-    'local-modals',
-    'styling',
-    'custom-app-mounting',
-    'headless-mode',
-]
-
-const rewrites = {}
-for (const file of v3Files) {
-    rewrites[`v3/${file}.md`] = `${file}.md`
+// The current version lives at the root: v4/foo.md -> foo.md
+const rewrites = {
+    'v4/:page': ':page',
 }
 
 function descriptionForPage(relativePath, fallback) {
     const candidates = [relativePath]
 
     if (relativePath === 'index.md') {
-        candidates.push('v3/introduction.md')
+        candidates.push('v4/introduction.md')
     } else if (!/^v[0-9]+\//.test(relativePath)) {
-        candidates.push(`v3/${relativePath}`)
+        candidates.push(`v4/${relativePath}`)
     }
 
     for (const candidate of candidates) {
@@ -320,6 +296,8 @@ const transformPageData = createInertiaUiSeoTransform({
             'Native HTML dialog support',
             'TypeScript type definitions',
             'Laravel Boost skills for AI-assisted coding',
+            'Laravel Rust and Laravel Go support',
+            'Theming with CSS variables',
         ],
         image: OG_IMAGE,
     }),
@@ -329,9 +307,9 @@ const transformPageData = createInertiaUiSeoTransform({
         totalTime: 'PT5M',
         supply: [
             { '@type': 'HowToSupply', name: 'Laravel 12+ application' },
-            { '@type': 'HowToSupply', name: 'Inertia.js v3 application' },
+            { '@type': 'HowToSupply', name: 'Inertia.js 3.11+ application' },
             { '@type': 'HowToSupply', name: 'Vue 3.4+ or React 19 frontend' },
-            { '@type': 'HowToSupply', name: 'Tailwind CSS 4+' },
+            { '@type': 'HowToSupply', name: 'Tailwind CSS 4.3+' },
         ],
         tool: [
             { '@type': 'HowToTool', name: 'Composer' },
@@ -342,7 +320,7 @@ const transformPageData = createInertiaUiSeoTransform({
                 '@type': 'HowToStep',
                 position: 1,
                 name: 'Install the PHP package',
-                text: 'Run composer require inertiaui/modal:^3.0.0 to install the Laravel package.',
+                text: 'Run composer require inertiaui/modal:^4.0.0 to install the Laravel package.',
                 url: `${canonicalUrl}#composer-installation`,
             },
             {
@@ -355,15 +333,15 @@ const transformPageData = createInertiaUiSeoTransform({
             {
                 '@type': 'HowToStep',
                 position: 3,
-                name: 'Register the modal root',
-                text: 'Wrap your Inertia app with the Vue or React modal integration so route responses can render in modals.',
+                name: 'Register the modal integration',
+                text: 'Pass the withModal function to the withApp option of createInertiaApp so route responses can render in modals.',
                 url: `${canonicalUrl}#inertia-js-configuration`,
             },
             {
                 '@type': 'HowToStep',
                 position: 4,
                 name: 'Configure Tailwind CSS',
-                text: 'Add the package source path to Tailwind so modal utility classes are included in your CSS output.',
+                text: 'Import the package theme in your application CSS after Tailwind, so the modal classes and tokens are included in your CSS output.',
                 url: `${canonicalUrl}#tailwind-configuration`,
             },
         ],
@@ -418,10 +396,10 @@ export default defineConfig({
                 ],
             },
             {
-                text: 'v3',
+                text: 'v4',
                 items: [
-                    { text: 'v4 (Inertia 3.11+)', link: '/v4/introduction', activeMatch: '^/v4/' },
-                    { text: 'v3 (Inertia 3) — current', link: '/introduction', activeMatch: '^/(?!v[0-9])' },
+                    { text: 'v4 (Inertia 3.11+) — current', link: '/introduction', activeMatch: '^/(?!v[0-9])' },
+                    { text: 'v3 (Inertia 3)', link: '/v3/introduction', activeMatch: '^/v3/' },
                     { text: 'v2 (Inertia 2)', link: '/v2/introduction', activeMatch: '^/v2/' },
                     { text: 'v0 (Unsupported)', link: '/v0/introduction', activeMatch: '^/v0/' },
                 ],
@@ -434,8 +412,8 @@ export default defineConfig({
         sidebar: {
             '/v0/': v0Sidebar,
             '/v2/': v2Sidebar,
-            '/v4/': v4Sidebar,
-            '/': v3Sidebar,
+            '/v3/': v3Sidebar,
+            '/': v4Sidebar,
         },
     },
     transformPageData,

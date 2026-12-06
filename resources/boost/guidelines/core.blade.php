@@ -1,5 +1,5 @@
 {{-- Inertia Modal Guidelines for AI Code Assistants --}}
-{{-- Source: https://inertiaui.com/inertia-modal/docs/v4/introduction --}}
+{{-- Source: https://inertiaui.com/inertia-modal/docs/introduction --}}
 {{-- License: MIT | (c) Inertia UI --}}
 
 ## Inertia Modal

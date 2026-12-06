@@ -108,7 +108,7 @@ createInertiaApp({
 })
 ```
 
-Apps that call `renderApp` or render `ModalRoot` in their own `setup` function may switch to `withApp: withModal` as well. To keep the `setup` function, wrap the app in `ModalRoot` instead, as described in [Custom App Mounting](/v4/custom-app-mounting). See [Inertia.js Configuration](/v4/installation#inertia-js-configuration) to combine `withModal` with an existing `withApp` function.
+Apps that call `renderApp` or render `ModalRoot` in their own `setup` function may switch to `withApp: withModal` as well. To keep the `setup` function, wrap the app in `ModalRoot` instead, as described in [Custom App Mounting](/custom-app-mounting). See [Inertia.js Configuration](/installation#inertia-js-configuration) to combine `withModal` with an existing `withApp` function.
 
 ### Tailwind and Styling
 
@@ -132,7 +132,7 @@ Inertia Modal 4.x requires Tailwind CSS 4.3 or later, and ships a theme that you
 
 Modals and slideovers now look like the Dialog and Sheet of the Laravel starter kits, with a dark mode that follows your app's `dark` variant. Apps built on a starter kit should also import `shadcn.css`, so the modals use the kit's colors and radius.
 
-Styles you wrote for 3.x may need an update. The colors, radius, shadow, padding, and widths now come from `--*-iui-modal-*` tokens, which you may override in your CSS. The `im-*` class names of 3.x remain. All modals now share one `im-backdrop` element, also with the native dialog, whose own `::backdrop` stays transparent. To change the backdrop, set the `--color-iui-modal-backdrop` token instead of styling `dialog.im-dialog::backdrop`. See [Styling](/v4/styling) for the tokens and the class names you may target.
+Styles you wrote for 3.x may need an update. The colors, radius, shadow, padding, and widths now come from `--*-iui-modal-*` tokens, which you may override in your CSS. The `im-*` class names of 3.x remain. All modals now share one `im-backdrop` element, also with the native dialog, whose own `::backdrop` stays transparent. To change the backdrop, set the `--color-iui-modal-backdrop` token instead of styling `dialog.im-dialog::backdrop`. See [Styling](/styling) for the tokens and the class names you may target.
 
 ### Closing Modals After Form Submissions
 
@@ -153,9 +153,9 @@ The `closeModal` method closes the top modal. To close every modal, pass `all: t
 return back()->closeModal(all: true);
 ```
 
-It may also close several modals with `levels`, and hand a `result` back to the code that opened them, as described in [Closing From the Server](/v4/close-modal#closing-from-the-server).
+It may also close several modals with `levels`, and hand a `result` back to the code that opened them, as described in [Closing From the Server](/close-modal#closing-from-the-server).
 
-Nested modals no longer need Axios for their forms. A form in a nested modal may submit with Inertia's `useForm` or router, and `closeModal` closes only that modal. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more. For an endpoint that returns JSON, submit with Inertia's `useHttp` and close the modal with [`closeOnSuccess`](/v4/close-modal#closing-from-the-form).
+Nested modals no longer need Axios for their forms. A form in a nested modal may submit with Inertia's `useForm` or router, and `closeModal` closes only that modal. See [Closing From the Server](/close-modal#closing-from-the-server) for more. For an endpoint that returns JSON, submit with Inertia's `useHttp` and close the modal with [`closeOnSuccess`](/close-modal#closing-from-the-form).
 
 ### Default Widths, Animations, and Stacking {#default-widths-and-animations}
 
@@ -168,9 +168,9 @@ putConfig('modal.maxWidth', '2xl')
 putConfig('slideover.maxWidth', 'md')
 ```
 
-A modal fades in and scales up from 95% over 200 ms, like the Dialog of the starter kits, while its backdrop fades over 150 ms. A slideover slides in over 300 ms and out over 200 ms, quicker than the Sheet of the starter kits. You may change the durations and easing with the [animation variables](/v4/styling#animations) of the theme. Modals sit at a z-index of 50.
+A modal fades in and scales up from 95% over 200 ms, like the Dialog of the starter kits, while its backdrop fades over 150 ms. A slideover slides in over 300 ms and out over 200 ms, quicker than the Sheet of the starter kits. You may change the durations and easing with the [animation variables](/styling#animations) of the theme. Modals sit at a z-index of 50.
 
-A modal that the `Esc` key or an outside click doesn't close, such as one with `closeExplicitly`, now pulses its panel briefly. To turn the pulse off, see [Styling the Pulse](/v4/close-modal#styling-the-pulse), or remove its animation:
+A modal that the `Esc` key or an outside click doesn't close, such as one with `closeExplicitly`, now pulses its panel briefly. To turn the pulse off, see [Styling the Pulse](/close-modal#styling-the-pulse), or remove its animation:
 
 ```css
 :is(.im-modal-content, .im-slideover-content)[data-close-prevented] {
@@ -178,13 +178,13 @@ A modal that the `Esc` key or an outside click doesn't close, such as one with `
 }
 ```
 
-The modals beneath the top one no longer blur. They cascade instead: they shrink and move up, so their top edge shows above the modal in front. To keep the blur, set the [`stack`](/v4/configuration#stack) option:
+The modals beneath the top one no longer blur. They cascade instead: they shrink and move up, so their top edge shows above the modal in front. To keep the blur, set the [`stack`](/configuration#stack) option:
 
 ```js
 putConfig('stack', 'blur')
 ```
 
-Slideovers now stay within the screen and scroll their content inside, so a [header and footer](/v4/modal-layout#header-and-footer) stay in view. To let the screen scroll the whole slideover again, set the [`scroll`](/v4/configuration#scroll) option:
+Slideovers now stay within the screen and scroll their content inside, so a [header and footer](/modal-layout#header-and-footer) stay in view. To let the screen scroll the whole slideover again, set the [`scroll`](/configuration#scroll) option:
 
 ```js
 putConfig('slideover.scroll', 'outside')
@@ -213,13 +213,13 @@ On a direct visit to a modal URL, Inertia Modal 3.x rendered the base route on t
 
 The `Modal::beforeBaseRerender` and `Modal::excludeMiddlewareOnBaseUrl` methods were only needed for the subrequest, and are gone. Remove any calls to them from your service providers.
 
-The Referer header now counts as the base URL only on Inertia requests from the same origin. A direct visit, such as a refresh, a bookmark, or a link from another site, uses the URL from `baseRoute` or `baseUrl`. See [Direct Visits](/v4/base-route-url#direct-visits) to customize the skeleton.
+The Referer header now counts as the base URL only on Inertia requests from the same origin. A direct visit, such as a refresh, a bookmark, or a link from another site, uses the URL from `baseRoute` or `baseUrl`. See [Direct Visits](/base-route-url#direct-visits) to customize the skeleton.
 
 ### The `useModalStack` Function {#programmatic-usage-in-react}
 
 **Likelihood Of Impact: Medium**
 
-The `useModalStack` function now returns the same members in Vue and React: the `stack` of open modals, `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, and `reset`, are gone. Use `visitModal` to open a modal, and the length of `stack` to count the modals. In Vue, `stack` is a computed ref, so read `stack.value` in your script. See [The Modal Stack](/v4/programmatic-usage#the-modal-stack) for more.
+The `useModalStack` function now returns the same members in Vue and React: the `stack` of open modals, `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, and `reset`, are gone. Use `visitModal` to open a modal, and the length of `stack` to count the modals. In Vue, `stack` is a computed ref, so read `stack.value` in your script. See [The Modal Stack](/programmatic-usage#the-modal-stack) for more.
 
 In React, the `useModalStack` hook no longer needs a `ModalStackProvider`. You may also import `visitModal` from the package directly, like in Vue:
 
@@ -235,7 +235,7 @@ export default function UserIndex() {
 
 **Likelihood Of Impact: Low**
 
-The `modalPropNames` and `dialogUtils` exports are gone, as is the React `useModalIndex` hook. To read a modal's position in the stack, use the `index` property of the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function. The dialog utilities live in the `@inertiaui/vanilla` package. Import the `CleanupFunction`, `FocusTrapOptions`, and `EscapeKeyOptions` types from that package as well, as Inertia Modal no longer re-exports them.
+The `modalPropNames` and `dialogUtils` exports are gone, as is the React `useModalIndex` hook. To read a modal's position in the stack, use the `index` property of the [`useModal`](/modal-props#accessing-props-using-usemodal) function. The dialog utilities live in the `@inertiaui/vanilla` package. Import the `CleanupFunction`, `FocusTrapOptions`, and `EscapeKeyOptions` types from that package as well, as Inertia Modal no longer re-exports them.
 
 The Vue `ModalInstance` export is now only a type, as in React, so it no longer works as a value, such as in an `instanceof` check. Types that described the 3.x stack, such as `ModalResponseData`, `ModalStackContextValue`, and `LocalModal`, are gone.
 
@@ -249,7 +249,7 @@ The Vue and React packages now ship as ES modules only. Vite and other bundlers 
 
 **Likelihood Of Impact: Low**
 
-The default `panelClasses` and `paddingClasses` now use the theme's token utilities, such as `bg-iui-modal-surface` and `p-iui-modal-padding`. A custom value still replaces the default, so it also replaces those token utilities. Include the ones you want to keep, or remove your custom value and [customize the tokens](/v4/styling#customizing-tokens) instead.
+The default `panelClasses` and `paddingClasses` now use the theme's token utilities, such as `bg-iui-modal-surface` and `p-iui-modal-padding`. A custom value still replaces the default, so it also replaces those token utilities. Include the ones you want to keep, or remove your custom value and [customize the tokens](/styling#customizing-tokens) instead.
 
 ### The `appElement` Option
 
@@ -267,7 +267,7 @@ The server may redirect a modal request to a page that isn't a modal, such as th
 
 **Likelihood Of Impact: Low**
 
-Cmd-clicking or Ctrl-clicking a `ModalLink` now opens its URL in a new browser tab, like a regular link. The new tab loads the URL as a [direct visit](/v4/base-route-url#direct-visits), so the modal opens there over its base page.
+Cmd-clicking or Ctrl-clicking a `ModalLink` now opens its URL in a new browser tab, like a regular link. The new tab loads the URL as a [direct visit](/base-route-url#direct-visits), so the modal opens there over its base page.
 
 ### Reload Callbacks
 
@@ -285,4 +285,4 @@ The `onSuccess` callback of a modal's `reload` method now receives the modal's p
 
 **Likelihood Of Impact: Low**
 
-The `InertiaUI\Modal\Testing\DuskModalMacros` class is gone. Remove your `Browser::mixin` call for it. To test that a route responds with a modal, you may use the new `assertModal` assertion, as described in [Testing](/v4/testing).
+The `InertiaUI\Modal\Testing\DuskModalMacros` class is gone. Remove your `Browser::mixin` call for it. To test that a route responds with a modal, you may use the new `assertModal` assertion, as described in [Testing](/testing).

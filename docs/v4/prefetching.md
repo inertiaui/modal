@@ -233,7 +233,7 @@ export default function UserIndex() {
 
 While it loads, the modal only knows the props of the `ModalLink`, not the ones the page's `Modal` component declares. Set the size and type on the link, such as `max-width` or `slideover`, so the loading panel already has the size of the page that replaces it. The loading panel takes the place of the progress bar, unless you pass the `progress` prop yourself.
 
-To open an instant modal from options you build on the server, as described in [Server-Side Configuration](/v4/configuration#server-side-configuration), chain the `instant` method to a `ModalVisit`:
+To open an instant modal from options you build on the server, as described in [Server-Side Configuration](/configuration#server-side-configuration), chain the `instant` method to a `ModalVisit`:
 
 ::: code-group
 
@@ -267,9 +267,9 @@ visit := modal.NewVisit().
 
 :::
 
-The user may close the loading panel like any modal, and the page that arrives later is then left out. A failed request closes the modal with the `error` [close reason](/v4/close-modal#close-reasons). A response with a page that isn't a modal, such as the login page after the session expired, closes the modal and renders the page as usual. In both cases, the `error` event fires.
+The user may close the loading panel like any modal, and the page that arrives later is then left out. A failed request closes the modal with the `error` [close reason](/close-modal#close-reasons). A response with a page that isn't a modal, such as the login page after the session expired, closes the modal and renders the page as usual. In both cases, the `error` event fires.
 
-The loading panel shows a few pulsing lines in the styled modal. To show something else, see [Loading Panel](/v4/configuration#loading-panel) in the configuration. A [`HeadlessModal`](/v4/headless-mode#loading-state) receives a `loading` slot prop instead.
+The loading panel shows a few pulsing lines in the styled modal. To show something else, see [Loading Panel](/configuration#loading-panel) in the configuration. A [`HeadlessModal`](/headless-mode#loading-state) receives a `loading` slot prop instead.
 
 ## Progress Bar
 
@@ -297,4 +297,4 @@ export default function UserIndex() {
 
 :::
 
-Passing `false` hides the progress bar for the link. To change the default for every modal, see [Progress Bar](/v4/configuration#progress-bar) in the configuration.
+Passing `false` hides the progress bar for the link. To change the default for every modal, see [Progress Bar](/configuration#progress-bar) in the configuration.

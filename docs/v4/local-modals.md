@@ -48,7 +48,7 @@ visitModal('#confirm-action')
 
 The page must render the `Modal` component before you open it. Opening a name that no rendered `Modal` declares rejects the promise that `visitModal` returns.
 
-Local modals live in the same stack as the modals you open from a URL. They stack on other modals, accept the same [configuration](/v4/configuration) props, run [before-close callbacks](/v4/close-modal#before-close), and may [replace](/v4/nested-stacked-modals#replacing-a-modal) the top modal. The [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function works inside them as well, so a child component may close the local modal it's rendered in. The component that declares the `Modal` sits outside the local modal, so `useModal` doesn't return it there. Use the slot props or a ref in that component instead. Local modals have no URL, so the `navigate` option doesn't apply to them.
+Local modals live in the same stack as the modals you open from a URL. They stack on other modals, accept the same [configuration](/configuration) props, run [before-close callbacks](/close-modal#before-close), and may [replace](/nested-stacked-modals#replacing-a-modal) the top modal. The [`useModal`](/modal-props#accessing-props-using-usemodal) function works inside them as well, so a child component may close the local modal it's rendered in. The component that declares the `Modal` sits outside the local modal, so `useModal` doesn't return it there. Use the slot props or a ref in that component instead. Local modals have no URL, so the `navigate` option doesn't apply to them.
 
 ## Passing Props to Local Modals
 
@@ -152,7 +152,7 @@ export default function Page() {
 
 :::
 
-While it's closed, the dialog has the `hidden` attribute, so its content stays out of the tab order and away from screen readers, and the page beneath stays usable. The modal leaves the stack like any other modal, and opens again as the same modal, with the same `id`. Each open gets the `props` and `config` of the new visit, and its own [`closed`](/v4/close-modal#closing-with-a-result) promise. Opening a kept modal that's already open does nothing.
+While it's closed, the dialog has the `hidden` attribute, so its content stays out of the tab order and away from screen readers, and the page beneath stays usable. The modal leaves the stack like any other modal, and opens again as the same modal, with the same `id`. Each open gets the `props` and `config` of the new visit, and its own [`closed`](/close-modal#closing-with-a-result) promise. Opening a kept modal that's already open does nothing.
 
-The listeners and before-close callbacks of a visit only last for that visit, while the ones the content registers, such as a [guard](/v4/close-modal#unsaved-changes), stay as long as the content is mounted. The content unmounts with the component that declares the modal, such as when the user leaves the page.
+The listeners and before-close callbacks of a visit only last for that visit, while the ones the content registers, such as a [guard](/close-modal#unsaved-changes), stay as long as the content is mounted. The content unmounts with the component that declares the modal, such as when the user leaves the page.
 
