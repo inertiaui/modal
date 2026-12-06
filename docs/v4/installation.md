@@ -101,7 +101,7 @@ func Options() laravel.Options {
 }
 ```
 
-The package adds the `modal.Middleware` to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
+Go lists the module as `// indirect` in your `go.mod` file until your code imports it, so run `go mod tidy` once you've added the package. The package adds the `modal.Middleware` to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
 
 New Laravel Go applications start with React as well. To use Vue instead, set up Inertia's Vue adapter as described in the [Inertia documentation](https://inertiajs.com/docs/v3/installation/client-side-setup).
 
