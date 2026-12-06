@@ -99,6 +99,11 @@ fi
 MARK_LATEST=true
 [ "$PRERELEASE" = true ] && MARK_LATEST=false
 
+# Release notes written for this version go first, above the notes GitHub generates.
+NOTES_FILE=".github/release-notes/$VERSION.md"
+NOTES="generated"
+[ -f "$NOTES_FILE" ] && NOTES="$NOTES_FILE + generated"
+
 CURRENT_VUE=$(node -p "require('./vue/package.json').version")
 CURRENT_REACT=$(node -p "require('./react/package.json').version")
 
@@ -110,6 +115,7 @@ printf "  %-12s %s\n" "Tag:"         "$TAG"
 printf "  %-12s %s @ %s\n" "Branch:" "$BRANCH" "$SHORT_HEAD"
 printf "  %-12s %s\n" "Pre-release:" "$PRERELEASE"
 printf "  %-12s %s\n" "Mark latest:" "$MARK_LATEST"
+printf "  %-12s %s\n" "Notes:"       "$NOTES"
 echo
 read -r -p "Proceed? (y/N) " REPLY
 [[ "$REPLY" =~ ^[Yy]$ ]] || die "Aborted"
@@ -170,6 +176,7 @@ git push origin "$TAG"
 # ── github release ──────────────────────────────────────────────────────
 info "Creating GitHub release..."
 RELEASE_FLAGS=(--title "$TAG" --generate-notes)
+[ -f "$NOTES_FILE" ] && RELEASE_FLAGS+=(--notes-file "$NOTES_FILE")
 [ "$PRERELEASE" = true ] && RELEASE_FLAGS+=(--prerelease)
 gh release create "$TAG" "${RELEASE_FLAGS[@]}"
 
