@@ -1231,7 +1231,8 @@ var state = {
 	history: [],
 	historyDirty: false,
 	historySyncScheduled: false,
-	expectingBack: false,
+	/** The step back over the entries of closed modals that the browser hasn't taken yet, and the page it leaves. */
+	expectingBack: null,
 	/** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
 	ownVisits: /* @__PURE__ */ new Set(),
 	pushedVisits: /* @__PURE__ */ new Set(),
@@ -1753,7 +1754,7 @@ function loadBasePage(baseUrl, url, visited) {
 * The router restored a history entry: open and close modals to match it.
 */
 function restoreFromHistory(page) {
-	state.expectingBack = false;
+	state.expectingBack = null;
 	if (isModalPage(page)) {
 		landOnModalPage(page, { pushed: false });
 		return;
@@ -1805,6 +1806,14 @@ function onPopstate(event) {
 		event.stopImmediatePropagation();
 		return;
 	}
+	const back = state.expectingBack;
+	if (back?.page && state.page && (state.page.component !== back.page.component || !sameUrl(state.page.url, back.page.url))) {
+		event.stopImmediatePropagation();
+		state.expectingBack = null;
+		state.restoringEntry = true;
+		window.history.go(back.steps);
+		return;
+	}
 	if (!state.expectingBack && !state.replayingPopstate && !allowsHistoryNavigation(event)) {
 		event.stopImmediatePropagation();
 		return;
@@ -1817,7 +1826,7 @@ function onPopstate(event) {
 	const baseUrl = snapshot?.baseUrl ?? target.url;
 	if (!(target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)) || !expectingBack && !stack.hasOpenModals() && !snapshot) return;
 	event.stopImmediatePropagation();
-	state.expectingBack = false;
+	state.expectingBack = null;
 	inertia.router.replace({
 		url: target.url,
 		preserveScroll: true,
@@ -1900,7 +1909,10 @@ function syncHistory() {
 	if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
 		state.history = links.slice(0, matching);
 		state.historyDirty = false;
-		state.expectingBack = true;
+		state.expectingBack = {
+			page: state.page,
+			steps: dropped.length
+		};
 		window.history.go(-dropped.length);
 		return;
 	}

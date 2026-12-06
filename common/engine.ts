@@ -64,7 +64,8 @@ const state = {
     history: [] as HistoryLink[],
     historyDirty: false,
     historySyncScheduled: false,
-    expectingBack: false,
+    /** The step back over the entries of closed modals that the browser hasn't taken yet, and the page it leaves. */
+    expectingBack: null as { page: PageResponse | null; steps: number } | null,
     /** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
     ownVisits: new Set<string>(),
     pushedVisits: new Set<string>(),
@@ -756,7 +757,7 @@ function loadBasePage(baseUrl: string, url: string, visited: string[]): void {
  * The router restored a history entry: open and close modals to match it.
  */
 function restoreFromHistory(page: PageResponse): void {
-    state.expectingBack = false
+    state.expectingBack = null
 
     if (isModalPage(page)) {
         landOnModalPage(page, { pushed: false })
@@ -819,6 +820,18 @@ function onPopstate(event: PopStateEvent): void {
         return
     }
 
+    const back = state.expectingBack
+
+    if (back?.page && state.page && (state.page.component !== back.page.component || !sameUrl(state.page.url, back.page.url))) {
+        // A busy browser took the step back only after another visit pushed its page, so it went back over that page
+        event.stopImmediatePropagation()
+        state.expectingBack = null
+        state.restoringEntry = true
+        window.history.go(back.steps)
+
+        return
+    }
+
     if (!state.expectingBack && !state.replayingPopstate && !allowsHistoryNavigation(event)) {
         event.stopImmediatePropagation()
 
@@ -843,7 +856,7 @@ function onPopstate(event: PopStateEvent): void {
     }
 
     event.stopImmediatePropagation()
-    state.expectingBack = false
+    state.expectingBack = null
 
     inertia.router.replace({
         url: target.url,
@@ -974,7 +987,7 @@ function syncHistory(): void {
     if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
         state.history = links.slice(0, matching)
         state.historyDirty = false
-        state.expectingBack = true
+        state.expectingBack = { page: state.page, steps: dropped.length }
         window.history.go(-dropped.length)
 
         return
