@@ -104,26 +104,12 @@ export function focusAfterLeave(modal: Modal, target: string | HTMLElement | nul
         return () => {}
     }
 
-    return () => {
-        // The element a native dialog handed focus back to as it closed
-        const restored = document.activeElement
-
+    return () =>
         elements.some((element) => {
             element.focus({ preventScroll: true })
 
             return document.activeElement === element
         })
-
-        // Chromium gives that text field focus but not its caret, so typing goes nowhere until it
-        // focuses again, and focus() does nothing on the element that already has focus
-        if (
-            restored === document.activeElement &&
-            (restored instanceof HTMLInputElement || restored instanceof HTMLTextAreaElement || (restored instanceof HTMLElement && restored.isContentEditable))
-        ) {
-            restored.blur()
-            restored.focus({ preventScroll: true })
-        }
-    }
 }
 
 const blockingModals = new Set<Modal>()
