@@ -70,18 +70,29 @@ jobs:
             - name: Check formatting
               run: test -z "$(gofmt -l go)" || (gofmt -l go && exit 1)
 
-            # go/ holds the published module. The docs module and the example app are modules of their own.
+            # go/ holds the published module. The docs module, the example app, and the archive check
+            # are modules of their own.
             - name: Check the module files
               run: |
-                  for module in go go/examples/docs go/examples/laravel; do
+                  for module in go go/examples/docs go/examples/laravel go/scripts/check-module-archive; do
                       (cd "$module" && go mod tidy -diff && go mod verify)
                   done
 
             - name: Run go vet
               run: |
-                  for module in go go/examples/docs go/examples/laravel; do
+                  for module in go go/examples/docs go/examples/laravel go/scripts/check-module-archive; do
                       (cd "$module" && go vet ./...)
                   done
+
+            - name: Run staticcheck
+              run: |
+                  for module in go go/examples/docs go/examples/laravel go/scripts/check-module-archive; do
+                      (cd "$module" && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...)
+                  done
+
+            # Builds the module's zip as the module proxy does for a go/v* tag, from the files on disk.
+            - name: Check the module archive
+              run: go -C go/scripts/check-module-archive run .
 
     tests:
         name: Go Tests (${{ matrix.name }})

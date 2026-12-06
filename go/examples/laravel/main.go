@@ -218,6 +218,7 @@ func routes(route *routing.Router, _ *config.Config) {
 
 	route.Get("/issues/285", scenarioPage(285, "/issues/285/error", map[string]any{}))
 	route.Get("/issues/285/error", func(r *web.Request) *web.Response {
+		//lint:ignore ST1005 The error page shows this sentence, as it does in the Laravel PHP and Laravel Rust demos.
 		return web.Fail(errors.New("The modal failed to load."))
 	})
 
