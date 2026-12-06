@@ -140,6 +140,8 @@ export default function EditUser() {
 
 :::
 
+In TypeScript, the result is `unknown`. In React, you may pass its type to `ModalLink`, such as `<ModalLink<Role> href="/roles/create" onClose={({ result }) => ...}>`. The server decides what the result holds, so the type isn't checked at runtime.
+
 The `visitModal` function resolves to the modal once it opens. Its `closed` property is a promise that resolves to the same object once the modal closes, so you may await the result in the code that opened it:
 
 ```js

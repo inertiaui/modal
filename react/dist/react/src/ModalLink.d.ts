@@ -1,6 +1,6 @@
 import { ElementType, ReactNode } from 'react';
 import { BeforeCloseCallback, ClosePreventedEvent, ConfirmOptions, HttpMethod, ModalCloseEvent, ModalProps, ModalRole, PrefetchOption, PrefetchOptions, ProgressOption, QueryStringArrayFormat } from '../../common';
-export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
+export interface ModalLinkProps<T = unknown> extends Omit<ModalProps, 'role'> {
     /** The role of the modal's dialog, or any other role for the link itself. */
     role?: ModalRole | (string & {}) | null;
     href: string;
@@ -26,7 +26,8 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     onStart?: () => void;
     onSuccess?: () => void;
     onError?: (error: unknown) => void;
-    onClose?: (event: ModalCloseEvent) => void;
+    /** The modal closed. Pass the type of its result to the link, such as <ModalLink<Role> onClose={({ result }) => ...}>. */
+    onClose?: (event: ModalCloseEvent<T>) => void;
     /** The modal finished its enter transition. */
     onAfterEnter?: () => void;
     onAfterLeave?: () => void;
@@ -48,4 +49,4 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
  * A link that opens its URL, or a local modal with #name, in a modal. Clicks
  * with a modifier key or the middle button open the URL in a new tab.
  */
-export default function ModalLink({ href, method, data, headers, queryStringArrayFormat, as, navigate, replace, instant, progress, beforeClose, confirm: confirmation, prefetch, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }: ModalLinkProps): import('react').ReactElement<any, string | import('react').JSXElementConstructor<any>>;
+export default function ModalLink<T = unknown>({ href, method, data, headers, queryStringArrayFormat, as, navigate, replace, instant, progress, beforeClose, confirm: confirmation, prefetch, cacheFor, cacheTags, onStart, onSuccess, onError, onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, onPrefetching, onPrefetched, children, ...rest }: ModalLinkProps<T>): import('react').ReactElement<any, string | import('react').JSXElementConstructor<any>>;
