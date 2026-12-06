@@ -1,6 +1,6 @@
 {
     "name": "@inertiaui/modal-vue",
-    "version": "3.2.0",
+    "version": "4.0.0-dev",
     "author": "Pascal Baljet <pascal@protone.media>",
     "private": false,
     "license": "MIT",
@@ -12,17 +12,20 @@
     "type": "module",
     "files": [
         "dist",
-        "src"
+        "src",
+        "theme.css",
+        "shadcn.css"
     ],
     "module": "./dist/inertiaui-modal.js",
-    "main": "./dist/inertiaui-modal.umd.cjs",
+    "main": "./dist/inertiaui-modal.js",
     "types": "./dist/inertiaui-modal.d.ts",
     "exports": {
         ".": {
             "types": "./dist/inertiaui-modal.d.ts",
-            "import": "./dist/inertiaui-modal.js",
-            "require": "./dist/inertiaui-modal.umd.cjs"
-        }
+            "import": "./dist/inertiaui-modal.js"
+        },
+        "./theme.css": "./theme.css",
+        "./shadcn.css": "./shadcn.css"
     },
     "scripts": {
         "dev": "vite build --watch",
@@ -31,10 +34,14 @@
         "test": "vitest"
     },
     "dependencies": {
-        "@inertiaui/vanilla": "^1.0.2"
+        "@inertiaui/vanilla": "^1.14.0"
     },
     "peerDependencies": {
-        "@inertiajs/vue3": "^3.0.0",
+        "@inertiajs/core": "^3.11.0",
+        "@inertiajs/vue3": "^3.11.0",
         "vue": "^3.4.x"
-    }
+    },
+    "sideEffects": [
+        "*.css"
+    ]
 }

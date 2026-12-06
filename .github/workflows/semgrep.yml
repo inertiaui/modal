@@ -2,9 +2,9 @@ name: Semgrep
 
 on:
     push:
-        branches: [3.x, 2.x]
+        branches: [4.x, 3.x, 2.x]
     pull_request:
-        branches: [3.x, 2.x]
+        branches: [4.x, 3.x, 2.x]
     schedule:
         - cron: '37 4 * * 1'
 

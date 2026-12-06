@@ -27,7 +27,7 @@ PRERELEASE=false
 [[ "$TAG" == *-* ]] && PRERELEASE=true
 
 MAJOR="${VERSION%%.*}"
-[ "$MAJOR" = "3" ] || die "This script only handles 3.x releases (got $VERSION). Run it from the matching branch."
+[ "$MAJOR" = "4" ] || die "This script only handles 4.x releases (got $VERSION). Run it from the matching branch."
 
 # ── required tools ──────────────────────────────────────────────────────
 command -v composer >/dev/null || die "composer not found"
@@ -44,7 +44,7 @@ BRANCH=$(git rev-parse --abbrev-ref HEAD)
 LOCAL_HEAD=$(git rev-parse HEAD)
 SHORT_HEAD=$(git rev-parse --short HEAD)
 
-[ "$BRANCH" = "3.x" ] || die "3.x releases must be cut from '3.x' (currently on '$BRANCH')"
+[ "$BRANCH" = "4.x" ] || die "4.x releases must be cut from '4.x' (currently on '$BRANCH')"
 
 info "Fetching from origin..."
 # --force: trust origin as the source of truth for tags (overwrites local tags
@@ -94,7 +94,7 @@ else
 fi
 
 # ── confirm ─────────────────────────────────────────────────────────────
-# 3.x is the current major — stable releases mark "latest" on GitHub and publish
+# 4.x is the current major — stable releases mark "latest" on GitHub and publish
 # under the default npm dist-tag. Pre-releases never mark as latest.
 MARK_LATEST=true
 [ "$PRERELEASE" = true ] && MARK_LATEST=false
@@ -141,7 +141,7 @@ fi
 # ── verify dist ─────────────────────────────────────────────────────────
 info "Verifying dist artifacts..."
 for pkg in vue react; do
-    for f in dist/inertiaui-modal.js dist/inertiaui-modal.umd.cjs dist/inertiaui-modal.d.ts; do
+    for f in dist/inertiaui-modal.js dist/inertiaui-modal.d.ts; do
         [ -s "$pkg/$f" ] || die "Missing or empty: $pkg/$f"
     done
 done
@@ -176,5 +176,5 @@ gh release create "$TAG" "${RELEASE_FLAGS[@]}"
 echo
 success "Released $TAG"
 info "publish-to-npm workflow has been triggered by the release event."
-info "update-changelog workflow will commit CHANGELOG.md updates back to the 3.x branch."
+info "update-changelog workflow will commit CHANGELOG.md updates back to the 4.x branch."
 info "Watch: gh run watch"

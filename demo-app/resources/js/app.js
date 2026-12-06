@@ -1,7 +1,7 @@
 import './bootstrap'
 import '../css/app.css'
 import { createInertiaApp } from '@inertiajs/vue3'
-import { putConfig, withInertiaModal } from '@inertiaui/modal-vue'
+import { putConfig, withModal } from '@inertiaui/modal-vue'
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel'
 
@@ -15,9 +15,7 @@ createInertiaApp({
     progress: {
         color: '#4B5563',
     },
-    withApp(app) {
-        withInertiaModal(app)
-    },
+    withApp: withModal,
 })
 
 if (window.location.pathname === '/props-from-config') {

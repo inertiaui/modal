@@ -3,20 +3,19 @@
         "target": "ES2020",
         "module": "ESNext",
         "moduleResolution": "bundler",
-        "strict": false,
-        "noImplicitAny": false,
+        "strict": true,
         "declaration": true,
         "declarationDir": "./dist",
         "emitDeclarationOnly": true,
         "skipLibCheck": true,
         "esModuleInterop": true,
         "allowSyntheticDefaultImports": true,
-        "lib": ["DOM", "ES2020"],
+        "lib": ["DOM", "DOM.Iterable", "ES2022"],
         "outDir": "./dist",
-        "rootDir": "./src",
+        "rootDir": "..",
         "jsx": "preserve",
         "types": ["vite/client"]
     },
-    "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue"],
-    "exclude": ["node_modules", "dist", "tests"]
+    "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue", "../common/**/*.ts"],
+    "exclude": ["node_modules", "dist", "tests", "../common/tests", "../common/vitest.config.ts"]
 }

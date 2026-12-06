@@ -1,0 +1,26 @@
+import { Modal } from './stack';
+import { PageResponse, PrefetchOptions, VisitOptions } from './types';
+export interface InstallOptions {
+    initialPage: PageResponse;
+}
+/**
+ * Connect the modal stack to the router: follow the main page, keep history
+ * in step with navigate modals, open modals from modal pages, and close them
+ * when the user leaves the page beneath them. Runs once, in the browser,
+ * before the router initializes, so it sees the initial navigate event and
+ * handles popstate before the router does.
+ */
+export declare function install({ initialPage }: InstallOptions): void;
+/**
+ * Open a modal from a URL, a local modal from #name, or a component with a
+ * Modal or HeadlessModal at its root.
+ */
+export declare function visitModal(href: string | object, options?: VisitOptions): Promise<Modal>;
+/**
+ * Fetch a modal ahead of time, so opening it doesn't wait for the server.
+ */
+export declare function prefetch(href: string, options?: PrefetchOptions): Promise<void>;
+/**
+ * Remove prefetched modals cached with any of the given tags, or all of them.
+ */
+export declare function flushPrefetchedModals(cacheTags?: string | string[]): void;

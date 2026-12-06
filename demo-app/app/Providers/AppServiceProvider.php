@@ -22,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (app()->runningInConsole()) {
+        if ($this->app->runningInConsole()) {
             $installed = collect(File::json(base_path('vendor/composer/installed.json'))['packages'] ?? [])
                 ->firstWhere('name', 'inertiajs/inertia-laravel');
 

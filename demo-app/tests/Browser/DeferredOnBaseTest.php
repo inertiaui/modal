@@ -6,7 +6,7 @@ it('can perform a partial request on a base url', function (bool $navigate) {
     // In v2, we always use XHR mode + router.push with preserveState: true
     // This means the base component doesn't re-render when opening a modal,
     // so deferred data is NOT re-fetched (stays "without Base URL header")
-    $page = visit('/users'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText($user->name)
         ->assertSeeIn("[data-testid='deferred']", 'Deferred data without Base URL header: page users')
         ->click("[data-testid='edit-user-{$user->id}']")
@@ -39,8 +39,9 @@ it('can perform a partial request on a base url when visiting the modal url dire
 
     clickModalCloseButton($page);
 
+    // The page beneath loaded in its own request, so closing the modal doesn't reload it
     waitUntilMissingModal($page)
-        ->assertSeeIn("[data-testid='deferred']", 'Deferred data without Base URL header: page users')
+        ->assertSeeIn("[data-testid='deferred']", 'Deferred data with Base URL header: page users')
         ->assertPathIs('/users')
         ->assertNoJavaScriptErrors();
 });

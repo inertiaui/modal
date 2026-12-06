@@ -1,7 +1,7 @@
 <?php
 
 it('ignores props on first load when opening a modal from a base route', function (bool $navigate) {
-    visit('/visit'.($navigate ? '?navigate=1' : ''))
+    visit(withNavigate('/visit', $navigate))
         ->waitForText('Visit programmatically')
         ->click("[data-testid='modal-props-ignore-first-load']")
         ->assertPresent(waitForModalSelector())
@@ -16,7 +16,7 @@ it('ignores props on first load when opening a modal from a base route', functio
 })->with('navigate');
 
 it('can lazily load props', function (bool $navigate) {
-    visit('/visit'.($navigate ? '?navigate=1' : ''))
+    visit(withNavigate('/visit', $navigate))
         ->waitForText('Visit programmatically')
         ->click("[data-testid='modal-props-ignore-first-load']")
         ->assertPresent(waitForModalSelector())

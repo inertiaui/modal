@@ -18,7 +18,7 @@ it('can open a page that redirects to a modal', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('can submit a form and redirect back to the same modal', function () {
+it('redirects back to the same modal after its form is submitted', function () {
     $user = nthUser(6);  // Use unique user to avoid parallel test conflicts
 
     $page = visit('/users?navigate=1')
@@ -29,6 +29,8 @@ it('can submit a form and redirect back to the same modal', function () {
         ->press('Update and refresh')
         ->waitForText('User updated successfully!')
         ->assertSeeIn(modalSelector(), 'Edit User '.$newName)
+        // The modal refreshed instead of stacking a copy of itself
+        ->assertNotPresent(modalSelector(1))
         ->assertPathIs('/users/'.$user->id.'/edit');
 
     test()->assertDatabaseHas('users', [

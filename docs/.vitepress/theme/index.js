@@ -26,11 +26,14 @@ export default createInertiaUiTheme(DefaultTheme, {
         function updateVersionLabel() {
             const path = route.path
             let label = 'v3'
-            if (path.includes('/v2/')) label = 'v2'
+            if (path.includes('/v4/')) label = 'v4'
+            else if (path.includes('/v2/')) label = 'v2'
             else if (path.includes('/v0/')) label = 'v0'
 
-            const el = document.querySelector('.VPNavBarMenuGroup .text')
-            if (el && ['v3', 'v2', 'v0'].includes(el.textContent.trim())) {
+            const el = [...document.querySelectorAll('.VPNavBarMenuGroup .text')].find((element) =>
+                ['v4', 'v3', 'v2', 'v0'].includes(element.textContent.trim()),
+            )
+            if (el) {
                 el.textContent = label
             }
         }

@@ -1,7 +1,9 @@
 @import 'tailwindcss';
+@import '../../../vue/theme.css';
 @plugin '@tailwindcss/forms';
 
 @source '../../../{react,vue}/src/**/*.{js,jsx,ts,tsx,vue}';
+@source '../../../common/**/*.ts';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../../resources/views/**/*.blade.php';

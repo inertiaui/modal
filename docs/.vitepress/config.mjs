@@ -6,6 +6,8 @@ import { createInertiaUiDocsConfig, createInertiaUiSeoTransform, extractInertiaU
 import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
 
+import { hideRustSetupLines } from './rust-setup-lines.mjs'
+
 const sharedConfig = createInertiaUiDocsConfig({
     productSlug: 'inertia-modal',
     githubLink: 'https://github.com/inertiaui/modal',
@@ -24,6 +26,13 @@ const OG_IMAGE = 'https://inertiaui.com/inertia-modal/docs/icon-1024x1024.png'
 const TWITTER_HANDLE = '@pascalbaljet'
 const SOFTWARE_REQUIREMENTS = 'PHP 8.2+, Laravel 12+, Inertia Laravel 3+, Vue 3.4+ or React 19, Tailwind CSS 4+'
 const ARTICLE_DEPENDENCIES = 'See the versioned Requirements page for Laravel, Inertia.js, Vue, React, and Tailwind CSS compatibility.'
+
+// Runs before the other plugins, so the LLM exports also read the pages without the Rust setup lines.
+const rustSetupLines = {
+    name: 'hide-rust-setup-lines',
+    enforce: 'pre',
+    transform: (code, id) => (id.endsWith('.md') ? hideRustSetupLines(code) : null),
+}
 
 const v0Sidebar = [
     {
@@ -136,6 +145,48 @@ const v3Sidebar = [
     },
 ]
 
+const v4Sidebar = [
+    {
+        text: 'Getting Started',
+        items: [
+            { text: 'Introduction', link: '/v4/introduction' },
+            { text: 'Requirements', link: '/v4/requirements' },
+            { text: 'Installation', link: '/v4/installation' },
+            { text: 'Upgrade Guide', link: '/v4/upgrade-guide' },
+            { text: 'Laravel PHP and Laravel Rust', link: '/v4/laravel-php-and-laravel-rust' },
+            { text: 'AI-Assisted Coding', link: '/v4/ai-assisted-coding' },
+        ],
+    },
+    {
+        text: 'Usage',
+        items: [
+            { text: 'Basic Usage', link: '/v4/basic-usage' },
+            { text: 'Configuration', link: '/v4/configuration' },
+            { text: 'Modal Props', link: '/v4/modal-props' },
+            { text: 'Base Route / URL', link: '/v4/base-route-url' },
+            { text: 'Close Modal', link: '/v4/close-modal' },
+            { text: 'Event Bus', link: '/v4/event-bus' },
+            { text: 'Nested / Stacked Modals', link: '/v4/nested-stacked-modals' },
+            { text: 'Reload Props', link: '/v4/reload-props' },
+            { text: 'Lazy Props', link: '/v4/lazy-props' },
+            { text: 'Deferred Props', link: '/v4/deferred-props' },
+            { text: 'Load When Visible', link: '/v4/load-when-visible' },
+            { text: 'Infinite Scroll', link: '/v4/infinite-scroll' },
+            { text: 'Local Modals', link: '/v4/local-modals' },
+            { text: 'Confirm and Alert Dialogs', link: '/v4/confirm-dialogs' },
+            { text: 'Styling', link: '/v4/styling' },
+        ],
+    },
+    {
+        text: 'Advanced',
+        items: [
+            { text: 'Custom App Mounting', link: '/v4/custom-app-mounting' },
+            { text: 'Headless Mode', link: '/v4/headless-mode' },
+            { text: 'Testing', link: '/v4/testing' },
+        ],
+    },
+]
+
 // Build rewrites: v3/foo.md -> foo.md (v3 is default/stable)
 const v3Files = [
     'introduction',
@@ -170,7 +221,7 @@ function descriptionForPage(relativePath, fallback) {
 
     if (relativePath === 'index.md') {
         candidates.push('v3/introduction.md')
-    } else if (!relativePath.startsWith('v0/') && !relativePath.startsWith('v2/')) {
+    } else if (!/^v[0-9]+\//.test(relativePath)) {
         candidates.push(`v3/${relativePath}`)
     }
 
@@ -187,10 +238,10 @@ function descriptionForPage(relativePath, fallback) {
 }
 
 function sectionFor(slug) {
-    const versionPrefix = slug.startsWith('v0/') || slug.startsWith('v2/') ? slug.split('/')[0] : ''
+    const versionPrefix = /^v[0-9]+\//.test(slug) ? slug.split('/')[0] : ''
     const pageSlug = versionPrefix ? slug.slice(versionPrefix.length + 1) : slug
     const baseUrl = versionPrefix ? `${SITE_URL}/${versionPrefix}` : SITE_URL
-    const gettingStarted = ['introduction', 'requirements', 'installation', 'upgrade-guide', 'ai-assisted-coding']
+    const gettingStarted = ['introduction', 'requirements', 'installation', 'upgrade-guide', 'laravel-php-and-laravel-rust', 'ai-assisted-coding']
     const usage = [
         'basic-usage',
         'configuration',
@@ -203,7 +254,9 @@ function sectionFor(slug) {
         'lazy-props',
         'deferred-props',
         'load-when-visible',
+        'infinite-scroll',
         'local-modals',
+        'confirm-dialogs',
         'styling',
     ]
 
@@ -362,6 +415,7 @@ export default defineConfig({
             {
                 text: 'v3',
                 items: [
+                    { text: 'v4 (Inertia 3.11+)', link: '/v4/introduction', activeMatch: '^/v4/' },
                     { text: 'v3 (Inertia 3) — current', link: '/introduction', activeMatch: '^/(?!v[0-9])' },
                     { text: 'v2 (Inertia 2)', link: '/v2/introduction', activeMatch: '^/v2/' },
                     { text: 'v0 (Unsupported)', link: '/v0/introduction', activeMatch: '^/v0/' },
@@ -375,11 +429,12 @@ export default defineConfig({
         sidebar: {
             '/v0/': v0Sidebar,
             '/v2/': v2Sidebar,
+            '/v4/': v4Sidebar,
             '/': v3Sidebar,
         },
     },
     transformPageData,
     vite: {
-        plugins: [llmstxt()],
+        plugins: [rustSetupLines, llmstxt()],
     },
 })

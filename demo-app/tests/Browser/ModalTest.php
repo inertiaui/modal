@@ -1,6 +1,6 @@
 <?php
 
-it('can open the modal and close it with the close button', function () {
+it('closes the modal with the close button', function () {
     $firstUser = firstUser();
 
     $page = visit('/users')
@@ -16,10 +16,10 @@ it('can open the modal and close it with the close button', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('can open the slideover and close it with the close button', function (bool $navigate) {
+it('closes the slideover with the close button', function (bool $navigate) {
     $firstUser = firstUser();
 
-    $page = visit('/users'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText($firstUser->name)
         ->click("[data-testid='slideover-user-{$firstUser->id}']")
         ->assertPresent(waitForModalSelector())
@@ -41,9 +41,7 @@ it('can close the modal by pressing Escape key', function () {
         ->click("[data-testid='edit-user-{$firstUser->id}']")
         ->assertPresent(waitForModalSelector());
 
-    // Press Escape key using the page keyboard
-    $page->page()->keyDown('Escape');
-    $page->page()->keyUp('Escape');
+    pressEscape($page);
 
     waitUntilMissingModal($page)
         ->assertNotPresent('div[data-inertiaui-modal-id]')
@@ -88,7 +86,7 @@ it('can refetch the same base modal', function () {
     waitUntilMissingModal($page);
 
     // Small pause to ensure history state is fully settled before browser back
-    usleep(300000); // 300ms
+    $page->wait(0.3);
 
     $page->back()
         ->assertPresent(waitForModalSelector());
@@ -96,7 +94,7 @@ it('can refetch the same base modal', function () {
     expect($page->url())->toContain($randomKey);
 
     // Small pause before second browser back
-    usleep(300000); // 300ms
+    $page->wait(0.3);
 
     $page->back();
 
@@ -104,16 +102,19 @@ it('can refetch the same base modal', function () {
         ->assertPathIs('/users');
 })->skip('Flaky in CI due to browser history timing issues');
 
-it('can reload with data and headers', function () {
+it('reloads the modal with data or headers', function () {
     $firstUser = firstUser();
 
     $page = visit('/users?navigate=1')
         ->waitForText($firstUser->name)
         ->click("[data-testid='edit-user-{$firstUser->id}']")
         ->assertPresent(waitForModalSelector())
+        ->press('Random Key from Header')
+        ->assertSeeIn("[data-testid='randomKey']", 'from-header')
+        // Like router.reload(), the data stays in the modal's URL for later reloads
         ->press('Random Key from Data')
         ->assertSeeIn("[data-testid='randomKey']", 'from-data')
         ->press('Random Key from Header')
-        ->assertSeeIn("[data-testid='randomKey']", 'from-header')
+        ->assertSeeIn("[data-testid='randomKey']", 'from-data')
         ->assertNoJavaScriptErrors();
 });

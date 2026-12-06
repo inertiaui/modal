@@ -5,7 +5,7 @@
 
 Inertia Modal is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS. With Inertia Modal, you can easily **open any route in a Modal or Slideover** without having to change anything about your existing routes or controllers.
 
-You may find the documentation at [https://inertiaui.com/inertia-modal/docs](https://inertiaui.com/inertia-modal/docs) and a video demo at [https://www.youtube.com/watch?v=KAKOosmWV14](https://www.youtube.com/watch?v=KAKOosmWV14).
+You may find the documentation at [https://inertiaui.com/inertia-modal/docs/v4/introduction](https://inertiaui.com/inertia-modal/docs/v4/introduction) and a video demo at [https://www.youtube.com/watch?v=KAKOosmWV14](https://www.youtube.com/watch?v=KAKOosmWV14).
 
 ## Sponsor Us
 
@@ -17,29 +17,36 @@ You may find the documentation at [https://inertiaui.com/inertia-modal/docs](htt
 
 - Supports React and Vue
 - Zero backend configuration
-- Super simple frontend API
-- Support for Base Route / URL
-- Modal and slideover support
-- Headless support
-- Nested/stacked modals support
-- Reusable modals
-- Multiple sizes and positions
-- Reload props in modals
-- Easy communication between nested/stacked modals
-- Highly configurable
+- Modals and slideovers that look like the Laravel starter kits' dialogs and sheets
+- Theme tokens for colors, radius, shadow, padding, and widths
+- Base route and base URL support
+- Direct visits to modal URLs, with the page beneath loaded under the modal
+- Browser history for modals: Back closes the top modal and Forward reopens it
+- Nested and stacked modals, or a modal that replaces the one beneath it
+- Closing modals from the server after a form submission
+- Before-close callbacks that may keep a modal open
+- Local modals with prop passing
+- Reloading, deferred, and load-when-visible props in modals
+- Prefetching for faster modal loading
+- Headless mode
+- Server-side rendering support
 
-# Requirements
+## Requirements
 
-Inertia Modal has the following requirements:
+Inertia Modal 4.x has the following requirements:
 
 - PHP 8.2+
-- Laravel 11.11+, Laravel 12+, or Laravel 13+
-- Inertia Laravel 2.0+
-- Tailwind CSS 4+
-- **React**: React 19+ with `@inertiajs/react` 2.3.15+
-- **Vue**: Vue 3.4+ with `@inertiajs/vue3` 2.3.15+
+- Laravel 12 or Laravel 13
+- Inertia Laravel 3.8+
+- Tailwind CSS 4.3+
+- **React**: React 19+ with `@inertiajs/react` 3.11+
+- **Vue**: Vue 3.4+ with `@inertiajs/vue3` 3.11+
 
-The package is designed and tested to work with Laravel and Inertia.js v2. It may work with other backend frameworks, but there is no guarantee or support for such configurations.
+The package is designed and tested to work with Laravel and Inertia.js 3.11 or later. It may work with other backend frameworks, but there is no guarantee or support for such configurations.
+
+## Upgrading
+
+Please see [UPGRADING](UPGRADING.md) for the steps to upgrade from Inertia Modal 3.x.
 
 ## Changelog
 

@@ -1,0 +1,1150 @@
+[
+    {
+        "name": "the header comes before the Referer and the configured URL",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost/from-header?filter[name]=a b&page=2#top",
+        "referer": "http://localhost/from-referer",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/from-header?filter[name]=a b&page=2",
+            "previousUrl": "http://localhost/from-header?filter[name]=a b&page=2"
+        }
+    },
+    {
+        "name": "an Inertia visit uses its Referer",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "referer": "http://localhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "a direct visit ignores its Referer",
+        "request": "http://localhost/users/1/edit",
+        "inertia": false,
+        "referer": "http://localhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "a direct visit still uses the header",
+        "request": "http://localhost/users/1/edit",
+        "inertia": false,
+        "header": "/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "a relative header with a query string",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/dashboard?page=2",
+        "expected": {
+            "baseUrl": "/dashboard?page=2",
+            "previousUrl": "http://localhost/dashboard?page=2"
+        }
+    },
+    {
+        "name": "an empty header falls back to the Referer",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "",
+        "referer": "http://localhost/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "a relative Referer",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "referer": "/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "/dashboard"
+        }
+    },
+    {
+        "name": "a header and Referer on another origin",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "https://evil.test/phish",
+        "referer": "//evil.test/phish",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "//evil.test/phish"
+        }
+    },
+    {
+        "name": "a Referer on another port",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "referer": "http://localhost:8080/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost:8080/dashboard"
+        }
+    },
+    {
+        "name": "a header on another scheme",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "https://localhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a backslash after the first slash",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/\\evil.test/phish",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "backslashes instead of slashes",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http:\\\\evil.test\\phish",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a backslash between slashes",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/\\/evil.test",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a backslash in the user information",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost\\@evil.test/x",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a backslash in the query string",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/search?q=a\\b",
+        "expected": {
+            "baseUrl": "/search?q=a\\b",
+            "previousUrl": "http://localhost/search?q=a\\b"
+        }
+    },
+    {
+        "name": "a percent-encoded backslash",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/%5Cevil.test",
+        "expected": {
+            "baseUrl": "/%5Cevil.test",
+            "previousUrl": "http://localhost/%5Cevil.test"
+        }
+    },
+    {
+        "name": "a protocol-relative URL on another host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "//evil.test/phish",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "the default port and the case of the host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "//LocalHost:80/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "the default port of https",
+        "request": "https://example.com/users/1/edit",
+        "inertia": true,
+        "header": "https://EXAMPLE.com:443/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "https://example.com/dashboard"
+        }
+    },
+    {
+        "name": "a protocol-relative URL takes the scheme of the request",
+        "request": "https://example.com/users/1/edit",
+        "inertia": true,
+        "header": "//example.com/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "https://example.com/dashboard"
+        }
+    },
+    {
+        "name": "an http header on an https request",
+        "request": "https://example.com/users/1/edit",
+        "inertia": true,
+        "header": "http://example.com/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "the port of the request",
+        "request": "http://localhost:8000/users/1/edit",
+        "inertia": true,
+        "header": "//localhost:8000/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost:8000/dashboard"
+        }
+    },
+    {
+        "name": "no port on a request with a port",
+        "request": "http://localhost:8000/users/1/edit",
+        "inertia": true,
+        "header": "//localhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "an IPv6 host",
+        "request": "http://[::1]:8000/users/1/edit",
+        "inertia": true,
+        "header": "http://[::1]:8000/users",
+        "expected": {
+            "baseUrl": "/users",
+            "previousUrl": "http://[::1]:8000/users"
+        }
+    },
+    {
+        "name": "an IPv6 host written another way",
+        "request": "http://[::1]:8000/users/1/edit",
+        "inertia": true,
+        "header": "http://[0:0::1]:8000/users",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "user information before the host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://user:secret@localhost/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "another host in the user information",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://evil.test@localhost/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "the host in the user information",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost@evil.test/phish",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "two at signs",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://a@b@localhost/x",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a percent-encoded host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://loc%61lhost/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "an empty port",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost:/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "a port with leading zeros",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost:0080/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "a port with a plus sign",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost:+80/dashboard",
+        "expected": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "port zero",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost:0/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a port that isn't a number",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost:abc/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a port too large for an integer",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost:99999999999999999999/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "an http URL without a host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://:80/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "an http URL without slashes",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http:/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "an invalid scheme",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "1http://localhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "an empty scheme",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "://localhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a javascript URL",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "javascript:alert(1)",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a mailto URL",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "mailto:taylor@localhost",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a WebSocket URL",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "ws://localhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a Referer of an Android app",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "referer": "android-app://com.google.android.gm/",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "android-app://com.google.android.gm/"
+        }
+    },
+    {
+        "name": "a path without a leading slash",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a colon in the first segment",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "a:b",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a colon in a later segment",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/a:b",
+        "expected": {
+            "baseUrl": "/a:b",
+            "previousUrl": "http://localhost/a:b"
+        }
+    },
+    {
+        "name": "only a query string",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "?page=2",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "only a fragment",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "#top",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "leading whitespace",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": " /dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "trailing whitespace",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/dashboard ",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a tab",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/\tdashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a delete character",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a space inside the path",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost/team members",
+        "expected": {
+            "baseUrl": "/team members",
+            "previousUrl": "http://localhost/team members"
+        }
+    },
+    {
+        "name": "a non-breaking space",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/team members",
+        "expected": {
+            "baseUrl": "/team members",
+            "previousUrl": "http://localhost/team members"
+        }
+    },
+    {
+        "name": "characters a browser would encode",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/x<y>\"{|}^`",
+        "expected": {
+            "baseUrl": "/x<y>\"{|}^`",
+            "previousUrl": "http://localhost/x<y>\"{|}^`"
+        }
+    },
+    {
+        "name": "percent-encoded characters stay encoded",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users/%E2%9C%93?q=%20",
+        "expected": {
+            "baseUrl": "/users/%E2%9C%93?q=%20",
+            "previousUrl": "http://localhost/users/%E2%9C%93?q=%20"
+        }
+    },
+    {
+        "name": "international characters",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users/✓",
+        "expected": {
+            "baseUrl": "/users/✓",
+            "previousUrl": "http://localhost/users/✓"
+        }
+    },
+    {
+        "name": "an invalid percent sequence",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost/%zz",
+        "expected": {
+            "baseUrl": "/%zz",
+            "previousUrl": "http://localhost/%zz"
+        }
+    },
+    {
+        "name": "an encoded newline",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/x%0A",
+        "expected": {
+            "baseUrl": "/x%0A",
+            "previousUrl": "http://localhost/x%0A"
+        }
+    },
+    {
+        "name": "encoded slashes",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/%2F%2Fevil.test",
+        "expected": {
+            "baseUrl": "/%2F%2Fevil.test",
+            "previousUrl": "http://localhost/%2F%2Fevil.test"
+        }
+    },
+    {
+        "name": "dot segments stay as they are",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost/a/../b",
+        "expected": {
+            "baseUrl": "/a/../b",
+            "previousUrl": "http://localhost/a/../b"
+        }
+    },
+    {
+        "name": "the root",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost",
+        "expected": {
+            "baseUrl": "/",
+            "previousUrl": "http://localhost/"
+        }
+    },
+    {
+        "name": "the root with a query string",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost?page=2",
+        "expected": {
+            "baseUrl": "/?page=2",
+            "previousUrl": "http://localhost/?page=2"
+        }
+    },
+    {
+        "name": "a slash",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/",
+        "expected": {
+            "baseUrl": "/",
+            "previousUrl": "http://localhost/"
+        }
+    },
+    {
+        "name": "a slash with an empty query string",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/?",
+        "expected": {
+            "baseUrl": "/",
+            "previousUrl": "http://localhost/"
+        }
+    },
+    {
+        "name": "an empty query string",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users?",
+        "expected": {
+            "baseUrl": "/users",
+            "previousUrl": "http://localhost/users"
+        }
+    },
+    {
+        "name": "a trailing slash",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users/",
+        "expected": {
+            "baseUrl": "/users/",
+            "previousUrl": "http://localhost/users/"
+        }
+    },
+    {
+        "name": "a double slash after the host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost//evil.test/x",
+        "expected": {
+            "baseUrl": "/evil.test/x",
+            "previousUrl": "http://localhost/evil.test/x"
+        }
+    },
+    {
+        "name": "the fragment is dropped",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://localhost/users#roles",
+        "expected": {
+            "baseUrl": "/users",
+            "previousUrl": "http://localhost/users"
+        }
+    },
+    {
+        "name": "a question mark in the fragment",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users?a=1#b?c",
+        "expected": {
+            "baseUrl": "/users?a=1",
+            "previousUrl": "http://localhost/users?a=1"
+        }
+    },
+    {
+        "name": "a header that points to the modal itself",
+        "request": "http://localhost/users/1/edit/",
+        "inertia": true,
+        "header": "http://localhost/users/1/edit",
+        "referer": "/users/1/edit?tab=roles#section",
+        "configured": "/users",
+        "expected": {
+            "baseUrl": "/users",
+            "previousUrl": "http://localhost/users/1/edit"
+        }
+    },
+    {
+        "name": "a header to the modal itself also replaces the Referer",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users/1/edit",
+        "referer": "http://localhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/1/edit"
+        }
+    },
+    {
+        "name": "a query string doesn't make another page",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users/1/edit?tab=2",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/1/edit?tab=2"
+        }
+    },
+    {
+        "name": "a query string on the request",
+        "request": "http://localhost/users/1/edit?tab=1",
+        "inertia": true,
+        "header": "/users/1/edit",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/1/edit"
+        }
+    },
+    {
+        "name": "paths are compared decoded",
+        "request": "http://localhost/users/John%20Doe/edit",
+        "inertia": true,
+        "referer": "http://localhost/users/John%20Doe/edit",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": "http://localhost/users/John%20Doe/edit"
+        }
+    },
+    {
+        "name": "an encoded letter points to the modal",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users/1/%65dit",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/1/%65dit"
+        }
+    },
+    {
+        "name": "a plus sign isn't a space",
+        "request": "http://localhost/users/a%2Bb",
+        "inertia": true,
+        "header": "/users/a+b",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/a+b"
+        }
+    },
+    {
+        "name": "an encoded slash points to the modal",
+        "request": "http://localhost/users/a%2Fb",
+        "inertia": true,
+        "header": "/users/a/b",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/a/b"
+        }
+    },
+    {
+        "name": "an invalid percent sequence points to the modal",
+        "request": "http://localhost/users/%zz",
+        "inertia": true,
+        "header": "/users/%zz",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/%zz"
+        }
+    },
+    {
+        "name": "an international path points to the modal",
+        "request": "http://localhost/users/%E2%9C%93",
+        "inertia": true,
+        "header": "/users/✓",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/✓"
+        }
+    },
+    {
+        "name": "paths are compared with their case",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/USERS/1/edit",
+        "expected": {
+            "baseUrl": "/USERS/1/edit",
+            "previousUrl": "http://localhost/USERS/1/edit"
+        }
+    },
+    {
+        "name": "extra slashes still point to the modal",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/users/1/edit//",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "http://localhost/users/1/edit//"
+        }
+    },
+    {
+        "name": "the root points to the root",
+        "request": "http://localhost/",
+        "inertia": true,
+        "header": "http://localhost/",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": "http://localhost/"
+        }
+    },
+    {
+        "name": "no URL at all",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "the configured URL",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "/users",
+        "expected": {
+            "baseUrl": "/users",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL without a leading slash",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "users",
+        "expected": {
+            "baseUrl": "/users",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL on the same origin",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "http://LOCALHOST:80/users?page=3#top",
+        "expected": {
+            "baseUrl": "/users?page=3",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL on another origin stays as it is",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "https://example.com/users",
+        "expected": {
+            "baseUrl": "https://example.com/users",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL on another scheme stays as it is",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "https://localhost/users",
+        "expected": {
+            "baseUrl": "https://localhost/users",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL on another port stays as it is",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "http://localhost:8080/users",
+        "expected": {
+            "baseUrl": "http://localhost:8080/users",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured protocol-relative URL on another host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "//example.com/users",
+        "expected": {
+            "baseUrl": "//example.com/users",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL on another origin that points to the modal",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "https://example.com/users/1/edit",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL that points to the modal",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "/users/1/edit",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL with a backslash",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "/\\evil.test",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "an empty configured URL",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL with leading whitespace",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": " /users",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL with a space",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "/team members",
+        "expected": {
+            "baseUrl": "/team members",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured URL with an invalid port",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "https://example.com:abc/users",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured relative path",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "../users",
+        "expected": {
+            "baseUrl": "/../users",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured query string",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "?page=2",
+        "expected": {
+            "baseUrl": "/?page=2",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a configured fragment",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "#top",
+        "expected": {
+            "baseUrl": "/",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a colon before digits in the path",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "/events/10:30/edit",
+        "expected": {
+            "baseUrl": "/events/10:30/edit",
+            "previousUrl": "http://localhost/events/10:30/edit"
+        },
+        "knownDifference": "Laravel PHP reads the path with parse_url(), which can't read a relative path with a colon before digits, so the base URL becomes /.",
+        "laravelPhp": {
+            "baseUrl": "/",
+            "previousUrl": "http://localhost/"
+        }
+    },
+    {
+        "name": "an international host that maps to the host of the request",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "http://ⓛocalhost/dashboard",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        },
+        "knownDifference": "Laravel PHP maps international hosts with IDNA before it compares origins. Laravel Rust compares hosts as they are written, and browsers send them in ASCII.",
+        "laravelPhp": {
+            "baseUrl": "/dashboard",
+            "previousUrl": "http://localhost/dashboard"
+        }
+    },
+    {
+        "name": "a protocol-relative URL without a host",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "//",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "three slashes",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "header": "///evil.test/phish",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": null
+        }
+    },
+    {
+        "name": "a Referer with three slashes",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "referer": "///evil.test/phish",
+        "configured": "/configured",
+        "expected": {
+            "baseUrl": "/configured",
+            "previousUrl": "///evil.test/phish"
+        }
+    },
+    {
+        "name": "a configured URL with three slashes",
+        "request": "http://localhost/users/1/edit",
+        "inertia": true,
+        "configured": "///users",
+        "expected": {
+            "baseUrl": null,
+            "previousUrl": null
+        },
+        "knownDifference": "Laravel PHP keeps a configured URL with an empty host as it is, as it keeps a configured URL on another origin. Laravel Rust skips it.",
+        "laravelPhp": {
+            "baseUrl": "///users",
+            "previousUrl": null
+        }
+    }
+]

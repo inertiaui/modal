@@ -1,20 +1,18 @@
 <?php
 
-declare(strict_types=1);
-
+use Rector\CodingStyle\Rector\Use_\SeparateMultiUseImportsRector;
 use Rector\Config\RectorConfig;
-use Rector\Php83\Rector\ClassMethod\AddOverrideAttributeToOverriddenMethodsRector;
-use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
+use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 
 return RectorConfig::configure()
     ->withPaths([
-        __DIR__.'/src',
+        __DIR__.'/php',
     ])
     ->withSkip([
-        __DIR__.'/src/TableServiceProvider.php',
-    ])
-    ->withSkip([
-        AddOverrideAttributeToOverriddenMethodsRector::class,
+        // Laravel groups trait imports on one line, as in `use Conditionable, Macroable;`.
+        SeparateMultiUseImportsRector::class,
+        // Laravel packages do not declare strict types.
+        SafeDeclareStrictTypesRector::class,
     ])
     ->withPreparedSets(
         deadCode: true,
@@ -22,10 +20,5 @@ return RectorConfig::configure()
         codingStyle: true,
         typeDeclarations: true,
         privatization: true,
-        instanceOf: true,
-        earlyReturn: true,
     )
-    ->withRules([
-        DeclareStrictTypesRector::class,
-    ])
     ->withPhpSets();

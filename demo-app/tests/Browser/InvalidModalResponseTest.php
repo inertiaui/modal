@@ -7,14 +7,14 @@
  * session expiration), the system should handle it gracefully without crashing.
  */
 it('handles invalid modal response gracefully without crashing', function (bool $navigate) {
-    $page = visit('/users?'.($navigate ? 'navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText(firstUser()->name);
 
     // Click the link that will return an invalid modal response (redirect instead of modal)
     $page->click('a[href="/modal-invalid-response"]');
 
     // Wait a moment for the request to complete and any error handling to occur
-    usleep(1000000);
+    $page->wait(1);
 
     // The system should handle this gracefully - either:
     // 1. No modal opens and page remains functional, OR

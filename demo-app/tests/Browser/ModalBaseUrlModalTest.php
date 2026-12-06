@@ -7,7 +7,7 @@
  * gracefully without creating an infinite loop of dispatch requests.
  */
 it('handles modal with base URL that returns another modal without infinite recursion', function (bool $navigate) {
-    $page = visit('/users?'.($navigate ? 'navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText(firstUser()->name);
 
     // This modal has a base URL that points to another modal route (/users/1/edit)

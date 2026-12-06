@@ -1,0 +1,338 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, ref, watchEffect } from 'vue'
+
+import { putConfig, stack, visitModal } from '../../common'
+import { useModal, useModalStack, type HeadlessModalSlotProps, type ModalContext, type ModalRef } from '../src/context'
+import HeadlessModal from '../src/HeadlessModal'
+import Modal from '../src/Modal'
+import { ModalDescription, ModalTitle } from '../src/ModalParts'
+import { open, renderApp } from './app'
+import { components, modalPage, respondWith } from './setup'
+
+/**
+ * Closes the modal it's in, and shows its state through a destructured useModal().
+ */
+const CloseFromHook = defineComponent({
+    setup() {
+        const { close, index, props } = useModal()!
+
+        return () => h('button', { type: 'button', onClick: close }, `Close ${String(props.value.title)} at ${index.value}`)
+    },
+})
+
+const text = () => document.body.textContent ?? ''
+
+describe('HeadlessModal', () => {
+    it('gives its slot the state, config, methods, and props of the modal', async () => {
+        let received = {} as HeadlessModalSlotProps
+
+        components.Headless = defineComponent({
+            setup: () => () =>
+                h(
+                    HeadlessModal,
+                    { maxWidth: 'xl' },
+                    {
+                        default: (slotProps: HeadlessModalSlotProps) => {
+                            received = slotProps
+
+                            return h('p', String(slotProps.title))
+                        },
+                    },
+                ),
+        })
+
+        renderApp()
+        respondWith(modalPage('Headless', '/headless', { title: 'Hello' }))
+        const modal = await open('/headless')
+
+        expect(text()).toContain('Hello')
+        expect(received).toMatchObject({
+            id: modal.id,
+            index: 0,
+            isOpen: true,
+            onTopOfStack: true,
+            shouldRender: true,
+            title: 'Hello',
+            config: { slideover: false, maxWidth: 'xl', closeButton: true, blocking: true, position: 'center' },
+        })
+        expect(received.modalContext.instance).toBe(modal)
+
+        for (const method of ['close', 'afterEnter', 'afterLeave', 'setOpen', 'reload', 'emit', 'getParentModal', 'getChildModal'] as const) {
+            expect(typeof received[method]).toBe('function')
+        }
+
+        // A headless modal enters once its UI calls afterEnter
+        expect(modal.entered).toBe(false)
+        received.afterEnter()
+        expect(modal.entered).toBe(true)
+
+        // Without a transition of its own, a headless modal leaves once its UI calls afterLeave
+        await received.close()
+        expect(modal.state).toBe('closing')
+
+        received.afterLeave()
+        await flushPromises()
+        expect(stack.modals).toEqual([])
+    })
+
+    it('gives its slot the ids of the title and description, which ModalTitle and ModalDescription render with', async () => {
+        components.HeadlessTitled = defineComponent({
+            setup: () => () =>
+                h(HeadlessModal, null, {
+                    default: ({ titleId, descriptionId }: HeadlessModalSlotProps) =>
+                        h('div', { role: 'dialog', 'aria-labelledby': titleId, 'aria-describedby': descriptionId }, [
+                            h(ModalTitle, null, () => 'Invite member'),
+                            h(ModalDescription, null, () => 'They get an email.'),
+                        ]),
+                }),
+        })
+
+        renderApp()
+        respondWith(modalPage('HeadlessTitled', '/headless-titled'))
+        const modal = await open('/headless-titled')
+        const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+
+        expect(dialog.getAttribute('aria-labelledby')).toBe(`${modal.id}-title`)
+        expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)!.outerHTML).toBe(
+            `<h2 class="im-modal-title text-lg leading-none font-semibold" id="${modal.id}-title">Invite member</h2>`,
+        )
+        expect(document.getElementById(dialog.getAttribute('aria-describedby')!)!.textContent).toBe('They get an email.')
+    })
+
+    it('renders local modals with their props, and useModal() inside them (#203)', async () => {
+        const modalRef = ref<ModalRef | null>(null)
+
+        mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Modal, { name: 'confirm', ref: modalRef }, { default: ({ title }: HeadlessModalSlotProps) => [h('p', String(title)), h(CloseFromHook)] }),
+            }),
+            { attachTo: document.body },
+        )
+
+        await visitModal('#confirm', { props: { title: 'Sure?' } })
+        await flushPromises()
+
+        expect(text()).toContain('Sure?')
+        expect(modalRef.value!.isOpen).toBe(true)
+        expect(modalRef.value!.config).toMatchObject({ maxWidth: 'lg' })
+
+        document.querySelector<HTMLElement>('button[type="button"]:not(.im-close-button)')!.click()
+        await flushPromises()
+
+        expect(stack.modals).toEqual([])
+        expect(text()).not.toContain('Sure?')
+    })
+
+    it('keeps a useModal() destructured state live as the modal changes', async () => {
+        const seen: Record<string, Array<[number, boolean]>> = {}
+
+        const Watcher = defineComponent({
+            setup() {
+                const { id, index, onTopOfStack } = useModal() as ModalContext
+                watchEffect(() => (seen[id] ??= []).push([index.value, onTopOfStack.value]))
+
+                return () => null
+            },
+        })
+
+        components.Watched = defineComponent({ setup: () => () => h(Modal, null, () => h(Watcher)) })
+
+        renderApp()
+        respondWith(modalPage('Watched', '/watched'))
+        respondWith(modalPage('Watched', '/watched'))
+        const first = await open('/watched')
+        const second = await open('/watched')
+
+        await second.close()
+        await flushPromises()
+
+        expect(seen[first.id]).toEqual([
+            [0, true],
+            [0, false],
+            [0, true],
+        ])
+        expect(seen[second.id]).toEqual([
+            [1, true],
+            [1, false],
+        ])
+    })
+
+    it("refuses to open a local modal that isn't rendered", async () => {
+        const wrapper = mount(() => h(Modal, { name: 'confirm' }, () => 'Sure?'))
+        wrapper.unmount()
+
+        await expect(visitModal('#confirm')).rejects.toThrow('has not been registered')
+    })
+
+    it('closes a local modal whose component is gone, such as after leaving the page', async () => {
+        const wrapper = mount(() => h(Modal, { name: 'confirm' }, () => 'Sure?'), { attachTo: document.body })
+        const modal = await visitModal('#confirm')
+
+        wrapper.unmount()
+        await flushPromises()
+
+        expect(modal.state).toBe('closed')
+        expect(stack.modals).toEqual([])
+    })
+
+    it('listens to emitted events, and emits the lifecycle events', async () => {
+        const events: string[] = []
+        const log = (event: string) => () => events.push(event)
+
+        components.Parent = defineComponent({
+            setup: () => () =>
+                h(
+                    Modal,
+                    {
+                        onUserSaved: (name: string) => events.push(`saved ${name}`),
+                        onSuccess: log('success'),
+                        onBlur: log('blur'),
+                        onFocus: log('focus'),
+                        onClose: log('close'),
+                        onAfterEnter: log('after-enter'),
+                        onAfterLeave: log('after-leave'),
+                    },
+                    () => 'Parent',
+                ),
+        })
+
+        components.Child = defineComponent({
+            setup: () => () =>
+                h(Modal, null, {
+                    default: ({ getParentModal }: HeadlessModalSlotProps) =>
+                        h('button', { class: 'save', onClick: () => getParentModal()!.emit('userSaved', 'Ann') }, 'Save'),
+                }),
+        })
+
+        renderApp()
+        respondWith(modalPage('Parent', '/parent'))
+        respondWith(modalPage('Child', '/child'))
+        const parent = await open('/parent')
+        const child = await open('/child')
+
+        document.querySelector<HTMLElement>('.save')!.click()
+        await child.close()
+        await flushPromises()
+        await parent.close()
+        await flushPromises()
+
+        expect(events).toEqual(['success', 'after-enter', 'blur', 'saved Ann', 'focus', 'close', 'after-leave'])
+    })
+
+    it('does not emit focus on a modal that closes together with the modal stacked on it', async () => {
+        const events: string[] = []
+
+        components.Parent = defineComponent({
+            setup: () => () => h(Modal, { onFocus: () => events.push('focus'), onClose: () => events.push('close') }, () => 'Parent'),
+        })
+        components.Child = defineComponent({ setup: () => () => h(Modal, null, () => 'Child') })
+
+        renderApp()
+        respondWith(modalPage('Parent', '/parent'))
+        respondWith(modalPage('Child', '/child'))
+        await open('/parent')
+        await open('/child')
+
+        await stack.closeAll('server', { force: true })
+        await flushPromises()
+
+        expect(events).toEqual(['close'])
+    })
+
+    it('renders a local modal opened twice as two modals, each with its own slot', async () => {
+        let count = 0
+        let closeAll: (force?: boolean) => Promise<boolean> = async () => true
+        const sizes: number[] = []
+
+        const Count = defineComponent({
+            setup() {
+                const modals = useModalStack()
+                closeAll = modals.closeAll
+                watchEffect(() => sizes.push(modals.stack.value.length))
+
+                return () => null
+            },
+        })
+
+        const Counter = defineComponent({
+            setup() {
+                const value = ++count
+
+                return () => h('p', { class: 'counter' }, `First ${value}`)
+            },
+        })
+
+        mount(() => [h(Count), h(Modal, { name: 'first' }, () => h(Counter))], { attachTo: document.body })
+
+        await visitModal('#first')
+        await visitModal('#first')
+        await flushPromises()
+
+        expect([...document.querySelectorAll('.counter')].map((element) => element.textContent)).toEqual(['First 1', 'First 2'])
+        expect(sizes[sizes.length - 1]).toBe(2)
+
+        await closeAll()
+        await flushPromises()
+        expect(sizes[sizes.length - 1]).toBe(0)
+        expect(document.querySelectorAll('.counter')).toHaveLength(0)
+    })
+
+    it('gives its slot the loading state of an instant modal, from a loading component of the config', async () => {
+        const states: boolean[] = []
+
+        putConfig(
+            'loading',
+            defineComponent({
+                render: () => h(HeadlessModal, null, { default: ({ loading }: HeadlessModalSlotProps) => (states.push(loading), h('p', 'Loading headless')) }),
+            }),
+        )
+        components.Headless = defineComponent({
+            render: () => h(HeadlessModal, null, { default: ({ loading }: HeadlessModalSlotProps) => (states.push(loading), h('p', 'Loaded headless')) }),
+        })
+
+        renderApp()
+        respondWith(modalPage('Headless', '/headless'))
+        await open('/headless', { instant: true })
+
+        expect(text()).toContain('Loaded headless')
+        expect(states[0]).toBe(true)
+        expect(states[states.length - 1]).toBe(false)
+    })
+
+    it('keeps the guard of a kept local modal between opens, and removes it once its component unmounts', async () => {
+        const confirm = vi.fn(() => false)
+        putConfig('confirm', confirm)
+        const unloadIsPrevented = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+        let dirty = false
+
+        const Guarded = defineComponent({
+            setup() {
+                useModal()!.guard(() => dirty)
+
+                return () => h('p', 'Draft')
+            },
+        })
+
+        const wrapper = mount(() => h(Modal, { name: 'draft', keepMounted: true }, () => h(Guarded)), { attachTo: document.body })
+
+        const modal = await open('#draft')
+        await modal.close('escape')
+        await flushPromises()
+        expect(modal.state).toBe('closed')
+
+        await open('#draft')
+        dirty = true
+
+        expect(await modal.close('escape')).toBe(false)
+        expect(confirm).toHaveBeenCalledOnce()
+        expect(unloadIsPrevented()).toBe(true)
+
+        wrapper.unmount()
+        await flushPromises()
+
+        expect(modal.isOpen).toBe(false)
+        expect(unloadIsPrevented()).toBe(false)
+    })
+})

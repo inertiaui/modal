@@ -1,14 +1,28 @@
-<script setup>
-import useModal from './useModal'
+<script setup lang="ts">
+import { getConfig } from '../../common'
 
-const modal = useModal()
+const label = getConfig('closeLabel') as string
 </script>
 
 <template>
-    <button type="button" class="im-close-button text-gray-400 hover:text-gray-500" @click="modal.close()">
-        <span class="sr-only">Close</span>
-        <svg class="size-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+    <button
+        type="button"
+        class="im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+    >
+        <svg
+            class="size-4"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
         </svg>
+        <span class="sr-only">{{ label }}</span>
     </button>
 </template>
