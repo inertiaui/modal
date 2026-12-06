@@ -1,22 +1,47 @@
 [
-    {"name": "the header of the open modals is ignored", "file": "baseurl.go", "old": "{r.header, true},", "new": "{\"\", true},"},
-    {"name": "a direct visit uses its Referer", "file": "baseurl.go", "old": "if r.inertia {", "new": "if true {"},
-    {"name": "a backslash in the path counts", "file": "baseurl.go", "old": "if strings.Contains(before, `\\`) {", "new": "if false {"},
-    {"name": "a URL on another origin counts", "file": "baseurl.go", "old": "if newOrigin(scheme, uri.host, uri.port) != o {", "new": "if newOrigin(scheme, uri.host, uri.port) != o && false {"},
-    {"name": "a URL that points to the modal counts", "file": "baseurl.go", "old": "ok && !r.pointsTo(url) {", "new": "ok {"},
-    {"name": "the default port changes the origin", "file": "baseurl.go", "old": "if port == defaultPort(scheme) {", "new": "if false {"},
-    {"name": "the query string is dropped", "file": "baseurl.go", "old": "normalized += \"?\" + uri.query", "new": "normalized += \"\""},
-    {"name": "an http URL without a host counts", "file": "baseurl.go", "old": "case \"http\", \"https\":\n\t\treturn hasHost", "new": "case \"http\", \"https\":\n\t\treturn true"},
-    {"name": "the Referer stays the modal URL", "file": "middleware.go", "old": "r.Header.Set(\"Referer\", modal.referer)", "new": "r.Header.Del(\"X-Unused\")"},
-    {"name": "the package doesn't add the middleware", "file": "middleware.go", "old": "m.Web.Append(Middleware{})", "new": "m.Web.Remove(Middleware{})"},
-    {"name": "replace is ignored", "file": "modal.go", "old": "m.replace = len(enabled) == 0 || enabled[0]", "new": "m.replace = false"},
-    {"name": "Replace(false) still replaces", "file": "modal.go", "old": "m.replace = len(enabled) == 0 || enabled[0]", "new": "m.replace = true"},
-    {"name": "the base route is ignored", "file": "modal.go", "old": "configured = url", "new": "configured = url[:0]"},
-    {"name": "closing the top modal closes all", "file": "close.go", "old": "instruction = \"top\"", "new": "instruction = \"all\""},
-    {"name": "closing levels drops the result", "file": "close.go", "old": "instruction = closeInstruction{Levels: levels, Result: encoded}", "new": "instruction = closeInstruction{Levels: levels}"},
-    {"name": "zero levels close the modals", "file": "close.go", "old": "if levels < 1 {", "new": "if levels < 0 {"},
-    {"name": "a flag without an argument is false", "file": "config.go", "old": "return new(len(enabled) == 0 || enabled[0])", "new": "return new(len(enabled) > 0 && enabled[0])"},
-    {"name": "the modal key is always false", "file": "config.go", "old": "c.kind != nil && *c.kind == \"modal\",", "new": "false,"},
-    {"name": "empty visit data is sent", "file": "config.go", "old": "if len(m) == 0 {", "new": "if false {"},
-    {"name": "any max width is accepted", "file": "config.go", "old": "if !slices.Contains(maxWidths, width) {", "new": "if false {"}
+    { "name": "the header of the open modals is ignored", "file": "baseurl.go", "old": "{r.header, true},", "new": "{\"\", true}," },
+    { "name": "a direct visit uses its Referer", "file": "baseurl.go", "old": "if r.inertia {", "new": "if true {" },
+    { "name": "a backslash in the path counts", "file": "baseurl.go", "old": "if strings.Contains(before, `\\`) {", "new": "if false {" },
+    {
+        "name": "a URL on another origin counts",
+        "file": "baseurl.go",
+        "old": "if newOrigin(scheme, uri.host, uri.port) != o {",
+        "new": "if newOrigin(scheme, uri.host, uri.port) != o && false {"
+    },
+    { "name": "a URL that points to the modal counts", "file": "baseurl.go", "old": "ok && !r.pointsTo(url) {", "new": "ok {" },
+    { "name": "the default port changes the origin", "file": "baseurl.go", "old": "if port == defaultPort(scheme) {", "new": "if false {" },
+    { "name": "the query string is dropped", "file": "baseurl.go", "old": "normalized += \"?\" + uri.query", "new": "normalized += \"\"" },
+    {
+        "name": "an http URL without a host counts",
+        "file": "baseurl.go",
+        "old": "case \"http\", \"https\":\n\t\treturn hasHost",
+        "new": "case \"http\", \"https\":\n\t\treturn true"
+    },
+    {
+        "name": "the Referer stays the modal URL",
+        "file": "middleware.go",
+        "old": "r.Header.Set(\"Referer\", modal.referer)",
+        "new": "r.Header.Del(\"X-Unused\")"
+    },
+    { "name": "the package doesn't add the middleware", "file": "middleware.go", "old": "m.Web.Append(Middleware{})", "new": "m.Web.Remove(Middleware{})" },
+    { "name": "replace is ignored", "file": "modal.go", "old": "m.replace = len(enabled) == 0 || enabled[0]", "new": "m.replace = false" },
+    { "name": "Replace(false) still replaces", "file": "modal.go", "old": "m.replace = len(enabled) == 0 || enabled[0]", "new": "m.replace = true" },
+    { "name": "the base route is ignored", "file": "modal.go", "old": "configured = url", "new": "configured = url[:0]" },
+    { "name": "closing the top modal closes all", "file": "close.go", "old": "instruction = \"top\"", "new": "instruction = \"all\"" },
+    {
+        "name": "closing levels drops the result",
+        "file": "close.go",
+        "old": "instruction = closeInstruction{Levels: levels, Result: encoded}",
+        "new": "instruction = closeInstruction{Levels: levels}"
+    },
+    { "name": "zero levels close the modals", "file": "close.go", "old": "if levels < 1 {", "new": "if levels < 0 {" },
+    {
+        "name": "a flag without an argument is false",
+        "file": "config.go",
+        "old": "return new(len(enabled) == 0 || enabled[0])",
+        "new": "return new(len(enabled) > 0 && enabled[0])"
+    },
+    { "name": "the modal key is always false", "file": "config.go", "old": "c.kind != nil && *c.kind == \"modal\",", "new": "false," },
+    { "name": "empty visit data is sent", "file": "config.go", "old": "if len(m) == 0 {", "new": "if false {" },
+    { "name": "any max width is accepted", "file": "config.go", "old": "if !slices.Contains(maxWidths, width) {", "new": "if false {" }
 ]
