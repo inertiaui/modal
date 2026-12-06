@@ -181,6 +181,30 @@ it('rises the alert dialog of a guard into place above the modal, focuses Cancel
     waitUntilMissingModal($page)->assertNoJavaScriptErrors();
 });
 
+it('keeps taking the keys the user types in the field of a guarded modal once they cancel the alert dialog', function (float $delay) {
+    $page = visit('/stack-api')
+        ->click("[data-testid='open-draft']")
+        ->assertPresent(waitForModalSelector())
+        ->fill("[data-testid='draft-title']", 'Release');
+
+    pressEscape($page)
+        ->assertPresent(waitForModalSelector(1))
+        ->click(modalSelector(1).' .im-alert-dialog-cancel')
+        ->wait($delay);
+
+    // Type without focusing the field again, like a user who keeps typing
+    foreach (str_split(' notes') as $key) {
+        $page->page()->keyDown($key);
+        $page->page()->keyUp($key);
+    }
+
+    $page->assertValue("[data-testid='draft-title']", 'Release notes')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'during its leave motion' => 0.2,
+    'after its leave motion' => 0.7,
+]);
+
 it('opens an instant modal at once with a loading panel, then shows its page in the same dialog', function () {
     $page = visit('/stack-api')
         ->click("[data-testid='open-slow']")

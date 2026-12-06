@@ -81,7 +81,7 @@ class EditUserTest extends TestCase
 }
 ```
 
-To check the [base URL](/v4/base-route-url) as well, pass it as the second argument. On Laravel Rust, chain the `assert_modal_base_url` method, and on Laravel Go, call the `modaltest.AssertBaseURL` function. A test request is a direct visit, so the base URL is the one from `baseRoute` or `baseUrl`. For a URL on your app's own origin, the modal holds the path with its query string:
+To check the [base URL](/v4/base-route-url) as well, pass it as the second argument. On Laravel Rust, chain the `assert_modal_base_url` method, and on Laravel Go, call the `modaltest.AssertBaseURL` function. A test request is a direct visit, so the base URL is the one from `baseRoute` or `baseUrl`. For a URL on your app's own origin, the modal holds the path with its query string, so pass the path instead of the full URL, such as `route('users.index', absolute: false)` instead of `route('users.index')` on Laravel PHP, and the path instead of `client.Route(...)` on Laravel Go:
 
 ::: code-group
 

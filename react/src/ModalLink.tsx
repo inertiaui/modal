@@ -52,7 +52,7 @@ const configProps = [
  */
 const isDialogRole = (role: unknown): role is ModalRole => role === 'dialog' || role === 'alertdialog'
 
-export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
+export interface ModalLinkProps<T = unknown> extends Omit<ModalProps, 'role'> {
     /** The role of the modal's dialog, or any other role for the link itself. */
     role?: ModalRole | (string & {}) | null
     href: string
@@ -78,7 +78,8 @@ export interface ModalLinkProps extends Omit<ModalProps, 'role'> {
     onStart?: () => void
     onSuccess?: () => void
     onError?: (error: unknown) => void
-    onClose?: (event: ModalCloseEvent) => void
+    /** The modal closed. Pass the type of its result to the link, such as <ModalLink<Role> onClose={({ result }) => ...}>. */
+    onClose?: (event: ModalCloseEvent<T>) => void
     /** The modal finished its enter transition. */
     onAfterEnter?: () => void
     onAfterLeave?: () => void
@@ -107,7 +108,7 @@ function prefetchModes(prefetch: PrefetchOption): Array<'hover' | 'click' | 'mou
  * A link that opens its URL, or a local modal with #name, in a modal. Clicks
  * with a modifier key or the middle button open the URL in a new tab.
  */
-export default function ModalLink({
+export default function ModalLink<T = unknown>({
     href,
     method = 'get',
     data = {},
@@ -135,7 +136,7 @@ export default function ModalLink({
     onPrefetched,
     children,
     ...rest
-}: ModalLinkProps) {
+}: ModalLinkProps<T>) {
     const [loading, setLoading] = useState(false)
     const [modal, setModal] = useState<Modal | null>(null)
     const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -203,7 +204,7 @@ export default function ModalLink({
             // Read when the event fires, so a re-rendered link calls its current listeners
             listeners: Object.fromEntries(Object.keys(listeners).map((event) => [event, (...args: unknown[]) => latest.current.listeners[event]?.(...args)])),
             onStart,
-            onClose: (event) => latest.current.onClose?.(event),
+            onClose: (event) => latest.current.onClose?.(event as ModalCloseEvent<T>),
             onAfterEnter: () => {
                 entered = true
 

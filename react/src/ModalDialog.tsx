@@ -15,6 +15,7 @@ import {
     swipeEdge,
     swipeExit,
     trackPanel,
+    untilHidden,
     type Modal,
 } from '../../common'
 import { toModal } from './context'
@@ -279,7 +280,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
                 const animation = animate(wrapper, keyframes, { duration, easing, fill: visible ? 'none' : 'forwards' })
 
                 if (!visible) {
-                    return Promise.all([animation, afterModalsAbove(modal)])
+                    return Promise.all([untilHidden(wrapper, animation), afterModalsAbove(modal)])
                 }
 
                 return animation.then(() => {
