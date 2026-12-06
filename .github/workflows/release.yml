@@ -1,0 +1,140 @@
+name: Release
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Version, such as 4.0.1 or 4.1.0-beta1 (no leading v)'
+                required: true
+                type: string
+
+permissions: {}
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+
+        permissions:
+            actions: write
+            contents: write
+
+        env:
+            VERSION: ${{ inputs.version }}
+            GH_TOKEN: ${{ github.token }}
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Check version, branch, and CI
+              run: |
+                  if [[ ! "$VERSION" =~ ^4\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+                      echo "::error::Invalid version $VERSION, expected 4.Y.Z or 4.Y.Z-suffix without a leading v"
+                      exit 1
+                  fi
+
+                  if [ "$GITHUB_REF" != refs/heads/4.x ]; then
+                      echo "::error::4.x releases must be cut from 4.x, not $GITHUB_REF_NAME"
+                      exit 1
+                  fi
+
+                  if git ls-remote --tags --exit-code origin "refs/tags/$VERSION" >/dev/null; then
+                      echo "::error::Tag $VERSION already exists"
+                      exit 1
+                  fi
+
+                  runs=$(gh run list --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion)
+                  jq -r '.[] | "\(.workflowName): \(if .status == "completed" then .conclusion else .status end)"' <<<"$runs"
+
+                  if ! jq -e 'length > 0 and all(.conclusion == "success")' <<<"$runs" >/dev/null; then
+                      echo "::error::CI has not passed on ${GITHUB_SHA::7}, wait for it to finish or fix it first"
+                      exit 1
+                  fi
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+            - name: Setup Node.js
+              uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+              with:
+                  node-version: '22.22.1'
+                  cache: pnpm
+
+            # The Composer package ships the built packages, so the release commit includes them.
+            - name: Bump versions and build
+              run: |
+                  pnpm install --frozen-lockfile
+
+                  for stack in vue react; do
+                      (cd "$stack" && pnpm version "$VERSION" --no-git-tag-version --no-git-checks --allow-same-version)
+                  done
+
+                  pnpm run build
+
+                  for file in {vue,react}/dist/inertiaui-modal.{js,d.ts}; do
+                      if [ ! -s "$file" ]; then
+                          echo "::error::$file is missing or empty"
+                          exit 1
+                      fi
+                  done
+
+            - name: Commit, tag, and push
+              run: |
+                  git add vue/package.json vue/dist react/package.json react/dist pnpm-lock.yaml
+
+                  if ! git diff --cached --quiet; then
+                      git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                          commit --author 'Pascal Baljet <pascal@pascalbaljet.nl>' -m "$VERSION"
+                  fi
+
+                  git tag "$VERSION"
+                  gh auth setup-git
+                  git push --atomic origin HEAD:4.x "refs/tags/$VERSION"
+
+            # Notes written for this version in .github/release-notes go above the notes GitHub generates.
+            - name: Create GitHub release
+              run: |
+                  flags=(--title "$VERSION" --generate-notes)
+                  notes=".github/release-notes/$VERSION.md"
+                  [ -f "$notes" ] && flags+=(--notes-file "$notes")
+                  [[ "$VERSION" == *-* ]] && flags+=(--prerelease)
+                  gh release create "$VERSION" "${flags[@]}"
+
+            # A release created with GITHUB_TOKEN does not trigger the release event,
+            # and npm trusted publishing only accepts publish-to-npm.yml, so dispatch it.
+            - name: Start Publish to NPM
+              run: gh workflow run publish-to-npm.yml --ref "$VERSION"
+
+            - name: Read release notes
+              if: ${{ !contains(inputs.version, '-') }}
+              id: release
+              run: |
+                  delimiter="NOTES_$(openssl rand -hex 8)"
+                  {
+                      echo "body<<$delimiter"
+                      gh release view "$VERSION" --json body --jq .body
+                      echo "$delimiter"
+                  } >> "$GITHUB_OUTPUT"
+
+            - name: Update changelog
+              if: ${{ !contains(inputs.version, '-') }}
+              uses: stefanzweifel/changelog-updater-action@f7c43fed0c8760b25199be6eae5c28fc22830ec6 # v1.13.3
+              with:
+                  latest-version: ${{ inputs.version }}
+                  release-notes: ${{ steps.release.outputs.body }}
+                  compare-url-target-revision: 4.x
+
+            - name: Commit and push changelog
+              if: ${{ !contains(inputs.version, '-') }}
+              run: |
+                  git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                      commit --author 'Pascal Baljet <pascal@pascalbaljet.nl>' -m 'Update CHANGELOG' CHANGELOG.md
+                  git push origin HEAD:4.x

@@ -30,7 +30,6 @@
 /.prettierrc        export-ignore
 /consumer-smoke     export-ignore
 /install-dev.sh     export-ignore
-/release.sh         export-ignore
 /solo.yml           export-ignore
 /switch-vanilla-local.sh export-ignore
 /switch-vanilla-npm.sh   export-ignore

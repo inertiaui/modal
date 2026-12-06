@@ -24,7 +24,6 @@ on:
             - 'demo-app/.env.example'
             - 'demo-app/phpunit.xml.dist'
             - 'resources/**'
-            - 'release.sh'
             - '.github/workflows/tests.yml'
 
 concurrency:
