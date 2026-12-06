@@ -1622,7 +1622,7 @@ function onBeforeVisit(visit) {
 	}
 	state.visitPages.set(visit.id, state.page);
 	if (visit.async) {
-		const baseUrl = currentBaseUrl();
+		const baseUrl = stack.hasOpenModals() || state.expectingBack ? currentBaseUrl() : null;
 		if (baseUrl && state.page && !sameUrl(state.page.url, baseUrl) && sameUrl(visit.url, state.page.url)) {
 			visit.url = toUrl(baseUrl);
 			visit.preserveUrl = true;

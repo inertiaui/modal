@@ -353,6 +353,24 @@ describe('the modal engine', () => {
         expect(reload.preserveUrl).toBe(true)
     })
 
+    it('leaves the reloads of the page the user went to after the modals closed alone', async () => {
+        const { engine, stack, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        modal.close()
+        await flush()
+        expect(stack.modals).toEqual([])
+
+        fire('success', { page: page('Visit', '/visit') })
+
+        const reload = { id: 'r', url: new URL('http://localhost/visit'), method: 'get', async: true, replace: false, preserveUrl: false }
+        fire('before', { visit: reload })
+
+        expect(reload.url.pathname).toBe('/visit')
+        expect(reload.preserveUrl).toBe(false)
+    })
+
     it('leaves the deferred props of a modal page that renders as the skeleton to the modal', async () => {
         const direct = { ...modalPage('Teams/Show', '/teams/1', '/teams'), deferredProps: { default: ['projects'] } }
         const { fire } = await boot(direct)
