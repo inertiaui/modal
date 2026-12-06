@@ -2760,7 +2760,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		onTopOfStack: view.onTopOfStack,
 		shouldRender: view.shouldRender,
 		loading: view.loading,
-		close: view.close,
+		close: (reason, options) => view.close(typeof reason === "string" ? reason : void 0, options),
 		resolve: view.resolve,
 		afterEnter: view.afterEnter,
 		afterLeave: view.afterLeave,
@@ -2820,7 +2820,7 @@ var HeadlessModal = forwardRef(function HeadlessModal({ name, keepMounted = fals
 		get modalContext() {
 			return current.current.modal;
 		},
-		close: (reason, options) => current.current.modal?.close(reason, options),
+		close: (reason, options) => current.current.modal?.close(typeof reason === "string" ? reason : void 0, options),
 		resolve: (result, options) => current.current.modal?.resolve(result, options),
 		afterLeave: () => current.current.modal?.afterLeave(),
 		setOpen: (open) => current.current.modal?.setOpen(open),

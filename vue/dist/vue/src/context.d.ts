@@ -55,7 +55,7 @@ export interface ModalContext {
      * above a native dialog instead of behind it. Null until the dialog renders.
      */
     readonly portalContainer: ComputedRef<HTMLElement | null>;
-    close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>;
+    close: (reason?: CloseReason | Event, options?: CloseOptions) => Promise<boolean>;
     /** Close the modal with a result for the opener. */
     resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>;
     /** Options for a form or request that close the modal once it succeeds, such as form.post(url, closeOnSuccess()). */
@@ -123,7 +123,7 @@ export interface ModalRef {
     readonly config: ResolvedModalConfig | undefined;
     readonly props: Record<string, unknown> | undefined;
     readonly modalContext: ModalContext | null;
-    close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>;
+    close: (reason?: CloseReason | Event, options?: CloseOptions) => Promise<boolean>;
     resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>;
     afterLeave: () => void;
     setOpen: (open: boolean) => void;

@@ -2617,7 +2617,7 @@ function contextFor(modal) {
 		},
 		portalContainer: live(() => modal.portalContainer),
 		declared,
-		close: (reason, options) => modal.close(reason, isOptions(options) ? options : {}),
+		close: (reason, options) => modal.close(typeof reason === "string" ? reason : void 0, isOptions(options) ? options : {}),
 		resolve: (result, options) => modal.resolve(result, options),
 		closeOnSuccess: (options) => modal.closeOnSuccess(options),
 		guard: (isDirty, message) => {
