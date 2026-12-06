@@ -283,7 +283,47 @@ export default function RoleSelect() {
 
 :::
 
-In Vue, `portalContainer` is a computed ref, so the template reads its `value`. Outside a modal, `useModal` returns `null`, so the popover renders into `body` as usual. The shadcn/ui components render their portal themselves, so add a container prop to your `PopoverContent`, `SelectContent`, or `DropdownMenuContent` component and pass it to the portal. Clicks inside the portal container don't count as clicks outside the modal.
+In Vue, `portalContainer` is a computed ref, so the template reads its `value`. Outside a modal, `useModal` returns `null`, so the popover renders into `body` as usual. Clicks inside the portal container don't count as clicks outside the modal.
+
+The shadcn/ui components of the starter kits render their portal themselves, so read the container in the component that renders it. For a select, that is `SelectContent`, in `resources/js/components/ui/select/SelectContent.vue` of the Vue starter kit and `resources/js/components/ui/select.tsx` of the React starter kit:
+
+::: code-group
+
+```vue [Vue]
+<script setup lang="ts">
+import { useModal } from '@inertiaui/modal-vue' // [!code ++]
+
+// ...
+
+const modal = useModal() // [!code ++]
+</script>
+
+<template>
+    <SelectPortal> <!-- [!code --] -->
+    <SelectPortal :to="modal?.portalContainer.value ?? 'body'"> <!-- [!code ++] -->
+        <!-- ... -->
+    </SelectPortal>
+</template>
+```
+
+```tsx [React]
+import { useModal } from '@inertiaui/modal-react' // [!code ++]
+
+function SelectContent({ className, children, position = 'popper', ...props }) {
+    const modal = useModal() // [!code ++]
+
+    return (
+        <SelectPrimitive.Portal> // [!code --]
+        <SelectPrimitive.Portal container={modal?.portalContainer}> // [!code ++]
+            {/* ... */}
+        </SelectPrimitive.Portal>
+    )
+}
+```
+
+:::
+
+Make the same change to `DropdownMenuContent` and `TooltipContent`, and to any popover you add.
 
 ### Elements Outside the Panel
 

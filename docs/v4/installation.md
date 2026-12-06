@@ -22,7 +22,7 @@ npm install vendor/inertiaui/modal/vue
 bun add vendor/inertiaui/modal/vue
 
 # pnpm
-pnpm add file:vendor/inertiaui/modal/vue
+pnpm add @inertiaui/modal-vue@file:vendor/inertiaui/modal/vue
 ```
 
 ```bash [React]
@@ -33,13 +33,13 @@ npm install vendor/inertiaui/modal/react
 bun add vendor/inertiaui/modal/react
 
 # pnpm
-pnpm add file:vendor/inertiaui/modal/react
+pnpm add @inertiaui/modal-react@file:vendor/inertiaui/modal/react
 ```
 
 :::
 
 ::: info pnpm users
-pnpm needs the `file:` protocol, as in `pnpm add file:...`, instead of `pnpm install`. This makes pnpm resolve transitive dependencies such as `@inertiaui/vanilla` correctly.
+pnpm needs the package name and the `file:` protocol, as in `pnpm add @inertiaui/modal-react@file:...`. The `file:` protocol makes pnpm resolve transitive dependencies such as `@inertiaui/vanilla` correctly, and pnpm 12 rejects a path without the package name.
 :::
 
 ## Cargo Installation
