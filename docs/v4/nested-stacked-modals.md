@@ -74,6 +74,8 @@ visitModal('/onboarding/step-2', { replace: true })
 
 A `navigate` modal that replaces another `navigate` modal takes over its history entry, so the Back button skips the replaced modal.
 
+The `close` event of the `ModalLink` that opened the first step fires with the `replace` reason once the next step opens, and the later steps don't report to that link. To act once the last step closes, such as to reload the modal that opened the wizard, listen to the `focus` event of that modal, which fires once no other modal is stacked on it.
+
 ### Replacing From the Server
 
 The server may also decide that a modal replaces the one it's opened from, with the `replace` method. On Laravel Go, pass the `modal.Replace` option:

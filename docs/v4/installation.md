@@ -22,7 +22,7 @@ npm install vendor/inertiaui/modal/vue
 bun add vendor/inertiaui/modal/vue
 
 # pnpm
-pnpm add file:vendor/inertiaui/modal/vue
+pnpm add @inertiaui/modal-vue@file:vendor/inertiaui/modal/vue
 ```
 
 ```bash [React]
@@ -33,13 +33,13 @@ npm install vendor/inertiaui/modal/react
 bun add vendor/inertiaui/modal/react
 
 # pnpm
-pnpm add file:vendor/inertiaui/modal/react
+pnpm add @inertiaui/modal-react@file:vendor/inertiaui/modal/react
 ```
 
 :::
 
 ::: info pnpm users
-pnpm needs the `file:` protocol, as in `pnpm add file:...`, instead of `pnpm install`. This makes pnpm resolve transitive dependencies such as `@inertiaui/vanilla` correctly.
+pnpm needs the package name and the `file:` protocol, as in `pnpm add @inertiaui/modal-react@file:...`. The `file:` protocol makes pnpm resolve transitive dependencies such as `@inertiaui/vanilla` correctly, and pnpm 12 rejects a path without the package name.
 :::
 
 ## Cargo Installation
@@ -54,7 +54,7 @@ cargo add inertiaui-modal@0.1.0-beta.1
 Inertia Modal for Laravel Rust is in beta, like Laravel Rust itself. Releases before 1.0 may include breaking changes.
 :::
 
-The crate works with every `laravel-rust` 0.1 release and needs its `inertia` feature, which new applications enable. Next, add the `ModalServiceProvider` to the `with_providers` call in your application's `src/app.rs`:
+The crate works with every `laravel-rust` 0.1 and 0.2 release and needs its `inertia` feature, which new applications enable. Next, add the `ModalServiceProvider` to the `with_providers` call in your application's `src/app.rs`:
 
 ```rust
 use inertiaui_modal::ModalServiceProvider;
@@ -67,6 +67,8 @@ Application::configure()
 ```
 
 The provider adds the `HandleModalRequests` middleware to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
+
+New Laravel Rust applications start with React. To use Vue instead, set up Inertia's Vue adapter as described in the [Inertia documentation](https://inertiajs.com/docs/v3/installation/client-side-setup).
 
 ## Go Installation
 
@@ -100,6 +102,8 @@ func Options() laravel.Options {
 ```
 
 The package adds the `modal.Middleware` to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
+
+New Laravel Go applications start with React as well. To use Vue instead, set up Inertia's Vue adapter as described in the [Inertia documentation](https://inertiajs.com/docs/v3/installation/client-side-setup).
 
 ## NPM Installation
 

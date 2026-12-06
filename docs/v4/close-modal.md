@@ -546,6 +546,12 @@ form.post('/roles', closeOnSuccess({ preserveScroll: true, onError: () => focusN
 http.post('/api/roles', closeOnSuccess({ result: (role) => role }))
 ```
 
+The router accepts these options as well. A visit that lands on the page beneath the modals [keeps them open](/v4/base-route-url#visits-from-a-modal), so a filters slideover that reloads that page with `router.get` stays open unless you pass `closeOnSuccess`:
+
+```js
+router.get('/contacts', { status: 'active' }, closeOnSuccess())
+```
+
 The modal closes even while a [guard](#unsaved-changes) reports unsaved changes, as the request just saved them. It closes the modal that `useModal` belongs to, along with the modals stacked on top of it. A [local modal](/v4/local-modals) has no `useModal` in the component that declares it, so call `closeOnSuccess` on the `modalContext` slot prop.
 
 ## Before Close

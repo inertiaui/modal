@@ -162,7 +162,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
         onTopOfStack: view.onTopOfStack,
         shouldRender: view.shouldRender,
         loading: view.loading,
-        close: view.close,
+        close: (reason, options) => view.close(typeof reason === 'string' ? reason : undefined, options),
         resolve: view.resolve,
         afterEnter: view.afterEnter,
         afterLeave: view.afterLeave,
@@ -231,7 +231,7 @@ const HeadlessModal = forwardRef<ModalRef, HeadlessModalProps>(function Headless
             get modalContext() {
                 return current.current.modal
             },
-            close: (reason, options) => current.current.modal?.close(reason, options),
+            close: (reason, options) => current.current.modal?.close(typeof reason === 'string' ? reason : undefined, options),
             resolve: (result, options) => current.current.modal?.resolve(result, options),
             afterLeave: () => current.current.modal?.afterLeave(),
             setOpen: (open: boolean) => current.current.modal?.setOpen(open),

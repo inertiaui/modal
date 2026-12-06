@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import {
     createSwipe,
     dismiss,
+    focusAfterLeave,
     focusTarget,
     getConfig,
     motion,
@@ -224,6 +225,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
             modal: config.blocking,
             // Focus the autofocus control in a div dialog, like focusInitialElement() does
             preferAutofocus: true,
+            // A second Escape closes the modal beneath while the one on top plays its leave transition
+            acceptEscapeDuringChildLeave: true,
             // The backdrop also covers the scrollbar the scroll lock removes, while the page keeps its width
             fullWidthBackdrop: true,
             dialog: () => dialogRef.current,
@@ -231,10 +234,10 @@ export default function ModalDialog({ modal: view, config, title, description, h
             onCancel: () => dismiss(modal, 'escape', configRef.current, panelRef.current),
             onOpenChange: (open) => {
                 if (!open) {
-                    const target = returnsFocus.current ? configRef.current.finalFocus : null
+                    const focus = focusAfterLeave(modal, returnsFocus.current ? configRef.current.finalFocus : null)
 
                     modal.afterLeave()
-                    focusTarget(target, document)?.focus({ preventScroll: true })
+                    focus()
                 }
             },
             transition: (visible) => {

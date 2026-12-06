@@ -283,6 +283,45 @@ describe('the modal engine', () => {
         expect(router.replace).not.toHaveBeenCalled()
     })
 
+    it('leaves the modals out of an entry that a visit from a navigate modal replaced, before going back over it', async () => {
+        const { engine, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+
+        // The form of the modal saved and landed on the page beneath, and the router carried the modal over to its entry
+        const snapshot = { baseUrl: '/users', modals: [{ id: modal.id, pushed: true, page: modal.page, config: {} }] }
+        const landed = page('Users/Index', '/users', {}, { rememberedState: { _inertiaui_modal: snapshot, filters: 'active' } })
+        window.history.replaceState({ page: landed }, '', '/users')
+
+        modal.close()
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(-1)
+        expect(window.history.state.page.rememberedState).toEqual({ filters: 'active' })
+    })
+
+    it('keeps a modal that replaced a navigate modal open when going back over the history entry of the replaced one', async () => {
+        const { engine, stack, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Wizard/Two', '/wizard/2', '/users'))
+        respondWith(modalPage('Wizard/One', '/wizard/1', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+
+        await engine.visitModal('/wizard/2', { navigate: true })
+        await flush()
+        const first = await engine.visitModal('/wizard/1', { replace: true })
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(-1)
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page: page('Users/Index', '/users') } }))
+        await flush()
+
+        expect(first.isOpen).toBe(true)
+        expect(stack.modals).toEqual([first])
+    })
+
     it('leaves the elements of a modal config out of its history entry, which the browser cannot clone', async () => {
         const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
@@ -312,6 +351,32 @@ describe('the modal engine', () => {
 
         expect(reload.url.pathname).toBe('/users')
         expect(reload.preserveUrl).toBe(true)
+    })
+
+    it('leaves the deferred props of a modal page that renders as the skeleton to the modal', async () => {
+        const direct = { ...modalPage('Teams/Show', '/teams/1', '/teams'), deferredProps: { default: ['projects'] } }
+        const { fire } = await boot(direct)
+        const { initialComponentFor, resolveWithSkeleton } = await import('../setup')
+        const deferred = (id: string) => ({
+            id,
+            url: new URL('http://localhost/teams/1'),
+            method: 'get',
+            async: true,
+            replace: false,
+            preserveUrl: false,
+            deferredProps: true,
+            only: ['projects'],
+        })
+
+        initialComponentFor(direct, 'Teams/Show', () => 'Skeleton')
+        expect(fire('before', { visit: deferred('a') })).toEqual([false])
+
+        // Once the router renders the page beneath, its own deferred props load
+        await resolveWithSkeleton(
+            async (name: string) => name,
+            () => 'Skeleton',
+        )('Teams/Index', page('Teams/Index', '/teams/1'))
+        expect(fire('before', { visit: deferred('b') })).toEqual([undefined])
     })
 
     it('opens the modal of a direct visit, then loads the page beneath it with the modal URL kept', async () => {

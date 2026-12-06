@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, SyntheticEvent } from 'react'
 
 import type {
     ClosePreventedEvent,
@@ -49,7 +49,7 @@ export interface HeadlessModalRenderProps {
     shouldRender: boolean
     /** True while an instant modal waits for its page. */
     loading: boolean
-    close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>
+    close: (reason?: CloseReason | SyntheticEvent, options?: CloseOptions) => Promise<boolean>
     /** Close the modal with a result for the opener. */
     resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>
     /** Call once a custom enter transition finished, which calls onAfterEnter. The styled Modal calls it itself. */
@@ -111,7 +111,7 @@ export interface ModalRef {
     readonly shouldRender: boolean | undefined
     readonly config: ResolvedModalConfig | undefined
     readonly modalContext: Modal | null
-    close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean> | undefined
+    close: (reason?: CloseReason | SyntheticEvent, options?: CloseOptions) => Promise<boolean> | undefined
     resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean> | undefined
     afterLeave: () => void
     setOpen: (open: boolean) => void

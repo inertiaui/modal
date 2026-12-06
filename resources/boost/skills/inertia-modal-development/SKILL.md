@@ -1,6 +1,6 @@
 ---
 name: inertia-modal-development
-description: Build and change modal and slideover features with inertiaui/modal 4: opening Laravel routes in modals with Inertia::modal(), ModalLink and visitModal, closing modals after form submissions, base routes and browser history, nested, replaced, and local modals, prefetching, before-close callbacks and unsaved-change guards, confirm and alert dialogs, sizes, stack styles, swipe to close and bottom sheets, configuration, theme tokens, headless mode, and tests. Supports Vue and React.
+description: "Build and change modal and slideover features with inertiaui/modal 4: opening Laravel routes in modals with Inertia::modal(), ModalLink and visitModal, closing modals after form submissions, base routes and browser history, nested, replaced, and local modals, prefetching, before-close callbacks and unsaved-change guards, confirm and alert dialogs, sizes, stack styles, swipe to close and bottom sheets, configuration, theme tokens, headless mode, and tests. Supports Vue and React."
 license: MIT
 metadata:
   author: Inertia UI

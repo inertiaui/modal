@@ -3,6 +3,7 @@ import { getConfig } from './config'
 import { generateId, getHeader, isBrowser, samePath, sameUrl, toPath, toUrl } from './helpers'
 import { inertia } from './inertia'
 import { CLOSE_FLASH, HEADER_BASE_URL, HEADER_MODAL, MODAL_PROP, isModalPage, prefetchCache, prepareRequest, requestPage } from './request'
+import { mainPage } from './setup'
 import { Modal, stack, stackHooks, type ModalOptions } from './stack'
 import type { CloseReason, ModalPageMeta, ModalProps, PageResponse, PrefetchOptions, VisitOptions } from './types'
 
@@ -64,7 +65,8 @@ const state = {
     history: [] as HistoryLink[],
     historyDirty: false,
     historySyncScheduled: false,
-    expectingBack: false,
+    /** The step back over the entries of closed modals that the browser hasn't taken yet, and the page it leaves. */
+    expectingBack: null as { page: PageResponse | null; steps: number } | null,
     /** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
     ownVisits: new Set<string>(),
     pushedVisits: new Set<string>(),
@@ -508,6 +510,11 @@ function onBeforeVisit(visit: RouterVisit): boolean | void {
         return
     }
 
+    if (visit.deferredProps && mainPage.isModal) {
+        // The modal on top of the skeleton loads the deferred props of its page itself
+        return false
+    }
+
     if (leavesModals(visit)) {
         // The before-close callbacks, such as guards, may keep the modals open, which cancels the visit
         const allowed = stack.allowClose(openModals(), 'navigation')
@@ -756,7 +763,7 @@ function loadBasePage(baseUrl: string, url: string, visited: string[]): void {
  * The router restored a history entry: open and close modals to match it.
  */
 function restoreFromHistory(page: PageResponse): void {
-    state.expectingBack = false
+    state.expectingBack = null
 
     if (isModalPage(page)) {
         landOnModalPage(page, { pushed: false })
@@ -819,6 +826,18 @@ function onPopstate(event: PopStateEvent): void {
         return
     }
 
+    const back = state.expectingBack
+
+    if (back?.page && state.page && (state.page.component !== back.page.component || !sameUrl(state.page.url, back.page.url))) {
+        // A busy browser took the step back only after another visit pushed its page, so it went back over that page
+        event.stopImmediatePropagation()
+        state.expectingBack = null
+        state.restoringEntry = true
+        window.history.go(back.steps)
+
+        return
+    }
+
     if (!state.expectingBack && !state.replayingPopstate && !allowsHistoryNavigation(event)) {
         event.stopImmediatePropagation()
 
@@ -843,7 +862,7 @@ function onPopstate(event: PopStateEvent): void {
     }
 
     event.stopImmediatePropagation()
-    state.expectingBack = false
+    state.expectingBack = null
 
     inertia.router.replace({
         url: target.url,
@@ -851,6 +870,12 @@ function onPopstate(event: PopStateEvent): void {
         preserveState: true,
         rememberedState: target.rememberedState ?? {},
     } as Parameters<typeof inertia.router.replace>[0])
+
+    if (expectingBack) {
+        // The engine went back over the entries of modals that already closed, so the modals
+        // still open stay, such as a modal without an entry that replaced a navigate modal
+        return
+    }
 
     if (snapshot) {
         reconcile(snapshot)
@@ -972,9 +997,10 @@ function syncHistory(): void {
     const added = desired.slice(matching)
 
     if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
+        forgetReplacedEntry()
         state.history = links.slice(0, matching)
         state.historyDirty = false
-        state.expectingBack = true
+        state.expectingBack = { page: state.page, steps: dropped.length }
         window.history.go(-dropped.length)
 
         return
@@ -993,6 +1019,34 @@ function syncHistory(): void {
 
     state.history = next
     state.historyDirty = false
+}
+
+/**
+ * A visit from a navigate modal, such as the form it submitted, replaced the
+ * history entry of the modal with the page it landed on, and the router
+ * carried the remembered state of the entry, with its modals, over to that
+ * page. Leave the modals out before going back over the entry, so Forward
+ * doesn't open the submitted form again.
+ */
+function forgetReplacedEntry(): void {
+    const entry = window.history.state as { page?: PageResponse | ArrayBuffer } | null
+    const page = entry?.page
+
+    if (!page || page instanceof ArrayBuffer) {
+        return
+    }
+
+    const modals = snapshotOf(page)?.modals ?? []
+    const top = modals[modals.length - 1]
+
+    // The entry of a navigate modal shows the URL of the top modal it holds
+    if (!top || sameUrl(page.url, top.page.url)) {
+        return
+    }
+
+    const { [HISTORY_KEY]: _snapshot, ...remembered } = page.rememberedState as Record<string, unknown>
+
+    window.history.replaceState({ ...entry, page: { ...page, rememberedState: remembered } }, '')
 }
 
 function writeHistory(links: HistoryLink[], method: 'push' | 'replace'): void {

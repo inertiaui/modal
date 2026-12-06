@@ -1173,6 +1173,29 @@ function focusTarget(target, root) {
 	if (!target) return null;
 	return typeof target === "string" ? root.querySelector(target) : root.contains(target) ? target : null;
 }
+var handedFocus = /* @__PURE__ */ new WeakMap();
+/**
+* Focus the final focus element of a modal that left, or hand it to the modal
+* beneath that closes along, such as on closeModal(all: true). That modal
+* still makes the page inert, so the element can't take focus before it left.
+* The elements handed from above go first, and the next one takes focus when
+* one can't, such as an element inside a modal that closed along. Call before
+* the modal leaves the stack.
+*/
+function focusAfterLeave(modal, target) {
+	const own = focusTarget(target, document);
+	const elements = [...handedFocus.get(modal) ?? [], ...own ? [own] : []];
+	const beneath = stack.modals.slice(0, Math.max(modal.index, 0)).reverse().find((other) => other.state === "closing");
+	handedFocus.delete(modal);
+	if (elements.length > 0 && beneath) {
+		handedFocus.set(beneath, elements);
+		return () => {};
+	}
+	return () => elements.some((element) => {
+		element.focus({ preventScroll: true });
+		return document.activeElement === element;
+	});
+}
 var blockingModals$1 = /* @__PURE__ */ new Set();
 var unsubscribe$1 = null;
 var removal;
@@ -1209,6 +1232,33 @@ function syncOpenState() {
 	removal = setTimeout(() => document.documentElement.removeAttribute(OPEN_ATTRIBUTE));
 }
 //#endregion
+//#region ../common/setup.ts
+/**
+* Whether the router renders a modal page as the main page, with the skeleton.
+* The modal on top loads the deferred props of that page itself.
+*/
+var mainPage = { isModal: false };
+/**
+* Wrap the app's page resolver so a modal page rendered as the main page,
+* on a direct visit to a modal URL, renders the skeleton while the modal
+* opens on top and the page beneath it loads. Resolving a modal component
+* without a page, as the modal stack does, still returns the component.
+*/
+function resolveWithSkeleton(resolve, skeleton) {
+	return (name, page) => {
+		if (!page) return resolve(name, page);
+		mainPage.isModal = isModalPage(page);
+		return mainPage.isModal ? skeleton() : resolve(name, page);
+	};
+}
+/**
+* The component to render first: the skeleton when the initial page is a modal page.
+*/
+function initialComponentFor(page, initialComponent, skeleton) {
+	mainPage.isModal = isModalPage(page);
+	return mainPage.isModal ? skeleton() : initialComponent;
+}
+//#endregion
 //#region ../common/engine.ts
 /**
 * The key under the main page's remembered state that holds the navigate
@@ -1231,7 +1281,8 @@ var state = {
 	history: [],
 	historyDirty: false,
 	historySyncScheduled: false,
-	expectingBack: false,
+	/** The step back over the entries of closed modals that the browser hasn't taken yet, and the page it leaves. */
+	expectingBack: null,
 	/** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
 	ownVisits: /* @__PURE__ */ new Set(),
 	pushedVisits: /* @__PURE__ */ new Set(),
@@ -1560,6 +1611,7 @@ function handOff(page) {
 }
 function onBeforeVisit(visit) {
 	if (state.ownVisits.has(visit.id)) return;
+	if (visit.deferredProps && mainPage.isModal) return false;
 	if (leavesModals(visit)) {
 		const allowed = stack.allowClose(openModals(), "navigation");
 		if (allowed instanceof Promise) {
@@ -1753,7 +1805,7 @@ function loadBasePage(baseUrl, url, visited) {
 * The router restored a history entry: open and close modals to match it.
 */
 function restoreFromHistory(page) {
-	state.expectingBack = false;
+	state.expectingBack = null;
 	if (isModalPage(page)) {
 		landOnModalPage(page, { pushed: false });
 		return;
@@ -1805,6 +1857,14 @@ function onPopstate(event) {
 		event.stopImmediatePropagation();
 		return;
 	}
+	const back = state.expectingBack;
+	if (back?.page && state.page && (state.page.component !== back.page.component || !sameUrl(state.page.url, back.page.url))) {
+		event.stopImmediatePropagation();
+		state.expectingBack = null;
+		state.restoringEntry = true;
+		window.history.go(back.steps);
+		return;
+	}
 	if (!state.expectingBack && !state.replayingPopstate && !allowsHistoryNavigation(event)) {
 		event.stopImmediatePropagation();
 		return;
@@ -1817,13 +1877,14 @@ function onPopstate(event) {
 	const baseUrl = snapshot?.baseUrl ?? target.url;
 	if (!(target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)) || !expectingBack && !stack.hasOpenModals() && !snapshot) return;
 	event.stopImmediatePropagation();
-	state.expectingBack = false;
+	state.expectingBack = null;
 	inertia.router.replace({
 		url: target.url,
 		preserveScroll: true,
 		preserveState: true,
 		rememberedState: target.rememberedState ?? {}
 	});
+	if (expectingBack) return;
 	if (snapshot) reconcile(snapshot);
 	else {
 		stack.closeAll("back", { force: true });
@@ -1898,9 +1959,13 @@ function syncHistory() {
 	const dropped = links.slice(matching);
 	const added = desired.slice(matching);
 	if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
+		forgetReplacedEntry();
 		state.history = links.slice(0, matching);
 		state.historyDirty = false;
-		state.expectingBack = true;
+		state.expectingBack = {
+			page: state.page,
+			steps: dropped.length
+		};
 		window.history.go(-dropped.length);
 		return;
 	}
@@ -1915,6 +1980,29 @@ function syncHistory() {
 	});
 	state.history = next;
 	state.historyDirty = false;
+}
+/**
+* A visit from a navigate modal, such as the form it submitted, replaced the
+* history entry of the modal with the page it landed on, and the router
+* carried the remembered state of the entry, with its modals, over to that
+* page. Leave the modals out before going back over the entry, so Forward
+* doesn't open the submitted form again.
+*/
+function forgetReplacedEntry() {
+	const entry = window.history.state;
+	const page = entry?.page;
+	if (!page || page instanceof ArrayBuffer) return;
+	const modals = snapshotOf(page)?.modals ?? [];
+	const top = modals[modals.length - 1];
+	if (!top || sameUrl(page.url, top.page.url)) return;
+	const { [HISTORY_KEY]: _snapshot, ...remembered } = page.rememberedState;
+	window.history.replaceState({
+		...entry,
+		page: {
+			...page,
+			rememberedState: remembered
+		}
+	}, "");
 }
 function writeHistory(links, method) {
 	const top = links.length ? stack.find(links[links.length - 1].id) : null;
@@ -2137,23 +2225,6 @@ function backdropMotion(backdrop, show) {
 function durationToken(style, name, fallback) {
 	const match = /^(\d*\.?\d+)(ms|s)$/.exec(style.getPropertyValue(name).trim());
 	return match ? Number(match[1]) * (match[2] === "s" ? 1e3 : 1) : fallback;
-}
-//#endregion
-//#region ../common/setup.ts
-/**
-* Wrap the app's page resolver so a modal page rendered as the main page,
-* on a direct visit to a modal URL, renders the skeleton while the modal
-* opens on top and the page beneath it loads. Resolving a modal component
-* without a page, as the modal stack does, still returns the component.
-*/
-function resolveWithSkeleton(resolve, skeleton) {
-	return (name, page) => page && isModalPage(page) ? skeleton() : resolve(name, page);
-}
-/**
-* The component to render first: the skeleton when the initial page is a modal page.
-*/
-function initialComponentFor(page, initialComponent, skeleton) {
-	return isModalPage(page) ? skeleton() : initialComponent;
 }
 //#endregion
 //#region ../common/sheet.ts
@@ -2700,7 +2771,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		onTopOfStack: view.onTopOfStack,
 		shouldRender: view.shouldRender,
 		loading: view.loading,
-		close: view.close,
+		close: (reason, options) => view.close(typeof reason === "string" ? reason : void 0, options),
 		resolve: view.resolve,
 		afterEnter: view.afterEnter,
 		afterLeave: view.afterLeave,
@@ -2760,7 +2831,7 @@ var HeadlessModal = forwardRef(function HeadlessModal({ name, keepMounted = fals
 		get modalContext() {
 			return current.current.modal;
 		},
-		close: (reason, options) => current.current.modal?.close(reason, options),
+		close: (reason, options) => current.current.modal?.close(typeof reason === "string" ? reason : void 0, options),
 		resolve: (result, options) => current.current.modal?.resolve(result, options),
 		afterLeave: () => current.current.modal?.afterLeave(),
 		setOpen: (open) => current.current.modal?.setOpen(open),
@@ -3203,15 +3274,16 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 		native: getConfig("useNativeDialog") !== false,
 		modal: config.blocking,
 		preferAutofocus: true,
+		acceptEscapeDuringChildLeave: true,
 		fullWidthBackdrop: true,
 		dialog: () => dialogRef.current,
 		panel: () => panelRef.current,
 		onCancel: () => dismiss(modal, "escape", configRef.current, panelRef.current),
 		onOpenChange: (open) => {
 			if (!open) {
-				const target = returnsFocus.current ? configRef.current.finalFocus : null;
+				const focus = focusAfterLeave(modal, returnsFocus.current ? configRef.current.finalFocus : null);
 				modal.afterLeave();
-				focusTarget(target, document)?.focus({ preventScroll: true });
+				focus();
 			}
 		},
 		transition: (visible) => {

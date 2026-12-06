@@ -24,7 +24,7 @@ Inertia Modal works with Laravel PHP, Laravel Rust, and Laravel Go. On Laravel P
 On Laravel Rust, it requires:
 
 - Rust 1.99+
-- Laravel Rust 0.1, with its `inertia` feature
+- Laravel Rust 0.1 or 0.2, with its `inertia` feature
 
 On Laravel Go, it requires:
 

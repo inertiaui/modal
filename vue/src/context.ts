@@ -73,7 +73,7 @@ export interface ModalContext {
      * above a native dialog instead of behind it. Null until the dialog renders.
      */
     readonly portalContainer: ComputedRef<HTMLElement | null>
-    close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>
+    close: (reason?: CloseReason | Event, options?: CloseOptions) => Promise<boolean>
     /** Close the modal with a result for the opener. */
     resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>
     /** Options for a form or request that close the modal once it succeeds, such as form.post(url, closeOnSuccess()). */
@@ -140,7 +140,7 @@ export interface ModalRef {
     readonly config: ResolvedModalConfig | undefined
     readonly props: Record<string, unknown> | undefined
     readonly modalContext: ModalContext | null
-    close: (reason?: CloseReason, options?: CloseOptions) => Promise<boolean>
+    close: (reason?: CloseReason | Event, options?: CloseOptions) => Promise<boolean>
     resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => Promise<boolean>
     afterLeave: () => void
     setOpen: (open: boolean) => void
@@ -261,7 +261,7 @@ export function contextFor(modal: Modal): InternalModalContext {
         portalContainer: live(() => modal.portalContainer),
         declared,
         // As an event handler, such as @click="close", the first argument is the event
-        close: (reason, options) => modal.close(reason, isOptions(options) ? options : {}),
+        close: (reason, options) => modal.close(typeof reason === 'string' ? reason : undefined, isOptions(options) ? options : {}),
         resolve: (result, options) => modal.resolve(result, options),
         closeOnSuccess: (options) => modal.closeOnSuccess(options),
         guard: (isDirty, message) => {
@@ -361,7 +361,7 @@ export function elementAttrs(attrs: Record<string, unknown>): Record<string, unk
 export function exposeFor(current: () => InternalModalContext | null): ModalRef {
     return {
         afterLeave: () => current()?.afterLeave(),
-        close: (reason?: CloseReason, options?: CloseOptions) => current()?.close(reason, options) ?? Promise.resolve(true),
+        close: (reason?: CloseReason | Event, options?: CloseOptions) => current()?.close(reason, options) ?? Promise.resolve(true),
         resolve: (result?: unknown, options?: Omit<CloseOptions, 'result'>) => current()?.resolve(result, options) ?? Promise.resolve(true),
         emit: (event: string, ...args: unknown[]) => current()?.emit(event, ...args),
         getChildModal: () => current()?.getChildModal() ?? null,
@@ -437,7 +437,12 @@ export function watchModal(modal: Modal, callbacks: ModalLifecycle): () => void 
         enter()
 
         if (state === 'open' && top !== modal.onTopOfStack) {
-            ;(modal.onTopOfStack ? callbacks.focus : callbacks.blur)?.()
+            if (modal.onTopOfStack) {
+                // Closing the modals at once closes the one on top first, then this one
+                queueMicrotask(() => watching && modal.isOpen && modal.onTopOfStack && callbacks.focus?.())
+            } else {
+                callbacks.blur?.()
+            }
         }
 
         top = modal.onTopOfStack

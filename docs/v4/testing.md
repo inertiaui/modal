@@ -344,6 +344,53 @@ res.AssertFlash(modal.FlashClose+".levels", 1).
 
 :::
 
+## Testing Requests From a Modal
+
+While modals are open, the browser sends the path of the page beneath them in the `X-InertiaUI-Modal-Base-Url` header, so [redirects back](/v4/base-route-url#redirecting-back) return to that page instead of to the modal URL in the address bar. To test a form in a modal the same way, send the header with the `Modal::HEADER_BASE_URL` constant, or `modal.HeaderBaseURL` on Laravel Go. Pass a path, as the browser does: a full URL on another origin than the test request is ignored:
+
+::: code-group
+
+```php [Laravel PHP]
+use InertiaUI\Modal\Modal;
+
+$this->withHeader(Modal::HEADER_BASE_URL, '/roles')
+    ->from('/roles/create')
+    ->post(route('roles.store'), ['name' => ''])
+    ->assertRedirect('/roles');
+```
+
+```rust [Laravel Rust]
+use inertiaui_modal::Modal;
+# use laravel::testing::prelude::*;
+
+app.post("/roles")
+    .header(Modal::HEADER_BASE_URL, "/roles")
+    .from("/roles/create")
+    .form([("name", "")])
+    .await
+    .assert_redirect_to("/roles");
+```
+
+```go [Laravel Go]
+# package feature_test
+#
+# import (
+# 	"net/url"
+#
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/laraveltest"
+# )
+#
+# func _(client *laraveltest.Client) {
+client.WithHeader(modal.HeaderBaseURL, "/roles").
+	From("/roles/create").
+	Post(client.Route("roles.store"), url.Values{"name": {""}}).
+	AssertRedirect("/roles")
+# }
+```
+
+:::
+
 ## Browser Testing
 
 Browser tests written with [Pest's browser testing](https://pestphp.com/docs/browser-testing) need to wait until a modal has opened before they interact with it. The `PestModalHelpers` class returns CSS selectors for this. Each method takes the modal's position in the stack, starting at `0` for the bottom modal:

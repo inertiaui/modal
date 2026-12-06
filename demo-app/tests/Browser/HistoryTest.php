@@ -23,6 +23,30 @@ it('gives a navigate modal an entry in the browser history', function () {
         ->assertNoJavaScriptErrors();
 });
 
+it('stays on a page visited before the browser stepped back over a closed modal', function () {
+    $user = firstUser();
+
+    $page = visit('/users?navigate=1')
+        ->waitForText($user->name)
+        ->click("[data-testid='edit-user-{$user->id}']")
+        ->assertPresent(waitForModalSelector())
+        ->assertPathIs('/users/'.$user->id.'/edit');
+
+    // A busy browser may take the step back only after the next visit pushed its page
+    $page->script('(history.go = ((go) => (delta) => setTimeout(() => go(delta), 1000))(history.go.bind(history)), true)');
+
+    clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)
+        ->click("[data-testid='nav-visit']")
+        ->waitForText('Visit Page')
+        ->wait(1.5)
+        ->assertPathIs('/visit')
+        ->assertSee('Visit Page')
+        ->assertNotPresent(modalSelector())
+        ->assertNoJavaScriptErrors();
+});
+
 it('can redirect back to the same base route', function () {
     $user = nthUser(4);  // Use unique user to avoid parallel test conflicts
 

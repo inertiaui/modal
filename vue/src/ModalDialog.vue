@@ -27,7 +27,20 @@ const focusableSelector = [
 import { animate, cancelAnimations, createDialogController, observeMediaQuery, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 
-import { createSwipe, dismiss, focusTarget, getConfig, motion, sheetClasses, sheetQuery, stack, swipeEdge, swipeExit, trackPanel } from '../../common'
+import {
+    createSwipe,
+    dismiss,
+    focusAfterLeave,
+    focusTarget,
+    getConfig,
+    motion,
+    sheetClasses,
+    sheetQuery,
+    stack,
+    swipeEdge,
+    swipeExit,
+    trackPanel,
+} from '../../common'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
 import { useStackVersion, type InternalModalContext } from './context'
@@ -95,6 +108,8 @@ const controller = createDialogController({
     modal: blocking,
     // Focus the autofocus control in a div dialog, like focusInitialElement() does
     preferAutofocus: true,
+    // A second Escape closes the modal beneath while the one on top plays its leave transition
+    acceptEscapeDuringChildLeave: true,
     // The backdrop also covers the scrollbar the scroll lock removes, while the page keeps its width
     fullWidthBackdrop: true,
     onCancel,
@@ -194,10 +209,10 @@ function onCancel(): void {
  * Remove the modal from the stack once the dialog closed, and focus the finalFocus element.
  */
 function leave(): void {
-    const target = returnsFocus ? config.value.finalFocus : null
+    const focus = focusAfterLeave(modal, returnsFocus ? config.value.finalFocus : null)
 
     context.afterLeave()
-    focusTarget(target, document)?.focus({ preventScroll: true })
+    focus()
 }
 
 function isInside(target: EventTarget | null): boolean {

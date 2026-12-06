@@ -19,6 +19,8 @@ An application that already used Boost before it added Inertia Modal should refr
 php artisan boost:update --discover
 ```
 
+Boost saves the packages you select in the `packages` key of your `boost.json` file. Once `inertiaui/modal` is listed there, `php artisan boost:update --no-interaction` keeps the skill current without asking, such as in CI or another scripted setup.
+
 Boost writes the agent files and MCP configuration for the tools you select, such as Cursor, Gemini CLI, GitHub Copilot, and PhpStorm. See the [Laravel Boost documentation](https://laravel.com/docs/13.x/boost) for the setup of each agent.
 
 ::: info NPM-only installs
