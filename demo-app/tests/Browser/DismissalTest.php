@@ -135,6 +135,22 @@ it('focuses the finalFocus element once the modal closes, when its trigger is go
     $page->assertNoJavaScriptErrors();
 });
 
+it('closes the modal beneath on a second Escape while the modal on top plays its leave transition', function () {
+    $page = visit('/dismissal')
+        ->click("[data-testid='open-profile']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='open-nested']")
+        ->assertPresent(waitForModalSelector(1));
+
+    pressEscape($page);
+    pressEscape($page);
+
+    waitUntilMissingModal($page, 1);
+    waitUntilMissingModal($page);
+
+    $page->assertNoJavaScriptErrors();
+});
+
 it('focuses the finalFocus element of the top modal once every modal closed at once', function () {
     $page = visit('/dismissal')
         ->click("[data-testid='open-profile']")

@@ -3609,6 +3609,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 			native: getConfig("useNativeDialog") === false ? false : void 0,
 			modal: blocking,
 			preferAutofocus: true,
+			acceptEscapeDuringChildLeave: true,
 			fullWidthBackdrop: true,
 			onCancel,
 			onOpenChange: (open) => !open && leave(),
