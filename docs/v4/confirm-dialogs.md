@@ -170,7 +170,7 @@ The dialog is a modal with the `alertdialog` [role](/v4/configuration#role), nam
 
 It always opens as a modal of the `lg` width, never as a slideover, a fullscreen modal, or a sheet. The `Esc` key and outside clicks always close it, whatever the configuration says. It takes the other options from the [configuration](/v4/configuration) of modals, such as the position and the panel classes. The confirm button uses the foreground and surface tokens of the theme, and the destructive button uses the `--color-iui-modal-destructive` token, as listed in [Theme Tokens](/v4/styling#theme-tokens).
 
-To show something else, such as a form or a list, open a component of your own with the `visitModal` function, as described in [Opening a Component](/v4/basic-usage#opening-a-component). The `confirm` and `alert` functions open their dialog in the same way, and resolve with the [result](/v4/close-modal#closing-with-a-result) it closes with.
+To show something else, such as a form or a list, open a component of your own with the `visitModal` function, as described in [Opening a Component](/v4/programmatic-usage#opening-a-component). The `confirm` and `alert` functions open their dialog in the same way, and resolve with the [result](/v4/close-modal#closing-with-a-result) it closes with.
 
 ## Testing
 

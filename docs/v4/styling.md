@@ -248,7 +248,7 @@ The elements of a modal have their own class names, so you may target them in yo
 | `im-modal-positioner` | The container that positions the modal |
 | `im-modal-wrapper` | The container that sets the maximum width of the modal |
 | `im-modal-content` | The modal panel |
-| `im-modal-header` | The [header](/v4/basic-usage#header-and-footer) of the modal |
+| `im-modal-header` | The [header](/v4/modal-layout#header-and-footer) of the modal |
 | `im-modal-title` | The [title](/v4/basic-usage#title-and-description) of the modal |
 | `im-modal-description` | The description of the modal |
 | `im-modal-body` | The element around the content of a modal with a header, a footer, or [inside scroll](/v4/configuration#scroll), which scrolls inside |
@@ -264,7 +264,7 @@ The elements of a modal have their own class names, so you may target them in yo
 | `im-slideover-footer` | The footer of the slideover |
 | `im-sheet-handle` | The grab handle at the top of a [bottom sheet](/v4/configuration#sheet-below) |
 | `im-close-button` | The close button |
-| `im-modal-portal` | The element in the dialog that [popovers and dropdowns](/v4/basic-usage#popovers-and-dropdowns) may render into |
+| `im-modal-portal` | The element in the dialog that [popovers and dropdowns](/v4/modal-layout#popovers-and-dropdowns) may render into |
 | `im-backdrop` | The backdrop behind the modals |
 | `im-loading` | The pulsing lines of the default [loading panel](/v4/configuration#loading-panel) |
 | `im-skeleton` | The default [skeleton](/v4/base-route-url#skeleton) beneath a modal you open with its URL |

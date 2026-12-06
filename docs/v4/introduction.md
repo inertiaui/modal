@@ -22,7 +22,7 @@ Inertia Modal includes:
 - [Confirm and alert dialogs](/v4/confirm-dialogs) in the look of your modals
 - [Local modals](/v4/local-modals) with props from the code that opens them
 - [Reloading](/v4/reload-props), [polling](/v4/reload-props#polling), [deferred](/v4/deferred-props), [load-when-visible](/v4/load-when-visible), and [infinite scroll](/v4/infinite-scroll) props in modals
-- [Prefetching](/v4/basic-usage#prefetching) and [instant modals](/v4/basic-usage#instant-modals) for faster modal loading
+- [Prefetching](/v4/prefetching#prefetching) and [instant modals](/v4/prefetching#instant-modals) for faster modal loading
 - [Headless mode](/v4/headless-mode)
 - Native HTML dialog, with a [non-blocking mode](/v4/configuration#blocking)
 - [Bottom sheets](/v4/configuration#sheet-below) and [swipe to close](/v4/configuration#swipe-to-close) on touch screens

@@ -19,7 +19,7 @@ The `HeadlessModal` component provides the following slot props:
 | `id` | The modal's unique ID |
 | `index` | The modal's position in the stack |
 | `isOpen` | Whether the modal is open |
-| `loading` | Whether an [instant modal](/v4/basic-usage#instant-modals) is still waiting for its page, as described in [Loading State](#loading-state) |
+| `loading` | Whether an [instant modal](/v4/prefetching#instant-modals) is still waiting for its page, as described in [Loading State](#loading-state) |
 | `modalContext` | The object the [`useModal`](/v4/modal-props#accessing-props-using-usemodal) function returns |
 | `onTopOfStack` | Whether the modal is the top modal |
 | `reload` | Function to [reload](/v4/reload-props) the modal's props |
@@ -171,7 +171,7 @@ export default function EditUser() {
 
 ### Loading State
 
-An [instant modal](/v4/basic-usage#instant-modals) opens before its page arrives, and renders the loading component until then. The built-in loading component renders the styled `Modal`. To show your own UI instead, pass a component whose root is a `HeadlessModal` to the `loading` option of the [configuration](/v4/configuration#loading-panel). Its `loading` slot prop is `true`, so the component may render the same dialog as your other modals with a skeleton inside:
+An [instant modal](/v4/prefetching#instant-modals) opens before its page arrives, and renders the loading component until then. The built-in loading component renders the styled `Modal`. To show your own UI instead, pass a component whose root is a `HeadlessModal` to the `loading` option of the [configuration](/v4/configuration#loading-panel). Its `loading` slot prop is `true`, so the component may render the same dialog as your other modals with a skeleton inside:
 
 ::: code-group
 

@@ -184,7 +184,7 @@ The modals beneath the top one no longer blur. They cascade instead: they shrink
 putConfig('stack', 'blur')
 ```
 
-Slideovers now stay within the screen and scroll their content inside, so a [header and footer](/v4/basic-usage#header-and-footer) stay in view. To let the screen scroll the whole slideover again, set the [`scroll`](/v4/configuration#scroll) option:
+Slideovers now stay within the screen and scroll their content inside, so a [header and footer](/v4/modal-layout#header-and-footer) stay in view. To let the screen scroll the whole slideover again, set the [`scroll`](/v4/configuration#scroll) option:
 
 ```js
 putConfig('slideover.scroll', 'outside')
@@ -219,7 +219,7 @@ The Referer header now counts as the base URL only on Inertia requests from the 
 
 **Likelihood Of Impact: Medium**
 
-The `useModalStack` function now returns the same members in Vue and React: the `stack` of open modals, `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, and `reset`, are gone. Use `visitModal` to open a modal, and the length of `stack` to count the modals. In Vue, `stack` is a computed ref, so read `stack.value` in your script. See [The Modal Stack](/v4/basic-usage#the-modal-stack) for more.
+The `useModalStack` function now returns the same members in Vue and React: the `stack` of open modals, `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll`. The other members of the 3.x stack, such as `push`, `visit`, and `reset`, are gone. Use `visitModal` to open a modal, and the length of `stack` to count the modals. In Vue, `stack` is a computed ref, so read `stack.value` in your script. See [The Modal Stack](/v4/programmatic-usage#the-modal-stack) for more.
 
 In React, the `useModalStack` hook no longer needs a `ModalStackProvider`. You may also import `visitModal` from the package directly, like in Vue:
 

@@ -162,11 +162,13 @@ const v4Sidebar = [
         items: [
             { text: 'Basic Usage', link: '/v4/basic-usage' },
             { text: 'Configuration', link: '/v4/configuration' },
+            { text: 'Modal Layout', link: '/v4/modal-layout' },
             { text: 'Modal Props', link: '/v4/modal-props' },
             { text: 'Base Route / URL', link: '/v4/base-route-url' },
             { text: 'Close Modal', link: '/v4/close-modal' },
             { text: 'Event Bus', link: '/v4/event-bus' },
             { text: 'Nested / Stacked Modals', link: '/v4/nested-stacked-modals' },
+            { text: 'Prefetching and Instant Modals', link: '/v4/prefetching' },
             { text: 'Reload Props', link: '/v4/reload-props' },
             { text: 'Lazy Props', link: '/v4/lazy-props' },
             { text: 'Deferred Props', link: '/v4/deferred-props' },
@@ -180,6 +182,7 @@ const v4Sidebar = [
     {
         text: 'Advanced',
         items: [
+            { text: 'Programmatic Usage', link: '/v4/programmatic-usage' },
             { text: 'Custom App Mounting', link: '/v4/custom-app-mounting' },
             { text: 'Headless Mode', link: '/v4/headless-mode' },
             { text: 'Testing', link: '/v4/testing' },
@@ -245,11 +248,13 @@ function sectionFor(slug) {
     const usage = [
         'basic-usage',
         'configuration',
+        'modal-layout',
         'modal-props',
         'base-route-url',
         'close-modal',
         'event-bus',
         'nested-stacked-modals',
+        'prefetching',
         'reload-props',
         'lazy-props',
         'deferred-props',

@@ -733,7 +733,7 @@ The `reason` of the event is one of the following values:
 | `server` | The server closed the modal with `closeModal`. |
 | `replace` | Another modal [replaced](/v4/nested-stacked-modals#replacing-a-modal) this modal. |
 | `programmatic` | Your code called the `close` or `resolve` method. |
-| `error` | The request of an [instant modal](/v4/basic-usage#instant-modals) failed. |
+| `error` | The request of an [instant modal](/v4/prefetching#instant-modals) failed. |
 
 A visit to another page, and the Back and Forward buttons, ask the callbacks before they leave the modal, with the `navigation` or `back` reason and `cancelable` set to `true`. A callback that keeps the modal open cancels the visit, or returns the browser to the modal's history entry. Once the visit lands, or the browser restored the history entry, the modals close and the callbacks run again with `cancelable` set to `false`. A visit with a method other than `GET`, such as a form submission, doesn't ask, as its redirect may lead back to the page beneath the modals. A visit with Inertia's router or `Link` component asks as well when it opens another modal route, so open nested modals with `ModalLink` or `visitModal`.
 

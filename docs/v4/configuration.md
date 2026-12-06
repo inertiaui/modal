@@ -4,7 +4,7 @@ The `ModalLink` and `Modal` components accept several props that customize the b
 
 ## Available Props
 
-You may use the following props on both the `ModalLink` and `Modal` components. The props you pass to `ModalLink` take precedence over the ones you pass to `Modal`, which take precedence over the [default configuration](#default-configuration). The `visitModal` function takes the same props in its `config` option, as described in [Programmatic Usage](/v4/basic-usage#programmatic-usage).
+You may use the following props on both the `ModalLink` and `Modal` components. The props you pass to `ModalLink` take precedence over the ones you pass to `Modal`, which take precedence over the [default configuration](#default-configuration). The `visitModal` function takes the same props in its `config` option, as described in [Programmatic Usage](/v4/programmatic-usage#options).
 
 ### `blocking`
 
@@ -175,7 +175,7 @@ Inertia Modal looks up the selector on the whole page once the modal has closed.
 
 ### `fullscreen`
 
-The `fullscreen` prop makes the modal fill the screen, without the margin around it and without its radius, border, and shadow. It's `false` by default. A fullscreen modal works well with [inside scroll](#scroll), so its [header and footer](/v4/basic-usage#header-and-footer) stay at the top and bottom of the screen while its body scrolls:
+The `fullscreen` prop makes the modal fill the screen, without the margin around it and without its radius, border, and shadow. It's `false` by default. A fullscreen modal works well with [inside scroll](#scroll), so its [header and footer](/v4/modal-layout#header-and-footer) stay at the top and bottom of the screen while its body scrolls:
 
 ::: code-group
 
@@ -385,7 +385,7 @@ export default function UserIndex() {
 
 :::
 
-To change the element for every modal, see [Default Portal](#default-portal). To render popovers and dropdowns above a modal, see [Popovers and Dropdowns](/v4/basic-usage#popovers-and-dropdowns).
+To change the element for every modal, see [Default Portal](#default-portal). To render popovers and dropdowns above a modal, see [Popovers and Dropdowns](/v4/modal-layout#popovers-and-dropdowns).
 
 ### `position`
 
@@ -467,7 +467,7 @@ The native `<dialog>` element has the `dialog` role of its own, so it only gets 
 
 ### `scroll`
 
-The `scroll` prop sets what scrolls once a modal is taller than the screen. With `outside`, the screen around the modal scrolls, along with the whole modal. With `inside`, the modal stays within the screen and only its body scrolls, so its [header and footer](/v4/basic-usage#header-and-footer) stay in view. Modals default to `outside`, and slideovers to `inside`:
+The `scroll` prop sets what scrolls once a modal is taller than the screen. With `outside`, the screen around the modal scrolls, along with the whole modal. With `inside`, the modal stays within the screen and only its body scrolls, so its [header and footer](/v4/modal-layout#header-and-footer) stay in view. Modals default to `outside`, and slideovers to `inside`:
 
 ::: code-group
 
@@ -517,7 +517,7 @@ export default function PostShow() {
 
 :::
 
-A sheet is as tall as its content, up to 85% of the screen, which the `--iui-modal-sheet-max-height` [variable](/v4/styling#sheet-height) sets. Beyond that, its body scrolls between its [header and footer](/v4/basic-usage#header-and-footer), whatever its [`scroll`](#scroll) prop. A sheet without a header or footer scrolls as a whole. A slideover may show as a sheet as well, and a sheet opened on top of another moves the one beneath up, like a [stacked](#stack) slideover at the bottom.
+A sheet is as tall as its content, up to 85% of the screen, which the `--iui-modal-sheet-max-height` [variable](/v4/styling#sheet-height) sets. Beyond that, its body scrolls between its [header and footer](/v4/modal-layout#header-and-footer), whatever its [`scroll`](#scroll) prop. A sheet without a header or footer scrolls as a whole. A slideover may show as a sheet as well, and a sheet opened on top of another moves the one beneath up, like a [stacked](#stack) slideover at the bottom.
 
 The switch follows a media query, so an open modal turns into a sheet and back as the screen crosses the breakpoint, such as when a phone turns sideways. Filling the screen wins over the sheet. A [`fullscreen`](#fullscreen) modal never shows as a sheet, and a modal with [`fullscreen-below`](#fullscreen-below) fills the screen below that breakpoint and shows as a sheet from there up to its `sheet-below` breakpoint.
 
@@ -629,8 +629,8 @@ The `ModalLink` component and the `visitModal` function accept a few more option
 
 - `navigate` shows the modal URL in the address bar and gives the modal a history entry. See [Base Route / URL](/v4/base-route-url).
 - `replace` closes the modal on top of the stack and opens the new modal in its place. See [Replacing a Modal](/v4/nested-stacked-modals#replacing-a-modal).
-- `instant` opens the modal at once with a loading panel, and shows the page once the server responds. See [Instant Modals](/v4/basic-usage#instant-modals).
-- `progress` sets the delay of the progress bar, or hides it. See [Progress Bar](/v4/basic-usage#progress-bar).
+- `instant` opens the modal at once with a loading panel, and shows the page once the server responds. See [Instant Modals](/v4/prefetching#instant-modals).
+- `progress` sets the delay of the progress bar, or hides it. See [Progress Bar](/v4/prefetching#progress-bar).
 - `before-close`, or `beforeClose` in React and `visitModal`, may keep the modal open. See [Before Close](/v4/close-modal#before-close).
 
 ## Default Configuration
@@ -760,7 +760,7 @@ putConfig('closeLabel', 'Sluiten')
 
 ### Loading Panel
 
-An [instant modal](/v4/basic-usage#instant-modals) shows a loading panel until its page arrives: the styled modal, with the props of the `ModalLink` or the `config` option of `visitModal`, around a few pulsing lines. To show something else, set the `loading` option to a component whose root is a `Modal` or `HeadlessModal` component:
+An [instant modal](/v4/prefetching#instant-modals) shows a loading panel until its page arrives: the styled modal, with the props of the `ModalLink` or the `config` option of `visitModal`, around a few pulsing lines. To show something else, set the `loading` option to a component whose root is a `Modal` or `HeadlessModal` component:
 
 ::: code-group
 
