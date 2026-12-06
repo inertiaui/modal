@@ -7,7 +7,7 @@ import Container from './Container'
 const linkClass = 'rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600'
 
 export default function Dismissal({ editVisit }) {
-    const { visitModal } = useModalStack()
+    const { visitModal, closeAll } = useModalStack()
     const [prevented, setPrevented] = useState([])
     const [members, setMembers] = useState(['Ann', 'Ben'])
     const [toast, setToast] = useState(false)
@@ -92,7 +92,12 @@ export default function Dismissal({ editVisit }) {
                         </label>
 
                         <div className="mt-4 flex justify-end gap-2">
-                            <ModalLink href="#nested" data-testid="open-nested" className="rounded-md border px-3 py-1.5 text-sm">
+                            <ModalLink
+                                href="#nested"
+                                finalFocus="#dismissal-heading"
+                                data-testid="open-nested"
+                                className="rounded-md border px-3 py-1.5 text-sm"
+                            >
                                 Open nested modal
                             </ModalLink>
                             <button type="button" data-testid="save-draft" className="rounded-md border px-3 py-1.5 text-sm" onClick={() => setToast(true)}>
@@ -113,7 +118,10 @@ export default function Dismissal({ editVisit }) {
                     <>
                         <h2 className="text-lg font-semibold">Nested modal</h2>
 
-                        <div className="mt-4 flex justify-end">
+                        <div className="mt-4 flex justify-end gap-2">
+                            <button type="button" data-testid="close-all" className="rounded-md border px-3 py-1.5 text-sm" onClick={() => closeAll()}>
+                                Close all
+                            </button>
                             <button type="button" data-testid="close-nested" className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white" onClick={close}>
                                 Done
                             </button>

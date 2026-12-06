@@ -78,6 +78,40 @@ export function focusTarget(target: string | HTMLElement | null | undefined, roo
     return typeof target === 'string' ? root.querySelector<HTMLElement>(target) : root.contains(target) ? target : null
 }
 
+const handedFocus = new WeakMap<Modal, HTMLElement[]>()
+
+/**
+ * Focus the final focus element of a modal that left, or hand it to the modal
+ * beneath that closes along, such as on closeModal(all: true). That modal
+ * still makes the page inert, so the element can't take focus before it left.
+ * The elements handed from above go first, and the next one takes focus when
+ * one can't, such as an element inside a modal that closed along. Call before
+ * the modal leaves the stack.
+ */
+export function focusAfterLeave(modal: Modal, target: string | HTMLElement | null | undefined): () => void {
+    const own = focusTarget(target, document)
+    const elements = [...(handedFocus.get(modal) ?? []), ...(own ? [own] : [])]
+    const beneath = stack.modals
+        .slice(0, Math.max(modal.index, 0))
+        .reverse()
+        .find((other) => other.state === 'closing')
+
+    handedFocus.delete(modal)
+
+    if (elements.length > 0 && beneath) {
+        handedFocus.set(beneath, elements)
+
+        return () => {}
+    }
+
+    return () =>
+        elements.some((element) => {
+            element.focus({ preventScroll: true })
+
+            return document.activeElement === element
+        })
+}
+
 const blockingModals = new Set<Modal>()
 let unsubscribe: (() => void) | null = null
 let removal: ReturnType<typeof setTimeout> | undefined

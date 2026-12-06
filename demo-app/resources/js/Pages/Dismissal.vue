@@ -1,11 +1,12 @@
 <script setup>
-import { Modal, ModalLink, visitModal } from '@inertiaui/modal-vue'
+import { Modal, ModalLink, useModalStack, visitModal } from '@inertiaui/modal-vue'
 import { ref } from 'vue'
 
 import DraftToast from '../Components/DraftToast.vue'
 import Container from './Container.vue'
 
 const props = defineProps({ editVisit: Object })
+const { closeAll } = useModalStack()
 
 const prevented = ref([])
 const members = ref(['Ann', 'Ben'])
@@ -77,7 +78,9 @@ function remove(name, close) {
         /></label>
 
         <div class="mt-4 flex justify-end gap-2">
-            <ModalLink href="#nested" data-testid="open-nested" class="rounded-md border px-3 py-1.5 text-sm">Open nested modal</ModalLink>
+            <ModalLink href="#nested" final-focus="#dismissal-heading" data-testid="open-nested" class="rounded-md border px-3 py-1.5 text-sm"
+                >Open nested modal</ModalLink
+            >
             <button type="button" data-testid="save-draft" class="rounded-md border px-3 py-1.5 text-sm" @click="toast = true">Save draft</button>
             <button type="button" class="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white" @click="close">Done</button>
         </div>
@@ -88,7 +91,8 @@ function remove(name, close) {
     <Modal name="nested" max-width="sm" v-slot="{ close }">
         <h2 class="text-lg font-semibold">Nested modal</h2>
 
-        <div class="mt-4 flex justify-end">
+        <div class="mt-4 flex justify-end gap-2">
+            <button type="button" data-testid="close-all" class="rounded-md border px-3 py-1.5 text-sm" @click="closeAll()">Close all</button>
             <button type="button" data-testid="close-nested" class="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white" @click="close">Done</button>
         </div>
     </Modal>

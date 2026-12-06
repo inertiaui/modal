@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import {
     createSwipe,
     dismiss,
+    focusAfterLeave,
     focusTarget,
     getConfig,
     motion,
@@ -231,10 +232,10 @@ export default function ModalDialog({ modal: view, config, title, description, h
             onCancel: () => dismiss(modal, 'escape', configRef.current, panelRef.current),
             onOpenChange: (open) => {
                 if (!open) {
-                    const target = returnsFocus.current ? configRef.current.finalFocus : null
+                    const focus = focusAfterLeave(modal, returnsFocus.current ? configRef.current.finalFocus : null)
 
                     modal.afterLeave()
-                    focusTarget(target, document)?.focus({ preventScroll: true })
+                    focus()
                 }
             },
             transition: (visible) => {

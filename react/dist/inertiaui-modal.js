@@ -1173,6 +1173,29 @@ function focusTarget(target, root) {
 	if (!target) return null;
 	return typeof target === "string" ? root.querySelector(target) : root.contains(target) ? target : null;
 }
+var handedFocus = /* @__PURE__ */ new WeakMap();
+/**
+* Focus the final focus element of a modal that left, or hand it to the modal
+* beneath that closes along, such as on closeModal(all: true). That modal
+* still makes the page inert, so the element can't take focus before it left.
+* The elements handed from above go first, and the next one takes focus when
+* one can't, such as an element inside a modal that closed along. Call before
+* the modal leaves the stack.
+*/
+function focusAfterLeave(modal, target) {
+	const own = focusTarget(target, document);
+	const elements = [...handedFocus.get(modal) ?? [], ...own ? [own] : []];
+	const beneath = stack.modals.slice(0, Math.max(modal.index, 0)).reverse().find((other) => other.state === "closing");
+	handedFocus.delete(modal);
+	if (elements.length > 0 && beneath) {
+		handedFocus.set(beneath, elements);
+		return () => {};
+	}
+	return () => elements.some((element) => {
+		element.focus({ preventScroll: true });
+		return document.activeElement === element;
+	});
+}
 var blockingModals$1 = /* @__PURE__ */ new Set();
 var unsubscribe$1 = null;
 var removal;
@@ -3221,9 +3244,9 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 		onCancel: () => dismiss(modal, "escape", configRef.current, panelRef.current),
 		onOpenChange: (open) => {
 			if (!open) {
-				const target = returnsFocus.current ? configRef.current.finalFocus : null;
+				const focus = focusAfterLeave(modal, returnsFocus.current ? configRef.current.finalFocus : null);
 				modal.afterLeave();
-				focusTarget(target, document)?.focus({ preventScroll: true });
+				focus();
 			}
 		},
 		transition: (visible) => {

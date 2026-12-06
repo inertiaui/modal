@@ -135,6 +135,22 @@ it('focuses the finalFocus element once the modal closes, when its trigger is go
     $page->assertNoJavaScriptErrors();
 });
 
+it('focuses the finalFocus element of the top modal once every modal closed at once', function () {
+    $page = visit('/dismissal')
+        ->click("[data-testid='open-profile']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='open-nested']")
+        ->assertPresent(waitForModalSelector(1))
+        ->click("[data-testid='close-all']");
+
+    waitUntilMissingModal($page, 1);
+    waitUntilMissingModal($page);
+
+    expect(focusedId($page))->toBe('dismissal-heading');
+
+    $page->assertNoJavaScriptErrors();
+});
+
 it('applies the options of a ModalConfig built on the server', function () {
     $page = visit('/dismissal')
         ->click("[data-testid='open-server-visit']")
