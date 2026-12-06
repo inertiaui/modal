@@ -535,7 +535,8 @@ function onBeforeVisit(visit: RouterVisit): boolean | void {
     if (visit.async) {
         // While a modal URL shows in the address bar, reloads of the page
         // beneath it, such as deferred props and polls, go to that page's URL.
-        const baseUrl = currentBaseUrl()
+        // Once the modals closed and the history is in step, a reload is the page's own.
+        const baseUrl = stack.hasOpenModals() || state.expectingBack ? currentBaseUrl() : null
 
         if (baseUrl && state.page && !sameUrl(state.page.url, baseUrl) && sameUrl(visit.url, state.page.url)) {
             visit.url = toUrl(baseUrl)
