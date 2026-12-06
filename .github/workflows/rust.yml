@@ -117,13 +117,18 @@ jobs:
                     # 1.99 is the rust-version of the crate and of laravel-rust.
                     - name: Rust 1.99
                       rust: '1.99'
-                    # The crate accepts every laravel-rust 0.1 release.
+                    # The crate accepts every laravel-rust 0.1 and 0.2 release. The lockfiles hold
+                    # 0.2.0, which new applications get, and these entries select the oldest 0.1
+                    # release and the newest 0.1 and 0.2 releases.
                     - name: laravel-rust 0.1.0
                       rust: stable
-                      dependencies: cargo update -p laravel-rust --precise 0.1.0
+                      laravel-rust: '0.1.0'
                     - name: newest laravel-rust 0.1
                       rust: stable
-                      dependencies: cargo update -p laravel-rust
+                      laravel-rust: '0.1'
+                    - name: newest laravel-rust 0.2
+                      rust: stable
+                      laravel-rust: '0.2'
 
         steps:
             - name: Harden runner
@@ -141,13 +146,18 @@ jobs:
               with:
                   toolchain: ${{ matrix.rust }}
 
+            # cargo info picks the newest release that matches a version such as 0.1, and only
+            # the release itself for a full version such as 0.1.0.
             - name: Select the laravel-rust version
-              if: matrix.dependencies
+              if: matrix.laravel-rust
               env:
-                  DEPENDENCIES: ${{ matrix.dependencies }}
+                  LARAVEL_RUST: ${{ matrix.laravel-rust }}
               run: |
-                  (cd rust && $DEPENDENCIES)
-                  (cd rust/examples/laravel && $DEPENDENCIES)
+                  version=$(cd "$RUNNER_TEMP" && cargo info "laravel-rust@$LARAVEL_RUST" | sed -n 's/^version: \([^ ]*\).*/\1/p')
+                  test -n "$version"
+                  echo "Testing laravel-rust $version"
+                  (cd rust && cargo update -p laravel-rust --precise "$version")
+                  (cd rust/examples/laravel && cargo update -p laravel-rust --precise "$version")
 
             - name: Cache Cargo
               uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3

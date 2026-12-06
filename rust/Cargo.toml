@@ -17,7 +17,7 @@ all-features = true
 
 [dependencies]
 http = "1"
-laravel-rust = { version = "0.1", default-features = false, features = ["inertia"] }
+laravel-rust = { version = ">=0.1, <0.3", default-features = false, features = ["inertia"] }
 percent-encoding = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

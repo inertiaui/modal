@@ -54,7 +54,7 @@ cargo add inertiaui-modal@0.1.0-beta.1
 Inertia Modal for Laravel Rust is in beta, like Laravel Rust itself. Releases before 1.0 may include breaking changes.
 :::
 
-The crate works with every `laravel-rust` 0.1 release and needs its `inertia` feature, which new applications enable. Next, add the `ModalServiceProvider` to the `with_providers` call in your application's `src/app.rs`:
+The crate works with every `laravel-rust` 0.1 and 0.2 release and needs its `inertia` feature, which new applications enable. Next, add the `ModalServiceProvider` to the `with_providers` call in your application's `src/app.rs`:
 
 ```rust
 use inertiaui_modal::ModalServiceProvider;
