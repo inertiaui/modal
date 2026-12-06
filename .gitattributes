@@ -23,6 +23,7 @@
 /phpstan.neon.dist  export-ignore
 /phpstan-baseline.neon  export-ignore
 /rust               export-ignore
+/go                 export-ignore
 /.agents            export-ignore
 /.oxfmtrc.json      export-ignore
 /.oxlintrc.json     export-ignore

@@ -4,7 +4,7 @@ Like regular Inertia pages, a modal may defer a prop, so it loads after the moda
 
 ## Make a Prop Deferred
 
-Deferring modal props works the same as [deferring page props](https://inertiajs.com/docs/v3/data-props/deferred-props) in Inertia. Use the `defer` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::defer` function:
+Deferring modal props works the same as [deferring page props](https://inertiajs.com/docs/v3/data-props/deferred-props) in Inertia. Use the `defer` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::defer` function. On Laravel Go, use the `inertia.Defer` function, which takes a function that returns the data, such as the `Get` method of a query:
 
 ::: code-group
 
@@ -40,9 +40,36 @@ pub async fn show(invoice: Invoice) -> Modal {
 }
 ```
 
+```go [Laravel Go]
+package invoices
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Show(r *web.Request) *web.Response {
+	invoice, err := model.FromRoute[models.Invoice](r, "invoice")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	lines := model.Query[models.InvoiceLine]().WhereEq("invoice_id", invoice.ID)
+
+	return modal.Render("Invoices/Show", inertia.Props{
+		"invoice": invoice,
+		"lines":   inertia.Defer(lines.Get),
+	})
+}
+```
+
 :::
 
-Once the modal opens, Inertia Modal requests its deferred props from the modal's URL. Props in the same group load together, with one request per group, as on a regular page. To put props in a group, pass its name as the second argument of `defer`, or chain the `group` method on Laravel Rust:
+Once the modal opens, Inertia Modal requests its deferred props from the modal's URL. Props in the same group load together, with one request per group, as on a regular page. To put props in a group, pass its name as the second argument of `defer` or `inertia.Defer`, or chain the `group` method on Laravel Rust:
 
 ::: code-group
 
@@ -85,6 +112,37 @@ pub async fn show(invoice: Invoice) -> Modal {
         })
         .group("billing"),
     })
+}
+```
+
+```go [Laravel Go]
+# package invoices
+#
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/inertia"
+# 	"go.laravel.com/model"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+func Show(r *web.Request) *web.Response {
+	invoice, err := model.FromRoute[models.Invoice](r, "invoice")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	lines := model.Query[models.InvoiceLine]().WhereEq("invoice_id", invoice.ID)
+	payments := model.Query[models.Payment]().WhereEq("invoice_id", invoice.ID)
+	refunds := model.Query[models.Refund]().WhereEq("invoice_id", invoice.ID)
+
+	return modal.Render("Invoices/Show", inertia.Props{
+		"invoice":  invoice,
+		"lines":    inertia.Defer(lines.Get),
+		"payments": inertia.Defer(payments.Get, "billing"),
+		"refunds":  inertia.Defer(refunds.Get, "billing"),
+	})
 }
 ```
 

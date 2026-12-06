@@ -1,0 +1,222 @@
+name: Go Quality, Style, and Tests
+
+on:
+    pull_request:
+        branches: [develop]
+        paths:
+            - 'go/**'
+            # The docs module compiles the Laravel Go examples in the docs.
+            - 'docs/**/*.md'
+            # The module reads these fixtures of the PHP tests, and keeps a copy of the license.
+            - 'demo-app/tests/Fixtures/base-urls.json'
+            - 'demo-app/tests/Fixtures/modal-options.json'
+            - 'LICENSE.md'
+            # The example app's browser tests render these pages of the PHP demo with the committed Vue bundle.
+            - 'demo-app/resources/js/Pages/Issues/**'
+            - 'demo-app/resources/js/Pages/Container.vue'
+            - 'demo-app/resources/css/app.css'
+            - 'vue/dist/**'
+            - 'vue/theme.css'
+            - 'package.json'
+            - 'pnpm-lock.yaml'
+            - '.github/workflows/go.yml'
+    push:
+        paths:
+            - 'go/**'
+            - 'docs/**/*.md'
+            - 'demo-app/tests/Fixtures/base-urls.json'
+            - 'demo-app/tests/Fixtures/modal-options.json'
+            - 'LICENSE.md'
+            - 'demo-app/resources/js/Pages/Issues/**'
+            - 'demo-app/resources/js/Pages/Container.vue'
+            - 'demo-app/resources/css/app.css'
+            - 'vue/dist/**'
+            - 'vue/theme.css'
+            - 'package.json'
+            - 'pnpm-lock.yaml'
+            - '.github/workflows/go.yml'
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+    cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+    quality:
+        name: Go Quality and Style
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go/go.mod
+                  cache-dependency-path: go/**/go.sum
+
+            - name: Check formatting
+              run: test -z "$(gofmt -l go)" || (gofmt -l go && exit 1)
+
+            # go/ holds the published module. The docs module and the example app are modules of their own.
+            - name: Check the module files
+              run: |
+                  for module in go go/examples/docs go/examples/laravel; do
+                      (cd "$module" && go mod tidy -diff && go mod verify)
+                  done
+
+            - name: Run go vet
+              run: |
+                  for module in go go/examples/docs go/examples/laravel; do
+                      (cd "$module" && go vet ./...)
+                  done
+
+    tests:
+        name: Go Tests (${{ matrix.name }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    # go/go.mod requires go.laravel.com v0.1.0, the oldest release the module accepts.
+                    - name: go.laravel.com v0.1.0
+                    - name: newest go.laravel.com
+                      upgrade: true
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go/go.mod
+                  cache-dependency-path: go/**/go.sum
+
+            - name: Select the newest go.laravel.com
+              if: matrix.upgrade
+              run: |
+                  for module in go go/examples/docs go/examples/laravel; do
+                      (cd "$module" && go get go.laravel.com@latest && go mod tidy)
+                  done
+
+            - name: Test the module
+              working-directory: go
+              run: go test -race ./...
+
+            - name: Compile the examples in the docs
+              working-directory: go/examples/docs
+              run: go test ./...
+
+            - name: Build the example app
+              working-directory: go/examples/laravel
+              run: go build -o /dev/null .
+
+    browser:
+        name: Go Browser Tests
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        permissions:
+            contents: read
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go/go.mod
+                  cache-dependency-path: go/**/go.sum
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+            - name: Setup Node.js
+              uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+              with:
+                  node-version: lts/*
+                  cache: pnpm
+
+            # Playwright starts the example with go run, so building it first keeps the build out of its timeout.
+            - name: Build the example app
+              run: |
+                  pnpm install --frozen-lockfile
+                  node go/examples/laravel/frontend/build.mjs
+                  (cd go/examples/laravel && go build -o /dev/null .)
+
+            - name: Install Chromium
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: Run the browser tests
+              run: pnpm exec playwright test -c go/examples/laravel/browser
+
+            - name: Upload the test results
+              if: failure()
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: browser-test-results-go
+                  path: |
+                      go/examples/laravel/browser/test-results
+                      go/examples/laravel/storage/logs
+
+    vulnerabilities:
+        name: Go Vulnerability Check
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go/go.mod
+                  cache-dependency-path: go/**/go.sum
+
+            - name: Check the module
+              working-directory: go
+              run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+            - name: Check the example app
+              working-directory: go/examples/laravel
+              run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

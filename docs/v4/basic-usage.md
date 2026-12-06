@@ -750,6 +750,17 @@ let visit = ModalVisit::new()
     .config(ModalConfig::new().max_width("2xl"));
 ```
 
+```go [Laravel Go]
+# import modal "github.com/inertiaui/modal/go"
+#
+# func _() {
+visit := modal.NewVisit().
+	Instant().
+	Config(modal.NewConfig().MaxWidth("2xl"))
+# 	_ = visit
+# }
+```
+
 :::
 
 The user may close the loading panel like any modal, and the page that arrives later is then left out. A failed request closes the modal with the `error` [close reason](/v4/close-modal#close-reasons). A response with a page that isn't a modal, such as the login page after the session expired, closes the modal and renders the page as usual. In both cases, the `error` event fires.

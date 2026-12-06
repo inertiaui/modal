@@ -6,6 +6,8 @@ All notable changes to `inertiaui/modal` will be documented in this file.
 
 - Add Inertia Modal for Laravel Rust, the `inertiaui-modal` crate in `rust/`, in beta. Its `modal` function renders a page as a modal with a base URL, and its `HandleModalRequests` middleware points redirects back at the page beneath the open modals. It closes modals from the server with `close_modal` and `close_all_modals`, several at once with `close_modals`, and with a result for the opener with `close_modal_with`, `close_all_modals_with`, and `close_modals_with`. It also builds `ModalVisit` and `ModalConfig` options, and asserts modal responses with the `AssertModal` trait.
 - Add Laravel Rust tabs to the 4.x docs, and a page that compares Laravel PHP and Laravel Rust.
+- Add Inertia Modal for Laravel Go, the `github.com/inertiaui/modal/go` module in `go/`, in beta. Its `modal.Render` function renders a page as a modal with a base URL from the `modal.BaseRoute` or `modal.BaseURL` option, and its `modal.Middleware` points redirects back at the page beneath the open modals. It closes modals from the server with `modal.Close` and `modal.CloseAll`, several at once with `modal.CloseLevels`, and with a result for the opener with `modal.CloseWith`, `modal.CloseAllWith`, and `modal.CloseLevelsWith`. It also builds options with `modal.NewVisit` and `modal.NewConfig`, and asserts modal responses with the `modaltest` package.
+- Add Laravel Go tabs to the 4.x docs, and move the comparison page to `/v4/laravel-php-rust-and-go`, which compares Laravel PHP, Laravel Rust, and Laravel Go.
 
 ## 3.1.2 - 2026-06-04
 

@@ -875,7 +875,7 @@ resetConfig()
 
 ## Server-Side Configuration
 
-Sometimes the server decides how a modal opens, such as for the row actions of a table. To build the options on the server, you may use `ModalVisit` and `ModalConfig`. On Laravel PHP, their `toArray` output matches the options of the `visitModal` function. On Laravel Rust, they serialize to the same JSON. Either way, you may pass them to the frontend as a prop:
+Sometimes the server decides how a modal opens, such as for the row actions of a table. To build the options on the server, you may use `ModalVisit` and `ModalConfig`. On Laravel PHP, their `toArray` output matches the options of the `visitModal` function. On Laravel Rust and Laravel Go, they encode to the same JSON. Either way, you may pass them to the frontend as a prop:
 
 ::: code-group
 
@@ -920,6 +920,37 @@ pub async fn index() -> laravel::Result<Page> {
 }
 ```
 
+```go [Laravel Go]
+package users
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Index(r *web.Request) *web.Response {
+	users, err := model.Query[models.User]().OrderBy("id").Paginate(r, r.Page(15))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Users/Index", inertia.Props{
+		"users": users,
+		"editModal": modal.NewVisit().
+			Navigate().
+			Config(
+				modal.NewConfig().
+					Slideover().
+					MaxWidth("xl"),
+			),
+	})
+}
+```
+
 :::
 
 On the page, pass the prop to `visitModal` as its options. Options you didn't set on the server arrive as `null`, so they keep their defaults:
@@ -928,7 +959,7 @@ On the page, pass the prop to `visitModal` as its options. Options you didn't se
 visitModal(`/users/${user.id}/edit`, props.editModal)
 ```
 
-The `ModalVisit` class has the `method`, `navigate`, `replace`, `instant`, `progress`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. On Laravel Rust, the `ModalVisit` struct has the same methods in snake case, and its `navigate`, `replace`, and `instant` methods take the boolean to send. The `config` method accepts a `ModalConfig` instance or a closure that receives one. On Laravel Rust, it accepts a `ModalConfig`:
+The `ModalVisit` class has the `method`, `navigate`, `replace`, `instant`, `progress`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. On Laravel Rust, the `ModalVisit` struct has the same methods in snake case, and its `navigate`, `replace`, and `instant` methods take the boolean to send. On Laravel Go, the `modal.NewVisit` function returns a `*modal.Visit` with the same methods, such as `Navigate` and `QueryStringArrayFormat`, and its `Navigate`, `Replace`, and `Instant` methods send `true` without an argument. The `config` method accepts a `ModalConfig` instance or a closure that receives one. On Laravel Rust and Laravel Go, it accepts a `ModalConfig` or a `*modal.Config`:
 
 ::: code-group
 
@@ -954,9 +985,23 @@ let visit = ModalVisit::new()
     );
 ```
 
+```go [Laravel Go]
+# import modal "github.com/inertiaui/modal/go"
+#
+# func _() {
+visit := modal.NewVisit().
+	Config(
+		modal.NewConfig().
+			Slideover().
+			Left(),
+	)
+# 	_ = visit
+# }
+```
+
 :::
 
-The `progress` method sets the delay of the [progress bar](#progress-bar) in milliseconds. To hide the progress bar for the visit, pass `false`. On Laravel Rust, the `progress_delay` method takes a `Duration`, and the `without_progress` method hides the progress bar:
+The `progress` method sets the delay of the [progress bar](#progress-bar) in milliseconds. To hide the progress bar for the visit, pass `false`. On Laravel Rust, the `progress_delay` method takes a `Duration`, and the `without_progress` method hides the progress bar. On Laravel Go, the `ProgressDelay` and `WithoutProgress` methods do the same:
 
 ::: code-group
 
@@ -978,6 +1023,21 @@ let visit = ModalVisit::new().progress_delay(Duration::from_millis(500));
 let quiet = ModalVisit::new().without_progress();
 ```
 
+```go [Laravel Go]
+# import (
+# 	"time"
+#
+# 	modal "github.com/inertiaui/modal/go"
+# )
+#
+# func _() {
+visit := modal.NewVisit().ProgressDelay(500 * time.Millisecond)
+
+quiet := modal.NewVisit().WithoutProgress()
+# 	_, _ = visit, quiet
+# }
+```
+
 :::
 
 The `ModalConfig` class has the following methods:
@@ -997,3 +1057,5 @@ The `ModalConfig` class has the following methods:
 - `scroll` accepts a `ModalScroll` enum: `ModalScroll::Outside` or `ModalScroll::Inside`.
 
 On Laravel Rust, the `ModalConfig` struct has the same methods in snake case, such as `close_on_click_outside` and `max_width`, and the `ModalPosition`, `ModalRole`, and `ModalScroll` enums have the same cases. Its boolean methods take the value to send, such as `swipe_to_close(false)`. The `max_width` method panics for a value other than `sm` to `7xl` and `full`, and the `fullscreen_below` and `sheet_below` methods panic for a breakpoint outside `sm` to `2xl`. To send `false` for `fullscreenBelow` or `sheetBelow`, call the `without_fullscreen_below` or `without_sheet_below` method. Laravel PHP has a `make` method next to `new` on both classes, and Laravel Rust has `new`.
+
+On Laravel Go, the `modal.NewConfig` function returns a `*modal.Config` with the same methods, such as `CloseOnClickOutside` and `MaxWidth`. The `modal.Position`, `modal.Role`, and `modal.Scroll` types have a constant for each case, such as `modal.PositionLeft`, `modal.RoleAlertDialog`, and `modal.ScrollInside`. As on Laravel PHP, its boolean methods send `true` without an argument, so `SwipeToClose(false)` turns swiping off. The `MaxWidth` method panics for a value other than `sm` to `7xl` and `full`, and the `FullscreenBelow` and `SheetBelow` methods panic for a breakpoint outside `sm` to `2xl`. To send `false` for `fullscreenBelow` or `sheetBelow`, call the `WithoutFullscreenBelow` or `WithoutSheetBelow` method.
