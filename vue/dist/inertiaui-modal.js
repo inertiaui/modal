@@ -2750,7 +2750,8 @@ function watchModal(modal, callbacks) {
 			callbacks.open?.();
 		}
 		enter();
-		if (state === "open" && top !== modal.onTopOfStack) (modal.onTopOfStack ? callbacks.focus : callbacks.blur)?.();
+		if (state === "open" && top !== modal.onTopOfStack) if (modal.onTopOfStack) queueMicrotask(() => watching && modal.isOpen && modal.onTopOfStack && callbacks.focus?.());
+		else callbacks.blur?.();
 		top = modal.onTopOfStack;
 		if (previous === "open" && state !== "open") callbacks.close?.(modal.closeEvent);
 		if (state === "closed" && previous !== "closed") {

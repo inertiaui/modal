@@ -437,7 +437,12 @@ export function watchModal(modal: Modal, callbacks: ModalLifecycle): () => void 
         enter()
 
         if (state === 'open' && top !== modal.onTopOfStack) {
-            ;(modal.onTopOfStack ? callbacks.focus : callbacks.blur)?.()
+            if (modal.onTopOfStack) {
+                // Closing the modals at once closes the one on top first, then this one
+                queueMicrotask(() => watching && modal.isOpen && modal.onTopOfStack && callbacks.focus?.())
+            } else {
+                callbacks.blur?.()
+            }
         }
 
         top = modal.onTopOfStack

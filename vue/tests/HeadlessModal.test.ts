@@ -221,6 +221,26 @@ describe('HeadlessModal', () => {
         expect(events).toEqual(['success', 'after-enter', 'blur', 'saved Ann', 'focus', 'close', 'after-leave'])
     })
 
+    it('does not emit focus on a modal that closes together with the modal stacked on it', async () => {
+        const events: string[] = []
+
+        components.Parent = defineComponent({
+            setup: () => () => h(Modal, { onFocus: () => events.push('focus'), onClose: () => events.push('close') }, () => 'Parent'),
+        })
+        components.Child = defineComponent({ setup: () => () => h(Modal, null, () => 'Child') })
+
+        renderApp()
+        respondWith(modalPage('Parent', '/parent'))
+        respondWith(modalPage('Child', '/child'))
+        await open('/parent')
+        await open('/child')
+
+        await stack.closeAll('server', { force: true })
+        await flushPromises()
+
+        expect(events).toEqual(['close'])
+    })
+
     it('renders a local modal opened twice as two modals, each with its own slot', async () => {
         let count = 0
         let closeAll: (force?: boolean) => Promise<boolean> = async () => true
