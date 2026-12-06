@@ -142,7 +142,7 @@ export default function Gestures() {
             <Modal
                 name="sheet"
                 title="Share"
-                description="Swipe down to close."
+                description="As a sheet, swipe down to close. Fullscreen, use the close button."
                 scroll="inside"
                 footer={({ close, config }) => (
                     <div className="flex justify-end gap-2">

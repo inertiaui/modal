@@ -176,7 +176,7 @@ const keepOpen = ({ reason }) => reason !== 'swipe'
         </ul>
     </Modal>
 
-    <Modal name="sheet" title="Share" description="Swipe down to close." scroll="inside">
+    <Modal name="sheet" title="Share" description="As a sheet, swipe down to close. Fullscreen, use the close button." scroll="inside">
         <label class="block text-sm font-medium">Message <input name="message" class="mt-1 block w-full rounded-md border px-3 py-1.5" /></label>
 
         <ul class="mt-4 divide-y divide-gray-100 text-sm">
