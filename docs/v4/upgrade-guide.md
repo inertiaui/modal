@@ -40,7 +40,7 @@ Inertia Modal 4.x has new minimum requirements:
 
 | Dependency | 3.x | 4.x |
 |------------|-----|-----|
-| PHP | 8.2+ | 8.2+ |
+| PHP | 8.2+ | 8.3+ |
 | Laravel | 12+ | 12 or 13 |
 | Inertia Laravel | 3.0+ | 3.8+ |
 | `@inertiajs/vue3` | 3.0+ | 3.11+ |

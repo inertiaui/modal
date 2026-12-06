@@ -35,7 +35,7 @@ You may find the documentation at [https://inertiaui.com/inertia-modal/docs/intr
 
 Inertia Modal 4.x has the following requirements:
 
-- PHP 8.2+
+- PHP 8.3+
 - Laravel 12 or Laravel 13
 - Inertia Laravel 3.8+
 - Tailwind CSS 4.3+

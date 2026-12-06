@@ -24,7 +24,7 @@ const ORGANIZATION = 'Inertia UI'
 const ORGANIZATION_URL = 'https://inertiaui.com'
 const OG_IMAGE = 'https://inertiaui.com/inertia-modal/docs/icon-1024x1024.png'
 const TWITTER_HANDLE = '@pascalbaljet'
-const SOFTWARE_REQUIREMENTS = 'Laravel 12+ on PHP 8.2+, Laravel Rust, or Laravel Go; Inertia.js 3.11+, Vue 3.4+ or React 19, Tailwind CSS 4.3+'
+const SOFTWARE_REQUIREMENTS = 'Laravel 12+ on PHP 8.3+, Laravel Rust, or Laravel Go; Inertia.js 3.11+, Vue 3.4+ or React 19, Tailwind CSS 4.3+'
 const ARTICLE_DEPENDENCIES = 'See the versioned Requirements page for Laravel, Inertia.js, Vue, React, and Tailwind CSS compatibility.'
 
 // Runs before the other plugins, so the LLM exports also read the pages without the Rust and Go setup lines.

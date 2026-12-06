@@ -6,7 +6,7 @@ Contents: Requirements, Installation, App Setup, Styling, Backend, Components, P
 
 ## Requirements
 
-- PHP 8.2+, Laravel 12 or 13, and Inertia Laravel 3.8+.
+- PHP 8.3+, Laravel 12 or 13, and Inertia Laravel 3.8+.
 - `@inertiajs/vue3` or `@inertiajs/react` 3.11+, with Vue 3.4+ or React 19+.
 - Tailwind CSS 4.3+.
 - The Vue and React packages ship as ES modules only.

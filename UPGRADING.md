@@ -39,7 +39,7 @@ Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `
 
 **Likelihood Of Impact: High**
 
-Inertia Modal 4.x requires Laravel 12 or 13, Inertia Laravel 3.8 or later, `@inertiajs/vue3` or `@inertiajs/react` 3.11 or later, and Tailwind CSS 4.3 or later. Headless mode no longer supports Tailwind CSS 3. The PHP, Vue, and React requirements are unchanged.
+Inertia Modal 4.x requires PHP 8.3 or later, Laravel 12 or 13, Inertia Laravel 3.8 or later, `@inertiajs/vue3` or `@inertiajs/react` 3.11 or later, and Tailwind CSS 4.3 or later. Headless mode no longer supports Tailwind CSS 3. The Vue and React requirements are unchanged.
 
 Update the Composer package:
 
