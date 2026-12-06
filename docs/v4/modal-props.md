@@ -24,6 +24,36 @@ pub async fn edit(user: User) -> laravel::Result<Modal> {
 }
 ```
 
+```go [Laravel Go]
+package users
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Edit(r *web.Request) *web.Response {
+	user, err := model.FromRoute[models.User](r, "user")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	roles, err := model.Query[models.Role]().OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return modal.Render("Users/Edit", inertia.Props{
+		"roles": roles,
+		"user":  user,
+	})
+}
+```
+
 :::
 
 The modal component then receives these props:

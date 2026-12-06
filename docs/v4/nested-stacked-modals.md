@@ -78,7 +78,7 @@ The `close` event of the `ModalLink` that opened the first step fires with the `
 
 ### Replacing From the Server
 
-The server may also decide that a modal replaces the one it's opened from, with the `replace` method:
+The server may also decide that a modal replaces the one it's opened from, with the `replace` method. On Laravel Go, pass the `modal.Replace` option:
 
 ::: code-group
 
@@ -97,6 +97,22 @@ pub async fn step_two() -> Modal {
     modal("Onboarding/StepTwo", ())
         .base_route(dashboard::index, ())
         .replace(true)
+}
+```
+
+```go [Laravel Go]
+package onboarding
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/web"
+)
+
+func StepTwo(r *web.Request) *web.Response {
+	return modal.Render("Onboarding/StepTwo", nil,
+		modal.BaseRoute("dashboard"),
+		modal.Replace(),
+	)
 }
 ```
 
@@ -340,6 +356,43 @@ pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
 }
 ```
 
+```go [Laravel Go]
+package roles
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+type StoreRole struct {
+	Name string `json:"name"`
+}
+
+func (f *StoreRole) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Name, rule.Required))
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[StoreRole]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.Create(r, &models.Role{Name: form.Name}); err != nil {
+		return web.Fail(err)
+	}
+
+	modal.Close(r)
+
+	return web.Back()
+}
+```
+
 :::
 
 The form in the child modal uses Inertia's form helper:
@@ -393,7 +446,7 @@ export default function CreateRole() {
 
 A validation error redirects back to the page beneath the modals as well, which keeps every modal open and shows the error in the form. See [Closing From the Server](/v4/close-modal#closing-from-the-server) for more.
 
-To hand the created role back to the parent modal, pass it as the `result`. On Laravel Rust, chain the `close_modal_with` method instead:
+To hand the created role back to the parent modal, pass it as the `result`. On Laravel Rust, chain the `close_modal_with` method instead, and on Laravel Go, call `modal.CloseWith`:
 
 ::: code-group
 
@@ -422,11 +475,36 @@ Ok(Redirect::back().close_modal_with(json!({ "id": role.id, "name": role.name })
 # }
 ```
 
+```go [Laravel Go]
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/model"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# type StoreRole struct {
+# 	Name string `json:"name"`
+# }
+#
+# func _(r *web.Request, form StoreRole) *web.Response {
+role := models.Role{Name: form.Name}
+if err := model.Create(r, &role); err != nil {
+	return web.Fail(err)
+}
+
+modal.CloseWith(r, map[string]any{"id": role.ID, "name": role.Name})
+
+return web.Back()
+# }
+```
+
 :::
 
 ### Closing Several Levels
 
-A form in the third modal of a stack may finish the work of the second one as well, such as a role picker inside an invite modal. To close both, pass the number of modals to close as `levels`. On Laravel Rust, chain the `close_modals_with` method with the number and the result. The modals beneath them stay open, and the result goes to the lowest modal that closes, so the modal that opened it receives the result:
+A form in the third modal of a stack may finish the work of the second one as well, such as a role picker inside an invite modal. To close both, pass the number of modals to close as `levels`. On Laravel Rust, chain the `close_modals_with` method with the number and the result. On Laravel Go, call `modal.CloseLevelsWith` with the number and the result. The modals beneath them stay open, and the result goes to the lowest modal that closes, so the modal that opened it receives the result:
 
 ::: code-group
 
@@ -447,6 +525,23 @@ return back()->closeModal(levels: 2, result: ['id' => $role->id]);
 # let _: Redirect =
 Redirect::back().close_modals_with(2, json!({ "id": role.id }))
 # ;
+```
+
+```go [Laravel Go]
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, role models.Role) *web.Response {
+// role is the Role the form created...
+
+modal.CloseLevelsWith(r, 2, map[string]any{"id": role.ID})
+
+return web.Back()
+# }
 ```
 
 :::

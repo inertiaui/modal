@@ -1,0 +1,4 @@
+/public/build/
+/storage/
+/.env
+/browser/test-results/

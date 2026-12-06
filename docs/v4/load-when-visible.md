@@ -4,7 +4,7 @@ Like regular Inertia pages, a modal may have optional props, which the server on
 
 ## Make a Prop Optional
 
-To make a prop optional, call Inertia's `optional` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::optional` function:
+To make a prop optional, call Inertia's `optional` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::optional` function, and on Laravel Go, the `inertia.Optional` function:
 
 ::: code-group
 
@@ -34,6 +34,35 @@ pub async fn show(invoice: Invoice) -> Modal {
             Customer::find(customer_id).await
         }),
     })
+}
+```
+
+```go [Laravel Go]
+package invoices
+
+import (
+	"context"
+
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Show(r *web.Request) *web.Response {
+	invoice, err := model.FromRoute[models.Invoice](r, "invoice")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return modal.Render("Invoices/Show", inertia.Props{
+		"invoice": invoice,
+		"customer": inertia.Optional(func(ctx context.Context) (models.Customer, error) {
+			return model.Find[models.Customer](ctx, invoice.CustomerID)
+		}),
+	})
 }
 ```
 

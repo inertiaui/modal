@@ -2,7 +2,7 @@
 
 Inertia Modal is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS. With Inertia Modal, you may open any route in a modal or slideover without changing your existing routes or controllers.
 
-Inertia Modal works with Laravel PHP and Laravel Rust, and both use the same Vue and React components. The Laravel Rust crate is in beta. See [Laravel PHP and Laravel Rust](/v4/laravel-php-and-laravel-rust) for how the two backends compare.
+Inertia Modal works with Laravel PHP, Laravel Rust, and Laravel Go, and all three use the same Vue and React components. The Laravel Rust crate and the Laravel Go module are in beta. See [Laravel PHP, Rust, and Go](/v4/laravel-php-rust-and-go) for how the backends compare.
 
 ::: tip Version Compatibility
 You are reading the docs for **Inertia Modal 4.x**, which requires **Inertia.js 3.11** or later. See [Requirements](/v4/requirements) for details. To move an app from Inertia Modal 3.x, follow the [Upgrade Guide](/v4/upgrade-guide).
@@ -11,8 +11,8 @@ You are reading the docs for **Inertia Modal 4.x**, which requires **Inertia.js 
 Inertia Modal includes:
 
 - Components for Vue and React
-- Support for Laravel PHP and Laravel Rust
-- Zero backend configuration on Laravel PHP, and one service provider on Laravel Rust
+- Support for Laravel PHP, Laravel Rust, and Laravel Go
+- Zero backend configuration on Laravel PHP, one service provider on Laravel Rust, and one package on Laravel Go
 - Modals and slideovers that look like the [Dialog and Sheet](/v4/styling) of the Laravel starter kits
 - [Direct visits](/v4/base-route-url#direct-visits) to modal URLs, with the page beneath loaded under the modal
 - [Browser history](/v4/base-route-url#browser-history) for modals: Back closes the top modal and Forward reopens it

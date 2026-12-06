@@ -1,8 +1,8 @@
 # Installation
 
-Inertia Modal works with Laravel PHP and Laravel Rust, and both use the same Vue and React packages. On Laravel PHP, you may install it in two ways. The Composer package contains the Laravel package as well as the frontend packages, so the frontend package always stays in sync with the backend package. You may also install the frontend package separately with npm, but then you manage the versions of the frontend and backend packages yourself.
+Inertia Modal works with Laravel PHP, Laravel Rust, and Laravel Go, and all three use the same Vue and React packages. On Laravel PHP, you may install it in two ways. The Composer package contains the Laravel package as well as the frontend packages, so the frontend package always stays in sync with the backend package. You may also install the frontend package separately with npm, but then you manage the versions of the frontend and backend packages yourself.
 
-On Laravel Rust, install the crate with [Cargo](#cargo-installation) and the frontend package with [npm](#npm-installation).
+On Laravel Rust, install the crate with [Cargo](#cargo-installation) and the frontend package with [npm](#npm-installation). On Laravel Go, install the module with [`go get`](#go-installation) and the frontend package with [npm](#npm-installation).
 
 ## Composer Installation
 
@@ -70,9 +70,44 @@ The provider adds the `HandleModalRequests` middleware to the `web` group, so re
 
 New Laravel Rust applications start with React. To use Vue instead, set up Inertia's Vue adapter as described in the [Inertia documentation](https://inertiajs.com/docs/v3/installation/client-side-setup).
 
+## Go Installation
+
+On Laravel Go, add the `github.com/inertiaui/modal/go` module to your application. The module is in beta, so the command names its version:
+
+```bash
+go get github.com/inertiaui/modal/go@v0.1.0-beta.1
+```
+
+::: warning Beta
+Inertia Modal for Laravel Go is in beta, like Laravel Go itself. Releases before 1.0 may include breaking changes.
+:::
+
+The module works with Laravel Go 0.1 and 0.2. Next, add the package to the `Packages` of the options in your application's `bootstrap/app.go`:
+
+```go
+# package bootstrap
+#
+import (
+	modal "github.com/inertiaui/modal/go"
+	laravel "go.laravel.com"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Packages: []laravel.Package{modal.New()},
+
+		// ...
+	}
+}
+```
+
+Go lists the module as `// indirect` in your `go.mod` file until your code imports it, so run `go mod tidy` once you've added the package. The package adds the `modal.Middleware` to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
+
+New Laravel Go applications start with React as well. To use Vue instead, set up Inertia's Vue adapter as described in the [Inertia documentation](https://inertiajs.com/docs/v3/installation/client-side-setup).
+
 ## NPM Installation
 
-On Laravel Rust, or to manage the version of the frontend package yourself on Laravel PHP, install the Vue or React package from npm:
+On Laravel Rust and Laravel Go, or to manage the version of the frontend package yourself on Laravel PHP, install the Vue or React package from npm:
 
 ::: code-group
 
