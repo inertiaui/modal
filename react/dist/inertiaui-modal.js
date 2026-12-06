@@ -1,4 +1,4 @@
-import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, prefersReducedMotion, rejectNullValues, supportsWebAnimations } from "@inertiaui/vanilla";
+import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, observeVisibility, prefersReducedMotion, rejectNullValues, supportsWebAnimations } from "@inertiaui/vanilla";
 import { getScrollableParent, http, isPropsObject, isPropsObjectOrCallback, mergeDataIntoQueryString, normalizeLayouts, progress, router, shouldIntercept } from "@inertiajs/core";
 import { cloneElement, createContext, createElement, forwardRef, isValidElement, memo, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { App, Deferred as Deferred$1, InfiniteScroll as InfiniteScroll$1, WhenVisible as WhenVisible$1, usePage } from "@inertiajs/react";
@@ -3055,15 +3055,11 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 		if (hasNext && !onlyPrevious && elements.end) triggers.set(elements.end, "next");
 		if (triggers.size === 0) return;
 		const root = getScrollableParent(elements.items);
-		const observer = new IntersectionObserver((entries) => {
-			const entry = entries.find((entry) => entry.isIntersecting);
-			if (entry) latestFetch.current(triggers.get(entry.target));
-		}, {
+		const observers = [...triggers].map(([element, side]) => observeVisibility(element, (visible) => visible && latestFetch.current(side), {
 			root,
 			rootMargin: `${buffer}px`
-		});
-		triggers.forEach((_, element) => observer.observe(element));
-		return () => observer.disconnect();
+		}));
+		return () => observers.forEach((observer) => observer.cleanup());
 	}, [
 		autoLoad,
 		loadingSide,
@@ -3988,8 +3984,8 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = "div", a
 	}, [present]);
 	useEffect(() => {
 		if (!ref.current || loaded && !always) return;
-		const observer = new IntersectionObserver((entries) => {
-			if (!entries[0].isIntersecting || fetchingRef.current) return;
+		const visibility = observeVisibility(ref.current, (visible) => {
+			if (!visible || fetchingRef.current) return;
 			const options = reloadOptions.current;
 			fetchingRef.current = true;
 			setFetching(true);
@@ -4000,12 +3996,11 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = "div", a
 					setFetching(false);
 					setLoaded(true);
 					options.onFinish?.();
-					if (!always) observer.disconnect();
+					if (!always) visibility.cleanup();
 				}
 			});
 		}, { rootMargin: `${buffer || 0}px` });
-		observer.observe(ref.current);
-		return () => observer.disconnect();
+		return () => visibility.cleanup();
 	}, [
 		modal,
 		always,

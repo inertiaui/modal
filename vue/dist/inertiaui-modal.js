@@ -1,5 +1,5 @@
 import { Deferred, InfiniteScroll, WhenVisible, http, progress, router } from "@inertiajs/vue3";
-import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, prefersReducedMotion, supportsWebAnimations } from "@inertiaui/vanilla";
+import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, observeVisibility, prefersReducedMotion, supportsWebAnimations } from "@inertiaui/vanilla";
 import { getScrollableParent, http as http$1, mergeDataIntoQueryString, progress as progress$1, router as router$1, shouldIntercept } from "@inertiajs/core";
 import { Fragment, Teleport, Transition, cloneVNode, computed, createBlock, createCommentVNode, createElementBlock, createElementVNode, createTextVNode, defineComponent, getCurrentInstance, h, inject, isVNode, markRaw, mergeProps, nextTick, normalizeClass, normalizeStyle, onBeforeUnmount, onMounted, onUnmounted, openBlock, provide, reactive, ref, renderSlot, resolveDynamicComponent, shallowRef, toDisplayString, unref, useSlots, watch, watchEffect, withCtx } from "vue";
 //#region ../common/cache.ts
@@ -3299,24 +3299,19 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 			});
 		}
 	});
-	let observer = null;
 	watchEffect((onCleanup) => {
-		if (!autoLoad.value || loadingSide.value || typeof IntersectionObserver === "undefined") return;
+		if (!autoLoad.value || loadingSide.value) return;
 		const triggers = /* @__PURE__ */ new Map();
 		if (hasPrevious.value && !props.onlyNext && startElement.value) triggers.set(startElement.value, "previous");
 		if (hasNext.value && !props.onlyPrevious && endElement.value) triggers.set(endElement.value, "next");
 		if (triggers.size === 0) return;
-		observer = new IntersectionObserver((entries) => {
-			const entry = entries.find((entry) => entry.isIntersecting);
-			if (entry) fetchPage(triggers.get(entry.target));
-		}, {
-			root: getScrollableParent(itemsElement.value),
+		const root = getScrollableParent(itemsElement.value);
+		const observers = [...triggers].map(([element, side]) => observeVisibility(element, (visible) => visible && fetchPage(side), {
+			root,
 			rootMargin: `${props.buffer}px`
-		});
-		triggers.forEach((_, element) => observer.observe(element));
-		onCleanup(() => observer?.disconnect());
+		}));
+		onCleanup(() => observers.forEach((observer) => observer.cleanup()));
 	});
-	onUnmounted(() => observer?.disconnect());
 	expose({
 		fetchNext: (options) => fetchPage("next", options),
 		fetchPrevious: (options) => fetchPage("previous", options),
@@ -4455,7 +4450,7 @@ var WhenVisible_default = defineComponent({
 		const loaded = ref(false);
 		const fetching = ref(false);
 		const element = ref(null);
-		let observer = null;
+		let visibility = null;
 		const keys = computed(() => props.data ? Array.isArray(props.data) ? props.data : [props.data] : []);
 		function reloadOptions() {
 			if (props.data) return {
@@ -4466,10 +4461,10 @@ var WhenVisible_default = defineComponent({
 			return props.params;
 		}
 		function observe() {
-			observer?.disconnect();
-			if (typeof IntersectionObserver === "undefined" || !element.value) return;
-			observer = new IntersectionObserver((entries) => {
-				if (!entries[0]?.isIntersecting || fetching.value || !props.always && loaded.value) return;
+			visibility?.cleanup();
+			if (!element.value) return;
+			visibility = observeVisibility(element.value, (visible) => {
+				if (!visible || fetching.value || !props.always && loaded.value) return;
 				const options = reloadOptions();
 				fetching.value = true;
 				modal.reload({
@@ -4482,18 +4477,17 @@ var WhenVisible_default = defineComponent({
 						loaded.value = true;
 						fetching.value = false;
 						options.onFinish?.();
-						if (!props.always) observer?.disconnect();
+						if (!props.always) visibility?.cleanup();
 					}
 				});
 			}, { rootMargin: `${props.buffer}px` });
-			observer.observe(element.value);
 		}
 		watch(() => keys.value.map((key) => getPath(modal.props.value, key)), () => {
 			const exists = keys.value.length > 0 && keys.value.every((key) => getPath(modal.props.value, key) !== void 0);
 			loaded.value = exists;
 			if (!exists || props.always) nextTick(observe);
 		}, { immediate: true });
-		onUnmounted(() => observer?.disconnect());
+		onUnmounted(() => visibility?.cleanup());
 		return () => [props.always || !loaded.value ? h(props.as, { ref: element }) : null, loaded.value ? slots.default?.({ fetching: fetching.value }) : slots.fallback?.({})];
 	}
 });

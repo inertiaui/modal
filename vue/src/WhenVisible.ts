@@ -1,4 +1,5 @@
 import { WhenVisible as InertiaWhenVisible } from '@inertiajs/vue3'
+import { observeVisibility, type VisibilityObserver } from '@inertiaui/vanilla'
 import { computed, defineComponent, h, nextTick, onUnmounted, ref, watch, type Component, type PropType } from 'vue'
 
 import type { ReloadOptions } from '../../common'
@@ -28,7 +29,7 @@ export default defineComponent({
         const loaded = ref(false)
         const fetching = ref(false)
         const element = ref<HTMLElement | null>(null)
-        let observer: IntersectionObserver | null = null
+        let visibility: VisibilityObserver | null = null
 
         const keys = computed(() => (props.data ? (Array.isArray(props.data) ? props.data : [props.data]) : []))
 
@@ -45,15 +46,16 @@ export default defineComponent({
         }
 
         function observe(): void {
-            observer?.disconnect()
+            visibility?.cleanup()
 
-            if (typeof IntersectionObserver === 'undefined' || !element.value) {
+            if (!element.value) {
                 return
             }
 
-            observer = new IntersectionObserver(
-                (entries) => {
-                    if (!entries[0]?.isIntersecting || fetching.value || (!props.always && loaded.value)) {
+            visibility = observeVisibility(
+                element.value,
+                (visible) => {
+                    if (!visible || fetching.value || (!props.always && loaded.value)) {
                         return
                     }
 
@@ -72,15 +74,13 @@ export default defineComponent({
                             options.onFinish?.()
 
                             if (!props.always) {
-                                observer?.disconnect()
+                                visibility?.cleanup()
                             }
                         },
                     })
                 },
                 { rootMargin: `${props.buffer}px` },
             )
-
-            observer.observe(element.value)
         }
 
         watch(
@@ -97,7 +97,7 @@ export default defineComponent({
             { immediate: true },
         )
 
-        onUnmounted(() => observer?.disconnect())
+        onUnmounted(() => visibility?.cleanup())
 
         return () => [
             props.always || !loaded.value ? h(props.as, { ref: element }) : null,

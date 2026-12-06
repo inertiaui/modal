@@ -7,6 +7,7 @@ import {
     type RequestPayload,
 } from '@inertiajs/core'
 import { InfiniteScroll as InertiaInfiniteScroll } from '@inertiajs/react'
+import { observeVisibility } from '@inertiaui/vanilla'
 import {
     createElement,
     forwardRef,
@@ -244,20 +245,11 @@ function ModalInfiniteScroll({
         }
 
         const root = getScrollableParent(elements.items)
-        const observer = new IntersectionObserver(
-            (entries) => {
-                const entry = entries.find((entry) => entry.isIntersecting)
-
-                if (entry) {
-                    latestFetch.current(triggers.get(entry.target)!)
-                }
-            },
-            { root, rootMargin: `${buffer}px` },
+        const observers = [...triggers].map(([element, side]) =>
+            observeVisibility(element, (visible) => visible && latestFetch.current(side), { root, rootMargin: `${buffer}px` }),
         )
 
-        triggers.forEach((_, element) => observer.observe(element))
-
-        return () => observer.disconnect()
+        return () => observers.forEach((observer) => observer.cleanup())
     }, [autoLoad, loadingSide, hasPrevious, hasNext, onlyNext, onlyPrevious, elements, buffer])
 
     useImperativeHandle(

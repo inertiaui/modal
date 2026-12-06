@@ -1,4 +1,5 @@
 import { WhenVisible as InertiaWhenVisible } from '@inertiajs/react'
+import { observeVisibility } from '@inertiaui/vanilla'
 import { createElement, useContext, useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
 
 import type { Modal, ReloadOptions } from '../../common'
@@ -56,9 +57,10 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = 'div', a
             return
         }
 
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (!entries[0].isIntersecting || fetchingRef.current) {
+        const visibility = observeVisibility(
+            ref.current,
+            (visible) => {
+                if (!visible || fetchingRef.current) {
                     return
                 }
 
@@ -75,7 +77,7 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = 'div', a
                         options.onFinish?.()
 
                         if (!always) {
-                            observer.disconnect()
+                            visibility.cleanup()
                         }
                     },
                 })
@@ -83,9 +85,7 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = 'div', a
             { rootMargin: `${buffer || 0}px` },
         )
 
-        observer.observe(ref.current)
-
-        return () => observer.disconnect()
+        return () => visibility.cleanup()
     }, [modal, always, loaded, buffer])
 
     const content = () => (typeof children === 'function' ? children({ fetching }) : children)

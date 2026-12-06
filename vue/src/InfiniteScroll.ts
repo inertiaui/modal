@@ -1,20 +1,7 @@
 import { getScrollableParent, type InfiniteScrollActionSlotProps, type ReloadOptions as InertiaReloadOptions, type RequestPayload } from '@inertiajs/core'
 import { InfiniteScroll as InertiaInfiniteScroll } from '@inertiajs/vue3'
-import {
-    computed,
-    defineComponent,
-    Fragment,
-    h,
-    nextTick,
-    onMounted,
-    onUnmounted,
-    ref,
-    watch,
-    watchEffect,
-    type Component,
-    type PropType,
-    type Slots,
-} from 'vue'
+import { observeVisibility } from '@inertiaui/vanilla'
+import { computed, defineComponent, Fragment, h, nextTick, onMounted, ref, watch, watchEffect, type Component, type PropType, type Slots } from 'vue'
 
 import type { ReloadOptions } from '../../common'
 import { useModal, type ModalContext } from './context'
@@ -187,10 +174,8 @@ function useModalInfiniteScroll(
     })
 
     // Load the next page when a trigger comes into view, and again after a load while it still is
-    let observer: IntersectionObserver | null = null
-
     watchEffect((onCleanup) => {
-        if (!autoLoad.value || loadingSide.value || typeof IntersectionObserver === 'undefined') {
+        if (!autoLoad.value || loadingSide.value) {
             return
         }
 
@@ -208,23 +193,13 @@ function useModalInfiniteScroll(
             return
         }
 
-        observer = new IntersectionObserver(
-            (entries) => {
-                const entry = entries.find((entry) => entry.isIntersecting)
-
-                if (entry) {
-                    fetchPage(triggers.get(entry.target)!)
-                }
-            },
-            { root: getScrollableParent(itemsElement.value), rootMargin: `${props.buffer}px` },
+        const root = getScrollableParent(itemsElement.value)
+        const observers = [...triggers].map(([element, side]) =>
+            observeVisibility(element, (visible) => visible && fetchPage(side), { root, rootMargin: `${props.buffer}px` }),
         )
 
-        triggers.forEach((_, element) => observer!.observe(element))
-
-        onCleanup(() => observer?.disconnect())
+        onCleanup(() => observers.forEach((observer) => observer.cleanup()))
     })
-
-    onUnmounted(() => observer?.disconnect())
 
     expose({
         fetchNext: (options?: InertiaReloadOptions) => fetchPage('next', options as ReloadOptions),
