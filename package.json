@@ -21,7 +21,7 @@
         "@inertiajs/core": "^3.11.0",
         "@inertiajs/react": "^3.11.0",
         "@inertiajs/vue3": "^3.11.0",
-        "@inertiaui/vanilla": "^1.11.0",
+        "@inertiaui/vanilla": "^1.12.0",
         "@playwright/test": "^1.61.1",
         "@rolldown/plugin-babel": "^0.2.4",
         "@testing-library/react": "^16.0.0",

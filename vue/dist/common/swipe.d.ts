@@ -1,6 +1,7 @@
+import { SwipeEdge } from '@inertiaui/vanilla';
 import { Motion } from './motion';
 import { Modal } from './stack';
-export type SwipeEdge = 'left' | 'right' | 'top' | 'bottom';
+export type { SwipeEdge };
 export interface SwipeOptions {
     modal: Modal;
     /** The panel, which the swipe starts on. */
@@ -22,11 +23,9 @@ export interface SwipeOptions {
  * beneath move back along with it, and letting go past a threshold, or with
  * a flick, closes the modal with the swipe reason, through its beforeClose
  * callbacks. Otherwise, or when closeExplicitly or a callback keeps it open,
- * the panel springs back. A mouse never swipes, so it keeps selecting text.
- *
- * A press turns into a swipe once it moves toward the edge, and the content
- * under it can't scroll that way. From then on, the swipe cancels the touch
- * moves, so the browser doesn't scroll. Returns a function that stops it.
+ * the panel springs back. A mouse never swipes, so it keeps selecting text,
+ * and the data-inertiaui-no-swipe attribute marks elements a swipe never
+ * starts on. Returns a function that stops it.
  */
 export declare function createSwipe({ modal, panel, wrapper, edge, options }: SwipeOptions): () => void;
 /**

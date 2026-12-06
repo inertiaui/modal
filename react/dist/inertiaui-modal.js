@@ -1,4 +1,4 @@
-import { animate, cancelAnimations, createDialogController, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, observeVisibility, prefersReducedMotion, rejectNullValues, supportsWebAnimations } from "@inertiaui/vanilla";
+import { animate, cancelAnimations, createDialogController, createSwipeDismiss, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, observeVisibility, prefersReducedMotion, rejectNullValues, supportsWebAnimations } from "@inertiaui/vanilla";
 import { getScrollableParent, http, isPropsObject, isPropsObjectOrCallback, mergeDataIntoQueryString, normalizeLayouts, progress, router, shouldIntercept } from "@inertiajs/core";
 import { cloneElement, createContext, createElement, forwardRef, isValidElement, memo, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { App, Deferred as Deferred$1, InfiniteScroll as InfiniteScroll$1, WhenVisible as WhenVisible$1, usePage } from "@inertiajs/react";
@@ -2349,28 +2349,6 @@ var edges = [
 	"bottom"
 ];
 /**
-* How far a press moves, in pixels, before it counts as a swipe or a scroll.
-* A touchmove the browser may still cancel decides sooner, before it scrolls.
-*/
-var SLOP = 8;
-/**
-* The share of its size a panel moves toward its edge before letting go closes it.
-*/
-var THRESHOLD = .3;
-/**
-* How fast a flick toward the edge closes the panel from any distance, in pixels per millisecond.
-*/
-var FLING = .5;
-/**
-* How far back the speed of the pointer is measured as it lets go, in milliseconds.
-*/
-var SPEED_WINDOW = 100;
-/**
-* Controls that take a drag of their own, which a swipe never starts on.
-* The data-inertiaui-no-swipe attribute adds your own.
-*/
-var ignoredTargets = "input, textarea, select, video, audio, [role=\"slider\"], [draggable=\"true\"], [data-inertiaui-no-swipe]";
-/**
 * Where the panels that a swipe closed were let go, until their leave transition takes over.
 */
 var releases = /* @__PURE__ */ new WeakMap();
@@ -2380,132 +2358,78 @@ var releases = /* @__PURE__ */ new WeakMap();
 * beneath move back along with it, and letting go past a threshold, or with
 * a flick, closes the modal with the swipe reason, through its beforeClose
 * callbacks. Otherwise, or when closeExplicitly or a callback keeps it open,
-* the panel springs back. A mouse never swipes, so it keeps selecting text.
-*
-* A press turns into a swipe once it moves toward the edge, and the content
-* under it can't scroll that way. From then on, the swipe cancels the touch
-* moves, so the browser doesn't scroll. Returns a function that stops it.
+* the panel springs back. A mouse never swipes, so it keeps selecting text,
+* and the data-inertiaui-no-swipe attribute marks elements a swipe never
+* starts on. Returns a function that stops it.
 */
 function createSwipe({ modal, panel, wrapper, edge, options }) {
-	const document = panel.ownerDocument;
-	let press = null;
-	function start(event) {
-		if (press) {
-			cancel();
-			return;
-		}
-		const target = event.target instanceof Element ? event.target : null;
-		const ignored = target?.closest(ignoredTargets);
-		const side = event.pointerType !== "mouse" && event.isPrimary && !event.defaultPrevented && modal.isOpen && modal.onTopOfStack && modal.entered ? edge() : null;
-		if (!side || !target || ignored && panel.contains(ignored) || target.isContentEditable || hasSelection()) return;
-		press = {
-			pointerId: event.pointerId,
-			edge: side,
-			x: event.clientX,
-			y: event.clientY,
-			target,
-			size: null,
-			offset: 0,
-			samples: [],
-			fade: null
-		};
-		document.addEventListener("pointermove", move, true);
-		document.addEventListener("pointerup", end, true);
-		document.addEventListener("pointercancel", end, true);
-	}
-	/**
-	* Tell a swipe from a scroll, a tap, or a move toward another side once
-	* the pointer moved far enough, or at the first touch move, which is the
-	* last chance to keep the browser from scrolling.
-	*/
-	function decide(current, x, y, early) {
-		const along = toward(current.edge, x - current.x, y - current.y);
-		const across = Math.abs(current.edge === "left" || current.edge === "right" ? y - current.y : x - current.x);
-		if (!early && Math.hypot(along, across) < SLOP || along === 0 && across === 0) return;
-		if (along <= 0 || across > along || canScrollToward(current.target, current.edge) || hasSelection()) {
-			stop();
-			return;
-		}
-		current.size = current.edge === "left" || current.edge === "right" ? wrapper.offsetWidth : wrapper.offsetHeight;
-		panel.dataset.swiping = "";
-		const backdrop = isLastBlockingModal(modal) ? document.querySelector(".im-backdrop[data-state=\"open\"]") : null;
-		if (backdrop && supportsWebAnimations()) {
-			current.fade = {
-				backdrop,
-				animation: backdrop.animate([{ opacity: 1 }, { opacity: 0 }], {
-					duration: 1e3,
-					fill: "both"
-				})
+	/** The backdrop and its fade, which follows the swipe while this modal is the last one that blocks the page. */
+	let fade = null;
+	const swipe = createSwipeDismiss(panel, {
+		edges: () => {
+			const side = modal.isOpen && modal.onTopOfStack && modal.entered ? edge() : null;
+			return side ? [side] : null;
+		},
+		pointerTypes: ["touch", "pen"],
+		ignore: "[data-inertiaui-no-swipe]",
+		size: (side) => side === "left" || side === "right" ? wrapper.offsetWidth : wrapper.offsetHeight,
+		onStart() {
+			if (!modal.isOpen) return false;
+			panel.dataset.swiping = "";
+			const backdrop = isLastBlockingModal(modal) ? panel.ownerDocument.querySelector(".im-backdrop[data-state=\"open\"]") : null;
+			if (backdrop && supportsWebAnimations()) {
+				fade = {
+					backdrop,
+					animation: backdrop.animate([{ opacity: 1 }, { opacity: 0 }], {
+						duration: 1e3,
+						fill: "both"
+					})
+				};
+				fade.animation.pause();
+			}
+		},
+		onMove({ edge, offset, size }) {
+			if (!modal.isOpen) {
+				swipe.cancel();
+				return;
+			}
+			const progress = Math.min(offset / size, 1);
+			wrapper.style.transform = towardEdge(edge, offset);
+			setSwipeProgress(modal, progress);
+			if (fade) fade.animation.currentTime = progress * 1e3;
+		},
+		onEnd({ edge, offset, size, velocity }, dismissed) {
+			const release = {
+				edge,
+				offset,
+				size,
+				speed: velocity
 			};
-			current.fade.animation.pause();
+			delete panel.dataset.swiping;
+			if (dismissed && modal.isOpen) close(release);
+			else springBack(release);
 		}
-	}
-	function move(event) {
-		if (!press || event.pointerId !== press.pointerId) return;
-		if (!modal.isOpen) {
-			cancel();
-			return;
-		}
-		if (press.size === null) decide(press, event.clientX, event.clientY, false);
-		if (press?.size) follow(press, event);
-	}
-	function follow(current, event) {
-		const offset = Math.max(0, toward(current.edge, event.clientX - current.x, event.clientY - current.y));
-		const progress = Math.min(offset / current.size, 1);
-		current.offset = offset;
-		current.samples = [...current.samples.filter((sample) => event.timeStamp - sample.time <= SPEED_WINDOW), {
-			time: event.timeStamp,
-			offset
-		}];
-		wrapper.style.transform = towardEdge(current.edge, offset);
-		setSwipeProgress(modal, progress);
-		if (current.fade) current.fade.animation.currentTime = progress * 1e3;
-	}
-	function onTouchMove(event) {
-		if (!press) return;
-		if (event.touches.length > 1) {
-			cancel();
-			return;
-		}
-		if (press.size === null && event.touches.length === 1) decide(press, event.touches[0].clientX, event.touches[0].clientY, true);
-		if (press?.size && event.cancelable) event.preventDefault();
-	}
-	function end(event) {
-		if (!press || event.pointerId !== press.pointerId) return;
-		const ended = press;
-		if (ended.size && event.type === "pointerup" && Math.max(0, toward(ended.edge, event.clientX - ended.x, event.clientY - ended.y)) !== ended.offset) follow(ended, event);
-		stop();
-		if (!ended.size) return;
-		const [first] = ended.samples;
-		const last = ended.samples[ended.samples.length - 1];
-		const speed = last.time > first.time && event.timeStamp - last.time <= SPEED_WINDOW ? (last.offset - first.offset) / (last.time - first.time) : 0;
-		const release = {
-			edge: ended.edge,
-			offset: ended.offset,
-			size: ended.size,
-			speed
-		};
-		if (event.type === "pointerup" && modal.isOpen && (speed >= FLING || speed > -FLING && ended.offset >= THRESHOLD * ended.size)) close(ended, release);
-		else springBack(ended, release);
-	}
+	});
 	/**
 	* Close the modal from where the user let go, or spring back when it stays open.
 	*/
-	function close(ended, release) {
+	function close(release) {
 		releases.set(wrapper, release);
 		dismiss(modal, "swipe", options(), panel);
 		if (modal.state === "open") {
 			releases.delete(wrapper);
-			springBack(ended, release);
+			springBack(release);
 			return;
 		}
+		fade = null;
 		setSwipeProgress(modal, 0);
 	}
-	function springBack(ended, release) {
-		const fade = ended.fade;
-		const opacity = fade ? getComputedStyle(fade.backdrop).opacity : "1";
+	function springBack(release) {
+		const current = fade;
+		const opacity = current ? getComputedStyle(current.backdrop).opacity : "1";
+		fade = null;
 		wrapper.style.transform = "";
-		fade?.animation.cancel();
+		current?.animation.cancel();
 		setSwipeProgress(modal, 0);
 		if (prefersReducedMotion() || !supportsWebAnimations()) return;
 		const { keyframes, duration, easing } = swipeMotion(panel, release, true);
@@ -2513,49 +2437,12 @@ function createSwipe({ modal, panel, wrapper, edge, options }) {
 			duration,
 			easing
 		});
-		fade?.backdrop.animate([{ opacity }, { opacity: 1 }], {
+		current?.backdrop.animate([{ opacity }, { opacity: 1 }], {
 			duration,
 			easing
 		});
 	}
-	function stop() {
-		if (press?.size) delete panel.dataset.swiping;
-		press = null;
-		document.removeEventListener("pointermove", move, true);
-		document.removeEventListener("pointerup", end, true);
-		document.removeEventListener("pointercancel", end, true);
-	}
-	function cancel() {
-		const ended = press;
-		stop();
-		if (ended?.size) springBack(ended, {
-			edge: ended.edge,
-			offset: ended.offset,
-			size: ended.size,
-			speed: 0
-		});
-	}
-	/**
-	* Whether text in the panel is selected, which a drag would rather extend.
-	*/
-	function hasSelection() {
-		const selection = document.getSelection();
-		return Boolean(selection && !selection.isCollapsed && selection.anchorNode && panel.contains(selection.anchorNode));
-	}
-	/**
-	* Whether an element between the target and the panel scrolls when the pointer moves toward the edge.
-	*/
-	function canScrollToward(target, side) {
-		for (let element = target; element && element !== panel.parentElement; element = element.parentElement) if (scrollsToward(element, side)) return true;
-		return false;
-	}
-	panel.addEventListener("pointerdown", start);
-	panel.addEventListener("touchmove", onTouchMove, { passive: false });
-	return () => {
-		panel.removeEventListener("pointerdown", start);
-		panel.removeEventListener("touchmove", onTouchMove);
-		cancel();
-	};
+	return () => swipe.cleanup();
 }
 /**
 * The edge a swipe closes a modal toward: the bottom of a sheet, or the edge
@@ -2576,32 +2463,6 @@ function swipeExit(wrapper, panel) {
 	releases.delete(wrapper);
 	wrapper.style.transform = "";
 	return swipeMotion(panel, release, false);
-}
-/**
-* How far a move goes toward the edge, in pixels.
-*/
-function toward(edge, x, y) {
-	return {
-		left: -x,
-		right: x,
-		top: -y,
-		bottom: y
-	}[edge];
-}
-/**
-* Whether the element scrolls when the pointer moves toward the edge, which
-* scrolls its content toward the opposite side, in either writing direction.
-*/
-function scrollsToward(element, edge) {
-	const style = getComputedStyle(element);
-	const scrollable = (overflow) => overflow === "auto" || overflow === "scroll" || overflow === "overlay";
-	if (edge === "top" || edge === "bottom") {
-		const max = element.scrollHeight - element.clientHeight;
-		return max > 0 && scrollable(style.overflowY) && (edge === "bottom" ? element.scrollTop > 0 : element.scrollTop < max - 1);
-	}
-	const max = element.scrollWidth - element.clientWidth;
-	const [min, end] = style.direction === "rtl" ? [-max, 0] : [0, max];
-	return max > 0 && scrollable(style.overflowX) && (edge === "right" ? element.scrollLeft > min + 1 : element.scrollLeft < end - 1);
 }
 //#endregion
 //#region src/context.ts
