@@ -228,6 +228,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
             preferAutofocus: true,
             // A second Escape closes the modal beneath while the one on top plays its leave transition
             acceptEscapeDuringChildLeave: true,
+            // Typing continues in the field that takes focus back once a click closed the modal above it
+            restoreInputCaret: true,
             // The backdrop also covers the scrollbar the scroll lock removes, while the page keeps its width
             fullWidthBackdrop: true,
             dialog: () => dialogRef.current,

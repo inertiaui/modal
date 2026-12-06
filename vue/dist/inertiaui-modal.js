@@ -1195,17 +1195,10 @@ function focusAfterLeave(modal, target) {
 		handedFocus.set(beneath, elements);
 		return () => {};
 	}
-	return () => {
-		const restored = document.activeElement;
-		elements.some((element) => {
-			element.focus({ preventScroll: true });
-			return document.activeElement === element;
-		});
-		if (restored === document.activeElement && (restored instanceof HTMLInputElement || restored instanceof HTMLTextAreaElement || restored instanceof HTMLElement && restored.isContentEditable)) {
-			restored.blur();
-			restored.focus({ preventScroll: true });
-		}
-	};
+	return () => elements.some((element) => {
+		element.focus({ preventScroll: true });
+		return document.activeElement === element;
+	});
 }
 var blockingModals = /* @__PURE__ */ new Set();
 var unsubscribe$1 = null;
@@ -3633,6 +3626,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 			modal: blocking,
 			preferAutofocus: true,
 			acceptEscapeDuringChildLeave: true,
+			restoreInputCaret: true,
 			fullWidthBackdrop: true,
 			onCancel,
 			onOpenChange: (open) => !open && leave(),
