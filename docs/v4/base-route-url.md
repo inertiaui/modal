@@ -156,7 +156,7 @@ An Inertia visit while modals are open, such as a form submission from a modal, 
 
 To close a modal once its form succeeds, redirect back with `closeModal`, as described in [Closing From the Server](/v4/close-modal#closing-from-the-server).
 
-A visit from a `navigate` modal replaces the modal's history entry, so the Back button doesn't return to a form that was already submitted.
+A visit from a `navigate` modal replaces the modal's history entry, so the Back and Forward buttons don't return to a form that was already submitted.
 
 ### Reloading the Page Beneath
 

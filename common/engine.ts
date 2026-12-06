@@ -985,6 +985,7 @@ function syncHistory(): void {
     const added = desired.slice(matching)
 
     if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
+        forgetReplacedEntry()
         state.history = links.slice(0, matching)
         state.historyDirty = false
         state.expectingBack = { page: state.page, steps: dropped.length }
@@ -1006,6 +1007,34 @@ function syncHistory(): void {
 
     state.history = next
     state.historyDirty = false
+}
+
+/**
+ * A visit from a navigate modal, such as the form it submitted, replaced the
+ * history entry of the modal with the page it landed on, and the router
+ * carried the remembered state of the entry, with its modals, over to that
+ * page. Leave the modals out before going back over the entry, so Forward
+ * doesn't open the submitted form again.
+ */
+function forgetReplacedEntry(): void {
+    const entry = window.history.state as { page?: PageResponse | ArrayBuffer } | null
+    const page = entry?.page
+
+    if (!page || page instanceof ArrayBuffer) {
+        return
+    }
+
+    const modals = snapshotOf(page)?.modals ?? []
+    const top = modals[modals.length - 1]
+
+    // The entry of a navigate modal shows the URL of the top modal it holds
+    if (!top || sameUrl(page.url, top.page.url)) {
+        return
+    }
+
+    const { [HISTORY_KEY]: _snapshot, ...remembered } = page.rememberedState as Record<string, unknown>
+
+    window.history.replaceState({ ...entry, page: { ...page, rememberedState: remembered } }, '')
 }
 
 function writeHistory(links: HistoryLink[], method: 'push' | 'replace'): void {

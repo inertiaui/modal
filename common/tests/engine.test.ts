@@ -283,6 +283,26 @@ describe('the modal engine', () => {
         expect(router.replace).not.toHaveBeenCalled()
     })
 
+    it('leaves the modals out of an entry that a visit from a navigate modal replaced, before going back over it', async () => {
+        const { engine, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+
+        // The form of the modal saved and landed on the page beneath, and the router carried the modal over to its entry
+        const snapshot = { baseUrl: '/users', modals: [{ id: modal.id, pushed: true, page: modal.page, config: {} }] }
+        const landed = page('Users/Index', '/users', {}, { rememberedState: { _inertiaui_modal: snapshot, filters: 'active' } })
+        window.history.replaceState({ page: landed }, '', '/users')
+
+        modal.close()
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(-1)
+        expect(window.history.state.page.rememberedState).toEqual({ filters: 'active' })
+    })
+
     it('leaves the elements of a modal config out of its history entry, which the browser cannot clone', async () => {
         const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
