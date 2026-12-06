@@ -1236,6 +1236,33 @@ function syncOpenState() {
 	removal = setTimeout(() => document.documentElement.removeAttribute(OPEN_ATTRIBUTE));
 }
 //#endregion
+//#region ../common/setup.ts
+/**
+* Whether the router renders a modal page as the main page, with the skeleton.
+* The modal on top loads the deferred props of that page itself.
+*/
+var mainPage = { isModal: false };
+/**
+* Wrap the app's page resolver so a modal page rendered as the main page,
+* on a direct visit to a modal URL, renders the skeleton while the modal
+* opens on top and the page beneath it loads. Resolving a modal component
+* without a page, as the modal stack does, still returns the component.
+*/
+function resolveWithSkeleton(resolve, skeleton) {
+	return (name, page) => {
+		if (!page) return resolve(name, page);
+		mainPage.isModal = isModalPage(page);
+		return mainPage.isModal ? skeleton() : resolve(name, page);
+	};
+}
+/**
+* The component to render first: the skeleton when the initial page is a modal page.
+*/
+function initialComponentFor(page, initialComponent, skeleton) {
+	mainPage.isModal = isModalPage(page);
+	return mainPage.isModal ? skeleton() : initialComponent;
+}
+//#endregion
 //#region ../common/engine.ts
 /**
 * The key under the main page's remembered state that holds the navigate
@@ -1588,6 +1615,7 @@ function handOff(page) {
 }
 function onBeforeVisit(visit) {
 	if (state.ownVisits.has(visit.id)) return;
+	if (visit.deferredProps && mainPage.isModal) return false;
 	if (leavesModals(visit)) {
 		const allowed = stack.allowClose(openModals(), "navigation");
 		if (allowed instanceof Promise) {
@@ -2201,23 +2229,6 @@ function backdropMotion(backdrop, show) {
 function durationToken(style, name, fallback) {
 	const match = /^(\d*\.?\d+)(ms|s)$/.exec(style.getPropertyValue(name).trim());
 	return match ? Number(match[1]) * (match[2] === "s" ? 1e3 : 1) : fallback;
-}
-//#endregion
-//#region ../common/setup.ts
-/**
-* Wrap the app's page resolver so a modal page rendered as the main page,
-* on a direct visit to a modal URL, renders the skeleton while the modal
-* opens on top and the page beneath it loads. Resolving a modal component
-* without a page, as the modal stack does, still returns the component.
-*/
-function resolveWithSkeleton(resolve, skeleton) {
-	return (name, page) => page && isModalPage(page) ? skeleton() : resolve(name, page);
-}
-/**
-* The component to render first: the skeleton when the initial page is a modal page.
-*/
-function initialComponentFor(page, initialComponent, skeleton) {
-	return isModalPage(page) ? skeleton() : initialComponent;
 }
 //#endregion
 //#region ../common/sheet.ts

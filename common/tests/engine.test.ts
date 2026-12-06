@@ -353,6 +353,32 @@ describe('the modal engine', () => {
         expect(reload.preserveUrl).toBe(true)
     })
 
+    it('leaves the deferred props of a modal page that renders as the skeleton to the modal', async () => {
+        const direct = { ...modalPage('Teams/Show', '/teams/1', '/teams'), deferredProps: { default: ['projects'] } }
+        const { fire } = await boot(direct)
+        const { initialComponentFor, resolveWithSkeleton } = await import('../setup')
+        const deferred = (id: string) => ({
+            id,
+            url: new URL('http://localhost/teams/1'),
+            method: 'get',
+            async: true,
+            replace: false,
+            preserveUrl: false,
+            deferredProps: true,
+            only: ['projects'],
+        })
+
+        initialComponentFor(direct, 'Teams/Show', () => 'Skeleton')
+        expect(fire('before', { visit: deferred('a') })).toEqual([false])
+
+        // Once the router renders the page beneath, its own deferred props load
+        await resolveWithSkeleton(
+            async (name: string) => name,
+            () => 'Skeleton',
+        )('Teams/Index', page('Teams/Index', '/teams/1'))
+        expect(fire('before', { visit: deferred('b') })).toEqual([undefined])
+    })
+
     it('opens the modal of a direct visit, then loads the page beneath it with the modal URL kept', async () => {
         const direct = modalPage('Users/Edit', '/users/1/edit', '/users', { user: { id: 1 } })
         const { stack, router, fire } = await boot(direct)

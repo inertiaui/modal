@@ -3,6 +3,7 @@ import { getConfig } from './config'
 import { generateId, getHeader, isBrowser, samePath, sameUrl, toPath, toUrl } from './helpers'
 import { inertia } from './inertia'
 import { CLOSE_FLASH, HEADER_BASE_URL, HEADER_MODAL, MODAL_PROP, isModalPage, prefetchCache, prepareRequest, requestPage } from './request'
+import { mainPage } from './setup'
 import { Modal, stack, stackHooks, type ModalOptions } from './stack'
 import type { CloseReason, ModalPageMeta, ModalProps, PageResponse, PrefetchOptions, VisitOptions } from './types'
 
@@ -507,6 +508,11 @@ function handOff(page: PageResponse): void {
 function onBeforeVisit(visit: RouterVisit): boolean | void {
     if (state.ownVisits.has(visit.id)) {
         return
+    }
+
+    if (visit.deferredProps && mainPage.isModal) {
+        // The modal on top of the skeleton loads the deferred props of its page itself
+        return false
     }
 
     if (leavesModals(visit)) {
