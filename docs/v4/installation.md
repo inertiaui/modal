@@ -68,6 +68,8 @@ Application::configure()
 
 The provider adds the `HandleModalRequests` middleware to the `web` group, so redirects return to the page beneath the modals, as described in [Redirecting Back](/v4/base-route-url#redirecting-back). Then install the Vue or React package from [npm](#npm-installation).
 
+New Laravel Rust applications start with React. To use Vue instead, set up Inertia's Vue adapter as described in the [Inertia documentation](https://inertiajs.com/docs/v3/installation/client-side-setup).
+
 ## NPM Installation
 
 On Laravel Rust, or to manage the version of the frontend package yourself on Laravel PHP, install the Vue or React package from npm:
