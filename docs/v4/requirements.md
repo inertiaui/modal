@@ -15,7 +15,7 @@ Inertia Modal 4.x doesn't work with Inertia.js v2. For Inertia.js v2, use [Inert
 
 ## Backend
 
-Inertia Modal works with Laravel PHP and Laravel Rust. On Laravel PHP, it requires:
+Inertia Modal works with Laravel PHP, Laravel Rust, and Laravel Go. On Laravel PHP, it requires:
 
 - PHP 8.2+
 - Laravel 12 or Laravel 13
@@ -25,6 +25,11 @@ On Laravel Rust, it requires:
 
 - Rust 1.99+
 - Laravel Rust 0.1, with its `inertia` feature
+
+On Laravel Go, it requires:
+
+- Go 1.27+
+- Laravel Go 0.1 or 0.2
 
 ## Frontend
 

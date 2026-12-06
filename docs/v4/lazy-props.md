@@ -2,7 +2,7 @@
 
 Lazy props delay the evaluation of a prop, so the modal doesn't receive it when it first opens. They work like [Inertia's lazy data evaluation](https://inertiajs.com/docs/v3/data-props/partial-reloads#lazy-data-evaluation), so the data only loads once you ask for it.
 
-To make a prop lazy, use Inertia's `optional` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::optional` function:
+To make a prop lazy, use Inertia's `optional` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::optional` function, and on Laravel Go, the `inertia.Optional` function:
 
 ::: code-group
 
@@ -35,6 +35,33 @@ pub async fn show(team: Team) -> Modal {
                 .await
         }),
     })
+}
+```
+
+```go [Laravel Go]
+package teams
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Show(r *web.Request) *web.Response {
+	team, err := model.FromRoute[models.Team](r, "team")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	members := model.Query[models.Member]().WhereEq("team_id", team.ID)
+
+	return modal.Render("Teams/Show", inertia.Props{
+		"team":    team,
+		"members": inertia.Optional(members.Get),
+	})
 }
 ```
 

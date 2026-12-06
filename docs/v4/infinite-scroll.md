@@ -4,7 +4,7 @@ Like regular Inertia pages, a modal may load a paginated list page by page as th
 
 ## Make a Prop Scrollable
 
-On the server, wrap the paginated data in Inertia's `scroll` method. On Laravel Rust, use the `scroll_with` function, which takes a callback that fetches the page:
+On the server, wrap the paginated data in Inertia's `scroll` method. On Laravel Rust, use the `scroll_with` function, which takes a callback that fetches the page. On Laravel Go, pass the `inertia.Scroll` function a function that fetches the page:
 
 ::: code-group
 
@@ -38,6 +38,38 @@ pub async fn members(team: Team) -> Modal {
                 .await
         }),
     })
+}
+```
+
+```go [Laravel Go]
+package teams
+
+import (
+	"context"
+
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Members(r *web.Request) *web.Response {
+	team, err := model.FromRoute[models.Team](r, "team")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return modal.Render("Teams/Members", inertia.Props{
+		"team": team,
+		"members": inertia.Scroll(func(ctx context.Context) (any, error) {
+			return model.Query[models.Member]().
+				WhereEq("team_id", team.ID).
+				OrderBy("id").
+				Paginate(ctx, r.Page(20))
+		}),
+	})
 }
 ```
 

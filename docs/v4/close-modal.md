@@ -155,7 +155,7 @@ The `onClose` option of `visitModal` and the `close` event of the `Modal` compon
 
 ## Closing From the Server
 
-A form in a modal usually submits with Inertia's [form helper](https://inertiajs.com/docs/v3/the-basics/forms) and redirects back. A redirect back to the page beneath the modals keeps them open, so validation errors show in the modal. A redirect to the URL of the top modal keeps it open as well, and refreshes its props. To close the modal once the form succeeds, chain the `closeModal` method to the redirect. On Laravel Rust, import the `CloseModal` trait and chain its `close_modal` method:
+A form in a modal usually submits with Inertia's [form helper](https://inertiajs.com/docs/v3/the-basics/forms) and redirects back. A redirect back to the page beneath the modals keeps them open, so validation errors show in the modal. A redirect to the URL of the top modal keeps it open as well, and refreshes its props. To close the modal once the form succeeds, chain the `closeModal` method to the redirect. On Laravel Rust, import the `CloseModal` trait and chain its `close_modal` method. On Laravel Go, call `modal.Close` with the request before you return the redirect:
 
 ::: code-group
 
@@ -195,9 +195,46 @@ pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
 }
 ```
 
+```go [Laravel Go]
+package roles
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+type StoreRole struct {
+	Name string `json:"name"`
+}
+
+func (f *StoreRole) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Name, rule.Required))
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[StoreRole]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.Create(r, &models.Role{Name: form.Name}); err != nil {
+		return web.Fail(err)
+	}
+
+	modal.Close(r)
+
+	return web.Back()
+}
+```
+
 :::
 
-The `closeModal` method closes the top modal, so a parent modal beneath it stays open. The same controller works whether the modal opened on its own or on top of another one, so you don't need to know where the modal sits in the stack. To close every modal, pass `all: true`, or chain the `close_all_modals` method on Laravel Rust:
+The `closeModal` method closes the top modal, so a parent modal beneath it stays open. The same controller works whether the modal opened on its own or on top of another one, so you don't need to know where the modal sits in the stack. To close every modal, pass `all: true`. On Laravel Rust, chain the `close_all_modals` method, and on Laravel Go, call `modal.CloseAll`:
 
 ::: code-group
 
@@ -213,11 +250,24 @@ Redirect::back().close_all_modals()
 # ;
 ```
 
+```go [Laravel Go]
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/web"
+# )
+#
+# func _(r *web.Request) *web.Response {
+modal.CloseAll(r)
+
+return web.Back()
+# }
+```
+
 :::
 
 The redirect keeps working like any other redirect, so you may chain methods such as `with` to flash a message to the page.
 
-To close more than the top modal, pass the number of modals to close as `levels`. On Laravel Rust, chain the `close_modals` method with the number. A form in a nested modal may then close its own modal and the one beneath it, while the modals further down stay open:
+To close more than the top modal, pass the number of modals to close as `levels`. On Laravel Rust, chain the `close_modals` method with the number. On Laravel Go, call `modal.CloseLevels` with the number. A form in a nested modal may then close its own modal and the one beneath it, while the modals further down stay open:
 
 ::: code-group
 
@@ -233,11 +283,24 @@ Redirect::back().close_modals(2)
 # ;
 ```
 
+```go [Laravel Go]
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/web"
+# )
+#
+# func _(r *web.Request) *web.Response {
+modal.CloseLevels(r, 2)
+
+return web.Back()
+# }
+```
+
 :::
 
 ### Returning a Result
 
-The `result` argument hands a value back to the opener, like the [`resolve`](#closing-with-a-result) method does in the browser. On Laravel Rust, chain the `close_modal_with` method instead. The lowest modal that closes receives the result, and its opener stays open. The modals above it close without one:
+The `result` argument hands a value back to the opener, like the [`resolve`](#closing-with-a-result) method does in the browser. On Laravel Rust, chain the `close_modal_with` method instead. On Laravel Go, call `modal.CloseWith` with the result. The lowest modal that closes receives the result, and its opener stays open. The modals above it close without one:
 
 ::: code-group
 
@@ -278,11 +341,49 @@ pub async fn store(Valid(input): Valid<NewRole>) -> laravel::Result<Redirect> {
 }
 ```
 
+```go [Laravel Go]
+# package roles
+#
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/model"
+# 	"go.laravel.com/validation"
+# 	"go.laravel.com/validation/rule"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# type StoreRole struct {
+# 	Name string `json:"name"`
+# }
+#
+# func (f *StoreRole) Rules() validation.Rules {
+# 	return validation.For(f, rule.Field(&f.Name, rule.Required))
+# }
+#
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[StoreRole]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	role := models.Role{Name: form.Name}
+	if err := model.Create(r, &role); err != nil {
+		return web.Fail(err)
+	}
+
+	modal.CloseWith(r, map[string]any{"id": role.ID, "name": role.Name})
+
+	return web.Back()
+}
+```
+
 :::
 
-The result may be any value that Inertia can send to the browser, such as an array, a string, or a number. An `Arrayable`, such as a model, becomes an array. Passing `null` closes the modal without a result. On Laravel Rust, the result may be any value that implements `Serialize`, such as a model. A result that serializes to `null`, such as `None`, closes the modal without one.
+The result may be any value that Inertia can send to the browser, such as an array, a string, or a number. An `Arrayable`, such as a model, becomes an array. Passing `null` closes the modal without a result. On Laravel Rust, the result may be any value that implements `Serialize`, such as a model. A result that serializes to `null`, such as `None`, closes the modal without one. On Laravel Go, the result may be any value that encodes as JSON, such as a model. A result that encodes as `null`, such as `nil`, closes the modal without one.
 
-To close several modals with a result, pass both `levels` and `result`, or `all: true` and `result` to close every modal. On Laravel Rust, chain the `close_modals_with` method with the number and the result, or the `close_all_modals_with` method with the result:
+To close several modals with a result, pass both `levels` and `result`, or `all: true` and `result` to close every modal. On Laravel Rust, chain the `close_modals_with` method with the number and the result, or the `close_all_modals_with` method with the result. On Laravel Go, call `modal.CloseLevelsWith` with the number and the result, or `modal.CloseAllWith` with the result:
 
 ::: code-group
 
@@ -305,11 +406,28 @@ Redirect::back().close_modals_with(2, json!({ "id": role.id }))
 # ;
 ```
 
+```go [Laravel Go]
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, role models.Role) *web.Response {
+// role is the Role the form created...
+
+modal.CloseLevelsWith(r, 2, map[string]any{"id": role.ID})
+
+return web.Back()
+# }
+```
+
 :::
 
 ### Closing From Other Code
 
-To close modals from code that doesn't build the redirect, such as an action class, you may call the `Inertia::closeModal` method. It accepts the same `all`, `levels`, and `result` arguments. On Laravel Rust, call the function with the name of the method, such as `close_modal` or `close_modals_with`:
+To close modals from code that doesn't build the redirect, such as an action class, you may call the `Inertia::closeModal` method. It accepts the same `all`, `levels`, and `result` arguments. On Laravel Rust, call the function with the name of the method, such as `close_modal` or `close_modals_with`. On Laravel Go, the functions from the examples above already work this way, so code that has the request may call `modal.Close`:
 
 ::: code-group
 
@@ -341,6 +459,29 @@ pub async fn create_role(name: &str) -> laravel::Result<Role> {
     inertiaui_modal::close_modal()?;
 
     Ok(role)
+}
+```
+
+```go [Laravel Go]
+package roles
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func CreateRole(r *web.Request, name string) (models.Role, error) {
+	role := models.Role{Name: name}
+	if err := model.Create(r, &role); err != nil {
+		return role, err
+	}
+
+	modal.Close(r)
+
+	return role, nil
 }
 ```
 

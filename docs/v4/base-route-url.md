@@ -8,7 +8,7 @@ By default, opening a modal doesn't change the URL. The page stays where it is, 
 
 ## Define a Base Route
 
-The base route is the page beneath the modal on a direct visit, such as a refresh, a bookmark, or a link from another site. To define it, return `Inertia::modal` from your controller instead of `Inertia::render`. On Laravel Rust, call the `modal` function in your handler instead of `inertia::render`. Each accepts the same arguments as the function it replaces. On Laravel PHP, that includes `Arrayable` props, a `ProvidesInertiaProperties` class, and an enum as the component name. On Laravel Rust, it includes props built with `props!` and any `Serialize` value:
+The base route is the page beneath the modal on a direct visit, such as a refresh, a bookmark, or a link from another site. To define it, return `Inertia::modal` from your controller instead of `Inertia::render`. On Laravel Rust, call the `modal` function in your handler instead of `inertia::render`. On Laravel Go, return `modal.Render` from your handler instead of `inertia.Render`. Each accepts the same props as the function it replaces. On Laravel PHP, that includes `Arrayable` props, a `ProvidesInertiaProperties` class, and an enum as the component name. On Laravel Rust, it includes props built with `props!` and any `Serialize` value. On Laravel Go, it takes one `inertia.Props` map, with any value that encodes as JSON:
 
 ::: code-group
 
@@ -32,9 +32,39 @@ pub async fn edit(user: User) -> laravel::Result<Modal> {
 }
 ```
 
+```go [Laravel Go]
+package users
+
+import (
+	modal "github.com/inertiaui/modal/go"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Edit(r *web.Request) *web.Response {
+	user, err := model.FromRoute[models.User](r, "user")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	roles, err := model.Query[models.Role]().OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return modal.Render("Users/Edit", inertia.Props{
+		"roles": roles,
+		"user":  user,
+	})
+}
+```
+
 :::
 
-Then chain the `baseRoute` method to set the base route. Like Laravel's `route` helper, it accepts the route parameters as its second argument. On Laravel Rust, the `base_route` method takes the route's handler and its parameters, as the `route!` macro does:
+Then chain the `baseRoute` method to set the base route. Like Laravel's `route` helper, it accepts the route parameters as its second argument. On Laravel Rust, the `base_route` method takes the route's handler and its parameters, as the `route!` macro does. On Laravel Go, pass the `modal.BaseRoute` option, which takes the route's name and its parameters, as `urls.Route` does:
 
 ::: code-group
 
@@ -53,6 +83,30 @@ use crate::models::User;
 pub async fn edit(user: User) -> Modal {
     modal("Users/Edit", props! { user })
         .base_route(users::index, ())
+}
+```
+
+```go [Laravel Go]
+# package users
+#
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/inertia"
+# 	"go.laravel.com/model"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+func Edit(r *web.Request) *web.Response {
+	user, err := model.FromRoute[models.User](r, "user")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return modal.Render("Users/Edit", inertia.Props{
+		"user": user,
+	}, modal.BaseRoute("users.index"))
 }
 ```
 
@@ -77,6 +131,30 @@ pub async fn edit(user: User) -> Modal {
 }
 ```
 
+```go [Laravel Go]
+# package users
+#
+# import (
+# 	modal "github.com/inertiaui/modal/go"
+# 	"go.laravel.com/inertia"
+# 	"go.laravel.com/model"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+func Edit(r *web.Request) *web.Response {
+	user, err := model.FromRoute[models.User](r, "user")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return modal.Render("Users/Edit", inertia.Props{
+		"user": user,
+	}, modal.BaseURL("/users"))
+}
+```
+
 :::
 
 ### How the Base URL Is Chosen
@@ -85,7 +163,7 @@ The base route only applies to direct visits. A modal you open from a page stays
 
 1. The page the modal opens from, or the page beneath the modals that are already open.
 2. For a visit made by Inertia's router, such as a redirect to a modal route, the page the visit came from.
-3. The URL you passed to `baseRoute` or `baseUrl`, or to `base_route` or `base_url` on Laravel Rust.
+3. The URL you passed to `baseRoute` or `baseUrl`, to `base_route` or `base_url` on Laravel Rust, or to `modal.BaseRoute` or `modal.BaseURL` on Laravel Go.
 
 A URL from the browser only counts when it's on your app's own origin. The Referer header of a regular browser request, such as a link from another site, never counts as the base URL. A base URL that points to the modal itself is skipped as well.
 
@@ -208,11 +286,58 @@ pub async fn update(
 }
 ```
 
+```go [Laravel Go]
+package users
+
+import (
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+type UpdateUser struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+func (f *UpdateUser) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required),
+		rule.Field(&f.Email, rule.Required, rule.Email),
+	)
+}
+
+func Update(r *web.Request) *web.Response {
+	user, err := model.FromRoute[models.User](r, "user")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[UpdateUser]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	err = model.Update(r, &user, db.Values{"name": form.Name, "email": form.Email})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Back()
+}
+```
+
 :::
 
-A previous URL on another origin is ignored. Your code reads the previous URL as the request's `Referer` header on both backends.
+A previous URL on another origin is ignored. Your code reads the previous URL as the request's `Referer` header on every backend.
 
 On Laravel Rust, the `HandleModalRequests` middleware that the `ModalServiceProvider` registers does this work. `Redirect::back()` reads the `Referer` header the request arrived with, so the middleware points redirects to that URL at the page beneath the modals once the response is ready. It keeps the query string and the fragment that `with_query` and `with_fragment` add. A redirect built another way to the same URL changes as well.
+
+On Laravel Go, the `modal.Middleware` that `modal.New` adds to the `web` group does this work. It points the request's `Referer` header at the page beneath the modals before your handler runs, and `web.Back` and validation redirects read it from there.
 
 ## Direct Visits
 
