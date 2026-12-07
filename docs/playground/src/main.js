@@ -1,7 +1,7 @@
 // Load first: Inertia's router must find the in-memory history in place.
 import './history.js'
 import './app.css'
-import './server/routes.js'
+import './routes.js'
 import { createInertiaApp } from '@inertiajs/vue3'
 import { withModal } from '@inertiaui/modal-vue'
 

@@ -1,6 +1,6 @@
-import { back, get, modal, post, put, render, required, validate } from './inertia.js'
+import { back, get, modal, post, put, render, required, validate } from '../server/inertia.js'
 
-// The routes of the example app, like routes/web.php and its controllers.
+// The users example of the introduction, like a routes file and its controllers.
 
 const users = [
     { id: 1, name: 'Taylor Otwell', email: 'taylor@example.com', role: 'Owner' },
