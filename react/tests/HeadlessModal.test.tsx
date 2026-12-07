@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { createRef, useEffect } from 'react'
+import { createRef, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { putConfig, stack, visitModal, type Modal as ModalInstance } from '../../common'
@@ -36,7 +36,8 @@ describe('HeadlessModal', () => {
         )
 
         renderApp()
-        respondWith(modalPage('Headless', '/headless', { title: 'Hello' }))
+        // A page prop named like a render prop stays under props, as the render prop wins
+        respondWith(modalPage('Headless', '/headless', { title: 'Hello', id: 42 }))
         const modal = await open('/headless')
 
         expect(screen.getByText('Hello')).toBeDefined()
@@ -46,10 +47,12 @@ describe('HeadlessModal', () => {
             isOpen: true,
             onTopOfStack: true,
             shouldRender: true,
-            modalContext: modal,
             title: 'Hello',
+            props: { title: 'Hello', id: 42 },
             config: { slideover: false, maxWidth: 'xl', closeButton: true, blocking: true, position: 'center' },
         })
+        expect(received!.modalContext.id).toBe(modal.id)
+        expect(received!.modalContext.config).toEqual(received!.config)
 
         // Without a transition of its own, a headless modal enters once its UI calls afterEnter, and leaves once it calls afterLeave
         expect(modal.entered).toBe(false)
@@ -106,11 +109,49 @@ describe('HeadlessModal', () => {
         expect(screen.getByText('Sure?')).toBeDefined()
         expect(ref.current!.isOpen).toBe(true)
         expect(ref.current!.config).toMatchObject({ maxWidth: 'lg' })
+        expect(ref.current!.modalContext!.config).toMatchObject({ maxWidth: 'lg' })
 
         await act(async () => screen.getByText('Close Sure? at 0').click())
 
         expect(stack.modals).toEqual([])
         expect(screen.queryByText('Sure?')).toBeNull()
+    })
+
+    it('resolves the config of useModal() with the props of the Modal, also in the page component around it', async () => {
+        function Width() {
+            const { config } = useModal()!
+
+            return <p>Child sees {config.maxWidth}</p>
+        }
+
+        components.Settings = function Settings() {
+            const modal = useModal()!
+            const [wide, setWide] = useState(false)
+
+            return (
+                <Modal slideover maxWidth={wide ? '2xl' : 'md'}>
+                    <p>
+                        Page sees {modal.config.slideover ? 'a slideover' : 'a modal'} of {modal.config.maxWidth}
+                    </p>
+                    <Width />
+                    <button type="button" onClick={() => setWide(true)}>
+                        Wider
+                    </button>
+                </Modal>
+            )
+        }
+
+        renderApp()
+        respondWith(modalPage('Settings', '/settings'))
+        await open('/settings')
+
+        expect(screen.getByText('Page sees a slideover of md')).toBeDefined()
+        expect(screen.getByText('Child sees md')).toBeDefined()
+
+        await act(async () => screen.getByText('Wider').click())
+
+        expect(screen.getByText('Page sees a slideover of 2xl')).toBeDefined()
+        expect(screen.getByText('Child sees 2xl')).toBeDefined()
     })
 
     it("refuses to open a local modal that isn't rendered", async () => {

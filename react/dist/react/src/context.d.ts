@@ -1,5 +1,5 @@
-import { flushPrefetchedModals, prefetch, visitModal, Modal } from '../../common';
-import { ResolvedModalConfig } from './types';
+import { flushPrefetchedModals, prefetch, visitModal, Modal, ModalProps } from '../../common';
+import { ModalContext as ModalContextValue, ResolvedModalConfig } from './types';
 /**
  * The modal a component renders in, a page modal or a local modal, as the stack holds it.
  */
@@ -16,7 +16,24 @@ export declare function viewOf(modal: Modal): Modal;
 /**
  * The modal in the stack behind a view, to compare, store, or subscribe to.
  */
-export declare function toModal(modal: Modal): Modal;
+export declare function toModal(modal: Modal | ModalContextValue): Modal;
+/**
+ * The visit's config wins over the component's props, which win over the config defaults of the type.
+ */
+export declare function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalConfig;
+/**
+ * Whether two resolved configs hold the same options, so a modal keeps its config while they don't change.
+ */
+export declare function sameConfig(a: ResolvedModalConfig, b: ResolvedModalConfig): boolean;
+/**
+ * Keep the config the HeadlessModal of a modal resolved, and let the components that use the modal know.
+ */
+export declare function storeConfig(modal: Modal, config: ResolvedModalConfig): void;
+/**
+ * The view of a modal with its resolved config, as useModal() returns it. A new
+ * object whenever the modal or its config changes.
+ */
+export declare function contextOf(modal: Modal, config?: ResolvedModalConfig | undefined): ModalContextValue;
 /**
  * The modals in the stack, in a new array whenever the stack or one of its modals changes.
  */
@@ -29,7 +46,7 @@ export declare function useModalView(modal: Modal | null): Modal | null;
  * The modal the calling component renders in, or null outside a modal. It is
  * a new object whenever the modal changes, such as after a reload.
  */
-export declare function useModal(): Modal | null;
+export declare function useModal(): ModalContextValue | null;
 export interface ModalStack {
     /** The modals from bottom to top, including those playing their leave transition. */
     stack: Modal[];

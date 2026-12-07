@@ -2618,6 +2618,85 @@ function viewOf(modal) {
 function toModal(modal) {
 	return modal[RAW] ?? modal;
 }
+/**
+* The visit's config wins over the component's props, which win over the config defaults of the type.
+*/
+function resolveConfig(modal, props) {
+	const visit = modal.config;
+	const options = rejectNullValues({ ...visit });
+	const visitSlideover = "type" in visit ? visit.type ? visit.type === "slideover" : void 0 : options.slideover;
+	const slideover = Boolean(visitSlideover ?? props.slideover ?? getConfig("type") === "slideover");
+	const pick = (key) => options[key] ?? props[key] ?? getConfigByType(slideover, key);
+	return {
+		slideover,
+		closeButton: pick("closeButton"),
+		closeExplicitly: pick("closeExplicitly"),
+		closeOnClickOutside: pick("closeOnClickOutside"),
+		closeOnEscape: pick("closeOnEscape"),
+		initialFocus: options.initialFocus ?? props.initialFocus ?? null,
+		finalFocus: options.finalFocus ?? props.finalFocus ?? null,
+		maxWidth: pick("maxWidth"),
+		partClasses: {
+			...getConfigByType(slideover, "partClasses"),
+			...props.partClasses,
+			...options.partClasses
+		},
+		position: pick("position"),
+		blocking: options.blocking ?? props.blocking ?? true,
+		portal: options.portal ?? props.portal ?? getConfig("portal"),
+		stack: options.stack ?? props.stack ?? getConfig("stack"),
+		role: options.role ?? props.role ?? getConfig("role"),
+		scroll: pick("scroll"),
+		fullscreen: pick("fullscreen"),
+		fullscreenBelow: pick("fullscreenBelow"),
+		swipeToClose: pick("swipeToClose"),
+		sheetBelow: pick("sheetBelow")
+	};
+}
+function shallowEqual(a, b) {
+	const keys = Object.keys(a);
+	return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
+}
+/**
+* Whether two resolved configs hold the same options, so a modal keeps its config while they don't change.
+*/
+function sameConfig(a, b) {
+	return shallowEqual({
+		...a,
+		partClasses: null
+	}, {
+		...b,
+		partClasses: null
+	}) && shallowEqual(a.partClasses, b.partClasses);
+}
+var configs = /* @__PURE__ */ new WeakMap();
+/**
+* Keep the config the HeadlessModal of a modal resolved, and let the components that use the modal know.
+*/
+function storeConfig(modal, config) {
+	if (configs.get(modal) !== config) {
+		configs.set(modal, config);
+		stack.notify();
+	}
+}
+var contexts = /* @__PURE__ */ new WeakMap();
+/**
+* The view of a modal with its resolved config, as useModal() returns it. A new
+* object whenever the modal or its config changes.
+*/
+function contextOf(modal, config = configs.get(modal)) {
+	const view = viewOf(modal);
+	const cached = contexts.get(modal);
+	if (cached && cached.view === view && cached.config === config) return cached.context;
+	const resolved = config ?? resolveConfig(view, {});
+	const context = new Proxy(view, { get: (target, property) => property === "config" ? resolved : Reflect.get(target, property) });
+	contexts.set(modal, {
+		view,
+		config,
+		context
+	});
+	return context;
+}
 var modalsSnapshot = {
 	version: -1,
 	modals: []
@@ -2647,7 +2726,9 @@ function useModalView(modal) {
 * a new object whenever the modal changes, such as after a reload.
 */
 function useModal() {
-	return useModalView(useContext(ModalContext));
+	const modal = useContext(ModalContext);
+	const snapshot = () => modal ? contextOf(modal) : null;
+	return useSyncExternalStore(stack.subscribe, snapshot, snapshot);
 }
 var viewsSnapshot = [];
 function stackViews() {
@@ -2717,47 +2798,16 @@ var lifecycleProps = new Set([
 function listenerProps(props) {
 	return Object.keys(props).filter((key) => /^on[A-Z]/.test(key) && !lifecycleProps.has(key) && typeof props[key] === "function");
 }
-/**
-* The visit's config wins over the component's props, which win over the config defaults of the type.
-*/
-function resolveConfig(modal, props) {
-	const visit = modal.config;
-	const options = rejectNullValues({ ...visit });
-	const visitSlideover = "type" in visit ? visit.type ? visit.type === "slideover" : void 0 : options.slideover;
-	const slideover = Boolean(visitSlideover ?? props.slideover ?? getConfig("type") === "slideover");
-	const pick = (key) => options[key] ?? props[key] ?? getConfigByType(slideover, key);
-	return {
-		slideover,
-		closeButton: pick("closeButton"),
-		closeExplicitly: pick("closeExplicitly"),
-		closeOnClickOutside: pick("closeOnClickOutside"),
-		closeOnEscape: pick("closeOnEscape"),
-		initialFocus: options.initialFocus ?? props.initialFocus ?? null,
-		finalFocus: options.finalFocus ?? props.finalFocus ?? null,
-		maxWidth: pick("maxWidth"),
-		partClasses: {
-			...getConfigByType(slideover, "partClasses"),
-			...props.partClasses,
-			...options.partClasses
-		},
-		position: pick("position"),
-		blocking: options.blocking ?? props.blocking ?? true,
-		portal: options.portal ?? props.portal ?? getConfig("portal"),
-		stack: options.stack ?? props.stack ?? getConfig("stack"),
-		role: options.role ?? props.role ?? getConfig("role"),
-		scroll: pick("scroll"),
-		fullscreen: pick("fullscreen"),
-		fullscreenBelow: pick("fullscreenBelow"),
-		swipeToClose: pick("swipeToClose"),
-		sheetBelow: pick("sheetBelow")
-	};
-}
 function HeadlessModalEntry({ modal, props, children, onConfig }) {
 	const view = useModalView(modal);
-	const config = resolveConfig(view, props);
+	const resolved = resolveConfig(view, props);
+	const configRef = useRef(resolved);
+	if (!sameConfig(configRef.current, resolved)) configRef.current = resolved;
+	const config = configRef.current;
 	const propsRef = useRef(props);
 	propsRef.current = props;
 	onConfig(modal, config);
+	useLayoutEffect(() => storeConfig(modal, config), [modal, config]);
 	useLayoutEffect(() => {
 		modal.mounted = true;
 		return () => {
@@ -2803,6 +2853,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 	});
 	const renderProps = {
 		...view.props,
+		props: view.props,
 		id: view.id,
 		index: view.index,
 		isOpen: view.isOpen,
@@ -2819,7 +2870,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }) {
 		getParentModal: view.getParentModal,
 		getChildModal: view.getChildModal,
 		config,
-		modalContext: view,
+		modalContext: contextOf(modal, config),
 		titleId: view.titleId,
 		descriptionId: view.descriptionId
 	};
@@ -2867,7 +2918,8 @@ var HeadlessModal = forwardRef(function HeadlessModal({ name, keepMounted = fals
 			return current.current.config;
 		},
 		get modalContext() {
-			return current.current.modal;
+			const { modal, config } = current.current;
+			return modal && contextOf(modal, config);
 		},
 		close: (reason, options) => current.current.modal?.close(typeof reason === "string" ? reason : void 0, options),
 		resolve: (result, options) => current.current.modal?.resolve(result, options),

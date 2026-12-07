@@ -141,7 +141,9 @@ export default defineComponent({
         return () =>
             context.shouldRender.value || modal.keepMounted
                 ? slots.default?.({
+                      // Page props may share a name with the slot props below, which win, so they're also under props
                       ...context.props.value,
+                      props: context.props.value,
                       id: context.id,
                       index: context.index.value,
                       isOpen: context.isOpen.value,

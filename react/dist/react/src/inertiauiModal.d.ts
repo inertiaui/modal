@@ -15,5 +15,5 @@ export type { DeferredProps } from './Deferred';
 export type { InfiniteScrollProps } from './InfiniteScroll';
 export type { ModalLinkProps } from './ModalLink';
 export type { ModalRootProps } from './ModalRoot';
-export type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig, StyledModalProps } from './types';
+export type { HeadlessModalProps, HeadlessModalRenderProps, ModalContext, ModalRef, ResolvedModalConfig, StyledModalProps } from './types';
 export type { WhenVisibleProps } from './WhenVisible';

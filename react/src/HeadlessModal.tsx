@@ -1,20 +1,7 @@
 import { forwardRef, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode } from 'react'
 
-import {
-    getConfig,
-    getConfigByType,
-    kebabCase,
-    rejectNullValues,
-    stack,
-    trackBlockingModal,
-    type Modal,
-    type ModalPartClasses,
-    type ModalProps,
-    type ModalRole,
-    type ModalTypeConfig,
-    type StackStyle,
-} from '../../common'
-import { ModalConfigContext, ModalContext, useModalView, useStackModals } from './context'
+import { kebabCase, stack, trackBlockingModal, type Modal } from '../../common'
+import { contextOf, ModalConfigContext, ModalContext, resolveConfig, sameConfig, storeConfig, useModalView, useStackModals } from './context'
 import type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig } from './types'
 
 const lifecycleProps = new Set(['onSuccess', 'onClose', 'onFocus', 'onBlur', 'onAfterEnter', 'onAfterLeave'])
@@ -24,42 +11,6 @@ const lifecycleProps = new Set(['onSuccess', 'onClose', 'onFocus', 'onBlur', 'on
  */
 function listenerProps(props: Record<string, unknown>): string[] {
     return Object.keys(props).filter((key) => /^on[A-Z]/.test(key) && !lifecycleProps.has(key) && typeof props[key] === 'function')
-}
-
-/**
- * The visit's config wins over the component's props, which win over the config defaults of the type.
- */
-export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalConfig {
-    const visit = modal.config as ModalProps & { type?: string | null }
-    const options = rejectNullValues({ ...visit }) as ModalProps
-    // A server-side ModalConfig sends its type, with slideover false when it has none
-    const visitSlideover = 'type' in visit ? (visit.type ? visit.type === 'slideover' : undefined) : options.slideover
-    const slideover = Boolean(visitSlideover ?? props.slideover ?? getConfig('type') === 'slideover')
-    const pick = <K extends keyof ModalTypeConfig>(key: K) =>
-        (options[key as keyof ModalProps] ?? props[key as keyof ModalProps] ?? getConfigByType(slideover, key)) as ModalTypeConfig[K]
-
-    return {
-        slideover,
-        closeButton: pick('closeButton'),
-        closeExplicitly: pick('closeExplicitly'),
-        closeOnClickOutside: pick('closeOnClickOutside'),
-        closeOnEscape: pick('closeOnEscape'),
-        initialFocus: options.initialFocus ?? props.initialFocus ?? null,
-        finalFocus: options.finalFocus ?? props.finalFocus ?? null,
-        maxWidth: pick('maxWidth'),
-        // Merged by part, so a null part brings back the default
-        partClasses: { ...(getConfigByType(slideover, 'partClasses') as ModalPartClasses), ...props.partClasses, ...options.partClasses },
-        position: pick('position'),
-        blocking: options.blocking ?? props.blocking ?? true,
-        portal: options.portal ?? props.portal ?? (getConfig('portal') as string | HTMLElement),
-        stack: options.stack ?? props.stack ?? (getConfig('stack') as StackStyle),
-        role: options.role ?? props.role ?? (getConfig('role') as ModalRole),
-        scroll: pick('scroll'),
-        fullscreen: pick('fullscreen'),
-        fullscreenBelow: pick('fullscreenBelow'),
-        swipeToClose: pick('swipeToClose'),
-        sheetBelow: pick('sheetBelow'),
-    }
 }
 
 interface EntryProps {
@@ -72,10 +23,20 @@ interface EntryProps {
 function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): ReactNode {
     // Render from the view, a new object whenever the modal changes; effects use the modal itself
     const view = useModalView(modal)!
-    const config = resolveConfig(view, props)
+    // The same object while the options don't change, so storing it doesn't render the modal again
+    const resolved = resolveConfig(view, props)
+    const configRef = useRef(resolved)
+
+    if (!sameConfig(configRef.current, resolved)) {
+        configRef.current = resolved
+    }
+
+    const config = configRef.current
     const propsRef = useRef(props)
     propsRef.current = props
     onConfig(modal, config)
+
+    useLayoutEffect(() => storeConfig(modal, config), [modal, config])
 
     useLayoutEffect(() => {
         modal.mounted = true
@@ -156,7 +117,9 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
     })
 
     const renderProps: HeadlessModalRenderProps = {
+        // Page props may share a name with the render props below, which win, so they're also under props
         ...view.props,
+        props: view.props,
         id: view.id,
         index: view.index,
         isOpen: view.isOpen,
@@ -173,7 +136,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
         getParentModal: view.getParentModal,
         getChildModal: view.getChildModal,
         config,
-        modalContext: view,
+        modalContext: contextOf(modal, config),
         titleId: view.titleId,
         descriptionId: view.descriptionId,
     }
@@ -230,7 +193,9 @@ const HeadlessModal = forwardRef<ModalRef, HeadlessModalProps>(function Headless
                 return current.current.config
             },
             get modalContext() {
-                return current.current.modal
+                const { modal, config } = current.current
+
+                return modal && contextOf(modal, config)
             },
             close: (reason, options) => current.current.modal?.close(typeof reason === 'string' ? reason : undefined, options),
             resolve: (result, options) => current.current.modal?.resolve(result, options),

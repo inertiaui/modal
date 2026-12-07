@@ -3047,6 +3047,7 @@ var HeadlessModal_default = defineComponent({
 		});
 		return () => context.shouldRender.value || modal.keepMounted ? slots.default?.({
 			...context.props.value,
+			props: context.props.value,
 			id: context.id,
 			index: context.index.value,
 			isOpen: context.isOpen.value,

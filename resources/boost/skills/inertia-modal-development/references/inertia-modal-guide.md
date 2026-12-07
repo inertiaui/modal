@@ -235,7 +235,7 @@ return Inertia::render('Users/Index', [
 
 ## Components
 
-Import everything from `@inertiaui/modal-vue` or `@inertiaui/modal-react`: `ModalLink`, `Modal`, `HeadlessModal`, `ModalTitle`, `ModalDescription`, `ModalHeader`, `ModalFooter`, `Deferred`, `WhenVisible`, `InfiniteScroll`, `useModal`, `useModalStack`, `visitModal`, `prefetch`, `flushPrefetchedModals`, `putConfig`, `getConfig`, `resetConfig`, `withModal`, and `ModalRoot`. Types include `ModalInstance`, `ModalConfig`, `ModalTypeConfig`, `VisitOptions`, `ReloadOptions`, `BeforeCloseEvent`, and `CloseReason`, plus `HeadlessModalSlotProps` and `ModalContext` in Vue, or `HeadlessModalRenderProps` and `StyledModalProps` in React. `ModalInstance` is a type only.
+Import everything from `@inertiaui/modal-vue` or `@inertiaui/modal-react`: `ModalLink`, `Modal`, `HeadlessModal`, `ModalTitle`, `ModalDescription`, `ModalHeader`, `ModalFooter`, `Deferred`, `WhenVisible`, `InfiniteScroll`, `useModal`, `useModalStack`, `visitModal`, `prefetch`, `flushPrefetchedModals`, `putConfig`, `getConfig`, `resetConfig`, `withModal`, and `ModalRoot`. Types include `ModalInstance`, `ModalConfig`, `ModalTypeConfig`, `VisitOptions`, `ReloadOptions`, `BeforeCloseEvent`, and `CloseReason`, plus `HeadlessModalSlotProps` and `ModalContext` in Vue, or `HeadlessModalRenderProps`, `ModalContext`, and `StyledModalProps` in React. `ModalInstance` is a type only.
 
 ### `ModalLink`
 
@@ -265,7 +265,7 @@ Works like Inertia's `Link`, but opens the URL in a modal. It renders an `<a>` b
 
 ### `Modal`
 
-Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props plus `close`, `resolve`, `loading`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterEnter`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, `titleId`, `descriptionId`, and `modalContext`, the same object `useModal()` returns:
+Wraps the content of a modal page component. Add `slideover` for a slideover. Its slot props in Vue, and render function props in React, hold the modal's own props, under `props` and each by name, plus `close`, `resolve`, `loading`, `reload`, `emit`, `getParentModal`, `getChildModal`, `setOpen`, `afterEnter`, `afterLeave`, `id`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, `config`, `titleId`, `descriptionId`, and `modalContext`, the same object `useModal()` returns. A modal prop with the same name as one of these, such as `id`, is only in `props`:
 
 ```vue
 <Modal v-slot="{ close, reload }">

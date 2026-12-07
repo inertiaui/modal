@@ -22,7 +22,7 @@ import {
 } from '../../common'
 import { toModal } from './context'
 import { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
-import type { ResolvedModalConfig } from './types'
+import type { ModalContext, ResolvedModalConfig } from './types'
 
 /**
  * The open modals whose dialog blocks the page, which share one backdrop.
@@ -184,7 +184,7 @@ function afterModalsAbove(modal: Modal): Promise<void> {
 
 interface ModalDialogProps {
     /** The view of the modal, from the render props of HeadlessModal. */
-    modal: Modal
+    modal: ModalContext
     config: ResolvedModalConfig
     title?: ReactNode
     description?: ReactNode

@@ -1,8 +1,8 @@
 import { Deferred as InertiaDeferred } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 
-import type { Modal } from '../../common'
 import { useModal } from './context'
+import type { ModalContext } from './types'
 
 export interface DeferredProps {
     data: string | string[]
@@ -28,7 +28,7 @@ export default function Deferred(props: DeferredProps) {
     return modal ? <ModalDeferred modal={modal} {...props} /> : <InertiaDeferred {...props} fallback={props.fallback ?? (() => null)} />
 }
 
-function ModalDeferred({ modal, data, children, fallback }: DeferredProps & { modal: Modal }) {
+function ModalDeferred({ modal, data, children, fallback }: DeferredProps & { modal: ModalContext }) {
     if (!data) {
         throw new Error('`<Deferred>` requires a `data` prop to be a string or array of strings')
     }

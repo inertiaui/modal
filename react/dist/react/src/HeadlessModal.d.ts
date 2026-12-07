@@ -1,9 +1,4 @@
-import { Modal, ModalProps } from '../../common';
-import { HeadlessModalProps, ModalRef, ResolvedModalConfig } from './types';
-/**
- * The visit's config wins over the component's props, which win over the config defaults of the type.
- */
-export declare function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalConfig;
+import { HeadlessModalProps, ModalRef } from './types';
 /**
  * Renders the modal a page modal component is in, or with a name, the local
  * modals opened with visitModal('#name'). Without UI of its own: the render

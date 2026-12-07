@@ -22,13 +22,14 @@ The `HeadlessModal` component provides the following slot props:
 | `loading` | Whether an [instant modal](/prefetching#instant-modals) is still waiting for its page, as described in [Loading State](#loading-state) |
 | `modalContext` | The object the [`useModal`](/modal-props#accessing-props-using-usemodal) function returns |
 | `onTopOfStack` | Whether the modal is the top modal |
+| `props` | The modal's own props |
 | `reload` | Function to [reload](/reload-props) the modal's props |
 | `resolve` | Function to close the modal with a [result](/close-modal#closing-with-a-result) for the code that opened it |
 | `setOpen` | Function to toggle the modal's open state |
 | `shouldRender` | Whether the modal should render its content, which stays `true` until it has left the stack |
 | `titleId` | The ID for the element that names the dialog |
 
-The slot props also hold the modal's own props, so a page modal may read its props from the same object. The following example receives every slot prop:
+Each of the modal's props is also a slot prop of its own, such as `title`, unless it shares its name with one of the slot props above. The `id` slot prop, for example, is always the modal's ID, so read a prop named `id` from `props.id` instead. The following example receives every slot prop:
 
 ::: code-group
 
@@ -48,6 +49,7 @@ function closeModal() {
     <HeadlessModal
         ref="modal"
         v-slot="{
+            afterEnter,
             afterLeave,
             close,
             config,
@@ -61,6 +63,7 @@ function closeModal() {
             loading,
             modalContext,
             onTopOfStack,
+            props,
             reload,
             resolve,
             setOpen,
@@ -87,6 +90,7 @@ export default function EditUser() {
     return (
         <HeadlessModal ref={modalRef}>
             {({
+                afterEnter,
                 afterLeave,
                 close,
                 config,
@@ -100,6 +104,7 @@ export default function EditUser() {
                 loading,
                 modalContext,
                 onTopOfStack,
+                props,
                 reload,
                 resolve,
                 setOpen,

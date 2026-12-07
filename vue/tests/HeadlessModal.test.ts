@@ -43,7 +43,8 @@ describe('HeadlessModal', () => {
         })
 
         renderApp()
-        respondWith(modalPage('Headless', '/headless', { title: 'Hello' }))
+        // A page prop named like a slot prop stays under props, as the slot prop wins
+        respondWith(modalPage('Headless', '/headless', { title: 'Hello', id: 42 }))
         const modal = await open('/headless')
 
         expect(text()).toContain('Hello')
@@ -54,6 +55,7 @@ describe('HeadlessModal', () => {
             onTopOfStack: true,
             shouldRender: true,
             title: 'Hello',
+            props: { title: 'Hello', id: 42 },
             config: { slideover: false, maxWidth: 'xl', closeButton: true, blocking: true, position: 'center' },
         })
         expect(received.modalContext.instance).toBe(modal)
@@ -123,6 +125,43 @@ describe('HeadlessModal', () => {
 
         expect(stack.modals).toEqual([])
         expect(text()).not.toContain('Sure?')
+    })
+
+    it('resolves the config of useModal() with the props of the Modal, also in the page component around it', async () => {
+        const Width = defineComponent({
+            setup() {
+                const { config } = useModal()!
+
+                return () => h('p', `Child sees ${config.value.maxWidth}`)
+            },
+        })
+
+        components.Settings = defineComponent({
+            setup() {
+                const modal = useModal()!
+                const wide = ref(false)
+
+                return () =>
+                    h(Modal, { slideover: true, maxWidth: wide.value ? '2xl' : 'md' }, () => [
+                        h('p', `Page sees ${modal.config.value.slideover ? 'a slideover' : 'a modal'} of ${modal.config.value.maxWidth}`),
+                        h(Width),
+                        h('button', { type: 'button', class: 'wider', onClick: () => (wide.value = true) }, 'Wider'),
+                    ])
+            },
+        })
+
+        renderApp()
+        respondWith(modalPage('Settings', '/settings'))
+        await open('/settings')
+
+        expect(text()).toContain('Page sees a slideover of md')
+        expect(text()).toContain('Child sees md')
+
+        document.querySelector<HTMLElement>('button.wider')!.click()
+        await flushPromises()
+
+        expect(text()).toContain('Page sees a slideover of 2xl')
+        expect(text()).toContain('Child sees 2xl')
     })
 
     it('keeps a useModal() destructured state live as the modal changes', async () => {

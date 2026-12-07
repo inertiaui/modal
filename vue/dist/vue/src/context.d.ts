@@ -84,6 +84,8 @@ export interface ModalContext {
  * What the default slot of HeadlessModal and Modal receives.
  */
 export interface HeadlessModalSlotProps {
+    /** The props of the page modal, or of the local modal as passed to visitModal(). */
+    props: Record<string, unknown>;
     id: string;
     index: number;
     isOpen: boolean;
@@ -106,7 +108,7 @@ export interface HeadlessModalSlotProps {
     titleId: string;
     /** The id for the element that describes the dialog, for its aria-describedby. */
     descriptionId: string;
-    /** The props of the page modal, or of the local modal as passed to visitModal(). */
+    /** Each of the modal's props as well, unless the slot props above have one of the same name. */
     [prop: string]: unknown;
 }
 /**
