@@ -48,4 +48,4 @@ cargo test
 
 ## License
 
-The MIT License (MIT). Please see the [license file](https://github.com/inertiaui/modal/blob/main/LICENSE.md) for more information.
+The MIT License (MIT). Please see the [license file](LICENSE.md) for more information.

@@ -7,9 +7,10 @@ on:
             - 'rust/**'
             # The example app compiles the Laravel Rust examples in the docs.
             - 'docs/**/*.md'
-            # The crate reads these fixtures of the PHP tests.
+            # The crate reads these fixtures of the PHP tests, and keeps a copy of the license.
             - 'demo-app/tests/Fixtures/base-urls.json'
             - 'demo-app/tests/Fixtures/modal-options.json'
+            - 'LICENSE.md'
             # The example app's browser tests render these pages of the PHP demo with the committed Vue bundle.
             - 'demo-app/resources/js/Pages/Issues/**'
             - 'demo-app/resources/js/Pages/Container.vue'
@@ -25,6 +26,7 @@ on:
             - 'docs/**/*.md'
             - 'demo-app/tests/Fixtures/base-urls.json'
             - 'demo-app/tests/Fixtures/modal-options.json'
+            - 'LICENSE.md'
             - 'demo-app/resources/js/Pages/Issues/**'
             - 'demo-app/resources/js/Pages/Container.vue'
             - 'demo-app/resources/css/app.css'
