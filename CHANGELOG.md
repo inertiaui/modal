@@ -2,7 +2,13 @@
 
 All notable changes to `inertiaui/modal` will be documented in this file.
 
-## [Unreleased](https://github.com/inertiaui/modal/compare/4.0.0...4.x)
+## [Unreleased](https://github.com/inertiaui/modal/compare/4.0.1...4.x)
+
+## [4.0.1](https://github.com/inertiaui/modal/compare/4.0.0...4.0.1) - 2026-12-07
+
+The Vue package now requires Vue 3.5 or later, and the README now covers Inertia Modal 4: its Laravel Rust and Laravel Go support, its requirements, and how to work on the package.
+
+**Full Changelog**: https://github.com/inertiaui/modal/compare/4.0.0...4.0.1
 
 ## [4.0.0](https://github.com/inertiaui/modal/compare/3.2.0...4.0.0) - 2026-12-07
 
@@ -28,11 +34,13 @@ Inertia Modal now works with Laravel Rust and Laravel Go, and all three backends
 ```bash
 cargo add inertiaui-modal@0.1.0-beta.1
 
+
 ```
 On Laravel Go, add the `github.com/inertiaui/modal/go` module:
 
 ```bash
 go get github.com/inertiaui/modal/go@v0.1.0-beta.1
+
 
 ```
 A handler then returns a modal with a base route, as a Laravel PHP controller does with `Inertia::modal`:
@@ -49,6 +57,7 @@ pub async fn edit(user: User) -> Modal {
         .base_route(users::index, ())
 }
 
+
 ```
 The Go module takes the base route as an option of `modal.Render`:
 
@@ -63,6 +72,7 @@ func Edit(r *web.Request) *web.Response {
 		"user": user,
 	}, modal.BaseRoute("users.index"))
 }
+
 
 ```
 Both ports cover the server side of Laravel PHP, including closing modals with a result, server-side options, and the test assertions. The [Laravel PHP, Rust, and Go](https://inertiaui.com/inertia-modal/docs/laravel-php-rust-and-go) page compares the three.
@@ -79,6 +89,7 @@ createInertiaApp({
     withApp: withModal,
     // ...
 })
+
 
 ```
 The React package exports the same `withModal` function from `@inertiaui/modal-react`.
@@ -99,6 +110,7 @@ class UserController
             ->baseRoute('users.index');
     }
 }
+
 
 ```
 The `Modal::beforeBaseRerender` and `Modal::excludeMiddlewareOnBaseUrl` methods and the URL spoofing are gone along with the subrequest. You may give the skeleton your app's layout with the `skeleton` option, so the navigation is in place before the base page loads. See [Direct Visits](https://inertiaui.com/inertia-modal/docs/base-route-url#direct-visits) for more.
@@ -121,6 +133,7 @@ class RoleController
     }
 }
 
+
 ```
 The form may also close the modal itself, which works for `useForm`, the router, and Inertia's `useHttp` alike. The `closeOnSuccess` method of the `useModal` function returns the options for the submit, and it accepts the other options of the submit as well. A validation error keeps the modal open:
 
@@ -128,6 +141,7 @@ The form may also close the modal itself, which works for `useForm`, the router,
 const { closeOnSuccess } = useModal()
 
 form.post('/roles', closeOnSuccess({ preserveScroll: true }))
+
 
 ```
 You never have to know where a modal or its form sits in the stack. See [Close Modal](https://inertiaui.com/inertia-modal/docs/close-modal) for closing several levels at once and for closing with a result.
@@ -141,11 +155,13 @@ The modals beneath the top one now cascade by default: they shrink a little and 
     Create User
 </ModalLink>
 
+
 ```
 To change the style of every modal, set the `stack` option:
 
 ```js
 putConfig('stack', 'blur')
+
 
 ```
 A style of your own may hook into the `data-stack-depth` attribute and the stack CSS variables. See [Stacked Modals](https://inertiaui.com/inertia-modal/docs/styling#stacked-modals) for both.
@@ -159,6 +175,7 @@ The modals and slideovers now look like the Dialog and Sheet of the Laravel star
 @import '@inertiaui/modal-vue/theme.css';
 @import '@inertiaui/modal-vue/shadcn.css';
 
+
 ```
 The theme also tells Tailwind where to find the package's classes, so your CSS needs no `@source` line for Inertia Modal. To customize a token, override it after the imports. Redefining a width token changes what that width means for every modal:
 
@@ -167,6 +184,7 @@ The theme also tells Tailwind where to find the package's classes, so your CSS n
     --radius-iui-modal: 1rem;
     --container-iui-modal-xl: 40rem;
 }
+
 
 ```
 See [Styling](https://inertiaui.com/inertia-modal/docs/styling) for every token.
@@ -177,6 +195,7 @@ To restyle one part of a modal, such as its panel or title, pass a map of classe
 <ModalLink href="/users/create" :part-classes="{ panel: 'rounded-2xl p-8', title: 'text-2xl' }">
     Create User
 </ModalLink>
+
 
 ```
 ### Confirm and Alert Dialogs
@@ -192,6 +211,7 @@ async function deleteUser(user) {
         router.delete(`/users/${user.id}`)
     }
 }
+
 
 ```
 The `confirm` prop of `ModalLink` asks before the modal opens, and the guard for unsaved changes asks with the same dialog by default. See [Confirm and Alert Dialogs](https://inertiaui.com/inertia-modal/docs/confirm-dialogs) for the `destructive` variant and the button texts.
@@ -210,6 +230,7 @@ if (result) {
     router.delete(`/users/${user.id}`)
 }
 
+
 ```
 A server may close modals with a result as well, through the `result` argument of `closeModal`. See [Programmatic Usage](https://inertiaui.com/inertia-modal/docs/programmatic-usage) for the options of `visitModal`.
 
@@ -222,6 +243,7 @@ On touch screens, slideovers close with a swipe toward their edge. The `sheet-be
     Share
 </ModalLink>
 
+
 ```
 A swipe goes through your before-close callbacks with the `swipe` reason, and `swipe-to-close` turns it off. Slideovers may now open from the top and the bottom as well.
 
@@ -233,6 +255,7 @@ The `prefetch` prop loads a modal before the user clicks its link, on hover, on 
 <ModalLink href="/users/create" instant>
     Create User
 </ModalLink>
+
 
 ```
 See [Prefetching and Instant Modals](https://inertiaui.com/inertia-modal/docs/prefetching) for both, and for the `progress` option that delays or hides the progress bar.
@@ -259,6 +282,7 @@ The `title` and `description` props render a header in the look of the starter k
     </template>
 </Modal>
 
+
 ```
 Popovers and dropdowns inside a modal may render into its `portalContainer`, so they show above the panel. See [Modal Layout](https://inertiaui.com/inertia-modal/docs/modal-layout) for more.
 
@@ -271,6 +295,7 @@ The `assertModal` method checks that a route responds with a modal, and its seco
 
 $this->get(route('users.edit', $user))
     ->assertModal('Users/Edit', '/users');
+
 
 ```
 The Rust crate and the Go module ship the same assertions. See [Testing](https://inertiaui.com/inertia-modal/docs/testing) for the Pest browser helpers and for Laravel Rust and Laravel Go.
