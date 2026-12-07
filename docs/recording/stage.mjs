@@ -20,13 +20,15 @@ const inter = readFileSync(new URL('../node_modules/vitepress/dist/client/theme-
 
 /**
  * Renders the playground in Inter, the font of the docs, which looks like the system font of a Mac, instead of the
- * system font of the machine that records, which on Linux is DejaVu Sans.
+ * system font of the machine that records, which on Linux is DejaVu Sans. The text caret stays on: Chromium blinks it
+ * in real time while the page runs slower, so a blinking caret would flicker in the video.
  */
 export async function setStage({ page }) {
     await page.addStyleTag({
         content: `
             @font-face { font-family: Inter; font-weight: 100 900; font-display: block; src: url(data:font/woff2;base64,${inter}) format('woff2'); }
             :root { --font-sans: Inter, ui-sans-serif, system-ui, sans-serif; }
+            * { caret-animation: manual; }
         `,
     })
     await page.evaluate(() => document.fonts.load('500 14px Inter').then(() => document.fonts.ready))
