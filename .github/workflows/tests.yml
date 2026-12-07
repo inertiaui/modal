@@ -2,7 +2,7 @@ name: Integration Tests
 
 on:
     pull_request:
-        branches: [develop]
+        branches: [4.x]
     push:
         paths:
             - '**.js'

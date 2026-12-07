@@ -2,7 +2,7 @@ name: Go Quality, Style, and Tests
 
 on:
     pull_request:
-        branches: [develop]
+        branches: [4.x]
         paths:
             - 'go/**'
             # The docs module compiles the Laravel Go examples in the docs.

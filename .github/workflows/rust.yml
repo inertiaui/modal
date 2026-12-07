@@ -2,7 +2,7 @@ name: Rust Quality, Style, and Tests
 
 on:
     pull_request:
-        branches: [develop]
+        branches: [4.x]
         paths:
             - 'rust/**'
             # The example app compiles the Laravel Rust examples in the docs.

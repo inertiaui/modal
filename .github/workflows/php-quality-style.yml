@@ -2,7 +2,7 @@ name: PHP Quality and Style
 
 on:
     pull_request:
-        branches: [develop]
+        branches: [4.x]
     push:
         paths:
             - '.github/workflows/php-quality-style.yml'
