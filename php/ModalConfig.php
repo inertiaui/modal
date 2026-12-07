@@ -227,7 +227,7 @@ class ModalConfig implements Arrayable
     {
         if (is_array($class)) {
             $class = collect($class)
-                ->map(fn (string $class) => trim($class))
+                ->map(fn (string $class): string => trim($class))
                 ->filter()
                 ->unique()
                 ->implode(' ');
