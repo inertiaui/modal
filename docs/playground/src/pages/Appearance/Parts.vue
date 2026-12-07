@@ -13,7 +13,7 @@ const presets = {
         footer: 'pt-4',
     },
     accent: {
-        panel: 'rounded-none border-t-4 border-t-violet-500',
+        panel: 'rounded-none border-0 border-t-4 border-violet-500',
         title: 'text-violet-700 dark:text-violet-300',
         closeButton: 'text-violet-500 hover:text-violet-700',
     },
