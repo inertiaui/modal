@@ -4,14 +4,98 @@ on:
     workflow_dispatch:
         inputs:
             version:
-                description: 'Version, such as 4.0.1 or 4.1.0-beta1 (no leading v)'
-                required: true
+                description: 'Composer and npm version, such as 4.0.1 or 4.1.0-beta1 (no leading v, leave empty to skip)'
+                required: false
+                type: string
+            crate_version:
+                description: 'Laravel Rust crate version from rust/Cargo.toml, such as 0.1.0-beta.2 (tagged rust-v0.1.0-beta.2, leave empty to skip)'
+                required: false
+                type: string
+            module_version:
+                description: 'Laravel Go module version, such as 0.1.0-beta.2 (tagged go/v0.1.0-beta.2, leave empty to skip)'
+                required: false
                 type: string
 
 permissions: {}
 
 jobs:
+    # Checks every version before anything is published, so a bad crate or module version stops the whole release.
+    check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+
+        permissions:
+            actions: read
+            contents: read
+
+        env:
+            VERSION: ${{ inputs.version }}
+            CRATE_VERSION: ${{ inputs.crate_version }}
+            MODULE_VERSION: ${{ inputs.module_version }}
+            GH_TOKEN: ${{ github.token }}
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Check versions, branch, and CI
+              run: |
+                  fail() {
+                      echo "::error::$1"
+                      exit 1
+                  }
+
+                  tag_exists() {
+                      git ls-remote --tags --exit-code origin "refs/tags/$1" >/dev/null
+                  }
+
+                  if [ -z "$VERSION$CRATE_VERSION$MODULE_VERSION" ]; then
+                      fail 'Enter at least one version'
+                  fi
+
+                  if [ "$GITHUB_REF" != refs/heads/4.x ]; then
+                      fail "4.x releases must be cut from 4.x, not $GITHUB_REF_NAME"
+                  fi
+
+                  if [ -n "$VERSION" ]; then
+                      [[ "$VERSION" =~ ^4\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || fail "Invalid version $VERSION, expected 4.Y.Z or 4.Y.Z-suffix without a leading v"
+                      ! tag_exists "$VERSION" || fail "Tag $VERSION already exists"
+                  fi
+
+                  if [ -n "$CRATE_VERSION" ]; then
+                      [[ "$CRATE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || fail "Invalid crate version $CRATE_VERSION, expected X.Y.Z or X.Y.Z-suffix without a leading v"
+                      grep -qx "version = \"$CRATE_VERSION\"" rust/Cargo.toml || fail "rust/Cargo.toml has another version than $CRATE_VERSION"
+                      ! tag_exists "rust-v$CRATE_VERSION" || fail "Tag rust-v$CRATE_VERSION already exists"
+
+                      status=$(curl -sS -o /dev/null -w '%{http_code}' -A 'inertiaui/modal release workflow' "https://crates.io/api/v1/crates/inertiaui-modal/$CRATE_VERSION")
+                      [ "$status" != 200 ] || fail "crates.io already has inertiaui-modal $CRATE_VERSION"
+                      [ "$status" = 404 ] || fail "Could not check crates.io for inertiaui-modal $CRATE_VERSION (HTTP $status)"
+                  fi
+
+                  # Version 2 and later of a Go module need a /v2 suffix in the module path, which go/go.mod doesn't have.
+                  if [ -n "$MODULE_VERSION" ]; then
+                      [[ "$MODULE_VERSION" =~ ^[01]\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || fail "Invalid module version $MODULE_VERSION, expected 0.Y.Z or 1.Y.Z, with an optional suffix and without a leading v"
+                      grep -qF "go@v$MODULE_VERSION" go/README.md || fail "The install command in go/README.md names another version than v$MODULE_VERSION"
+                      ! tag_exists "go/v$MODULE_VERSION" || fail "Tag go/v$MODULE_VERSION already exists"
+                  fi
+
+                  runs=$(gh run list --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion)
+                  jq -r '.[] | "\(.workflowName): \(if .status == "completed" then .conclusion else .status end)"' <<<"$runs"
+
+                  if ! jq -e 'length > 0 and all(.conclusion == "success")' <<<"$runs" >/dev/null; then
+                      fail "CI has not passed on ${GITHUB_SHA::7}, wait for it to finish or fix it first"
+                  fi
+
     release:
+        needs: check
+        if: inputs.version != ''
         runs-on: ubuntu-latest
         timeout-minutes: 15
 
@@ -33,31 +117,6 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-
-            - name: Check version, branch, and CI
-              run: |
-                  if [[ ! "$VERSION" =~ ^4\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
-                      echo "::error::Invalid version $VERSION, expected 4.Y.Z or 4.Y.Z-suffix without a leading v"
-                      exit 1
-                  fi
-
-                  if [ "$GITHUB_REF" != refs/heads/4.x ]; then
-                      echo "::error::4.x releases must be cut from 4.x, not $GITHUB_REF_NAME"
-                      exit 1
-                  fi
-
-                  if git ls-remote --tags --exit-code origin "refs/tags/$VERSION" >/dev/null; then
-                      echo "::error::Tag $VERSION already exists"
-                      exit 1
-                  fi
-
-                  runs=$(gh run list --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion)
-                  jq -r '.[] | "\(.workflowName): \(if .status == "completed" then .conclusion else .status end)"' <<<"$runs"
-
-                  if ! jq -e 'length > 0 and all(.conclusion == "success")' <<<"$runs" >/dev/null; then
-                      echo "::error::CI has not passed on ${GITHUB_SHA::7}, wait for it to finish or fix it first"
-                      exit 1
-                  fi
 
             - name: Install pnpm
               uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
@@ -138,3 +197,111 @@ jobs:
                   git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
                       commit --author 'Pascal Baljet <pascal@pascalbaljet.nl>' -m 'Update CHANGELOG' CHANGELOG.md
                   git push origin HEAD:4.x
+
+    # A crate tag gets no GitHub release, as that would read as a release of the Composer and npm packages.
+    rust:
+        needs: check
+        if: inputs.crate_version != ''
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+
+        permissions:
+            contents: write
+            id-token: write
+
+        env:
+            CRATE_VERSION: ${{ inputs.crate_version }}
+            GH_TOKEN: ${{ github.token }}
+            CARGO_TERM_COLOR: always
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Rust
+              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              with:
+                  toolchain: stable
+
+            # The Rust workflow only runs when the crate's files change, so it may not have run on this commit.
+            - name: Test the crate
+              working-directory: rust
+              run: cargo test --locked --all-features
+
+            # Trusted publishing only works once the crate is on crates.io, so the first release
+            # uses the CARGO_REGISTRY_TOKEN secret instead.
+            - name: Authenticate with crates.io
+              id: auth
+              continue-on-error: true
+              uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+            - name: Publish to crates.io
+              env:
+                  CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+              run: cargo publish --manifest-path rust/Cargo.toml --locked
+
+            - name: Tag and push
+              run: |
+                  git tag "rust-v$CRATE_VERSION"
+                  gh auth setup-git
+                  git push origin "refs/tags/rust-v$CRATE_VERSION"
+
+    # A module tag gets no GitHub release either. The tag is the release: the module proxy serves it from here.
+    go:
+        needs: check
+        if: inputs.module_version != ''
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+
+        permissions:
+            contents: write
+
+        env:
+            MODULE_VERSION: ${{ inputs.module_version }}
+            GH_TOKEN: ${{ github.token }}
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go/go.mod
+                  cache-dependency-path: go/**/go.sum
+
+            # The Go workflow only runs when the module's files change, so it may not have run on this commit.
+            # A pushed tag is permanent, as the module proxy keeps every version it has served.
+            - name: Test the module
+              working-directory: go
+              run: |
+                  go mod tidy -diff
+                  go mod verify
+                  go vet ./...
+                  go test -race ./...
+                  go -C scripts/check-module-archive run .
+
+            - name: Tag and push
+              run: |
+                  git tag "go/v$MODULE_VERSION"
+                  gh auth setup-git
+                  git push origin "refs/tags/go/v$MODULE_VERSION"
+
+            # Makes the module proxy fetch the new version, so go get and pkg.go.dev have it right away.
+            - name: Fetch the version through the module proxy
+              working-directory: ${{ runner.temp }}
+              run: GOPROXY=https://proxy.golang.org go list -m "github.com/inertiaui/modal/go@v$MODULE_VERSION"
