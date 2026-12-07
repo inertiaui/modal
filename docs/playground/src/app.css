@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+@import '../../../vue/theme.css';
+
+/* The package's components and default classes, which the build imports from source. */
+@source '../../../vue/src';
+@source '../../../common';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    html.dark {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply bg-white font-sans text-sm text-neutral-950 antialiased dark:bg-neutral-950 dark:text-neutral-50;
+    }
+}
+
+@utility btn {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:ring-neutral-950/20 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 dark:focus-visible:ring-neutral-300/30;
+}
+
+@utility btn-primary {
+    @apply btn bg-neutral-900 text-neutral-50 shadow-xs hover:bg-neutral-900/90 dark:bg-neutral-50 dark:text-neutral-900 dark:hover:bg-neutral-50/90;
+}
+
+@utility btn-outline {
+    @apply btn border border-neutral-200 bg-white shadow-xs hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:hover:bg-neutral-800;
+}
+
+@utility btn-destructive {
+    @apply btn bg-red-600 text-white shadow-xs hover:bg-red-600/90;
+}
+
+@utility btn-sm {
+    @apply h-8 gap-1.5 px-3;
+}
+
+@utility input {
+    @apply flex h-9 w-full min-w-0 rounded-md border border-neutral-200 bg-transparent px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-neutral-500 focus-visible:border-neutral-400 focus-visible:ring-[3px] focus-visible:ring-neutral-400/50 aria-invalid:border-red-600 dark:border-neutral-800 dark:bg-neutral-900/30;
+}
+
+@utility label {
+    @apply text-sm leading-none font-medium select-none;
+}
+
+@utility muted {
+    @apply text-neutral-500 dark:text-neutral-400;
+}
+
+@utility card {
+    @apply rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-800 dark:bg-neutral-950;
+}

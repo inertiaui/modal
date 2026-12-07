@@ -19,5 +19,6 @@ vue/inertiaui-modal-vue-*.tgz
 CLAUDE.md
 /docs/.vitepress/dist
 /docs/dist
+/docs/public/playground
 /issue-reports
 /.amp/portals/*

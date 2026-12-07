@@ -183,6 +183,28 @@ importers:
       vue:
         specifier: ^3.5.0
         version: 3.5.34(typescript@5.9.3)
+    devDependencies:
+      '@inertiajs/core':
+        specifier: ^3.11.0
+        version: 3.11.0
+      '@inertiajs/vue3':
+        specifier: ^3.11.0
+        version: 3.11.0(vue@3.5.34(typescript@5.9.3))
+      '@inertiaui/modal-vue':
+        specifier: workspace:*
+        version: link:../vue
+      '@tailwindcss/vite':
+        specifier: ^4.3.0
+        version: 4.3.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
+      '@vitejs/plugin-vue':
+        specifier: ^6.0.4
+        version: 6.0.7(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))(vue@3.5.34(typescript@5.9.3))
+      tailwindcss:
+        specifier: ^4.3.0
+        version: 4.3.0
+      vite:
+        specifier: ^8.0.0
+        version: 8.0.13(@types/node@25.8.0)(jiti@2.7.0)
 
   react:
     dependencies:

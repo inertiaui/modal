@@ -33,6 +33,10 @@ Inertia Modal includes:
 
 ## Example
 
+The example below runs the Vue package in your browser. Edit a user to open a modal, or add one to open a slideover. The forms submit to a small stand-in for a Laravel app, so a validation error keeps the modal open and a successful save closes it:
+
+<LiveExample path="/users" :height="400" />
+
 The package comes with two main components: `Modal` and `ModalLink`. `ModalLink` works like Inertia's [built-in `Link` component](https://inertiajs.com/links), but it opens the linked route in a modal instead of visiting it as a page. To open a link in a modal, replace `Link` with `ModalLink`:
 
 ::: code-group
