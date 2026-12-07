@@ -158,25 +158,41 @@ const v4Sidebar = [
         ],
     },
     {
-        text: 'Usage',
+        text: 'The Basics',
         items: [
             { text: 'Basic Usage', link: '/basic-usage' },
             { text: 'Configuration', link: '/configuration' },
-            { text: 'Modal Layout', link: '/modal-layout' },
             { text: 'Modal Props', link: '/modal-props' },
             { text: 'Base Route / URL', link: '/base-route-url' },
             { text: 'Close Modal', link: '/close-modal' },
-            { text: 'Event Bus', link: '/event-bus' },
+        ],
+    },
+    {
+        text: 'Digging Deeper',
+        items: [
             { text: 'Nested / Stacked Modals', link: '/nested-stacked-modals' },
-            { text: 'Prefetching and Instant Modals', link: '/prefetching' },
+            { text: 'Event Bus', link: '/event-bus' },
+            { text: 'Local Modals', link: '/local-modals' },
+            { text: 'Confirm and Alert Dialogs', link: '/confirm-dialogs' },
+        ],
+    },
+    {
+        text: 'Data and Props',
+        items: [
             { text: 'Reload Props', link: '/reload-props' },
             { text: 'Lazy Props', link: '/lazy-props' },
             { text: 'Deferred Props', link: '/deferred-props' },
             { text: 'Load When Visible', link: '/load-when-visible' },
             { text: 'Infinite Scroll', link: '/infinite-scroll' },
-            { text: 'Local Modals', link: '/local-modals' },
-            { text: 'Confirm and Alert Dialogs', link: '/confirm-dialogs' },
+            { text: 'Prefetching and Instant Modals', link: '/prefetching' },
+        ],
+    },
+    {
+        text: 'Layout and Styling',
+        items: [
+            { text: 'Modal Layout', link: '/modal-layout' },
             { text: 'Styling', link: '/styling' },
+            { text: 'Headless Mode', link: '/headless-mode' },
         ],
     },
     {
@@ -184,7 +200,6 @@ const v4Sidebar = [
         items: [
             { text: 'Programmatic Usage', link: '/programmatic-usage' },
             { text: 'Custom App Mounting', link: '/custom-app-mounting' },
-            { text: 'Headless Mode', link: '/headless-mode' },
             { text: 'Testing', link: '/testing' },
         ],
     },
@@ -216,35 +231,15 @@ function descriptionForPage(relativePath, fallback) {
     return fallback
 }
 
+const versionSidebars = { v0: v0Sidebar, v2: v2Sidebar, v3: v3Sidebar }
+
+// The sidebar group of the page, such as 'The Basics', for the article section and breadcrumbs.
 function sectionFor(slug) {
-    const versionPrefix = /^v[0-9]+\//.test(slug) ? slug.split('/')[0] : ''
-    const pageSlug = versionPrefix ? slug.slice(versionPrefix.length + 1) : slug
-    const baseUrl = versionPrefix ? `${SITE_URL}/${versionPrefix}` : SITE_URL
-    const gettingStarted = ['introduction', 'requirements', 'installation', 'upgrade-guide', 'laravel-php-rust-and-go', 'ai-assisted-coding']
-    const usage = [
-        'basic-usage',
-        'configuration',
-        'modal-layout',
-        'modal-props',
-        'base-route-url',
-        'close-modal',
-        'event-bus',
-        'nested-stacked-modals',
-        'prefetching',
-        'reload-props',
-        'lazy-props',
-        'deferred-props',
-        'load-when-visible',
-        'infinite-scroll',
-        'local-modals',
-        'confirm-dialogs',
-        'styling',
-    ]
+    const version = slug.match(/^v[0-9]+(?=\/)/)?.[0]
+    const sidebar = versionSidebars[version] ?? v4Sidebar
+    const group = sidebar.find(({ items }) => items.some(({ link }) => link === `/${slug}`))
 
-    if (gettingStarted.includes(pageSlug)) return { name: 'Getting Started', url: `${baseUrl}/introduction` }
-    if (usage.includes(pageSlug)) return { name: 'Usage', url: `${baseUrl}/basic-usage` }
-
-    return { name: 'Advanced', url: `${baseUrl}/custom-app-mounting` }
+    return group && { name: group.text, url: `${SITE_URL}${group.items[0].link}` }
 }
 
 const transformPageData = createInertiaUiSeoTransform({
