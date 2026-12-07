@@ -486,6 +486,10 @@ export default function PostShow() {
 
 :::
 
+On a phone, a short drag springs the sheet back, and a flick closes it:
+
+<DemoMedia name="sheet-swipe" alt="A Share sheet on a phone that springs back after a short drag and closes after a flick down" />
+
 A sheet is as tall as its content, up to 85% of the screen, which the `--iui-modal-sheet-max-height` [variable](/styling#sheet-height) sets. Beyond that, its body scrolls between its [header and footer](/modal-layout#header-and-footer), whatever its [`scroll`](#scroll) prop. A sheet without a header or footer scrolls as a whole. A slideover may show as a sheet as well, and a sheet opened on top of another moves the one beneath up, like a [stacked](#stack) slideover at the bottom.
 
 The switch follows a media query, so an open modal turns into a sheet and back as the screen crosses the breakpoint, such as when a phone turns sideways. Filling the screen wins over the sheet. A [`fullscreen`](#fullscreen) modal never shows as a sheet, and a modal with [`fullscreen-below`](#fullscreen-below) fills the screen below that breakpoint and shows as a sheet from there up to its `sheet-below` breakpoint.
@@ -587,6 +591,10 @@ export default function UserIndex() {
 ```
 
 :::
+
+The recording below shows a slideover that closes with a swipe on a phone:
+
+<DemoMedia name="slideover-swipe" alt="A Comments slideover on a phone that the user drags toward the right edge and lets go, which closes it" />
 
 A swipe works with touch and a pen, but not with a mouse, so dragging with a mouse keeps selecting text, like it does on the rest of the page. A swipe doesn't start on a field, such as an input, textarea, or select, or on a slider, a video or audio element, a draggable element, or editable content. It doesn't start while text in the panel is selected either. While the content under the finger can still scroll toward the edge, the finger scrolls it, and the swipe takes over once the content reaches its end. To keep a swipe from starting on an element of your own, such as a carousel, give it the `data-inertiaui-no-swipe` attribute.
 

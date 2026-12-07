@@ -2,6 +2,8 @@
 
 Inertia Modal is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS. With Inertia Modal, you may open any route in a modal or slideover without changing your existing routes or controllers.
 
+<DemoMedia name="hero" alt="An Edit Member modal with a nested Change Role modal stacked on top of it, followed by an Invite slideover" />
+
 Inertia Modal works with Laravel PHP, Laravel Rust, and Laravel Go, and all three use the same Vue and React components. The Laravel Rust crate and the Laravel Go module are in beta. See [Laravel PHP, Rust, and Go](/laravel-php-rust-and-go) for how the backends compare.
 
 ::: tip Version Compatibility
