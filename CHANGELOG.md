@@ -2,6 +2,20 @@
 
 All notable changes to `inertiaui/modal` will be documented in this file.
 
+## [Unreleased](https://github.com/inertiaui/modal/compare/3.2.0...4.x)
+
+## [3.2.0](https://github.com/inertiaui/modal/compare/3.1.2...3.2.0) - 2026-11-21
+
+### What's Changed
+
+* VitePress theme by @pascalbaljet in https://github.com/inertiaui/modal/pull/264
+* Improved CI + Boost docs by @pascalbaljet in https://github.com/inertiaui/modal/pull/268
+* [3.x] CI improvements by @pascalbaljet in https://github.com/inertiaui/modal/pull/270
+* Bump the github-actions group across 1 directory with 9 updates by @dependabot[bot] in https://github.com/inertiaui/modal/pull/269
+* [3.x] Add PHP 8.6 support by @pascalbaljet in https://github.com/inertiaui/modal/pull/296
+
+**Full Changelog**: https://github.com/inertiaui/modal/compare/3.1.2...3.2.0
+
 ## 3.1.2 - 2026-06-04
 
 ### What's Changed

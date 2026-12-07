@@ -1,6 +1,6 @@
 <?php
 
-it('can open a local modal and a nested one', function () {
+it('opens a nested local modal', function () {
     $page = visit('/local')
         ->click('Open Local Modal')
         ->assertSeeIn('.im-modal-content', 'This is a local modal')

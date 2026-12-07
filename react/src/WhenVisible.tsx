@@ -1,112 +1,100 @@
-// See: https://github.com/inertiajs/inertia/blob/48bcd21fb7daf467d0df1bfde2408f161f94a579/packages/react/src/WhenVisible.ts
-import { createElement, useCallback, useEffect, useRef, useState, ReactNode, ElementType } from 'react'
+import { WhenVisible as InertiaWhenVisible } from '@inertiajs/react'
+import { observeVisibility } from '@inertiaui/vanilla'
+import { createElement, useContext, useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
 
-import type { ReloadOptions } from './types'
-import useModal from './useModal'
+import type { Modal, ReloadOptions } from '../../common'
+import { ModalContext, useModalView } from './context'
+import { readProp } from './Deferred'
 
-interface WhenVisibleProps {
-    children: ReactNode
+export interface WhenVisibleProps {
+    children: ReactNode | ((props: { fetching: boolean }) => ReactNode)
+    fallback?: ReactNode | (() => ReactNode)
     data?: string | string[]
     params?: ReloadOptions
     buffer?: number
     as?: ElementType
     always?: boolean
-    fallback?: ReactNode
 }
 
-const WhenVisible = ({ children, data, params, buffer, as, always, fallback }: WhenVisibleProps) => {
-    always = always ?? false
-    as = as ?? 'div'
-    fallback = fallback ?? null
+/**
+ * Inertia's WhenVisible, reloading the props of the modal it renders in. Outside
+ * a modal, it is Inertia's own.
+ */
+export default function WhenVisible(props: WhenVisibleProps) {
+    const modal = useContext(ModalContext)
 
-    const [loaded, setLoaded] = useState(false)
-    const hasFetched = useRef(false)
-    const fetching = useRef(false)
+    return modal ? (
+        <ModalWhenVisible modal={modal} {...props} />
+    ) : (
+        <InertiaWhenVisible {...(props as Parameters<typeof InertiaWhenVisible>[0])} fallback={props.fallback ?? null} />
+    )
+}
+
+function ModalWhenVisible({ modal, children, data, params, buffer, as = 'div', always = false, fallback = null }: WhenVisibleProps & { modal: Modal }) {
+    const view = useModalView(modal)!
+    const keys = data ? (Array.isArray(data) ? data : [data]) : []
+    const present = keys.length > 0 && keys.every((key) => readProp(view.props, key) !== undefined)
+    const [loaded, setLoaded] = useState(present)
+    const [fetching, setFetching] = useState(false)
+    const fetchingRef = useRef(false)
     const ref = useRef<HTMLElement>(null)
+    const reloadOptions = useRef<ReloadOptions>({})
 
-    const modal = useModal()
+    if (!data && !params) {
+        throw new Error('You must provide either a `data` or `params` prop.')
+    }
 
-    const getReloadParams = useCallback((): ReloadOptions => {
-        if (data) {
-            return {
-                only: Array.isArray(data) ? data : [data],
-            }
-        }
-
-        if (!params) {
-            throw new Error('You must provide either a `data` or `params` prop.')
-        }
-
-        return params
-    }, [params, data])
+    reloadOptions.current = data ? { ...params, only: keys } : { ...params }
 
     useEffect(() => {
-        if (!ref.current) {
+        if (keys.length > 0) {
+            setLoaded(present)
+        }
+    }, [present])
+
+    useEffect(() => {
+        if (!ref.current || (loaded && !always)) {
             return
         }
 
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (!entries[0].isIntersecting) {
+        const visibility = observeVisibility(
+            ref.current,
+            (visible) => {
+                if (!visible || fetchingRef.current) {
                     return
                 }
 
-                if (!always && hasFetched.current) {
-                    observer.disconnect()
-                }
+                const options = reloadOptions.current
+                fetchingRef.current = true
+                setFetching(true)
 
-                if (fetching.current) {
-                    return
-                }
-
-                hasFetched.current = true
-                fetching.current = true
-
-                const reloadParams = getReloadParams()
-
-                modal?.reload({
-                    ...reloadParams,
-                    onStart: () => {
-                        fetching.current = true
-                        reloadParams.onStart?.()
-                    },
+                modal.reload({
+                    ...options,
                     onFinish: () => {
+                        fetchingRef.current = false
+                        setFetching(false)
                         setLoaded(true)
-                        fetching.current = false
-                        reloadParams.onFinish?.()
+                        options.onFinish?.()
 
                         if (!always) {
-                            observer.disconnect()
+                            visibility.cleanup()
                         }
                     },
                 })
             },
-            {
-                rootMargin: `${buffer || 0}px`,
-            },
+            { rootMargin: `${buffer || 0}px` },
         )
 
-        observer.observe(ref.current)
+        return () => visibility.cleanup()
+    }, [modal, always, loaded, buffer])
 
-        return () => {
-            observer.disconnect()
-        }
-    }, [ref, getReloadParams, buffer])
+    const content = () => (typeof children === 'function' ? children({ fetching }) : children)
 
     if (always || !loaded) {
-        return createElement(
-            as,
-            {
-                props: null,
-                ref,
-            },
-            loaded ? children : fallback,
-        )
+        return createElement(as, { ref }, loaded ? content() : typeof fallback === 'function' ? fallback() : fallback)
     }
 
-    return loaded ? children : null
+    return content()
 }
 
-WhenVisible.displayName = 'InertiaWhenVisible'
-
-export default WhenVisible
+WhenVisible.displayName = 'InertiaModalWhenVisible'

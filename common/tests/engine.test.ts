@@ -1,0 +1,943 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { PageResponse } from '../types'
+
+type Listener = (event: { detail: Record<string, unknown> }) => void
+
+interface Request {
+    url: string
+    method: string
+    headers: Record<string, string>
+}
+
+const page = (component: string, url: string, props: Record<string, unknown> = {}, extra: Partial<PageResponse> = {}): PageResponse => ({
+    component,
+    url,
+    version: 'v1',
+    props: { errors: {}, ...props },
+    flash: {},
+    ...extra,
+})
+
+const modalPage = (component: string, url: string, baseUrl: string | null, props: Record<string, unknown> = {}, replace = false): PageResponse =>
+    page(component, url, { ...props, _inertiaui_modal: { baseUrl, replace } })
+
+/**
+ * Removes the window listeners of the engines that earlier tests installed.
+ */
+const cleanups: Array<() => void> = []
+
+/**
+ * A fake router and HTTP client, with a fresh copy of the engine for each test.
+ */
+async function boot(initialPage: PageResponse) {
+    vi.resetModules()
+
+    const listeners = new Map<string, Set<Listener>>()
+    const requests: Request[] = []
+    type Response = { status: number; data: unknown; headers: Record<string, string> }
+    const responses: Array<(request: Request) => Response | Promise<Response>> = []
+
+    const router = {
+        on: vi.fn((type: string, listener: Listener) => {
+            listeners.set(type, (listeners.get(type) ?? new Set()).add(listener))
+
+            return () => listeners.get(type)!.delete(listener)
+        }),
+        visit: vi.fn(),
+        push: vi.fn(),
+        replace: vi.fn(),
+        resolveComponent: vi.fn(async (name: string) => ({ name })),
+    }
+
+    const http = {
+        onRequest: vi.fn(() => () => {}),
+        getClient: () => ({
+            request: vi.fn(async (request: Request) => {
+                requests.push(request)
+                const respond = responses.shift()
+
+                if (!respond) {
+                    throw new Error(`No response for ${request.url}`)
+                }
+
+                return respond(request)
+            }),
+        }),
+    }
+
+    const { configureInertia } = await import('../inertia')
+    configureInertia({ router, http, progress: { start: vi.fn(), finish: vi.fn() } } as never)
+
+    const engine = await import('../engine')
+    const { stack } = await import('../stack')
+
+    const addEventListener = window.addEventListener.bind(window)
+    const added: Array<Parameters<typeof window.addEventListener>> = []
+    const spy = vi.spyOn(window, 'addEventListener').mockImplementation((...args: Parameters<typeof window.addEventListener>) => {
+        added.push(args)
+        addEventListener(...args)
+    })
+
+    engine.install({ initialPage })
+    spy.mockRestore()
+    cleanups.push(() => added.forEach((args) => window.removeEventListener(...args)))
+
+    // Returns what the listeners return, as the router cancels a visit when its before listener returns false
+    const fire = (type: string, detail: Record<string, unknown>) => [...(listeners.get(type) ?? [])].map((listener) => listener({ detail }))
+
+    const respondWith = (response: PageResponse, status = 200) =>
+        responses.push(() => ({ status, data: JSON.stringify(response), headers: { 'x-inertia': 'true' } }))
+
+    /**
+     * Answer the next request once the test calls the returned function.
+     */
+    const respondLater = () => {
+        let answer: (response: PageResponse, status?: number) => void = () => {}
+        responses.push(
+            () =>
+                new Promise<Response>((resolve) => {
+                    answer = (response, status = 200) => resolve({ status, data: JSON.stringify(response), headers: { 'x-inertia': 'true' } })
+                }),
+        )
+
+        return (response: PageResponse, status?: number) => answer(response, status)
+    }
+
+    return { engine, stack, router, requests, fire, respondWith, respondLater }
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+describe('the modal engine', () => {
+    beforeEach(() => {
+        window.history.replaceState(null, '', '/users')
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        // So the engines of earlier tests leave the popstate events of later ones alone
+        cleanups.splice(0).forEach((cleanup) => cleanup())
+    })
+
+    it('opens a modal page from the server on top of the current page', async () => {
+        const { engine, stack, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: { id: 1 } }))
+
+        const modal = await engine.visitModal('/users/1/edit')
+
+        expect(requests[0].headers).toMatchObject({
+            'X-Inertia': 'true',
+            'X-Inertia-Version': 'v1',
+            'X-InertiaUI-Modal-Base-Url': '/users',
+            'X-InertiaUI-Modal': modal.id,
+        })
+        expect(modal.props).toEqual({ errors: {}, user: { id: 1 } })
+        expect(modal.component).toEqual({ name: 'Users/Edit' })
+        expect(stack.modals).toEqual([modal])
+        expect(stack.baseUrl).toBe('/users')
+    })
+
+    it('renders a response that is not a modal as the main page', async () => {
+        const { engine, stack, router, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(page('Auth/Login', '/login'))
+        const onError = vi.fn()
+
+        await expect(engine.visitModal('/users/1/edit', { onError })).rejects.toThrow('not a modal')
+
+        expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ component: 'Auth/Login', url: '/login' }))
+        expect(onError).toHaveBeenCalledOnce()
+        expect(stack.modals).toEqual([])
+    })
+
+    it('opens a page rendered for the requested URL as a modal, like Inertia::render() from a modal route', async () => {
+        const { engine, stack, router, respondWith } = await boot(page('Users/Index', '/users'))
+        // Laravel sorts the query string of page.url
+        respondWith(page('Roles/Create', '/roles/create?a=1&b=two%20words', { name: 'Admin' }))
+        respondWith(page('Roles/Create', '/roles/create?a=1&b=two%20words', { name: 'Editor' }))
+
+        const modal = await engine.visitModal('/roles/create?b=two+words&a=1')
+        await modal.reload()
+
+        expect(router.push).not.toHaveBeenCalled()
+        expect(stack.modals).toEqual([modal])
+        expect(modal.isOpen).toBe(true)
+        expect(modal.props.name).toBe('Editor')
+        expect(stack.baseUrl).toBe('/users')
+    })
+
+    it('replaces the top modal when the server or the visit asks to', async () => {
+        const { engine, stack, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Wizard/One', '/wizard/1', '/users'))
+        respondWith(modalPage('Wizard/Two', '/wizard/2', '/users', {}, true))
+        const reasons: string[] = []
+
+        const first = await engine.visitModal('/wizard/1', { beforeClose: ({ reason }) => void reasons.push(reason) })
+        const second = await engine.visitModal('/wizard/2')
+
+        expect(first.state).toBe('closed')
+        expect(reasons).toEqual(['replace'])
+        expect(stack.modals).toEqual([second])
+    })
+
+    it('closes the top modal, or all of them, as the flash data of a response asks', async () => {
+        const { engine, stack, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        respondWith(modalPage('Roles/Edit', '/roles/1/edit', '/users'))
+        respondWith(modalPage('Roles/Edit', '/roles/2/edit', '/users'))
+
+        const first = await engine.visitModal('/users/1/edit')
+        await engine.visitModal('/roles/1/edit')
+
+        fire('flash', { flash: { _inertiaui_modal_close: 'top' } })
+        expect(stack.modals).toEqual([first])
+
+        await engine.visitModal('/roles/2/edit')
+        fire('flash', { flash: { _inertiaui_modal_close: 'all' } })
+        expect(stack.modals).toEqual([])
+    })
+
+    it('keeps the modals when a visit lands back on the page beneath them, and closes them when it leaves', async () => {
+        const { engine, stack, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+        const reasons: string[] = []
+        modal.onBeforeClose(({ reason }) => void reasons.push(reason))
+
+        // Such as a form that fails validation and redirects back
+        const backToBase = {
+            id: 'a',
+            url: new URL('http://localhost/users/1'),
+            method: 'put',
+            async: false,
+            replace: false,
+            preserveUrl: false,
+            completed: true,
+        }
+        fire('before', { visit: backToBase })
+        fire('error', { page: page('Users/Index', '/users', { errors: { name: 'Required' } }) })
+        fire('finish', { visit: backToBase })
+
+        expect(modal.isOpen).toBe(true)
+
+        const elsewhere = { id: 'b', url: new URL('http://localhost/roles'), method: 'get', async: false, replace: false, preserveUrl: false, completed: true }
+        fire('before', { visit: elsewhere })
+        fire('success', { page: page('Roles/Index', '/roles') })
+        fire('finish', { visit: elsewhere })
+
+        expect(stack.modals).toEqual([])
+        // Asked when the visit starts, then closed once it lands
+        expect(reasons).toEqual(['navigation', 'navigation'])
+    })
+
+    it('refreshes a modal when a visit from it lands on its own URL, and gives the page beneath the fresh shared props', async () => {
+        const { engine, stack, router, fire, respondWith } = await boot(
+            page('Users/Index', '/users', { users: ['Ann'], flash: {} }, { sharedProps: ['errors', 'flash'] }),
+        )
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+
+        const submit = {
+            id: 'a',
+            url: new URL('http://localhost/users/1?redirect=edit'),
+            method: 'put',
+            async: false,
+            replace: false,
+            preserveUrl: false,
+            completed: true,
+        }
+        const landed = { ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob', flash: { message: 'Saved' } }), sharedProps: ['errors', 'flash'] }
+        fire('before', { visit: submit })
+        fire('success', { page: landed })
+        fire('finish', { visit: submit })
+        await flush()
+
+        expect(stack.modals).toEqual([modal])
+        expect(modal.props.user).toBe('Bob')
+        expect(router.replace).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                component: 'Users/Index',
+                url: '/users/1/edit',
+                props: { errors: {}, users: ['Ann'], flash: { message: 'Saved' } },
+            }),
+        )
+    })
+
+    it('gives a navigate modal a history entry, and goes back over it when it closes', async () => {
+        const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+
+        expect(router.push).toHaveBeenCalledOnce()
+        const pushed = router.push.mock.calls[0][0]
+        expect(pushed.url).toBe('/users/1/edit')
+        expect(pushed.rememberedState._inertiaui_modal).toMatchObject({ baseUrl: '/users', modals: [{ id: modal.id, pushed: true }] })
+
+        modal.close()
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(-1)
+        expect(router.replace).not.toHaveBeenCalled()
+    })
+
+    it('leaves the modals out of an entry that a visit from a navigate modal replaced, before going back over it', async () => {
+        const { engine, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+
+        // The form of the modal saved and landed on the page beneath, and the router carried the modal over to its entry
+        const snapshot = { baseUrl: '/users', modals: [{ id: modal.id, pushed: true, page: modal.page, config: {} }] }
+        const landed = page('Users/Index', '/users', {}, { rememberedState: { _inertiaui_modal: snapshot, filters: 'active' } })
+        window.history.replaceState({ page: landed }, '', '/users')
+
+        modal.close()
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(-1)
+        expect(window.history.state.page.rememberedState).toEqual({ filters: 'active' })
+    })
+
+    it('keeps a modal that replaced a navigate modal open when going back over the history entry of the replaced one', async () => {
+        const { engine, stack, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Wizard/Two', '/wizard/2', '/users'))
+        respondWith(modalPage('Wizard/One', '/wizard/1', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+
+        await engine.visitModal('/wizard/2', { navigate: true })
+        await flush()
+        const first = await engine.visitModal('/wizard/1', { replace: true })
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(-1)
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page: page('Users/Index', '/users') } }))
+        await flush()
+
+        expect(first.isOpen).toBe(true)
+        expect(stack.modals).toEqual([first])
+    })
+
+    it('leaves the elements of a modal config out of its history entry, which the browser cannot clone', async () => {
+        const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+
+        await engine.visitModal('/users/1/edit', {
+            navigate: true,
+            config: { slideover: true, finalFocus: document.body, initialFocus: '#email', portal: document.body },
+        })
+        await flush()
+
+        const [snapshot] = router.push.mock.calls[0][0].rememberedState._inertiaui_modal.modals
+        expect(snapshot.config).toEqual({ slideover: true, initialFocus: '#email' })
+        expect(() => structuredClone(snapshot)).not.toThrow()
+    })
+
+    it('sends reloads of the page beneath a modal URL to the base URL, without changing the URL', async () => {
+        const { engine, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+
+        // The router now shows the modal URL for the page beneath it
+        fire('clientVisit', { page: page('Users/Index', '/users/1/edit') })
+
+        const reload = { id: 'r', url: new URL('http://localhost/users/1/edit'), method: 'get', async: true, replace: false, preserveUrl: false }
+        fire('before', { visit: reload })
+
+        expect(reload.url.pathname).toBe('/users')
+        expect(reload.preserveUrl).toBe(true)
+    })
+
+    it('leaves the reloads of the page the user went to after the modals closed alone', async () => {
+        const { engine, stack, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        modal.close()
+        await flush()
+        expect(stack.modals).toEqual([])
+
+        fire('success', { page: page('Visit', '/visit') })
+
+        const reload = { id: 'r', url: new URL('http://localhost/visit'), method: 'get', async: true, replace: false, preserveUrl: false }
+        fire('before', { visit: reload })
+
+        expect(reload.url.pathname).toBe('/visit')
+        expect(reload.preserveUrl).toBe(false)
+    })
+
+    it('leaves the deferred props of a modal page that renders as the skeleton to the modal', async () => {
+        const direct = { ...modalPage('Teams/Show', '/teams/1', '/teams'), deferredProps: { default: ['projects'] } }
+        const { fire } = await boot(direct)
+        const { initialComponentFor, resolveWithSkeleton } = await import('../setup')
+        const deferred = (id: string) => ({
+            id,
+            url: new URL('http://localhost/teams/1'),
+            method: 'get',
+            async: true,
+            replace: false,
+            preserveUrl: false,
+            deferredProps: true,
+            only: ['projects'],
+        })
+
+        initialComponentFor(direct, 'Teams/Show', () => 'Skeleton')
+        expect(fire('before', { visit: deferred('a') })).toEqual([false])
+
+        // Once the router renders the page beneath, its own deferred props load
+        await resolveWithSkeleton(
+            async (name: string) => name,
+            () => 'Skeleton',
+        )('Teams/Index', page('Teams/Index', '/teams/1'))
+        expect(fire('before', { visit: deferred('b') })).toEqual([undefined])
+    })
+
+    it('opens the modal of a direct visit, then loads the page beneath it with the modal URL kept', async () => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users', { user: { id: 1 } })
+        const { stack, router, fire } = await boot(direct)
+
+        fire('navigate', { page: direct, type: 'initial' })
+        await flush()
+
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Edit'])
+        expect(router.visit).toHaveBeenCalledWith('/users', expect.objectContaining({ replace: true, preserveUrl: true }))
+
+        // The router renders the base page with the modal URL
+        const base = page('Users/Index', '/users/1/edit')
+        fire('success', { page: base })
+        router.visit.mock.calls[0][1].onSuccess(base)
+
+        expect(router.replace).toHaveBeenCalledOnce()
+        const replaced = router.replace.mock.calls[0][0]
+        expect(replaced.url).toBe('/users/1/edit')
+        expect(replaced.rememberedState._inertiaui_modal).toMatchObject({ baseUrl: '/users', modals: [{ pushed: false }] })
+    })
+
+    it('leaves a closed modal of a direct visit closed when a visit renders no page, such as an error page', async () => {
+        const direct = modalPage('Standalone', '/standalone', null)
+        const { stack, fire } = await boot(direct)
+
+        fire('navigate', { page: direct, type: 'initial' })
+        await flush()
+        stack.modals[0].close()
+        await flush()
+
+        // Inertia completes the visit, but shows the error page in a dialog and keeps the current page
+        const failed = { id: 'f', url: new URL('http://localhost/'), method: 'get', async: false, replace: true, preserveUrl: false, completed: true }
+        fire('before', { visit: failed })
+        fire('finish', { visit: failed })
+        await flush()
+
+        expect(stack.modals).toEqual([])
+    })
+
+    it('opens a modal route that is the base URL of a direct visit beneath it', async () => {
+        const direct = modalPage('Roles/Edit', '/users/1/roles/2', '/users/1')
+        const { stack, router, fire } = await boot(direct)
+
+        fire('navigate', { page: direct, type: 'initial' })
+        await flush()
+
+        // The base URL is a modal route too, with the users index as its own base
+        router.visit.mock.calls[0][1].onSuccess(modalPage('Users/Show', '/users/1/roles/2', '/users'))
+        await flush()
+
+        expect(stack.modals.map((modal) => [modal.page!.component, modal.url])).toEqual([
+            ['Users/Show', '/users/1'],
+            ['Roles/Edit', '/users/1/roles/2'],
+        ])
+        expect(router.visit).toHaveBeenLastCalledWith('/users', expect.objectContaining({ preserveUrl: true }))
+    })
+
+    it('reloads the props of a modal from its own URL and merges them', async () => {
+        const { engine, stack, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann', roles: [1] }))
+        // A partial reload only returns the props it asked for, without the modal marker
+        respondWith({ ...page('Users/Edit', '/users/1/edit', { roles: [2] }), mergeProps: ['roles'] })
+        const modal = await engine.visitModal('/users/1/edit')
+
+        await modal.reload({ only: ['roles'] })
+
+        expect(requests[1].url).toBe('/users/1/edit')
+        expect(requests[1].headers).toMatchObject({
+            'X-Inertia-Partial-Component': 'Users/Edit',
+            'X-Inertia-Partial-Data': 'roles',
+            'X-InertiaUI-Modal': modal.id,
+        })
+        expect(modal.props).toMatchObject({ user: 'Ann', roles: [1, 2] })
+        expect(stack.modals).toEqual([modal])
+    })
+
+    it('merges partial reloads that run at the same time, such as deferred groups', async () => {
+        const { engine, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
+        respondWith(page('Users/Edit', '/users/1/edit', { teams: [2] }))
+        await Promise.all([modal.reload({ only: ['roles'] }), modal.reload({ only: ['teams'] })])
+
+        expect(modal.props).toMatchObject({ user: 'Ann', roles: [1], teams: [2] })
+    })
+
+    it('keeps the URL of a modal on a reload with preserveUrl, such as loading the next page of a list', async () => {
+        const { engine, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Roles', '/users/1/roles', '/users', { roles: [1] }))
+        const modal = await engine.visitModal('/users/1/roles')
+
+        respondWith({ ...page('Users/Roles', '/users/1/roles?page=2', { roles: [2] }), mergeProps: ['roles'] })
+        await modal.reload({ only: ['roles'], data: { page: 2 }, preserveUrl: true })
+
+        expect(requests[1].url).toBe('/users/1/roles?page=2')
+        expect(modal.url).toBe('/users/1/roles')
+        expect(modal.props).toMatchObject({ roles: [1, 2] })
+
+        respondWith({ ...page('Users/Roles', '/users/1/roles?page=3', { roles: [3] }), mergeProps: ['roles'] })
+        await modal.reload({ only: ['roles'], data: { page: 3 } })
+
+        expect(modal.url).toBe('/users/1/roles?page=3')
+    })
+
+    it('opens a prefetched modal without a request, and flushes it by tag', async () => {
+        const { engine, stack, requests, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+
+        await engine.prefetch('/users/1/edit', { cacheTags: 'users' })
+        await engine.prefetch('/users/1/edit')
+        const modal = await engine.visitModal('/users/1/edit')
+
+        expect(requests).toHaveLength(1)
+        expect(stack.modals).toEqual([modal])
+
+        fire('finish', { visit: { id: 'save', async: false, completed: true, invalidateCacheTags: ['users'] } })
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await engine.visitModal('/users/1/edit')
+
+        expect(requests).toHaveLength(2)
+    })
+
+    it('opens a stale prefetched modal at once and refreshes its props', async () => {
+        const { engine, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { name: 'Old' }))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { name: 'New' }))
+
+        await engine.prefetch('/users/1/edit', { cacheFor: [0, '1m'] })
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        expect(modal.props.name).toBe('Old')
+        await flush()
+        expect(requests).toHaveLength(2)
+        expect(modal.props.name).toBe('New')
+    })
+
+    it('refuses to open modals before it is set up', async () => {
+        vi.resetModules()
+        const engine = await import('../engine')
+
+        await expect(engine.visitModal('/users/1/edit')).rejects.toThrow('not set up')
+    })
+
+    it('opens a registered local modal with its props', async () => {
+        const { engine, stack } = await boot(page('Users/Index', '/users'))
+        const unregister = stack.registerLocalModal('confirm')
+
+        const modal = await engine.visitModal('#confirm', { props: { title: 'Sure?' } })
+
+        expect(modal.name).toBe('confirm')
+        expect(modal.props).toEqual({ title: 'Sure?' })
+
+        unregister()
+        await expect(engine.visitModal('#confirm')).rejects.toThrow('has not been registered')
+    })
+
+    it('closes the given number of modals from the server, with the result for the lowest of them', async () => {
+        const { engine, stack, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Teams/Show', '/teams/1', '/users'))
+        respondWith(modalPage('Members/Create', '/teams/1/members/create', '/users'))
+        respondWith(modalPage('Roles/Create', '/roles/create', '/users'))
+
+        const first = await engine.visitModal('/teams/1')
+        const second = await engine.visitModal('/teams/1/members/create')
+        const third = await engine.visitModal('/roles/create')
+
+        fire('flash', { flash: { _inertiaui_modal_close: { levels: 2, result: { id: 3 } } } })
+
+        expect(stack.modals).toEqual([first])
+        expect(await third.closed).toEqual({ reason: 'server', result: undefined })
+        expect(await second.closed).toEqual({ reason: 'server', result: { id: 3 } })
+    })
+
+    it('opens a component as a modal without a URL, with its props, and replaces the top modal with one', async () => {
+        const { engine, stack, requests } = await boot(page('Users/Index', '/users'))
+        const Confirm = { name: 'Confirm' }
+
+        const first = await engine.visitModal(Confirm, { props: { message: 'Sure?' }, config: { maxWidth: 'sm' } })
+        const second = await engine.visitModal(Confirm, { props: { message: 'Really?' }, replace: true })
+
+        expect(requests).toEqual([])
+        expect(first.state).toBe('closed')
+        expect(await first.closed).toEqual({ reason: 'replace', result: undefined })
+        expect(stack.modals).toEqual([second])
+        expect(second.component).toBe(Confirm)
+        expect(second.page).toBeNull()
+        expect(second.props).toEqual({ message: 'Really?' })
+
+        second.resolve(true)
+        expect(await second.closed).toEqual({ reason: 'programmatic', result: true })
+    })
+
+    it('opens an instant modal at once, then shows its page in the same modal', async () => {
+        const { engine, stack, requests, respondLater } = await boot(page('Users/Index', '/users'))
+        const respond = respondLater()
+
+        const visit = engine.visitModal('/users/1/edit', { instant: true, config: { maxWidth: 'xl' } })
+        await flush()
+
+        const [loading] = stack.modals
+        expect(loading.loading).toBe(true)
+        expect(loading.page).toBeNull()
+        expect(loading.config).toEqual({ maxWidth: 'xl' })
+        expect(requests[0].headers['X-InertiaUI-Modal']).toBe(loading.id)
+        expect(requests[0].headers['X-InertiaUI-Modal-Base-Url']).toBe('/users')
+
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await visit
+
+        expect(modal).toBe(loading)
+        expect(modal.loading).toBe(false)
+        expect(modal.component).toEqual({ name: 'Users/Edit' })
+        expect(modal.props.user).toBe('Ann')
+        expect(stack.modals).toEqual([modal])
+    })
+
+    it('closes an instant modal when the response is not a modal, or fails', async () => {
+        const { engine, stack, router, respondLater } = await boot(page('Users/Index', '/users'))
+        const redirect = respondLater()
+
+        const visit = engine.visitModal('/users/1/edit', { instant: true })
+        await flush()
+        const [loading] = stack.modals
+        redirect(page('Auth/Login', '/login'))
+
+        await expect(visit).rejects.toThrow('not a modal')
+        expect(await loading.closed).toEqual({ reason: 'navigation', result: undefined })
+        expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ component: 'Auth/Login' }))
+        expect(stack.modals).toEqual([])
+
+        const fail = respondLater()
+        vi.spyOn(document, 'dispatchEvent').mockReturnValue(false)
+        const failing = engine.visitModal('/users/1/edit', { instant: true })
+        await flush()
+        const [second] = stack.modals
+        fail(page('Error', '/users/1/edit'), 500)
+
+        await expect(failing).rejects.toThrow()
+        expect(await second.closed).toEqual({ reason: 'error', result: undefined })
+        expect(stack.modals).toEqual([])
+    })
+
+    it('resolves to an instant modal the user closed while it loaded, and ignores its page', async () => {
+        const { engine, stack, respondLater } = await boot(page('Users/Index', '/users'))
+        const respond = respondLater()
+
+        const visit = engine.visitModal('/users/1/edit', { instant: true })
+        await flush()
+        stack.modals[0].close('escape')
+
+        const modal = await visit
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await flush()
+
+        expect(modal.state).toBe('closed')
+        expect(await modal.closed).toEqual({ reason: 'escape', result: undefined })
+        expect(stack.modals).toEqual([])
+    })
+
+    it('replaces the modal beneath an instant modal once the server marks its page with replace()', async () => {
+        const { engine, stack, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Wizard/One', '/wizard/1', '/users'))
+        const first = await engine.visitModal('/wizard/1')
+        const respond = respondLater()
+
+        const visit = engine.visitModal('/wizard/2', { instant: true })
+        await flush()
+
+        expect(first.isOpen).toBe(true)
+
+        respond(modalPage('Wizard/Two', '/wizard/2', '/users', {}, true))
+        const second = await visit
+
+        expect(await first.closed).toEqual({ reason: 'replace', result: undefined })
+        expect(second.isOpen).toBe(true)
+        expect(stack.modals).toEqual([second])
+    })
+
+    it('cancels a visit to another page while a guard keeps the modal open, and makes it again once an async confirm agrees', async () => {
+        const { engine, stack, router, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+        const { putConfig } = await import('../config')
+        let answer = false
+        putConfig('confirm', () => answer)
+        modal.guard(() => true)
+
+        const visit = (id: string, url: string, method = 'get') => ({
+            id,
+            url: new URL(url),
+            method,
+            async: false,
+            replace: false,
+            preserveUrl: false,
+            onSuccess: vi.fn(),
+        })
+
+        expect(fire('before', { visit: visit('a', 'http://localhost/roles') })).toEqual([false])
+        // A form submission may redirect back, and a visit to the page beneath keeps the modals
+        expect(fire('before', { visit: visit('b', 'http://localhost/users/1', 'put') })).toEqual([undefined])
+        expect(fire('before', { visit: visit('c', 'http://localhost/users?page=2') })).toEqual([undefined])
+        expect(modal.isOpen).toBe(true)
+
+        answer = true
+        expect(fire('before', { visit: visit('d', 'http://localhost/roles') })).toEqual([undefined])
+
+        let confirm: (value: boolean) => void = () => {}
+        putConfig('confirm', () => new Promise<boolean>((resolve) => (confirm = resolve)))
+        const leaving = visit('e', 'http://localhost/teams')
+
+        expect(fire('before', { visit: leaving })).toEqual([false])
+        confirm(true)
+        await flush()
+
+        expect(router.visit).toHaveBeenCalledWith(leaving.url, expect.objectContaining({ method: 'get', onSuccess: leaving.onSuccess }))
+        expect(stack.modals).toEqual([modal])
+    })
+
+    it('goes forward again when a guard keeps a navigate modal open on Back, and lets the router restore the entry when the user agrees', async () => {
+        const { engine, stack, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+        const { putConfig } = await import('../config')
+        let answer = false
+        putConfig('confirm', () => answer)
+        modal.guard(() => true)
+        const router = vi.fn()
+        window.addEventListener('popstate', router)
+        const back = (target: PageResponse) => window.dispatchEvent(new PopStateEvent('popstate', { state: { page: target } }))
+
+        back(page('Users/Index', '/users'))
+
+        expect(go).toHaveBeenCalledWith(1)
+        expect(router).not.toHaveBeenCalled()
+        expect(modal.isOpen).toBe(true)
+
+        // The popstate of going forward again, which the router must not see either
+        back(page('Users/Index', '/users/1/edit'))
+        expect(router).not.toHaveBeenCalled()
+
+        answer = true
+        const previous = page('Roles/Index', '/roles')
+        back(previous)
+        fire('navigate', { page: previous, type: 'history' })
+
+        expect(router).toHaveBeenCalledOnce()
+        expect(stack.modals).toEqual([])
+        expect(await modal.closed).toEqual({ reason: 'back', result: undefined })
+        window.removeEventListener('popstate', router)
+    })
+})
+
+describe('confirm and alert', () => {
+    const AlertDialog = { name: 'AlertDialog' }
+
+    beforeEach(() => {
+        window.history.replaceState(null, '', '/users')
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        vi.unstubAllGlobals()
+        cleanups.splice(0).forEach((cleanup) => cleanup())
+    })
+
+    async function bootWithDialog() {
+        const booted = await boot(page('Users/Index', '/users'))
+        const dialogs = await import('../dialogs')
+        const { putConfig } = await import('../config')
+
+        dialogs.registerAlertDialog(AlertDialog)
+
+        /**
+         * The alert dialog on top of the stack, once it opened.
+         */
+        const openDialog = async () => {
+            await flush()
+            const top = booted.stack.top()!
+            expect(top.component).toBe(AlertDialog)
+
+            return top
+        }
+
+        return { ...booted, ...dialogs, putConfig, openDialog }
+    }
+
+    it('opens the alert dialog as a component modal, and resolves confirm() to true only when its action resolves it', async () => {
+        const { stack, confirm, openDialog } = await bootWithDialog()
+
+        const deleting = confirm('Delete Ann?')
+        const dialog = await openDialog()
+
+        expect(dialog.props).toEqual({ title: 'Delete Ann?', actionText: 'Confirm', cancelText: 'Cancel', variant: 'default' })
+        dialog.resolve(true)
+        expect(await deleting).toBe(true)
+
+        // The cancel button closes the dialog without a result, like Escape and a click outside
+        for (const reason of ['programmatic', 'escape', 'outside'] as const) {
+            const answer = confirm({ title: 'Delete Ann?' })
+            ;(await openDialog()).close(reason)
+
+            expect(await answer).toBe(false)
+        }
+
+        await flush()
+        expect(stack.modals).toEqual([])
+    })
+
+    it('passes the options to the dialog, with the button texts of the config for the ones left out', async () => {
+        const { confirm, alert, putConfig, openDialog } = await bootWithDialog()
+        putConfig({ confirmText: 'Bevestigen', cancelText: 'Annuleren', okText: 'Begrepen' })
+
+        confirm({ title: 'Delete Ann?', description: 'Her posts go too.', variant: 'destructive' })
+        expect((await openDialog()).props).toEqual({
+            title: 'Delete Ann?',
+            description: 'Her posts go too.',
+            actionText: 'Bevestigen',
+            cancelText: 'Annuleren',
+            variant: 'destructive',
+        })
+
+        confirm({ title: 'Delete Ann?', confirmText: 'Delete', cancelText: 'Keep' })
+        expect((await openDialog()).props).toMatchObject({ actionText: 'Delete', cancelText: 'Keep' })
+
+        // An alert has the action button alone, and resolves however it closes
+        const alerting = alert('Ann was deleted.')
+        const dialog = await openDialog()
+
+        expect(dialog.props).toEqual({ title: 'Ann was deleted.', actionText: 'Begrepen', variant: 'default' })
+        dialog.close('escape')
+        expect(await alerting).toBeUndefined()
+
+        alert({ title: 'Ann was deleted.', okText: 'Close', variant: 'destructive' })
+        expect((await openDialog()).props).toMatchObject({ actionText: 'Close', variant: 'destructive' })
+    })
+
+    it('refuses to open before an adapter registers its dialog', async () => {
+        await boot(page('Users/Index', '/users'))
+        const { confirm, alert } = await import('../dialogs')
+
+        await expect(confirm('Delete Ann?')).rejects.toThrow('Inertia Modal is not set up')
+        await expect(alert('Ann was deleted.')).rejects.toThrow('Inertia Modal is not set up')
+    })
+
+    it('asks guards with the browser dialog until the alert dialog is registered, and with the alert dialog after', async () => {
+        const { engine, stack, respondWith } = await boot(page('Users/Index', '/users'))
+        const { registerAlertDialog } = await import('../dialogs')
+        const windowConfirm = vi.fn(() => false)
+        vi.stubGlobal('confirm', windowConfirm)
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+        modal.guard(() => true, 'Discard the role?')
+
+        expect(await modal.close('escape')).toBe(false)
+        expect(windowConfirm).toHaveBeenCalledWith('Discard the role?')
+
+        registerAlertDialog(AlertDialog)
+        const staying = modal.close('escape')
+        await flush()
+        const [, dialog] = stack.modals
+
+        expect(dialog.props).toMatchObject({ title: 'Discard the role?', cancelText: 'Cancel' })
+        expect(modal.isOpen).toBe(true)
+
+        dialog.close('escape')
+        expect(await staying).toBe(false)
+        expect(modal.isOpen).toBe(true)
+
+        const leaving = modal.close('close-button')
+        await flush()
+        stack.top()!.resolve(true)
+
+        expect(await leaving).toBe(true)
+        expect(await modal.closed).toEqual({ reason: 'close-button', result: undefined })
+        expect(windowConfirm).toHaveBeenCalledOnce()
+    })
+
+    it('keeps a guarded navigate modal open on Back while the alert dialog asks, goes forward when the user cancels, and back once they confirm', async () => {
+        const { engine, stack, respondWith, openDialog } = await bootWithDialog()
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+        modal.guard(() => true)
+        const router = vi.fn()
+        window.addEventListener('popstate', router)
+        const back = (target: PageResponse) => window.dispatchEvent(new PopStateEvent('popstate', { state: { page: target } }))
+
+        back(page('Users/Index', '/users'))
+        const staying = await openDialog()
+
+        // The router doesn't see Back while the dialog asks
+        expect(staying.props).toMatchObject({ title: 'You have unsaved changes. Do you want to discard them?' })
+        expect(router).not.toHaveBeenCalled()
+        expect(go).not.toHaveBeenCalled()
+
+        staying.close('escape')
+        await flush()
+
+        expect(go).toHaveBeenCalledWith(1)
+        expect(modal.isOpen).toBe(true)
+
+        // The popstate of going forward again
+        back(page('Users/Index', '/users/1/edit'))
+        expect(router).not.toHaveBeenCalled()
+
+        back(page('Roles/Index', '/roles'))
+        ;(await openDialog()).resolve(true)
+        await flush()
+
+        // The router gets the popstate again, and restores the entry
+        expect(router).toHaveBeenCalledOnce()
+        expect(router.mock.calls[0][0].state.page).toMatchObject({ component: 'Roles/Index' })
+        expect(go).toHaveBeenCalledOnce()
+        window.removeEventListener('popstate', router)
+    })
+
+    it('cancels a visit to another page while the alert dialog asks, and makes it again once the user confirms', async () => {
+        const { engine, router, fire, respondWith, openDialog } = await bootWithDialog()
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+        modal.guard(() => true, 'Discard the role?')
+        const visit = (id: string) => ({ id, url: new URL('http://localhost/roles'), method: 'get', async: false, replace: false, preserveUrl: false })
+
+        expect(fire('before', { visit: visit('a') })).toEqual([false])
+        ;(await openDialog()).close()
+        await flush()
+
+        expect(router.visit).not.toHaveBeenCalled()
+
+        expect(fire('before', { visit: visit('b') })).toEqual([false])
+        ;(await openDialog()).resolve(true)
+        await flush()
+
+        expect(router.visit).toHaveBeenCalledOnce()
+        expect(router.visit).toHaveBeenCalledWith(new URL('http://localhost/roles'), expect.objectContaining({ method: 'get' }))
+        expect(modal.isOpen).toBe(true)
+    })
+})

@@ -1,11 +1,9 @@
 import './bootstrap'
 import '../css/app.css'
 import { createInertiaApp } from '@inertiajs/react'
-import { putConfig, ModalStackProvider, initFromPageProps, setPageLayout } from '@inertiaui/modal-react'
+import { ModalRoot, putConfig } from '@inertiaui/modal-react'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createRoot } from 'react-dom/client'
-
-import ModalLayout from './ModalLayout'
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel'
 
@@ -16,16 +14,12 @@ if (import.meta.env.VITE_USE_NATIVE_DIALOG !== undefined) {
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
-    resolve: (name) => resolvePageComponent(`./Pages/${name}.jsx`, import.meta.glob('./Pages/**/*.jsx')).then(setPageLayout(ModalLayout)),
+    resolve: (name) => resolvePageComponent(`./Pages/${name}.jsx`, import.meta.glob('./Pages/**/*.jsx')),
     setup({ el, App, props }) {
-        const root = createRoot(el)
-
-        initFromPageProps(props)
-
-        root.render(
-            <ModalStackProvider>
+        createRoot(el).render(
+            <ModalRoot>
                 <App {...props} />
-            </ModalStackProvider>,
+            </ModalRoot>,
         )
     },
     progress: {
@@ -40,8 +34,7 @@ if (window.location.pathname === '/props-from-config') {
             closeButton: false,
             closeExplicitly: true,
             maxWidth: '2xl',
-            paddingClasses: 'p-8',
-            panelClasses: 'min-h-screen bg-red-100',
+            partClasses: { panel: 'min-h-screen bg-red-100 p-8' },
             position: 'left',
         },
     })

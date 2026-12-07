@@ -7,8 +7,7 @@ import { Modal } from '@inertiaui/modal-vue'
         :close-button="false"
         :close-explicitly="true"
         max-width="2xl"
-        padding-classes="p-8"
-        panel-classes="bg-red-100 min-h-screen"
+        :part-classes="{ panel: 'min-h-screen bg-red-100 p-8' }"
         position="left"
         :slideover="true"
     >

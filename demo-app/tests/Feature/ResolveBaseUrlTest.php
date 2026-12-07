@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use Database\Factories\UserFactory;
 use Illuminate\Http\Request;
-use Inertia\Testing\AssertableInertia;
+use Illuminate\Support\Facades\URL;
 use InertiaUI\Modal\Modal;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -17,220 +17,146 @@ class ResolveBaseUrlTest extends TestCase
     {
         parent::setUp();
 
+        URL::forceRootUrl('http://localhost');
+
         $this->modal = new Modal('TestComponent');
     }
 
-    #[Test]
-    public function it_prioritizes_header_over_referer_and_configured_base_url()
+    protected function inertiaRequest(string $uri = '/users/1/edit'): Request
     {
-        $this->modal->baseUrl('https://example.com/configured');
+        $request = Request::create('http://localhost'.$uri);
 
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set(Modal::HEADER_BASE_URL, 'https://example.com/from-header');
-        $request->headers->set('referer', 'https://example.com/from-referer');
+        $request->headers->set('X-Inertia', 'true');
 
-        $this->assertEquals('https://example.com/from-header', $this->modal->resolveBaseUrl($request));
+        return $request;
     }
 
     #[Test]
-    public function it_skips_header_when_it_matches_current_path()
+    public function it_prefers_the_header_over_every_other_source()
     {
-        $this->modal->baseUrl('https://example.com/users');
+        $this->modal->baseUrl('/configured');
 
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set(Modal::HEADER_BASE_URL, 'https://example.com/users/1/edit');
-        $request->headers->set('referer', 'https://example.com/dashboard');
+        $request = $this->inertiaRequest();
 
-        $this->assertEquals('https://example.com/dashboard', $this->modal->resolveBaseUrl($request));
+        $request->headers->set(Modal::HEADER_BASE_URL, 'http://localhost/from-header?filter[name]=a b&page=2#top');
+        $request->headers->set('referer', 'http://localhost/from-referer');
+
+        $this->assertSame('/from-header?filter[name]=a b&page=2', $this->modal->resolveBaseUrl($request));
     }
 
     #[Test]
-    public function it_skips_configured_base_url_when_it_matches_current_path()
+    public function it_uses_the_referer_of_inertia_requests()
     {
-        $this->modal->baseUrl('https://example.com/users/1/edit');
+        $this->modal->baseUrl('/configured');
 
-        $request = Request::create('/users/1/edit', 'GET');
+        $request = $this->inertiaRequest();
+
+        $request->headers->set('referer', 'http://localhost/dashboard');
+
+        $this->assertSame('/dashboard', $this->modal->resolveBaseUrl($request));
+    }
+
+    #[Test]
+    public function it_ignores_the_referer_of_direct_visits()
+    {
+        $this->modal->baseUrl('/configured');
+
+        $request = Request::create('http://localhost/users/1/edit');
+
+        $request->headers->set('referer', 'http://localhost/dashboard');
+
+        $this->assertSame('/configured', $this->modal->resolveBaseUrl($request));
+    }
+
+    public static function crossOriginUrls(): array
+    {
+        return [
+            'a header on another host' => [Modal::HEADER_BASE_URL, 'https://evil.test/phish'],
+            'a referer without a scheme on another host' => ['referer', '//evil.test/phish'],
+            'a referer on another port' => ['referer', 'http://localhost:8080/dashboard'],
+            'a backslash after the first slash' => [Modal::HEADER_BASE_URL, '/\\evil.test/phish'],
+            'backslashes instead of slashes' => [Modal::HEADER_BASE_URL, 'http:\\\\evil.test\\phish'],
+            'a backslash between two slashes' => [Modal::HEADER_BASE_URL, '/\\/evil.test'],
+            'a header with an empty host' => [Modal::HEADER_BASE_URL, '///evil.test/phish'],
+            'a referer with an empty host' => ['referer', '///evil.test/phish'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('crossOriginUrls')]
+    public function it_ignores_urls_from_the_browser_on_another_origin(string $header, string $url)
+    {
+        $this->modal->baseUrl('/configured');
+
+        $request = $this->inertiaRequest();
+
+        $request->headers->set($header, $url);
+
+        $this->assertSame('/configured', $this->modal->resolveBaseUrl($request));
+    }
+
+    #[Test]
+    public function it_treats_the_default_port_as_the_same_origin()
+    {
+        $request = $this->inertiaRequest();
+
+        $request->headers->set(Modal::HEADER_BASE_URL, '//localhost:80/dashboard');
+
+        $this->assertSame('/dashboard', $this->modal->resolveBaseUrl($request));
+    }
+
+    #[Test]
+    public function it_compares_hosts_without_regard_to_case()
+    {
+        $request = $this->inertiaRequest();
+
+        $request->headers->set(Modal::HEADER_BASE_URL, '//LocalHost/dashboard');
+
+        $this->assertSame('/dashboard', $this->modal->resolveBaseUrl($request));
+    }
+
+    #[Test]
+    public function it_skips_urls_that_point_to_the_modal_itself()
+    {
+        $this->modal->baseUrl('/users');
+
+        $request = $this->inertiaRequest('/users/1/edit/');
+
+        $request->headers->set(Modal::HEADER_BASE_URL, 'http://localhost/users/1/edit');
+        $request->headers->set('referer', '/users/1/edit?tab=roles#section');
+
+        $this->assertSame('/users', $this->modal->resolveBaseUrl($request));
+    }
+
+    #[Test]
+    public function it_decodes_paths_when_comparing_them()
+    {
+        $request = $this->inertiaRequest('/users/John%20Doe/edit');
+
+        $request->headers->set('referer', 'http://localhost/users/John%20Doe/edit');
 
         $this->assertNull($this->modal->resolveBaseUrl($request));
     }
 
     #[Test]
-    public function it_falls_back_to_configured_base_url_when_header_and_referer_match_current_path()
+    public function it_returns_null_without_any_source()
+    {
+        $this->assertNull($this->modal->resolveBaseUrl($this->inertiaRequest()));
+    }
+
+    #[Test]
+    public function it_keeps_a_configured_base_url_on_another_origin()
     {
         $this->modal->baseUrl('https://example.com/users');
 
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set(Modal::HEADER_BASE_URL, 'https://example.com/users/1/edit');
-        $request->headers->set('referer', 'https://example.com/users/1/edit');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
+        $this->assertSame('https://example.com/users', $this->modal->resolveBaseUrl($this->inertiaRequest()));
     }
 
     #[Test]
-    public function it_uses_referer_when_path_differs_from_current_request()
+    public function it_turns_a_named_route_into_a_path()
     {
-        $this->modal->baseUrl('https://example.com/configured');
+        $this->modal->baseRoute('users.show', ['user' => 5]);
 
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set('referer', 'https://example.com/dashboard');
-
-        $this->assertEquals('https://example.com/dashboard', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_uses_configured_base_url_when_no_headers()
-    {
-        $this->modal->baseUrl('https://example.com/base');
-
-        $request = Request::create('/users/1/edit', 'GET');
-
-        $this->assertEquals('https://example.com/base', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_returns_null_when_no_base_url_sources_available()
-    {
-        $request = Request::create('/users/1/edit', 'GET');
-
-        $this->assertNull($this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_ignores_referer_when_path_matches_current_request()
-    {
-        $this->modal->baseUrl('https://example.com/users');
-
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set('referer', 'https://example.com/users/1/edit');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_ignores_referer_query_strings_when_comparing_paths()
-    {
-        $this->modal->baseUrl('https://example.com/users');
-
-        $request = Request::create('/users/1/edit?navigate=1', 'GET');
-        $request->headers->set('referer', 'https://example.com/users/1/edit?foo=bar');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_returns_null_when_referer_matches_and_no_configured_base_url()
-    {
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set('referer', 'https://example.com/users/1/edit');
-
-        $this->assertNull($this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_uses_referer_when_it_is_a_parent_or_different_path()
-    {
-        $this->modal->baseUrl('https://example.com/configured');
-
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set('referer', 'https://example.com/users');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_normalizes_trailing_slashes_when_comparing_paths()
-    {
-        $this->modal->baseUrl('https://example.com/users');
-
-        $request = Request::create('/users/1/edit/', 'GET');
-        $request->headers->set('referer', 'https://example.com/users/1/edit');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_handles_root_path()
-    {
-        $this->modal->baseUrl('https://example.com/dashboard');
-
-        $request = Request::create('/', 'GET');
-        $request->headers->set('referer', 'https://example.com/');
-
-        $this->assertEquals('https://example.com/dashboard', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_compares_paths_case_sensitively()
-    {
-        $this->modal->baseUrl('https://example.com/configured');
-
-        $request = Request::create('/Users/1/Edit', 'GET');
-        $request->headers->set('referer', 'https://example.com/users/1/edit');
-
-        $this->assertEquals('https://example.com/users/1/edit', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_handles_referer_without_scheme()
-    {
-        $this->modal->baseUrl('https://example.com/users');
-
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set('referer', '/users/1/edit');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_ignores_port_and_fragment_when_comparing_paths()
-    {
-        $this->modal->baseUrl('https://example.com/users');
-
-        $request = Request::create('/users/1/edit', 'GET');
-        $request->headers->set('referer', 'https://example.com:8080/users/1/edit#section');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_decodes_url_encoded_paths_when_comparing()
-    {
-        $this->modal->baseUrl('https://example.com/users');
-
-        $request = Request::create('/users/John Doe/edit', 'GET');
-        $request->headers->set('referer', 'https://example.com/users/John%20Doe/edit');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_handles_special_characters_in_path()
-    {
-        $this->modal->baseUrl('https://example.com/users');
-
-        $request = Request::create('/users/test+plus/edit', 'GET');
-        $request->headers->set('referer', 'https://example.com/users/test+plus/edit');
-
-        $this->assertEquals('https://example.com/users', $this->modal->resolveBaseUrl($request));
-    }
-
-    #[Test]
-    public function it_prevents_infinite_loop_when_referer_matches_modal_route()
-    {
-        $user = UserFactory::new()->create();
-        $modalUrl = route('users.edit', $user);
-
-        // Direct URL visit (no X-InertiaUI-Modal header) triggers dual-request
-        // The referer matches the modal URL, so it should fall back to the configured base URL
-        $this->getJson($modalUrl, [
-            'referer' => $modalUrl,
-        ])
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $assert) => $assert
-                ->component('Users')
-                ->has('users')
-                ->where('_inertiaui_modal.component', 'EditUser')
-                ->where('_inertiaui_modal.baseUrl', '/users')
-            );
+        $this->assertSame('/users/5', $this->modal->resolveBaseUrl($this->inertiaRequest()));
     }
 }

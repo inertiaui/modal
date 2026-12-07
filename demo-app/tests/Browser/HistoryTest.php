@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Str;
 
-it('can open a modal and state it in the history', function () {
+it('gives a navigate modal an entry in the browser history', function () {
     $user = firstUser();
 
     $page = visit('/users?navigate=1')
@@ -20,6 +20,30 @@ it('can open a modal and state it in the history', function () {
         ->assertPresent(waitForModalSelector())
         ->assertSeeIn('.im-modal-content', 'Edit User')
         ->assertPathIs('/users/'.$user->id.'/edit')
+        ->assertNoJavaScriptErrors();
+});
+
+it('stays on a page visited before the browser stepped back over a closed modal', function () {
+    $user = firstUser();
+
+    $page = visit('/users?navigate=1')
+        ->waitForText($user->name)
+        ->click("[data-testid='edit-user-{$user->id}']")
+        ->assertPresent(waitForModalSelector())
+        ->assertPathIs('/users/'.$user->id.'/edit');
+
+    // A busy browser may take the step back only after the next visit pushed its page
+    $page->script('(history.go = ((go) => (delta) => setTimeout(() => go(delta), 1000))(history.go.bind(history)), true)');
+
+    clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)
+        ->click("[data-testid='nav-visit']")
+        ->waitForText('Visit Page')
+        ->wait(1.5)
+        ->assertPathIs('/visit')
+        ->assertSee('Visit Page')
+        ->assertNotPresent(modalSelector())
         ->assertNoJavaScriptErrors();
 });
 

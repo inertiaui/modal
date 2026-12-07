@@ -1,6 +1,6 @@
 <?php
 
-it('prefetches on mount and fires callbacks', function () {
+it('prefetches on mount, firing its callbacks', function () {
     // Visit the page - prefetch="mount" link should trigger prefetching immediately
     $page = visit('/prefetch')
         ->waitForText('Prefetch Test')
@@ -13,7 +13,7 @@ it('prefetches on mount and fires callbacks', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('prefetches on hover and fires callbacks', function () {
+it('prefetches on hover, firing its callbacks', function () {
     $page = visit('/prefetch')
         ->waitForText('Prefetch Test');
 

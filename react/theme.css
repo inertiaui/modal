@@ -1,0 +1,280 @@
+/**
+ * Semantic Modal tokens. Import after Tailwind and override in :root, .dark,
+ * or a local wrapper. The defaults match the Dialog and Sheet of the Laravel
+ * starter kits. Dark defaults follow the application's Tailwind dark variant:
+ * the media query by default, or a configured selector such as
+ * &:where(.dark, .dark *) or the &:is(.dark *) of the Laravel starter kits.
+ */
+
+/*
+ * Scan the built components, which also hold the default classes of the shared
+ * config, so applications need no @source line for the package.
+ */
+@source './dist/**/*.js';
+
+@theme {
+    --color-iui-modal-backdrop: rgb(0 0 0 / 0.8);
+    --color-iui-modal-surface: #ffffff;
+    --color-iui-modal-foreground: var(--color-neutral-950);
+    --color-iui-modal-muted-foreground: var(--color-neutral-500);
+    --color-iui-modal-border: var(--color-neutral-200);
+    --color-iui-modal-close: color-mix(in oklab, var(--color-iui-modal-foreground) 70%, transparent);
+    --color-iui-modal-close-hover: var(--color-iui-modal-foreground);
+    --color-iui-modal-ring: var(--color-blue-500);
+    --color-iui-modal-ring-offset: var(--color-iui-modal-surface);
+    --color-iui-modal-destructive: var(--color-red-600);
+
+    --radius-iui-modal: 0.625rem;
+
+    --spacing-iui-modal-padding: 1.5rem;
+    --spacing-iui-modal-slideover-padding: 1rem;
+
+    --container-iui-modal-sm: 24rem;
+    --container-iui-modal-md: 28rem;
+    --container-iui-modal-lg: 32rem;
+    --container-iui-modal-xl: 36rem;
+    --container-iui-modal-2xl: 42rem;
+    --container-iui-modal-3xl: 48rem;
+    --container-iui-modal-4xl: 56rem;
+    --container-iui-modal-5xl: 64rem;
+    --container-iui-modal-6xl: 72rem;
+    --container-iui-modal-7xl: 80rem;
+    --container-iui-modal-full: 100%;
+}
+
+/* Keep the Tailwind shadow utility bound to a locally scoped runtime value. */
+@theme reference inline {
+    --shadow-iui-modal: var(--shadow-iui-modal);
+}
+
+@layer base {
+    :root,
+    :host {
+        --shadow-iui-modal: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+        /* How modals look while another modal is open above them, per stack style */
+        --iui-modal-stack-scale: 0.05;
+        --iui-modal-stack-peek: 1rem;
+        --iui-modal-stack-shade: 0.08;
+        --iui-modal-stack-dim: 0.5;
+        --iui-modal-stack-blur: 4px;
+        --iui-modal-stack-duration: 400ms;
+        --iui-modal-stack-easing: cubic-bezier(0.32, 0.72, 0, 1);
+
+        /* How long modals, slideovers, and the backdrop take to move in and out, and their easing */
+        --iui-modal-duration: 200ms;
+        --iui-modal-easing: ease;
+        --iui-modal-slideover-duration-in: 300ms;
+        --iui-modal-slideover-duration-out: 200ms;
+        --iui-modal-slideover-easing: cubic-bezier(0.32, 0.72, 0, 1);
+        --iui-modal-backdrop-duration: 150ms;
+
+        /* The tallest a slideover at the top or bottom gets before its body scrolls */
+        --iui-modal-slideover-max-height: 80vh;
+
+        /* The tallest a bottom sheet gets before its body scrolls */
+        --iui-modal-sheet-max-height: 85dvh;
+    }
+
+    /*
+     * The dark variant applies to the children of the root, a .dark wrapper, or a
+     * shadow host, and the tokens go on that parent. So they also switch under a
+     * selector that needs a .dark ancestor, such as the &:is(.dark *) variant of
+     * the Laravel starter kits, which never matches the root itself. The close
+     * and ring offset colors derive from the foreground and surface, and are
+     * declared again so they follow a .dark wrapper below the root.
+     */
+    * {
+        @variant dark {
+            :where(:root:has(> &), .dark:has(> &)),
+            :host:has(> &) {
+                --color-iui-modal-surface: var(--color-neutral-950);
+                --color-iui-modal-foreground: var(--color-neutral-50);
+                --color-iui-modal-muted-foreground: var(--color-neutral-400);
+                --color-iui-modal-border: var(--color-neutral-800);
+                --color-iui-modal-close: color-mix(in oklab, var(--color-iui-modal-foreground) 70%, transparent);
+                --color-iui-modal-close-hover: var(--color-iui-modal-foreground);
+                --color-iui-modal-ring: var(--color-blue-400);
+                --color-iui-modal-ring-offset: var(--color-iui-modal-surface);
+                --color-iui-modal-destructive: var(--color-red-900);
+            }
+        }
+    }
+}
+
+/*
+ * Stacked modals. The panel of each modal has data-stack, the stack style of
+ * the modal. While other modals are open above it, the panel also has
+ * data-stack-depth, how many. The dialog measures the panels and sets
+ * --iui-modal-stack-depth and --iui-modal-stack-offset on each one, how much
+ * further than its peek a cascading or dimmed panel moves so its edge clears the panels
+ * in front of it on the same side.
+ */
+@layer components {
+    .im-modal-content,
+    .im-slideover-content {
+        transition-property: translate, scale, filter, opacity, border-radius;
+        transition-duration: var(--iui-modal-stack-duration);
+        transition-timing-function: var(--iui-modal-stack-easing);
+    }
+
+    /* A slideover or sheet beneath moves and rounds its corners in step with the one that slides in above it, and back as that one slides out */
+    .im-slideover-content,
+    .im-modal-content[data-sheet] {
+        transition-duration: var(--iui-modal-slideover-duration-out);
+        transition-timing-function: var(--iui-modal-slideover-easing);
+    }
+
+    :is(.im-slideover-content, .im-modal-content[data-sheet])[data-stack-depth] {
+        transition-duration: var(--iui-modal-slideover-duration-in);
+    }
+
+    /* A cascading panel scales toward its free edge: the top of a modal, the bottom of one at the top, and the inner edge of a slideover */
+    .im-modal-content {
+        transform-origin: top;
+    }
+
+    .im-modal-content[data-position='top'] {
+        transform-origin: bottom;
+    }
+
+    .im-slideover-content {
+        transform-origin: left;
+    }
+
+    .im-slideover-content[data-position='left'] {
+        transform-origin: right;
+    }
+
+    .im-slideover-content[data-position='top'] {
+        transform-origin: bottom;
+    }
+
+    .im-slideover-content[data-position='bottom'] {
+        transform-origin: top;
+    }
+
+    :is(.im-modal-content, .im-slideover-content)[data-stack='cascade'][data-stack-depth] {
+        scale: calc(1 - var(--iui-modal-stack-scale) * var(--iui-modal-stack-depth));
+        filter: brightness(calc(1 - var(--iui-modal-stack-shade) * var(--iui-modal-stack-depth)));
+        /* Panels three or more levels deep fade out */
+        opacity: clamp(0, 3 - var(--iui-modal-stack-depth), 1);
+    }
+
+    .im-modal-content:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
+        translate: 0 calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)));
+    }
+
+    .im-modal-content[data-position='top']:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
+        translate: 0 calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth));
+    }
+
+    .im-slideover-content:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
+        translate: calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth))) 0;
+        /* Rounded once a full level deep, and flatter as a swipe of the one above brings it back */
+        border-radius: calc(var(--radius-iui-modal) * min(1, var(--iui-modal-stack-depth)));
+    }
+
+    .im-slideover-content[data-position='left']:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
+        translate: calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)) 0;
+    }
+
+    .im-slideover-content[data-position='top']:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
+        translate: 0 calc(var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth));
+    }
+
+    .im-slideover-content[data-position='bottom']:is([data-stack='cascade'], [data-stack='dim'])[data-stack-depth] {
+        translate: 0 calc(-1 * (var(--iui-modal-stack-offset) + var(--iui-modal-stack-peek) * var(--iui-modal-stack-depth)));
+    }
+
+    /* A dimmed panel moves back like a cascading one, without shrinking, so it shows behind the panel in front */
+    :is(.im-modal-content, .im-slideover-content)[data-stack='dim'][data-stack-depth] {
+        filter: brightness(calc(1 - var(--iui-modal-stack-dim)));
+    }
+
+    :is(.im-modal-content, .im-slideover-content)[data-stack='hide'][data-stack-depth] {
+        opacity: 0;
+    }
+
+    :is(.im-modal-content, .im-slideover-content)[data-stack='blur'][data-stack-depth] {
+        filter: blur(var(--iui-modal-stack-blur));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .im-modal-content,
+        .im-slideover-content {
+            transition: none;
+        }
+    }
+
+    /*
+     * A short pulse when Escape, a click outside, or a swipe didn't close the
+     * modal. It animates transform, which adds to the translate and scale of
+     * the stack styles. A modal grows around its center, and a slideover or
+     * sheet only away from the edge it's anchored to. The pulse keeps the
+     * transform origin of the cascade and moves the panel instead, as a panel
+     * that a guard's dialog covered is still scaled down when it starts to
+     * pulse, and a new origin would make it jump.
+     */
+    @media (prefers-reduced-motion: no-preference) {
+        .im-modal-content[data-close-prevented] {
+            animation: iui-modal-close-prevented 300ms ease-in-out;
+        }
+
+        .im-modal-content[data-position='top'][data-close-prevented] {
+            animation-name: iui-modal-close-prevented-top;
+        }
+
+        .im-slideover-content[data-close-prevented] {
+            animation: iui-modal-close-prevented-slideover 300ms ease-in-out;
+        }
+
+        .im-slideover-content[data-position='left'][data-close-prevented] {
+            animation-name: iui-modal-close-prevented-slideover-left;
+        }
+
+        .im-slideover-content[data-position='top'][data-close-prevented] {
+            animation-name: iui-modal-close-prevented-slideover-top;
+        }
+
+        :is(.im-slideover-content, .im-modal-content[data-sheet])[data-position='bottom'][data-close-prevented] {
+            animation-name: iui-modal-close-prevented-slideover-bottom;
+        }
+    }
+}
+
+@keyframes iui-modal-close-prevented {
+    50% {
+        transform: translateY(-1%) scale(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-top {
+    50% {
+        transform: translateY(1%) scale(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-slideover {
+    50% {
+        transform: translateX(-2%) scaleX(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-slideover-left {
+    50% {
+        transform: translateX(2%) scaleX(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-slideover-top {
+    50% {
+        transform: translateY(2%) scaleY(1.02);
+    }
+}
+
+@keyframes iui-modal-close-prevented-slideover-bottom {
+    50% {
+        transform: translateY(-2%) scaleY(1.02);
+    }
+}

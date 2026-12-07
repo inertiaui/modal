@@ -1,126 +1,170 @@
-import type { RequestPayload } from '@inertiajs/core'
-import { useCallback, useState, useEffect, useMemo, useRef, ReactNode, ElementType, MouseEvent } from 'react'
+import { shouldIntercept } from '@inertiajs/core'
+import { isStandardDomEvent } from '@inertiaui/vanilla'
+import { createElement, useEffect, useRef, useState, useSyncExternalStore, type ElementType, type MouseEvent, type ReactNode } from 'react'
 
-import { getConfig } from './config'
-import { only, rejectNullValues, isStandardDomEvent } from './helpers'
-import { useModalStack, modalPropNames, prefetch as prefetchModal } from './ModalRoot'
-import type { Modal, PrefetchOption, HttpMethod } from './types'
+import {
+    confirm,
+    getConfig,
+    prefetch as prefetchModal,
+    rejectNullValues,
+    stack,
+    visitModal,
+    type BeforeCloseCallback,
+    type ClosePreventedEvent,
+    type ConfirmOptions,
+    type HttpMethod,
+    type Modal,
+    type ModalCloseEvent,
+    type ModalEventListener,
+    type ModalProps,
+    type ModalRole,
+    type PrefetchOption,
+    type PrefetchOptions,
+    type ProgressOption,
+    type QueryStringArrayFormat,
+} from '../../common'
 
-interface ModalLinkProps {
+const configProps = [
+    'slideover',
+    'closeButton',
+    'closeExplicitly',
+    'closeOnClickOutside',
+    'closeOnEscape',
+    'initialFocus',
+    'finalFocus',
+    'blocking',
+    'maxWidth',
+    'position',
+    'portal',
+    'partClasses',
+    'stack',
+    'role',
+    'scroll',
+    'fullscreen',
+    'fullscreenBelow',
+    'swipeToClose',
+    'sheetBelow',
+] as const satisfies ReadonlyArray<keyof ModalProps>
+
+/**
+ * Whether the role is one of a dialog. Any other role, such as menuitem, belongs to the link itself.
+ */
+const isDialogRole = (role: unknown): role is ModalRole => role === 'dialog' || role === 'alertdialog'
+
+export interface ModalLinkProps<T = unknown> extends Omit<ModalProps, 'role'> {
+    /** The role of the modal's dialog, or any other role for the link itself. */
+    role?: ModalRole | (string & {}) | null
     href: string
     method?: HttpMethod
-    data?: RequestPayload
-    as?: ElementType
+    data?: PrefetchOptions['data']
     headers?: Record<string, string>
-    queryStringArrayFormat?: 'brackets' | 'indices'
-    onAfterLeave?: () => void
-    onBlur?: () => void
-    onClose?: () => void
-    onError?: (error: unknown) => void
-    onFocus?: () => void
+    queryStringArrayFormat?: QueryStringArrayFormat
+    /** The element or component to render, an anchor by default. */
+    as?: ElementType
+    /** Show the modal's URL in the address bar and give it a history entry. */
+    navigate?: boolean
+    /** Replace the modal on top of the stack instead of stacking on it. */
+    replace?: boolean
+    /** Open the modal at once, with a loading panel, and show the page once the server responds. */
+    instant?: boolean
+    progress?: ProgressOption
+    beforeClose?: BeforeCloseCallback
+    /** Ask with confirm() first, as a title or the options, and leave the modal closed when the user cancels. */
+    confirm?: string | ConfirmOptions
+    prefetch?: PrefetchOption
+    cacheFor?: PrefetchOptions['cacheFor']
+    cacheTags?: PrefetchOptions['cacheTags']
     onStart?: () => void
     onSuccess?: () => void
+    onError?: (error: unknown) => void
+    /** The modal closed. Pass the type of its result to the link, such as <ModalLink<Role> onClose={({ result }) => ...}>. */
+    onClose?: (event: ModalCloseEvent<T>) => void
+    /** The modal finished its enter transition. */
+    onAfterEnter?: () => void
+    onAfterLeave?: () => void
+    /** The modal is on top of the stack again. */
+    onFocus?: () => void
+    /** A modal opened on top of this one. */
+    onBlur?: () => void
+    /** Escape or a click outside didn't close the modal. */
+    onClosePrevented?: (event: ClosePreventedEvent) => void
     onPrefetching?: () => void
     onPrefetched?: () => void
-    navigate?: boolean
-    // Prefetch options (#146)
-    prefetch?: PrefetchOption
-    cacheFor?: number
-    children: ReactNode | ((props: { loading: boolean }) => ReactNode)
-    [key: string]: unknown
+    children?: ReactNode | ((props: { loading: boolean }) => ReactNode)
+    /** Listeners for events the modal emits, such as onUserUpdated, and attributes of the element. */
+    [prop: string]: unknown
 }
 
-const ModalLink = ({
+function prefetchModes(prefetch: PrefetchOption): Array<'hover' | 'click' | 'mount'> {
+    if (prefetch === true) {
+        return ['hover']
+    }
+
+    return prefetch === false ? [] : Array.isArray(prefetch) ? prefetch : [prefetch]
+}
+
+/**
+ * A link that opens its URL, or a local modal with #name, in a modal. Clicks
+ * with a modifier key or the middle button open the URL in a new tab.
+ */
+export default function ModalLink<T = unknown>({
     href,
     method = 'get',
-    data = {} as RequestPayload,
-    as: Component = 'a',
+    data = {},
     headers = {},
-    queryStringArrayFormat = 'brackets' as const,
-    onAfterLeave,
-    onBlur,
-    onClose,
-    onError,
-    onFocus,
+    queryStringArrayFormat = 'brackets',
+    as = 'a',
+    navigate,
+    replace,
+    instant = false,
+    progress,
+    beforeClose,
+    confirm: confirmation,
+    prefetch = false,
+    cacheFor,
+    cacheTags,
     onStart,
     onSuccess,
+    onError,
+    onClose,
+    onAfterEnter,
+    onAfterLeave,
+    onFocus,
+    onBlur,
     onPrefetching,
     onPrefetched,
-    navigate,
-    prefetch = false,
-    cacheFor = 30000,
     children,
-    ...props
-}: ModalLinkProps) => {
+    ...rest
+}: ModalLinkProps<T>) {
     const [loading, setLoading] = useState(false)
-    const [modalContext, setModalContext] = useState<Modal | null>(null)
-    const { stack, visit } = useModalStack()
+    const [modal, setModal] = useState<Modal | null>(null)
     const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const modes = prefetchModes(prefetch)
 
-    const shouldNavigate = useMemo(() => {
-        return navigate ?? (getConfig('navigate') as boolean)
-    }, [navigate])
+    const config: Record<string, unknown> = {}
+    const listeners: Record<string, ModalEventListener> = {}
+    const attributes: Record<string, unknown> = {}
 
-    // Prefetch logic (#146)
-    const prefetchModes = useMemo(() => {
-        if (prefetch === true) {
-            return ['hover']
+    Object.entries(rest).forEach(([key, value]) => {
+        if ((configProps as readonly string[]).includes(key) && (key !== 'role' || isDialogRole(value))) {
+            config[key] = value
+        } else if (/^on[A-Z]/.test(key) && typeof value === 'function' && !isStandardDomEvent(key)) {
+            listeners[key.substring(2)] = value as ModalEventListener
+        } else {
+            attributes[key] = value
         }
-        if (prefetch === false) {
-            return []
-        }
-        if (Array.isArray(prefetch)) {
-            return prefetch
-        }
-        return [prefetch]
-    }, [prefetch])
+    })
 
-    const doPrefetch = useCallback(() => {
-        prefetchModal(href, {
-            method,
-            data,
-            headers,
-            queryStringArrayFormat,
-            cacheFor,
-            onPrefetching: onPrefetching ?? undefined,
-            onPrefetched: onPrefetched ?? undefined,
-        })
-    }, [href, method, data, headers, queryStringArrayFormat, cacheFor, onPrefetching, onPrefetched])
+    const latest = useRef({ onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, listeners })
+    latest.current = { onClose, onAfterEnter, onAfterLeave, onFocus, onBlur, listeners }
 
-    const handleMouseEnter = useCallback(() => {
-        if (!prefetchModes.includes('hover')) return
+    const doPrefetch = () => prefetchModal(href, { method, data, headers, queryStringArrayFormat, cacheFor, cacheTags, onPrefetching, onPrefetched })
 
-        hoverTimeout.current = setTimeout(() => {
-            doPrefetch()
-        }, 75) // Small delay to avoid prefetching on accidental hovers
-    }, [prefetchModes, doPrefetch])
-
-    const handleMouseLeave = useCallback(() => {
-        if (hoverTimeout.current) {
-            clearTimeout(hoverTimeout.current)
-            hoverTimeout.current = null
-        }
-    }, [])
-
-    const handleMouseDown = useCallback(
-        (event: MouseEvent) => {
-            if (!prefetchModes.includes('click')) return
-            if (event.button !== 0) return // Only left click
-
-            doPrefetch()
-        },
-        [prefetchModes, doPrefetch],
-    )
-
-    // Prefetch on mount
     useEffect(() => {
-        if (prefetchModes.includes('mount')) {
+        if (modes.includes('mount')) {
             doPrefetch()
         }
-    }, [])
 
-    // Cleanup hover timeout on unmount
-    useEffect(() => {
         return () => {
             if (hoverTimeout.current) {
                 clearTimeout(hoverTimeout.current)
@@ -128,98 +172,132 @@ const ModalLink = ({
         }
     }, [])
 
-    // Separate standard props from custom event handlers
-    const standardProps: Record<string, unknown> = {}
-    const customEvents: Record<string, (...args: unknown[]) => void> = {}
+    useOnTopOfStack(modal, (onTop) => (onTop ? latest.current.onFocus : latest.current.onBlur)?.())
 
-    Object.keys(props).forEach((key) => {
-        if (modalPropNames.includes(key)) {
+    const open = async () => {
+        if (confirmation && !(await confirm(confirmation))) {
             return
         }
 
-        if (key.startsWith('on') && typeof props[key] === 'function') {
-            if (isStandardDomEvent(key)) {
-                standardProps[key] = props[key]
-            } else {
-                customEvents[key] = props[key] as (...args: unknown[]) => void
-            }
-        } else {
-            standardProps[key] = props[key]
-        }
-    })
+        const local = href.startsWith('#')
 
-    const [isBlurred, setIsBlurred] = useState(false)
-
-    useEffect(() => {
-        if (!modalContext) {
-            return
+        if (!local) {
+            setLoading(true)
         }
 
-        if (modalContext.onTopOfStack && isBlurred) {
-            onFocus?.()
-        } else if (!modalContext.onTopOfStack && !isBlurred) {
-            onBlur?.()
-        }
+        // A modal without animations enters before the visit resolves, and its success comes first
+        let resolved = false
+        let entered = false
 
-        setIsBlurred(!modalContext.onTopOfStack)
-    }, [stack])
+        visitModal(href, {
+            method,
+            data,
+            headers,
+            queryStringArrayFormat,
+            navigate: navigate ?? (getConfig('navigate') as boolean),
+            replace,
+            instant,
+            progress,
+            beforeClose,
+            config: rejectNullValues(config) as ModalProps,
+            // Read when the event fires, so a re-rendered link calls its current listeners
+            listeners: Object.fromEntries(Object.keys(listeners).map((event) => [event, (...args: unknown[]) => latest.current.listeners[event]?.(...args)])),
+            onStart,
+            onClose: (event) => latest.current.onClose?.(event as ModalCloseEvent<T>),
+            onAfterEnter: () => {
+                entered = true
 
-    const onCloseCallback = useCallback(() => {
-        onClose?.()
-    }, [onClose])
-
-    const onAfterLeaveCallback = useCallback(() => {
-        setModalContext(null)
-        onAfterLeave?.()
-    }, [onAfterLeave])
-
-    const handle = useCallback(
-        (e?: MouseEvent) => {
-            e?.preventDefault()
-            if (loading) return
-
-            if (!href.startsWith('#')) {
-                setLoading(true)
-                onStart?.()
-            }
-
-            visit(
-                href,
-                method,
-                data,
-                headers,
-                rejectNullValues(only(props, modalPropNames)) as Record<string, unknown>,
-                () => onCloseCallback(),
-                onAfterLeaveCallback,
-                queryStringArrayFormat,
-                shouldNavigate,
-            )
-                .then((newModalContext) => {
-                    setModalContext(newModalContext)
-                    newModalContext.registerEventListenersFromProps(customEvents)
+                if (resolved) {
+                    latest.current.onAfterEnter?.()
+                }
+            },
+            onAfterLeave: () => {
+                setModal(null)
+                latest.current.onAfterLeave?.()
+            },
+        })
+            .then((opened) => {
+                // Unless it's an instant modal the user closed before its page arrived
+                if (opened.isOpen) {
+                    setModal(opened)
                     onSuccess?.()
-                })
-                .catch((error) => {
-                    console.error(error)
-                    onError?.(error)
-                })
-                .finally(() => setLoading(false))
-        },
-        [href, method, data, headers, queryStringArrayFormat, props, onCloseCallback, onAfterLeaveCallback],
-    )
+                    resolved = true
 
-    return (
-        <Component
-            {...standardProps}
-            href={href}
-            onClick={handle}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={handleMouseDown}
-        >
-            {typeof children === 'function' ? children({ loading }) : children}
-        </Component>
-    )
+                    if (entered) {
+                        latest.current.onAfterEnter?.()
+                    }
+                }
+            })
+            .catch((error) => onError?.(error))
+            .finally(() => setLoading(false))
+    }
+
+    const elementProps: Record<string, unknown> = {
+        ...attributes,
+        onClick: (event: MouseEvent<HTMLElement>) => {
+            ;(attributes.onClick as ((event: MouseEvent<HTMLElement>) => void) | undefined)?.(event)
+
+            // Such as a Cmd, Ctrl, or Shift click, which opens the URL in a new tab or window (#209). A local modal or a non-GET link has no URL to open.
+            if (event.defaultPrevented || (!href.startsWith('#') && method === 'get' && !shouldIntercept(event))) {
+                return
+            }
+
+            event.preventDefault()
+
+            if (!loading) {
+                open()
+            }
+        },
+        onMouseEnter: (event: MouseEvent<HTMLElement>) => {
+            ;(attributes.onMouseEnter as ((event: MouseEvent<HTMLElement>) => void) | undefined)?.(event)
+
+            if (modes.includes('hover')) {
+                // A short delay, so moving the pointer across the link doesn't prefetch
+                hoverTimeout.current = setTimeout(doPrefetch, 75)
+            }
+        },
+        onMouseLeave: (event: MouseEvent<HTMLElement>) => {
+            ;(attributes.onMouseLeave as ((event: MouseEvent<HTMLElement>) => void) | undefined)?.(event)
+
+            if (hoverTimeout.current) {
+                clearTimeout(hoverTimeout.current)
+                hoverTimeout.current = null
+            }
+        },
+        onMouseDown: (event: MouseEvent<HTMLElement>) => {
+            ;(attributes.onMouseDown as ((event: MouseEvent<HTMLElement>) => void) | undefined)?.(event)
+
+            if (modes.includes('click') && event.button === 0) {
+                doPrefetch()
+            }
+        },
+    }
+
+    if (typeof as !== 'string' || as === 'a') {
+        elementProps.href = href
+    } else if (as === 'button') {
+        elementProps.type ??= 'button'
+    }
+
+    return createElement(as, elementProps, typeof children === 'function' ? children({ loading }) : children)
 }
 
-export default ModalLink
+/**
+ * Call back when the modal comes back on top of the stack, or another modal opens on it.
+ */
+function useOnTopOfStack(modal: Modal | null, callback: (onTop: boolean) => void): void {
+    const onTop = useSyncExternalStore(
+        stack.subscribe,
+        () => (modal?.isOpen ? modal.onTopOfStack : null),
+        () => null,
+    )
+    const previous = useRef(onTop)
+
+    useEffect(() => {
+        if (onTop !== null && previous.current !== null && onTop !== previous.current) {
+            callback(onTop)
+        }
+
+        previous.current = onTop
+    }, [onTop])
+}

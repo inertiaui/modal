@@ -1,0 +1,278 @@
+[
+    {
+        "name": "the base URL header is ignored",
+        "file": "src/base_url.rs",
+        "old": "            (self.header.as_deref(), true),",
+        "new": "            (None, true),"
+    },
+    {
+        "name": "the Referer of a direct visit counts",
+        "file": "src/base_url.rs",
+        "old": "let referer = self.inertia.then_some(self.referer.as_deref()).flatten();",
+        "new": "let referer = self.referer.as_deref();"
+    },
+    {
+        "name": "a URL from the browser on another origin counts",
+        "file": "src/base_url.rs",
+        "old": "return (!from_browser).then(|| url.to_owned());",
+        "new": "return Some(url.to_owned());"
+    },
+    {
+        "name": "a backslash in the path is allowed",
+        "file": "src/base_url.rs",
+        "old": "        .contains('\\\\')\n    {\n        return None;",
+        "new": "        .contains('\\\\')\n        && false\n    {\n        return None;"
+    },
+    {
+        "name": "a URL that points to the modal itself counts",
+        "file": "src/base_url.rs",
+        "old": "normalize(origin, url, from_browser).filter(|url| !self.points_to(url))",
+        "new": "normalize(origin, url, from_browser)"
+    },
+    {
+        "name": "the default port makes another origin",
+        "file": "src/base_url.rs",
+        "old": "let port = port.filter(|port| Some(*port) != default_port(&scheme));",
+        "new": "let port = port;"
+    },
+    {
+        "name": "hosts compare case-sensitively",
+        "file": "src/base_url.rs",
+        "old": ".collect::<Vec<u8>>()\n            .to_ascii_lowercase();",
+        "new": ".collect::<Vec<u8>>();"
+    },
+    {
+        "name": "paths compare percent-encoded",
+        "file": "src/base_url.rs",
+        "old": "    percent_decode_str(path).collect()\n}",
+        "new": "    path.as_bytes().to_vec()\n}"
+    },
+    {
+        "name": "handlers read the Referer the request arrived with",
+        "file": "src/middleware.rs",
+        "old": "request.headers_mut().insert(REFERER, value);",
+        "new": "let _ = value;"
+    },
+    {
+        "name": "a redirect back leads to the modal URL",
+        "file": "src/middleware.rs",
+        "old": "(Some(back), Some(previous)) => redirect_back_to(response, &back, &previous),",
+        "new": "(Some(_), Some(_)) => response,"
+    },
+    {
+        "name": "an Inertia redirect with a fragment leads to the modal URL",
+        "file": "src/middleware.rs",
+        "old": "} else if response.status() == http::StatusCode::CONFLICT {",
+        "new": "} else if false {"
+    },
+    {
+        "name": "a redirect back drops the query string it added",
+        "file": "src/middleware.rs",
+        "old": "Some(b'?' | b'&') => Some(format!(\"{previous}{separator}{}\", &rest[1..])),",
+        "new": "Some(b'?' | b'&') => Some(previous.to_owned()),"
+    },
+    {
+        "name": "replace is ignored",
+        "file": "src/modal.rs",
+        "old": "\"replace\": self.replace,",
+        "new": "\"replace\": false,"
+    },
+    {
+        "name": "a modal renders without the middleware",
+        "file": "src/modal.rs",
+        "old": "let Some(base_url) = middleware::resolve(configured.as_deref()) else {",
+        "new": "let Some(base_url) = middleware::resolve(configured.as_deref()).or(Some(None)) else {"
+    },
+    {
+        "name": "a base route that can't be built is skipped",
+        "file": "src/modal.rs",
+        "old": "Err(error) => return error.into_response(),",
+        "new": "Err(_) => None,"
+    },
+    {
+        "name": "closing all modals closes the top one",
+        "file": "src/close.rs",
+        "old": "    flash_close(None, Value::Null)\n",
+        "new": "    flash_close(Some(1), Value::Null)\n"
+    },
+    {
+        "name": "a visit sends empty data",
+        "file": "src/visit.rs",
+        "old": "self.data = (!empty).then_some(data);",
+        "new": "self.data = Some(data);"
+    },
+    {
+        "name": "any max width is accepted",
+        "file": "src/config.rs",
+        "old": "MAX_WIDTHS.contains(&width),",
+        "new": "true || MAX_WIDTHS.contains(&width),"
+    },
+    {
+        "name": "the stack style is dropped",
+        "file": "src/config.rs",
+        "old": "stack: self.stack.as_deref(),",
+        "new": "stack: None,"
+    },
+    {
+        "name": "the role is dropped",
+        "file": "src/config.rs",
+        "old": "role: self.role,",
+        "new": "role: None,"
+    },
+    {
+        "name": "the scroll behavior is dropped",
+        "file": "src/config.rs",
+        "old": "scroll: self.scroll,",
+        "new": "scroll: None,"
+    },
+    {
+        "name": "an alert dialog sends alert_dialog",
+        "file": "src/config.rs",
+        "old": "#[serde(rename_all = \"lowercase\")]\npub enum ModalRole {",
+        "new": "#[serde(rename_all = \"snake_case\")]\npub enum ModalRole {"
+    },
+    {
+        "name": "the role and scroll behavior swap places",
+        "file": "src/config.rs",
+        "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n            fullscreen: Option<bool>,\n",
+        "new": "            scroll: Option<ModalScroll>,\n            role: Option<ModalRole>,\n            fullscreen: Option<bool>,\n"
+    },
+    {
+        "name": "Escape is left on",
+        "file": "src/config.rs",
+        "old": "close_on_escape: self.close_on_escape,",
+        "new": "close_on_escape: None,"
+    },
+    {
+        "name": "the initial focus is dropped",
+        "file": "src/config.rs",
+        "old": "initial_focus: self.initial_focus.as_deref(),",
+        "new": "initial_focus: None,"
+    },
+    {
+        "name": "the final focus targets the initial focus",
+        "file": "src/config.rs",
+        "old": "final_focus: self.final_focus.as_deref(),",
+        "new": "final_focus: self.initial_focus.as_deref(),"
+    },
+    {
+        "name": "the focus targets come after blocking",
+        "file": "src/config.rs",
+        "old": "            initial_focus: Option<&'a str>,\n            final_focus: Option<&'a str>,\n            blocking: Option<bool>,",
+        "new": "            blocking: Option<bool>,\n            initial_focus: Option<&'a str>,\n            final_focus: Option<&'a str>,"
+    },
+    {
+        "name": "closing one level without a result sends levels",
+        "file": "src/close.rs",
+        "old": "        (Some(1), Value::Null) => json!(\"top\"),\n",
+        "new": ""
+    },
+    {
+        "name": "closing all modals with a result sends levels",
+        "file": "src/close.rs",
+        "old": "(None, result) => json!({ \"all\": true, \"result\": result }),",
+        "new": "(None, result) => json!({ \"levels\": 1, \"result\": result }),"
+    },
+    {
+        "name": "a null result is sent",
+        "file": "src/close.rs",
+        "old": "(Some(levels), Value::Null) => json!({ \"levels\": levels }),",
+        "new": "(Some(levels), Value::Null) => json!({ \"levels\": levels, \"result\": null }),"
+    },
+    {
+        "name": "the result of several levels is dropped",
+        "file": "src/close.rs",
+        "old": "(Some(levels), result) => json!({ \"levels\": levels, \"result\": result }),",
+        "new": "(Some(levels), result) => json!({ \"levels\": levels, \"result\": null, \"_\": result }),"
+    },
+    {
+        "name": "zero levels are allowed",
+        "file": "src/close.rs",
+        "old": "            levels >= 1,\n",
+        "new": "            true || levels >= 1,\n"
+    },
+    {
+        "name": "a full width is rejected",
+        "file": "src/config.rs",
+        "old": "\"7xl\", \"full\",\n];",
+        "new": "\"7xl\", \"7xl\",\n];"
+    },
+    {
+        "name": "fullscreen is dropped",
+        "file": "src/config.rs",
+        "old": "fullscreen: self.fullscreen,",
+        "new": "fullscreen: None,"
+    },
+    {
+        "name": "never filling the screen sends null",
+        "file": "src/config.rs",
+        "old": "Self::Never => serializer.serialize_bool(false),",
+        "new": "Self::Never => serializer.serialize_none(),"
+    },
+    {
+        "name": "any breakpoint is accepted",
+        "file": "src/config.rs",
+        "old": "            BREAKPOINTS.contains(&breakpoint),\n",
+        "new": "            true || BREAKPOINTS.contains(&breakpoint),\n"
+    },
+    {
+        "name": "the fullscreen keys come before the role",
+        "file": "src/config.rs",
+        "old": "            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a Below>,\n",
+        "new": "            fullscreen: Option<bool>,\n            fullscreen_below: Option<&'a Below>,\n            role: Option<ModalRole>,\n            scroll: Option<ModalScroll>,\n"
+    },
+    {
+        "name": "swipe to close is always on",
+        "file": "src/config.rs",
+        "old": "self.swipe_to_close = Some(swipe);",
+        "new": "self.swipe_to_close = Some(true);"
+    },
+    {
+        "name": "swipe to close is always off",
+        "file": "src/config.rs",
+        "old": "self.swipe_to_close = Some(swipe);",
+        "new": "self.swipe_to_close = Some(false);"
+    },
+    {
+        "name": "the sheet breakpoint is dropped",
+        "file": "src/config.rs",
+        "old": "sheet_below: self.sheet_below.as_ref(),",
+        "new": "sheet_below: None,"
+    },
+    {
+        "name": "the sheet breakpoint goes to fullscreenBelow",
+        "file": "src/config.rs",
+        "old": "self.sheet_below = Some(Below::breakpoint(breakpoint));",
+        "new": "self.fullscreen_below = Some(Below::breakpoint(breakpoint));"
+    },
+    {
+        "name": "any sheet breakpoint is accepted",
+        "file": "src/config.rs",
+        "old": "self.sheet_below = Some(Below::breakpoint(breakpoint));",
+        "new": "self.sheet_below = Some(Below::Breakpoint(breakpoint.to_owned()));"
+    },
+    {
+        "name": "never showing a sheet sends null",
+        "file": "src/config.rs",
+        "old": "self.sheet_below = Some(Below::Never);",
+        "new": "self.sheet_below = None;"
+    },
+    {
+        "name": "the sheet key comes before the swipe key",
+        "file": "src/config.rs",
+        "old": "            swipe_to_close: Option<bool>,\n            sheet_below: Option<&'a Below>,\n",
+        "new": "            sheet_below: Option<&'a Below>,\n            swipe_to_close: Option<bool>,\n"
+    },
+    {
+        "name": "instant is always on",
+        "file": "src/visit.rs",
+        "old": "self.instant = Some(instant);",
+        "new": "self.instant = Some(true);"
+    },
+    {
+        "name": "instant comes before progress",
+        "file": "src/visit.rs",
+        "old": "    progress: Option<Progress>,\n    instant: Option<bool>,\n",
+        "new": "    instant: Option<bool>,\n    progress: Option<Progress>,\n"
+    }
+]

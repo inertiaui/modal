@@ -1,10 +1,10 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Tests\Unit;
 
 use InertiaUI\Modal\ModalConfig;
+use InertiaUI\Modal\ModalRole;
+use InertiaUI\Modal\ModalScroll;
 use InertiaUI\Modal\ModalVisit;
 use InertiaUI\Modal\QueryStringArrayFormat;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,14 +19,33 @@ class ModalVisitTest extends TestCase
         $visit = ModalVisit::new();
 
         $this->assertInstanceOf(ModalVisit::class, $visit);
-        $this->assertEquals([
+        $this->assertSame([
             'method' => null,
             'navigate' => null,
+            'replace' => null,
             'data' => null,
             'headers' => null,
             'config' => null,
             'queryStringArrayFormat' => null,
+            'progress' => null,
+            'instant' => null,
         ], $visit->toArray());
+    }
+
+    #[Test]
+    public function it_can_open_the_modal_at_once()
+    {
+        $this->assertTrue(ModalVisit::new()->instant()->toArray()['instant']);
+        $this->assertFalse(ModalVisit::new()->instant(false)->toArray()['instant']);
+        $this->assertNull(ModalVisit::new()->instant()->instant(null)->toArray()['instant']);
+    }
+
+    #[Test]
+    public function it_can_configure_the_progress_bar()
+    {
+        $this->assertFalse(ModalVisit::new()->progress(false)->toArray()['progress']);
+        $this->assertSame(['delay' => 500], ModalVisit::new()->progress(delay: 500)->toArray()['progress']);
+        $this->assertNull(ModalVisit::new()->progress()->toArray()['progress']);
     }
 
     #[Test]
@@ -35,7 +54,7 @@ class ModalVisitTest extends TestCase
     {
         $visit = ModalVisit::new()->method($method);
 
-        $this->assertEquals($method, $visit->toArray()['method']);
+        $this->assertSame($method, $visit->toArray()['method']);
     }
 
     public static function httpMethodsProvider(): array
@@ -53,9 +72,11 @@ class ModalVisitTest extends TestCase
     public function it_can_configure_navigation()
     {
         $visit = ModalVisit::new()->navigate();
+
         $this->assertTrue($visit->toArray()['navigate']);
 
         $visit = ModalVisit::new()->navigate(false);
+
         $this->assertFalse($visit->toArray()['navigate']);
     }
 
@@ -65,7 +86,7 @@ class ModalVisitTest extends TestCase
         $data = ['key' => 'value'];
         $visit = ModalVisit::new()->data($data);
 
-        $this->assertEquals($data, $visit->toArray()['data']);
+        $this->assertSame($data, $visit->toArray()['data']);
     }
 
     #[Test]
@@ -82,7 +103,7 @@ class ModalVisitTest extends TestCase
         $headers = ['X-Custom' => 'value'];
         $visit = ModalVisit::new()->headers($headers);
 
-        $this->assertEquals($headers, $visit->toArray()['headers']);
+        $this->assertSame($headers, $visit->toArray()['headers']);
     }
 
     #[Test]
@@ -99,26 +120,42 @@ class ModalVisitTest extends TestCase
         $config = ModalConfig::new()->modal()->maxWidth('2xl');
         $visit = ModalVisit::new()->config($config);
 
-        $this->assertEquals($config->toArray(), $visit->toArray()['config']);
+        $this->assertSame($config->toArray(), $visit->toArray()['config']);
     }
 
     #[Test]
     public function it_can_set_a_modal_config_from_a_callable()
     {
         $visit = ModalVisit::new()->config(function (ModalConfig $config) {
-            $config->slideover()->maxWidth('3xl');
+            $config->slideover()
+                ->bottom()
+                ->maxWidth('3xl')
+                ->role(ModalRole::AlertDialog)
+                ->scroll(ModalScroll::Outside)
+                ->fullscreenBelow('sm');
         });
 
-        $this->assertEquals([
+        $this->assertSame([
             'type' => 'slideover',
             'modal' => false,
             'slideover' => true,
             'closeButton' => null,
             'closeExplicitly' => null,
+            'closeOnClickOutside' => null,
+            'closeOnEscape' => null,
+            'initialFocus' => null,
+            'finalFocus' => null,
+            'blocking' => null,
             'maxWidth' => '3xl',
-            'paddingClasses' => null,
-            'panelClasses' => null,
-            'position' => null,
+            'partClasses' => null,
+            'position' => 'bottom',
+            'stack' => null,
+            'role' => 'alertdialog',
+            'scroll' => 'outside',
+            'fullscreen' => null,
+            'fullscreenBelow' => 'sm',
+            'swipeToClose' => null,
+            'sheetBelow' => null,
         ], $visit->toArray()['config']);
     }
 
@@ -128,7 +165,7 @@ class ModalVisitTest extends TestCase
         $format = QueryStringArrayFormat::Brackets;
         $visit = ModalVisit::new()->queryStringArrayFormat($format);
 
-        $this->assertEquals($format->value, $visit->toArray()['queryStringArrayFormat']);
+        $this->assertSame($format->value, $visit->toArray()['queryStringArrayFormat']);
     }
 
     #[Test]
@@ -146,13 +183,16 @@ class ModalVisitTest extends TestCase
             ->config($config)
             ->queryStringArrayFormat(QueryStringArrayFormat::Brackets);
 
-        $this->assertEquals([
+        $this->assertSame([
             'method' => 'POST',
             'navigate' => true,
+            'replace' => null,
             'data' => $data,
             'headers' => $headers,
             'config' => $config->toArray(),
             'queryStringArrayFormat' => QueryStringArrayFormat::Brackets->value,
+            'progress' => null,
+            'instant' => null,
         ], $visit->toArray());
     }
 }

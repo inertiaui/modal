@@ -6,13 +6,14 @@ use Illuminate\Support\Str;
 it('maintains body scroll lock when opening nested modals', function (bool $navigate) {
     $user = firstUser();
 
-    $page = visit('/users?'.($navigate ? 'navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText($user->name)
         ->click("[data-testid='edit-user-{$user->id}']")
         ->assertPresent(waitForModalSelector());
 
     // Check that body has scroll lock after first modal opens
     $overflow = $page->script('window.getComputedStyle(document.body).overflow');
+
     expect($overflow)->toBe('hidden');
 
     // Open nested modal
@@ -21,6 +22,7 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 
     // Body should still have scroll lock after nested modal opens
     $overflow = $page->script('window.getComputedStyle(document.body).overflow');
+
     expect($overflow)->toBe('hidden');
 
     // Close nested modal
@@ -29,6 +31,7 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 
     // Body should still have scroll lock (first modal still open)
     $overflow = $page->script('window.getComputedStyle(document.body).overflow');
+
     expect($overflow)->toBe('hidden');
 
     // Close first modal
@@ -37,6 +40,7 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 
     // Body should no longer have scroll lock
     $overflow = $page->script('window.getComputedStyle(document.body).overflow');
+
     expect($overflow)->not->toBe('hidden');
 
     $page->assertNoJavaScriptErrors();
@@ -45,21 +49,21 @@ it('maintains body scroll lock when opening nested modals', function (bool $navi
 it('can open a second modal on top of the first one', function (bool $navigate) {
     $user = nthUser(7);  // Use unique user to avoid parallel test conflicts
 
-    $page = visit('/users?'.($navigate ? 'navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText($user->name)
         ->click("[data-testid='edit-user-{$user->id}']")
         ->assertPresent(waitForModalSelector())
         ->click('Add Role')
         ->assertPresent(waitForModalSelector(1))
         ->assertSeeIn('.im-dialog[data-inertiaui-modal-index="1"]', 'Create Role')
-        // The first modal should be blurred
-        ->assertAttributeContains(modalSelector().' .im-modal-wrapper', 'class', 'blur');
+        // The first modal cascades beneath the second one
+        ->assertAttribute(modalSelector().' .im-modal-content', 'data-stack', 'cascade')
+        ->assertPresent(modalSelector().' .im-modal-content[data-stack-depth="1"]');
 
     clickModalCloseButton($page, 1);
 
     waitUntilMissingModal($page, 1)
-        // The first modal should not be blurred anymore
-        ->assertAttributeDoesntContain(modalSelector().' .im-modal-wrapper', 'class', 'blur')
+        ->assertNotPresent(modalSelector().' .im-modal-content[data-stack-depth]')
         ->press('Save')
         ->assertDontSee('Edit User');
 

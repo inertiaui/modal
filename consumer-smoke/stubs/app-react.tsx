@@ -2,27 +2,14 @@
 //
 // Deliberately tiny: the duplicate-Inertia bug is about how the package and its
 // peers resolve and bundle in a real customer install, not about the starter's
-// own UI. This mirrors the documented setup: ModalStackProvider wraps the app
-// (via withApp), and ModalRoot is rendered inside the Inertia context through a
-// persistent layout so its usePage() call resolves.
+// own UI. This mirrors the documented setup: withModal renders the modal stack
+// inside Inertia's App.
 import '../css/app.css'
 import { createInertiaApp } from '@inertiajs/react'
-import { ModalStackProvider, ModalRoot } from '@inertiaui/modal-react'
+import { withModal } from '@inertiaui/modal-react'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
-
-function ModalLayout({ children }) {
-    return (
-        <>
-            {children}
-            <ModalRoot />
-        </>
-    )
-}
 
 createInertiaApp({
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
-    withApp(app) {
-        return <ModalStackProvider>{app}</ModalStackProvider>
-    },
-    layout: () => ModalLayout,
+    withApp: withModal,
 })

@@ -2,10 +2,10 @@
 
 use Illuminate\Support\Str;
 
-it('can submit a form from within the modal and show the validation error', function (bool $navigate) {
+it('shows the validation error of a form in the modal', function (bool $navigate) {
     $user = nthUser(2);  // Use unique user to avoid parallel test conflicts
 
-    $page = visit('/users'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText($user->name)
         ->click("[data-testid='edit-user-{$user->id}']")
         ->assertSeeIn('.im-modal-content', 'Edit User')
@@ -17,10 +17,10 @@ it('can submit a form from within the modal and show the validation error', func
         ->assertNoJavaScriptErrors();
 })->with('navigate');
 
-it('can submit a form and redirect', function (bool $navigate) {
+it('closes the modal once its form redirects to the base page', function (bool $navigate) {
     $user = nthUser(3);  // Use unique user to avoid parallel test conflicts
 
-    $page = visit('/users'.($navigate ? '?navigate=1' : ''))
+    $page = visit(withNavigate('/users', $navigate))
         ->waitForText($user->name)
         ->click("[data-testid='edit-user-{$user->id}']")
         ->assertSeeIn('.im-modal-content', 'Edit User')

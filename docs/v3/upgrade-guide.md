@@ -36,7 +36,7 @@ npm install @inertiaui/modal-react@^3.0.0
 
 :::
 
-If you're unsure which method you used, check the [Installation](/installation) docs for more details.
+If you're unsure which method you used, check the [Installation](/v3/installation) docs for more details.
 
 ## Requirements Changes
 

@@ -1,67 +1,20 @@
-import * as dialogUtils from '@inertiaui/vanilla'
-import { createElement } from 'react'
+export { alert, confirm, flushPrefetchedModals, getConfig, prefetch, putConfig, resetConfig, visitModal } from '../../common'
+export { useModal, useModalStack } from './context'
+export { default as Deferred } from './Deferred'
+export { default as HeadlessModal } from './HeadlessModal'
+export { default as InfiniteScroll } from './InfiniteScroll'
+export { default as Modal } from './Modal'
+export { default as ModalLink } from './ModalLink'
+export { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
+export { ModalRoot, withModal } from './ModalRoot'
+export { default as WhenVisible } from './WhenVisible'
 
-import { getConfig, putConfig, resetConfig } from './config'
-import Deferred from './Deferred'
-import HeadlessModal from './HeadlessModal'
-import Modal from './Modal'
-import ModalLink from './ModalLink'
-import { useModalIndex } from './ModalRenderer'
-import { useModalStack, ModalRoot, ModalStackProvider, renderApp, initFromPageProps, modalPropNames, prefetch } from './ModalRoot'
-import useModal from './useModal'
-import WhenVisible from './WhenVisible'
-
-// Types
-export type {
-    Modal as ModalInstance,
-    ModalConfig,
-    ModalResponseData,
-    ModalStackContextValue,
-    VisitOptions,
-    ReloadOptions,
-    EventCallback,
-    ComponentResolver,
-    HttpMethod,
-    PageProps,
-    ModalRootProps,
-    ModalRendererProps,
-    LocalModal,
-    // Prefetch types (#146)
-    PrefetchOption,
-    PrefetchOptions,
-} from './types'
-
-export type { ModalTypeConfig } from './config'
-
-export type { CleanupFunction, FocusTrapOptions, EscapeKeyOptions } from '@inertiaui/vanilla'
-
-const setPageLayout =
-    <T extends { default: { layout?: (page: React.ReactNode) => React.ReactNode } }>(layout: React.ComponentType<{ children?: React.ReactNode }>) =>
-    (module: T): T => {
-        module.default.layout = (page) => createElement(layout, { children: page })
-        return module
-    }
-
-export {
-    Deferred,
-    HeadlessModal,
-    Modal,
-    ModalLink,
-    ModalRoot,
-    ModalStackProvider,
-    WhenVisible,
-    getConfig,
-    initFromPageProps,
-    modalPropNames,
-    putConfig,
-    renderApp,
-    resetConfig,
-    setPageLayout,
-    useModal,
-    useModalIndex,
-    useModalStack,
-    // Prefetch function (#146)
-    prefetch,
-    // Dialog utilities (framework-agnostic)
-    dialogUtils,
-}
+export type * from '../../common/types'
+export type { CloseOptions, Modal as ModalInstance, ModalConfig, ModalTypeConfig } from '../../common'
+export type { ModalStack } from './context'
+export type { DeferredProps } from './Deferred'
+export type { InfiniteScrollProps } from './InfiniteScroll'
+export type { ModalLinkProps } from './ModalLink'
+export type { ModalRootProps } from './ModalRoot'
+export type { HeadlessModalProps, HeadlessModalRenderProps, ModalContext, ModalRef, ResolvedModalConfig, StyledModalProps } from './types'
+export type { WhenVisibleProps } from './WhenVisible'

@@ -1,0 +1,37 @@
+[package]
+name = "inertiaui-modal-demo"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "A Laravel Rust app that serves the issue scenarios of the Inertia Modal demo with the Vue components, runs the browser tests and compiles the docs examples."
+publish = false
+
+[[bin]]
+name = "modal-demo"
+path = "src/main.rs"
+
+[dependencies]
+inertiaui-modal = { path = "../.." }
+laravel-rust = { version = ">=0.1, <0.3", default-features = false, features = ["inertia"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+# The docs examples use models, which need a database driver.
+laravel-rust = { version = ">=0.1, <0.3", default-features = false, features = ["inertia", "database-sqlite"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+return_self_not_must_use = "warn"
+redundant_clone = "warn"
+manual_let_else = "warn"
+cloned_instead_of_copied = "warn"
+flat_map_option = "warn"
+needless_pass_by_ref_mut = "warn"
+
+[workspace]

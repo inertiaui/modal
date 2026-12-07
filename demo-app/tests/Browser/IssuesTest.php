@@ -1,0 +1,271 @@
+<?php
+
+/*
+ * Scenarios for the issues and pull requests reported against Inertia Modal 3.x,
+ * on the pages that routes/issues.php defines.
+ */
+
+it('loads more items of an InfiniteScroll prop in a modal (#156)', function () {
+    $page = visit('/issues/156')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector());
+
+    $page->script("document.querySelector('.im-dialog [data-testid=\"scroll-user\"]:last-of-type').scrollIntoView()");
+
+    $page->assertPresent("[data-testid='scroll-user']:nth-of-type(8)")
+        ->assertPathIs('/issues/156')
+        ->assertNoJavaScriptErrors();
+});
+
+it('replaces the modal when the server marks the response with replace() (#184)', function () {
+    $page = visit('/issues/184')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn(modalSelector(), 'Modal step-1')
+        ->click("[data-testid='next-step-1']")
+        ->assertSeeIn(modalSelector(), 'Modal step-2')
+        ->click("[data-testid='next-step-2']")
+        ->assertSeeIn(modalSelector(), 'Modal step-3');
+
+    $page->assertNotPresent(modalSelector(1))
+        ->assertCount('.im-dialog', 1)
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the page usable while a non-blocking modal is open (#187)', function () {
+    $page = visit('/issues/187')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='page-button']")
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->assertPresent(waitForModalSelector())
+        ->assertMissing('.im-backdrop');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('renders a modal into the element of the portal option (#189)', function () {
+    visit('/issues/189')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent('#scenario-portal '.waitForModalSelector())
+        ->assertNoJavaScriptErrors();
+});
+
+it('updates the URL for nested navigate modals and closes them with Back (#195, #149)', function () {
+    $page = visit('/issues/195')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertPathIs('/issues/195/1')
+        ->click("[data-testid='next-step-1']")
+        ->assertPresent(waitForModalSelector(1))
+        ->assertPathIs('/issues/195/2')
+        ->back();
+
+    waitUntilMissingModal($page, 1)
+        ->assertPresent(waitForModalSelector())
+        ->assertPathIs('/issues/195/1')
+        ->back();
+
+    waitUntilMissingModal($page)
+        ->assertPathIs('/issues/195')
+        ->assertNoJavaScriptErrors();
+});
+
+it('closes a local modal with its close button (#203)', function () {
+    $page = visit('/issues/212')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector());
+
+    clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)->assertNoJavaScriptErrors();
+});
+
+it('closes a local modal with useModal() in a child component (#212)', function () {
+    $page = visit('/issues/212')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='close-from-child']");
+
+    waitUntilMissingModal($page)->assertNoJavaScriptErrors();
+});
+
+it('leaves a click with Ctrl or Cmd on a ModalLink to the browser (#209)', function () {
+    $page = visit('/issues/209');
+
+    $page->page()->locator("[data-testid='open-modal']")->click(['modifiers' => ['ControlOrMeta']]);
+
+    // The click opened a new tab, so no modal opens here
+    $page->wait(0.5);
+
+    $page->assertNotPresent('.im-dialog')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps a popover above the modal usable (#213)', function () {
+    visit('/issues/213')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='popover-trigger']")
+        ->assertPresent(modalSelector().' .im-modal-portal [data-testid="popover"]')
+        ->click('Editor')
+        ->assertSeeIn("[data-testid='selected-role']", 'Selected: Editor')
+        ->assertPresent(waitForModalSelector())
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens the modal of a direct visit rendered with the Blade components of Inertia (#215)', function () {
+    $page = visit('/issues/215/modal')
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn(modalSelector(), 'Modal direct')
+        ->assertSee('#215 Visiting a modal URL directly')
+        ->assertPathIs('/issues/215/modal');
+
+    clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)
+        ->assertPathIs('/issues/215')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the modal open on validation errors and closes it when the server says so (#228)', function () {
+    $page = visit('/issues/228')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->press('Create')
+        ->assertPresent("[data-testid='name-error']")
+        ->assertPresent(waitForModalSelector())
+        ->type('name', 'Report')
+        ->press('Create');
+
+    waitUntilMissingModal($page)
+        ->assertSee('Created Report')
+        ->assertPathIs('/issues/228')
+        ->assertNoJavaScriptErrors();
+});
+
+it('renders the page a modal request redirects to, with its props (#263)', function () {
+    visit('/issues/263')
+        ->click("[data-testid='open-modal']")
+        ->assertSee('Your session expired, please try again.')
+        ->assertNotPresent('.im-dialog')
+        ->assertPathIs('/issues/263');
+});
+
+it('keeps a modal open while its before-close callback says so (#267)', function () {
+    $page = visit('/issues/267')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->check("[data-testid='unsaved']");
+
+    pressEscape($page);
+
+    $page->assertSeeIn("[data-testid='kept-open']", 'escape');
+
+    clickModalCloseButton($page);
+
+    $page->assertSeeIn("[data-testid='kept-open']", 'close-button')
+        ->assertPresent(waitForModalSelector())
+        ->uncheck("[data-testid='unsaved']");
+
+    pressEscape($page);
+
+    waitUntilMissingModal($page)->assertNoJavaScriptErrors();
+});
+
+it('shows the error dialog when a modal request fails (#285)', function () {
+    visit('/issues/285')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent('#inertia-error-dialog')
+        ->assertNotPresent('.im-dialog');
+});
+
+it('reopens a local modal that is still closing (#290)', function () {
+    $page = visit('/issues/290')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='close-and-reopen']");
+
+    $page->assertPresent(waitForModalSelector())
+        ->assertCount('.im-dialog', 1);
+
+    clickModalCloseButton($page);
+    waitUntilMissingModal($page);
+
+    $page->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertNoJavaScriptErrors();
+});
+
+it('focuses the autofocus field of a modal (#293)', function () {
+    $page = visit('/issues/293')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector());
+
+    expect($page->script('document.activeElement.dataset.testid'))->toBe('autofocus-input');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('keeps once props when a modal reloads (#294)', function () {
+    $page = visit('/issues/294')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector());
+
+    $token = $page->text("[data-testid='token-once']");
+    $random = $page->text("[data-testid='random-once']");
+
+    $page->click("[data-testid='reload-once']")
+        ->assertDontSeeIn("[data-testid='random-once']", $random)
+        ->assertSeeIn("[data-testid='token-once']", $token)
+        ->assertNoJavaScriptErrors();
+});
+
+it('closes a local modal of a persistent layout when navigating away (#297)', function () {
+    $page = visit('/issues/297')
+        ->assertSeeIn("[data-testid='page-name']", 'First page')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='to-second-page']");
+
+    waitUntilMissingModal($page)
+        ->assertSeeIn("[data-testid='page-name']", 'Second page')
+        ->assertPathIs('/issues/297/second')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertNoJavaScriptErrors();
+});
+
+it('reloads only the top modal of nested modals (#298)', function () {
+    $page = visit('/issues/298')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='next-parent']")
+        ->assertPresent(waitForModalSelector(1));
+
+    $parent = $page->text("[data-testid='random-parent']");
+    $child = $page->text("[data-testid='random-child']");
+
+    $page->click("[data-testid='reload-child']")
+        ->assertDontSeeIn("[data-testid='random-child']", $child)
+        ->assertSeeIn("[data-testid='random-parent']", $parent)
+        ->assertSeeIn(modalSelector(0), 'Modal parent')
+        ->assertSeeIn(modalSelector(1), 'Modal child')
+        ->assertNoJavaScriptErrors();
+});
+
+it('renders a page that fails to render once instead of remounting it without end (#299)', function () {
+    $page = visit('/issues/299');
+
+    $page->wait(0.5);
+
+    $renders = $page->script('window.brokenPageRenders');
+
+    // React retries a failed render a few times, then gives up
+    $page->wait(0.5);
+
+    expect($renders)->toBeGreaterThan(0)->toBeLessThan(10)
+        ->and($page->script('window.brokenPageRenders'))->toBe($renders);
+});

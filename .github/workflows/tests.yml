@@ -11,6 +11,8 @@ on:
             - '**.tsx'
             - '**.php'
             - '**.vue'
+            - 'vue/*.css'
+            - 'react/*.css'
             - '**/composer.json'
             - '**/package.json'
             - '.gitattributes'
@@ -22,7 +24,6 @@ on:
             - 'demo-app/.env.example'
             - 'demo-app/phpunit.xml.dist'
             - 'resources/**'
-            - 'release.sh'
             - '.github/workflows/tests.yml'
 
 concurrency:
@@ -54,6 +55,11 @@ jobs:
               with:
                   persist-credentials: false
 
+            - name: Check that Vue and React ship the same theme
+              run: |
+                  diff -u vue/theme.css react/theme.css
+                  diff -u vue/shadcn.css react/shadcn.css
+
             - name: Install pnpm
               uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
 
@@ -65,6 +71,10 @@ jobs:
 
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
+
+            # The PHP tests check the same fixtures against Laravel
+            - name: Check the docs playground against Laravel's pages
+              run: pnpm run test:playground
 
             - name: Build frontend packages
               run: |

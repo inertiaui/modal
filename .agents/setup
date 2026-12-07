@@ -80,6 +80,26 @@ prepare_demo_environment() {
     fi
 }
 
+install_go() {
+    # Go 1.27 matches go/go.mod and CI. The checksum is go.dev's for this archive.
+    local version=1.27.4 checksum=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+    if [[ "$(go env GOVERSION 2>/dev/null)" != "go$version" ]]; then
+        local archive
+        archive=$(mktemp --suffix=.tar.gz)
+        curl -fsSL "https://go.dev/dl/go$version.linux-amd64.tar.gz" -o "$archive"
+        echo "$checksum  $archive" | sha256sum --check --quiet
+        sudo rm -rf /usr/local/go
+        sudo tar -C /usr/local -xzf "$archive"
+        sudo ln -sf /usr/local/go/bin/go /usr/local/go/bin/gofmt /usr/local/bin/
+        rm -f "$archive"
+    fi
+    go version
+    local module
+    for module in go go/examples/docs go/examples/laravel go/scripts/check-module-archive; do
+        go -C "$module" mod download
+    done
+}
+
 install_chromium() {
     # Install Chromium's system libraries only when Playwright reports some missing, so warm runs skip apt.
     if pnpm --dir demo-app exec playwright install-deps --dry-run chromium | grep -qx 'All system dependencies are installed.'; then
@@ -97,3 +117,4 @@ step 'Demo environment (SQLite)' prepare_demo_environment
 # Browser tests need built assets. The stack follows APP_STACK in demo-app/.env.
 step 'Demo assets' pnpm --filter demo-app run build
 step 'Chromium for Pest browser tests' install_chromium
+step 'Go 1.27 and module dependencies' install_go

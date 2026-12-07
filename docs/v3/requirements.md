@@ -4,7 +4,8 @@ Inertia Modal's major version is aligned with Inertia.js:
 
 | Inertia Modal | Inertia.js | Laravel | Status |
 |---------------|------------|---------|--------|
-| **3.x** | **v3** | 12+ | **Current** |
+| 4.x | 3.11+ | 12+ | Current ([docs](/introduction)) |
+| **3.x** | **v3** | 12+ | **Supported** |
 | 2.x | v2 | 11.11+ | Supported ([docs](/v2/introduction)) |
 | 0.x | v1 | — | Unsupported |
 
@@ -20,7 +21,7 @@ Inertia Modal 3.x **only** works with Inertia.js v3. If you're using Inertia.js 
 
 ## Frontend
 
-- Tailwind CSS 4+ (or use [headless mode](/headless-mode) with Tailwind CSS 3)
+- Tailwind CSS 4+ (or use [headless mode](/v3/headless-mode) with Tailwind CSS 3)
 - **React**: React 19+ with `@inertiajs/react` 3.0+
 - **Vue**: Vue 3.4+ with `@inertiajs/vue3` 3.0+
 

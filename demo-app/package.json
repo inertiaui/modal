@@ -8,25 +8,28 @@
         "build-watch": "vite build --watch"
     },
     "devDependencies": {
+        "@babel/core": "^7.29.17",
         "@heroicons/react": "^2.1.5",
         "@heroicons/vue": "^2.1.5",
-        "@inertiajs/react": "^3.0.0",
-        "@inertiajs/vue3": "^3.0.0",
+        "@inertiajs/react": "^3.11.0",
+        "@inertiajs/vue3": "^3.11.0",
         "@playwright/test": "latest",
+        "@rolldown/plugin-babel": "^0.2.4",
         "@tailwindcss/forms": "^0.5.10",
-        "@tailwindcss/vite": "^4.0.0",
+        "@tailwindcss/vite": "^4.3.0",
         "@vitejs/plugin-react": "^6.0.0",
         "@vitejs/plugin-vue": "^6.0.4",
+        "babel-plugin-react-compiler": "^1.0.0",
         "dotenv": "^16.4.5",
         "laravel-vite-plugin": "^3.0.0",
         "react": "19.0.0",
         "react-dom": "19.0.0",
-        "tailwindcss": "^4.0.0",
+        "tailwindcss": "^4.3.0",
         "vite": "^8.0.0",
         "vue": "^3.4.0"
     },
     "dependencies": {
-        "@inertiajs/vite": "^3.0.0",
+        "@inertiajs/vite": "^3.11.0",
         "@inertiaui/modal-react": "workspace:*",
         "@inertiaui/modal-vue": "workspace:*"
     }
