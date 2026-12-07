@@ -4,7 +4,8 @@
     "scripts": {
         "playground:build": "vite build --config playground/vite.config.mjs",
         "docs:dev": "pnpm run playground:build && vitepress dev",
-        "docs:build": "pnpm run playground:build && inertiaui-vitepress-build --redirects .vitepress/redirects"
+        "docs:build": "pnpm run playground:build && inertiaui-vitepress-build --redirects .vitepress/redirects",
+        "docs:media": "node recording/media.mjs"
     },
     "dependencies": {
         "@inertiaui/docs-theme": "github:inertiaui/docs-theme#main",
@@ -18,6 +19,7 @@
         "@inertiaui/modal-vue": "workspace:*",
         "@tailwindcss/vite": "^4.3.0",
         "@vitejs/plugin-vue": "^6.0.4",
+        "playwright-core": "^1.61.1",
         "tailwindcss": "^4.3.0",
         "vite": "^8.0.0"
     }

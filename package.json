@@ -9,6 +9,7 @@
         "dev:demo": "pnpm --filter demo-app dev",
         "docs:dev": "pnpm --filter inertiaui-modal-docs docs:dev",
         "docs:build": "pnpm --filter inertiaui-modal-docs docs:build",
+        "docs:media": "pnpm --filter inertiaui-modal-docs docs:media",
         "build": "pnpm --filter @inertiaui/modal-vue build && pnpm --filter @inertiaui/modal-react build",
         "test": "vitest run --config common/vitest.config.ts && pnpm --filter @inertiaui/modal-vue test --run && pnpm --filter @inertiaui/modal-react test --run",
         "lint": "oxlint --fix",

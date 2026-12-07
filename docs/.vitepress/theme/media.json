@@ -1,0 +1,35 @@
+{
+    "hero": {
+        "video": true,
+        "light": {
+            "width": 1920,
+            "height": 1200
+        },
+        "dark": {
+            "width": 1920,
+            "height": 1200
+        }
+    },
+    "sheet-swipe": {
+        "video": true,
+        "light": {
+            "width": 720,
+            "height": 1330
+        },
+        "dark": {
+            "width": 720,
+            "height": 1330
+        }
+    },
+    "slideover-swipe": {
+        "video": true,
+        "light": {
+            "width": 720,
+            "height": 1330
+        },
+        "dark": {
+            "width": 720,
+            "height": 1330
+        }
+    }
+}

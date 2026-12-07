@@ -3,6 +3,7 @@ import { inBrowser, useRoute } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import { h, nextTick, onMounted, watch } from 'vue'
 
+import DemoMedia from './DemoMedia.vue'
 import LiveExample from './LiveExample.vue'
 import VersionBanner from './VersionBanner.vue'
 
@@ -12,6 +13,7 @@ export default createInertiaUiTheme(DefaultTheme, {
     codeGroupStorageKey: 'inertiauiModalCodeGroupTab',
     useRoute,
     enhanceApp({ app }) {
+        app.component('DemoMedia', DemoMedia)
         app.component('LiveExample', LiveExample)
     },
     Layout() {
