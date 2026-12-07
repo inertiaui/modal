@@ -394,9 +394,9 @@ export default defineConfig({
                 text: 'v4',
                 items: [
                     { text: 'v4 (Inertia 3.11+) — current', link: '/introduction', activeMatch: '^/(?!v[0-9])' },
-                    { text: 'v3 (Inertia 3)', link: '/v3/introduction', activeMatch: '^/v3/' },
-                    { text: 'v2 (Inertia 2)', link: '/v2/introduction', activeMatch: '^/v2/' },
-                    { text: 'v0 (Unsupported)', link: '/v0/introduction', activeMatch: '^/v0/' },
+                    { text: 'v3 (Inertia 3) — unsupported', link: '/v3/introduction', activeMatch: '^/v3/' },
+                    { text: 'v2 (Inertia 2) — unsupported', link: '/v2/introduction', activeMatch: '^/v2/' },
+                    { text: 'v0 (Inertia 1) — unsupported', link: '/v0/introduction', activeMatch: '^/v0/' },
                 ],
                 activeMatch: '.',
             },

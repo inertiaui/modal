@@ -1,16 +1,16 @@
 # Requirements
 
-Inertia Modal 4.x requires Inertia.js 3.11 or later:
+Inertia Modal 4.x requires Inertia.js 3.11 or later. It's the only supported version, as older versions no longer receive bug fixes or security fixes:
 
 | Inertia Modal | Inertia.js | Laravel | Status |
 |---------------|------------|---------|--------|
-| **4.x** | **3.11+** | 12+ | **Current** |
-| 3.x | v3 | 12+ | Supported ([docs](/v3/introduction)) |
-| 2.x | v2 | 11.11+ | Supported ([docs](/v2/introduction)) |
+| **4.x** | **3.11+** | 12+ | **Supported** |
+| 3.x | v3 | 12+ | Unsupported ([docs](/v3/introduction)) |
+| 2.x | v2 | 11.11+ | Unsupported ([docs](/v2/introduction)) |
 | 0.x | v1 | - | Unsupported |
 
 ::: warning Version Matching
-Inertia Modal 4.x doesn't work with Inertia.js v2. For Inertia.js v2, use [Inertia Modal 2.x](/v2/introduction) instead.
+Inertia Modal 4.x doesn't work with Inertia.js v2. [Inertia Modal 2.x](/v2/introduction) still works with Inertia.js v2, but it no longer receives updates.
 :::
 
 ## Backend

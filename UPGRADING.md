@@ -6,6 +6,8 @@
 <a name="upgrade-4.0"></a>
 ## Upgrading To 4.0 From 3.x
 
+Inertia Modal 4.x is the only supported version, so 3.x no longer receives bug fixes or security fixes.
+
 Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `ModalLink`, `Modal`, `HeadlessModal`, `visitModal`, `useModal`, `Inertia::modal`, `baseRoute`, and `baseUrl` work as before. Most changes are about the app setup, the styling, and how modals behave on direct visits, in the browser history, and after form submissions. The [upgrade guide in the documentation](https://inertiaui.com/inertia-modal/docs/upgrade-guide) has the same steps.
 
 #### High Impact Changes

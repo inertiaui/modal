@@ -46,7 +46,7 @@ The package is designed and tested to work with Laravel and Inertia.js 3.11 or l
 
 ## Upgrading
 
-Please see [UPGRADING](UPGRADING.md) for the steps to upgrade from Inertia Modal 3.x.
+Inertia Modal 4.x is the only supported version, as older versions no longer receive bug fixes or security fixes. Please see [UPGRADING](UPGRADING.md) for the steps to upgrade from Inertia Modal 3.x.
 
 ## Changelog
 
