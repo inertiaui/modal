@@ -212,7 +212,7 @@ it('renders a modal without the layout options as before', function () {
         ->and($markup['describedBy'])->toBeNull()
         ->and($markup['positioner'])->toBe('im-modal-positioner flex min-h-full justify-center items-center')
         ->and($markup['wrapper'])->toBe('im-modal-wrapper w-full sm:max-w-iui-modal-lg')
-        ->and($markup['panel'])->toBe('im-modal-content relative outline-none p-iui-modal-padding rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal')
+        ->and($markup['panel'])->toBe('im-modal-content relative outline-none rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface p-iui-modal-padding text-iui-modal-foreground shadow-iui-modal')
         ->and($markup['children'])->toBe(['H2', 'P', 'DIV', 'BUTTON'])
         ->and($markup['closeLabel'])->toBe('Close');
 
