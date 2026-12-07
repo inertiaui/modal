@@ -3,7 +3,7 @@
 [![Tests](https://github.com/inertiaui/modal/actions/workflows/tests.yml/badge.svg)](https://github.com/inertiaui/modal/actions/workflows/tests.yml)
 ![GitHub Sponsors](https://img.shields.io/github/sponsors/pascalbaljet)
 
-Inertia Modal is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS. With Inertia Modal, you may open any route in a modal or slideover without changing your existing routes or controllers.
+Inertia Modal is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS. With Inertia Modal, your controllers render modals and slideovers the way they render pages. A form in a modal submits with Inertia's `useForm`, shows its validation errors in the modal, and closes the modal once the controller redirects with `closeModal()`. Modals stack on top of each other, and a modal may get its own URL, so the Back button closes it and a direct visit opens it over the page beneath.
 
 Inertia Modal works with Laravel PHP, [Laravel Rust](rust/README.md), and [Laravel Go](go/README.md), and all three use the same Vue and React components. The Laravel Rust crate and the Laravel Go module are in beta.
 
