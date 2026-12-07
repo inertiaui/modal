@@ -16,8 +16,9 @@ it('passes the props from the modal', function (bool $navigate) {
         ->assertPresent('.im-slideover-content')   // Slideover still present
         ->assertNotPresent('.im-close-button') // No close button
         ->assertAttributeContains('.im-slideover-positioner', 'class', 'justify-start') // Left-aligned
-        ->assertAttributeContains('.im-slideover-content', 'class', 'p-8') // Padding classes
-        ->assertAttributeContains('.im-slideover-content', 'class', 'bg-red-100') // Panel classes
+        ->assertAttributeContains('.im-slideover-content', 'class', 'p-8') // The panel's part classes
+        ->assertAttributeContains('.im-slideover-content', 'class', 'bg-red-100')
+        ->assertAttributeDoesntContain('.im-slideover-content', 'class', 'p-iui-modal-slideover-padding')
         ->assertAttributeContains('.im-slideover-wrapper', 'class', 'sm:max-w-iui-modal-2xl') // Max width
         ->assertNoJavaScriptErrors();
 })->with('navigate');

@@ -46,12 +46,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-    paddingClasses: {
-        readonly type: import('vue').PropType<string | false>;
-        readonly default: undefined;
-    };
-    panelClasses: {
-        readonly type: import('vue').PropType<string | false>;
+    partClasses: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalPartClasses | null>;
         readonly default: undefined;
     };
     portal: {
@@ -140,12 +136,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-    paddingClasses: {
-        readonly type: import('vue').PropType<string | false>;
-        readonly default: undefined;
-    };
-    panelClasses: {
-        readonly type: import('vue').PropType<string | false>;
+    partClasses: {
+        readonly type: import('vue').PropType<import('./inertiauiModal').ModalPartClasses | null>;
         readonly default: undefined;
     };
     portal: {
@@ -192,7 +184,9 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         default: boolean;
     };
 }>> & Readonly<{}>, {
+    position: string;
     scroll: import('./inertiauiModal').ModalScroll;
+    closeButton: boolean;
     keepMounted: boolean;
     closeExplicitly: boolean;
     closeOnEscape: boolean;
@@ -201,11 +195,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
     role: import('./inertiauiModal').ModalRole;
-    closeButton: boolean;
     maxWidth: string;
-    paddingClasses: string | false;
-    panelClasses: string | false;
-    position: string;
+    partClasses: Partial<Record<import('./inertiauiModal').ModalPart, string | null>> | null;
     fullscreen: boolean;
     fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
     swipeToClose: boolean;

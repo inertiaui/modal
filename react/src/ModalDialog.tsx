@@ -3,12 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom'
 
 import {
+    cn,
     createSwipe,
     dismiss,
     focusAfterLeave,
     focusTarget,
     getConfig,
     motion,
+    panelClasses,
     sheetClasses,
     sheetQuery,
     stack,
@@ -450,14 +452,14 @@ export default function ModalDialog({ modal: view, config, title, description, h
                         <div
                             ref={panelRef}
                             tabIndex={-1}
-                            className={cx(
+                            className={cn(
                                 `im-${type}-content relative outline-none`,
                                 spans && 'w-full',
                                 hasParts ? 'flex min-h-0 flex-col gap-4' : sheet && 'overflow-y-auto',
-                                config.paddingClasses,
-                                config.panelClasses,
+                                panelClasses[type],
                                 fullscreen.panel,
                                 sheet && sheetClasses.panel,
+                                config.partClasses.panel,
                             )}
                             data-position={position}
                             data-sheet={sheet ? '' : undefined}
@@ -465,7 +467,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
                             data-stack={config.stack}
                             data-inertiaui-modal-entered={entered}
                         >
-                            {sheet && config.swipeToClose && <div className={sheetClasses.handle} aria-hidden="true" />}
+                            {sheet && config.swipeToClose && <div className={cn(sheetClasses.handle, config.partClasses.sheetHandle)} aria-hidden="true" />}
                             {ready && !hasParts && children}
                             {ready && hasParts && (
                                 <>
@@ -478,14 +480,22 @@ export default function ModalDialog({ modal: view, config, title, description, h
                                     )}
                                     {/* The negative margin and padding leave room for the focus rings of fields at its edges */}
                                     {children != null && (
-                                        <div className={cx(`im-${type}-body`, (inside || sheet) && '-m-1 min-h-0 flex-auto overflow-y-auto p-1')}>
+                                        <div
+                                            className={cn(
+                                                `im-${type}-body`,
+                                                (inside || sheet) && '-m-1 min-h-0 flex-auto overflow-y-auto p-1',
+                                                config.partClasses.body,
+                                            )}
+                                        >
                                             {children}
                                         </div>
                                     )}
                                     {footer && <ModalFooter className="shrink-0">{footer}</ModalFooter>}
                                 </>
                             )}
-                            {ready && config.closeButton && <CloseButton onClick={() => modal.close('close-button')} />}
+                            {ready && config.closeButton && (
+                                <CloseButton className={config.partClasses.closeButton} onClick={() => modal.close('close-button')} />
+                            )}
                         </div>
                     </div>
                 </div>
@@ -496,11 +506,14 @@ export default function ModalDialog({ modal: view, config, title, description, h
     )
 }
 
-function CloseButton({ onClick }: { onClick: () => void }) {
+function CloseButton({ className, onClick }: { className?: string | null; onClick: () => void }) {
     return (
         <button
             type="button"
-            className="im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+            className={cn(
+                'im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                className,
+            )}
             onClick={onClick}
         >
             <svg

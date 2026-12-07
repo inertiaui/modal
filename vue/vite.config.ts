@@ -31,7 +31,7 @@ export default defineConfig({
         sourcemap: true,
         minify: false,
         rollupOptions: {
-            external: ['@inertiajs/core', '@inertiajs/vue3', '@inertiaui/vanilla', 'vue'],
+            external: ['@inertiajs/core', '@inertiajs/vue3', '@inertiaui/vanilla', 'tailwind-merge', 'vue'],
         },
     },
 })

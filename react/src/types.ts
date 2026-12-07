@@ -7,6 +7,7 @@ import type {
     Modal,
     ModalBreakpoint,
     ModalCloseEvent,
+    ModalPartClasses,
     ModalProps,
     ModalRole,
     ModalScroll,
@@ -28,8 +29,7 @@ export interface ResolvedModalConfig {
     finalFocus: string | HTMLElement | null
     blocking: boolean
     maxWidth: string
-    paddingClasses: string
-    panelClasses: string
+    partClasses: ModalPartClasses
     position: string
     portal: string | HTMLElement
     stack: StackStyle

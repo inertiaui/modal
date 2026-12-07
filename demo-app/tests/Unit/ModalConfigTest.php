@@ -32,8 +32,7 @@ class ModalConfigTest extends TestCase
             'finalFocus' => null,
             'blocking' => null,
             'maxWidth' => null,
-            'paddingClasses' => null,
-            'panelClasses' => null,
+            'partClasses' => null,
             'position' => null,
             'stack' => null,
             'role' => null,
@@ -256,19 +255,30 @@ class ModalConfigTest extends TestCase
     }
 
     #[Test]
-    public function it_can_set_padding_classes()
+    public function it_can_set_the_classes_of_the_parts()
     {
-        $config = ModalConfig::new()->paddingClasses('p-4');
+        $config = ModalConfig::new()
+            ->partClasses(['panel' => ' p-4 ', 'title' => ['text-xl', ' font-bold', 'text-xl', '']])
+            ->partClasses(['panel' => 'p-6', 'footer' => 'justify-between'])
+            ->partClass('body', 'px-2');
 
-        $this->assertSame('p-4', $config->toArray()['paddingClasses']);
+        $this->assertSame([
+            'panel' => 'p-6',
+            'title' => 'text-xl font-bold',
+            'footer' => 'justify-between',
+            'body' => 'px-2',
+        ], $config->toArray()['partClasses']);
     }
 
     #[Test]
-    public function it_can_set_panel_classes()
+    public function it_removes_the_classes_of_a_part_with_null_or_an_empty_value()
     {
-        $config = ModalConfig::new()->panelClasses('bg-white');
+        $config = ModalConfig::new()
+            ->partClasses(['panel' => 'p-6', 'title' => 'text-xl', 'body' => 'px-2'])
+            ->partClasses(['panel' => null, 'title' => ''])
+            ->partClass('body', [' ']);
 
-        $this->assertSame('bg-white', $config->toArray()['panelClasses']);
+        $this->assertNull($config->toArray()['partClasses']);
     }
 
     #[Test]
@@ -316,8 +326,7 @@ class ModalConfigTest extends TestCase
             ->modal()
             ->closeButton()
             ->maxWidth('2xl')
-            ->paddingClasses('p-4')
-            ->panelClasses('bg-white')
+            ->partClass('panel', 'p-4 bg-white')
             ->center()
             ->stack('hide')
             ->role(ModalRole::AlertDialog)
@@ -339,8 +348,7 @@ class ModalConfigTest extends TestCase
             'finalFocus' => null,
             'blocking' => null,
             'maxWidth' => '2xl',
-            'paddingClasses' => 'p-4',
-            'panelClasses' => 'bg-white',
+            'partClasses' => ['panel' => 'p-4 bg-white'],
             'position' => ModalPosition::Center->value,
             'stack' => 'hide',
             'role' => 'alertdialog',

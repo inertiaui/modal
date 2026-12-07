@@ -1,4 +1,5 @@
 import { Deferred, InfiniteScroll, WhenVisible, http, progress, router } from "@inertiajs/vue3";
+import { extendTailwindMerge } from "tailwind-merge";
 import { animate, cancelAnimations, createDialogController, createSwipeDismiss, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, observeVisibility, prefersReducedMotion, supportsWebAnimations } from "@inertiaui/vanilla";
 import { getScrollableParent, http as http$1, mergeDataIntoQueryString, progress as progress$1, router as router$1, shouldIntercept } from "@inertiajs/core";
 import { Fragment, Teleport, Transition, cloneVNode, computed, createBlock, createCommentVNode, createElementBlock, createElementVNode, createTextVNode, defineComponent, getCurrentInstance, h, inject, isVNode, markRaw, mergeProps, nextTick, normalizeClass, normalizeStyle, onBeforeUnmount, onMounted, onUnmounted, openBlock, provide, reactive, ref, renderSlot, resolveDynamicComponent, shallowRef, toDisplayString, unref, useSlots, watch, watchEffect, withCtx } from "vue";
@@ -79,6 +80,26 @@ var ResponseCache = class {
 	}
 };
 //#endregion
+//#region ../common/classes.ts
+var twMerge = extendTailwindMerge({ extend: { theme: {
+	radius: ["iui-modal"],
+	shadow: ["iui-modal"],
+	spacing: ["iui-modal-padding", "iui-modal-slideover-padding"]
+} } });
+/**
+* Join the classes, where a later Tailwind utility replaces an earlier one it conflicts with.
+*/
+function cn(...classes) {
+	return twMerge(classes.filter(Boolean).join(" "));
+}
+/**
+* The look of the panel of a modal and a slideover.
+*/
+var panelClasses = {
+	modal: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface p-iui-modal-padding text-iui-modal-foreground shadow-iui-modal",
+	slideover: "min-h-full border-iui-modal-border bg-iui-modal-surface p-iui-modal-slideover-padding text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t"
+};
+//#endregion
 //#region ../common/config.ts
 /**
 * What the confirm option asks with by default. The adapter's ModalRoot sets
@@ -106,8 +127,7 @@ var defaultConfig = () => ({
 		closeOnClickOutside: true,
 		closeOnEscape: true,
 		maxWidth: "lg",
-		paddingClasses: "p-iui-modal-padding",
-		panelClasses: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal",
+		partClasses: {},
 		position: "center",
 		scroll: "outside",
 		fullscreen: false,
@@ -121,8 +141,7 @@ var defaultConfig = () => ({
 		closeOnClickOutside: true,
 		closeOnEscape: true,
 		maxWidth: "sm",
-		paddingClasses: "p-iui-modal-slideover-padding",
-		panelClasses: "min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t",
+		partClasses: {},
 		position: "right",
 		scroll: "inside",
 		fullscreen: false,
@@ -2589,10 +2608,6 @@ function resolveConfig(declared, visit) {
 	const visitSlideover = "type" in visit ? visit.type ? visit.type === "slideover" : void 0 : options.slideover;
 	const slideover = Boolean(visitSlideover ?? component.slideover ?? getConfig("type") === "slideover");
 	const pick = (key) => options[key] ?? component[key] ?? getConfigByType(slideover, key);
-	const classes = (key) => {
-		const value = pick(key);
-		return value === false ? "" : value;
-	};
 	return {
 		slideover,
 		closeButton: pick("closeButton"),
@@ -2604,8 +2619,11 @@ function resolveConfig(declared, visit) {
 		blocking: options.blocking ?? component.blocking ?? true,
 		maxWidth: pick("maxWidth"),
 		position: pick("position"),
-		paddingClasses: classes("paddingClasses"),
-		panelClasses: classes("panelClasses"),
+		partClasses: {
+			...getConfigByType(slideover, "partClasses"),
+			...component.partClasses,
+			...options.partClasses
+		},
 		portal: options.portal ?? component.portal ?? getConfig("portal"),
 		stack: options.stack ?? component.stack ?? getConfig("stack"),
 		role: options.role ?? component.role ?? getConfig("role"),
@@ -2881,12 +2899,8 @@ var modalOptionProps = {
 		type: String,
 		default: void 0
 	},
-	paddingClasses: {
-		type: [String, Boolean],
-		default: void 0
-	},
-	panelClasses: {
-		type: [String, Boolean],
+	partClasses: {
+		type: Object,
 		default: void 0
 	},
 	portal: {
@@ -3370,19 +3384,19 @@ function renderBackdrop() {
 }
 //#endregion
 //#region src/CloseButton.vue?vue&type=script&setup=true&lang.ts
-var _hoisted_1$1 = {
-	type: "button",
-	class: "im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
-};
-var _hoisted_2 = { class: "sr-only" };
+var _hoisted_1$1 = { class: "sr-only" };
 //#endregion
 //#region src/CloseButton.vue
 var CloseButton_default = /* @__PURE__ */ defineComponent({
 	__name: "CloseButton",
+	props: { partClass: {} },
 	setup(__props) {
 		const label = getConfig("closeLabel");
 		return (_ctx, _cache) => {
-			return openBlock(), createElementBlock("button", _hoisted_1$1, [_cache[0] || (_cache[0] = createElementVNode("svg", {
+			return openBlock(), createElementBlock("button", {
+				type: "button",
+				class: normalizeClass(unref(cn)("im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden", __props.partClass))
+			}, [_cache[0] || (_cache[0] = createElementVNode("svg", {
 				class: "size-4",
 				xmlns: "http://www.w3.org/2000/svg",
 				viewBox: "0 0 24 24",
@@ -3392,7 +3406,7 @@ var CloseButton_default = /* @__PURE__ */ defineComponent({
 				"stroke-linecap": "round",
 				"stroke-linejoin": "round",
 				"aria-hidden": "true"
-			}, [createElementVNode("path", { d: "M18 6 6 18" }), createElementVNode("path", { d: "m6 6 12 12" })], -1)), createElementVNode("span", _hoisted_2, toDisplayString(unref(label)), 1)]);
+			}, [createElementVNode("path", { d: "M18 6 6 18" }), createElementVNode("path", { d: "m6 6 12 12" })], -1)), createElementVNode("span", _hoisted_1$1, toDisplayString(unref(label)), 1)], 2);
 		};
 	}
 });
@@ -3425,7 +3439,11 @@ var ModalTitle = defineComponent({
 		const modal = useModal();
 		const id = modal?.titleId;
 		useReference(modal?.instance, "labelledBy", id);
-		return () => h("h2", mergeProps({ class: modal?.config.value.slideover ? "im-slideover-title font-semibold" : modal?.config.value.role === "alertdialog" ? "im-modal-title text-lg font-semibold" : "im-modal-title text-lg leading-none font-semibold" }, attrs, { id: id ?? attrs.id }), slots.default?.());
+		return () => h("h2", {
+			...attrs,
+			class: cn(modal?.config.value.slideover ? "im-slideover-title font-semibold" : modal?.config.value.role === "alertdialog" ? "im-modal-title text-lg font-semibold" : "im-modal-title text-lg leading-none font-semibold", modal?.config.value.partClasses.title, normalizeClass(attrs.class)),
+			id: id ?? attrs.id
+		}, slots.default?.());
 	}
 });
 /**
@@ -3438,7 +3456,11 @@ var ModalDescription = defineComponent({
 		const modal = useModal();
 		const id = modal?.descriptionId;
 		useReference(modal?.instance, "describedBy", id);
-		return () => h("p", mergeProps({ class: modal?.config.value.slideover ? "im-slideover-description text-iui-modal-muted-foreground text-sm" : "im-modal-description text-iui-modal-muted-foreground text-sm" }, attrs, { id: id ?? attrs.id }), slots.default?.());
+		return () => h("p", {
+			...attrs,
+			class: cn(modal?.config.value.slideover ? "im-slideover-description text-iui-modal-muted-foreground text-sm" : "im-modal-description text-iui-modal-muted-foreground text-sm", modal?.config.value.partClasses.description, normalizeClass(attrs.class)),
+			id: id ?? attrs.id
+		}, slots.default?.());
 	}
 });
 /**
@@ -3446,9 +3468,13 @@ var ModalDescription = defineComponent({
 */
 var ModalHeader = defineComponent({
 	name: "ModalHeader",
-	setup(_, { slots }) {
+	inheritAttrs: false,
+	setup(_, { attrs, slots }) {
 		const modal = useModal();
-		return () => h("div", { class: modal?.config.value.slideover ? "im-slideover-header flex flex-col gap-1.5" : "im-modal-header flex flex-col gap-2 text-center sm:text-left" }, slots.default?.());
+		return () => h("div", {
+			...attrs,
+			class: cn(modal?.config.value.slideover ? "im-slideover-header flex flex-col gap-1.5" : "im-modal-header flex flex-col gap-2 text-center sm:text-left", modal?.config.value.partClasses.header, normalizeClass(attrs.class))
+		}, slots.default?.());
 	}
 });
 /**
@@ -3456,9 +3482,13 @@ var ModalHeader = defineComponent({
 */
 var ModalFooter = defineComponent({
 	name: "ModalFooter",
-	setup(_, { slots }) {
+	inheritAttrs: false,
+	setup(_, { attrs, slots }) {
 		const modal = useModal();
-		return () => h("div", { class: modal?.config.value.slideover ? "im-slideover-footer mt-auto flex flex-col gap-2" : "im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" }, slots.default?.());
+		return () => h("div", {
+			...attrs,
+			class: cn(modal?.config.value.slideover ? "im-slideover-footer mt-auto flex flex-col gap-2" : "im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", modal?.config.value.partClasses.footer, normalizeClass(attrs.class))
+		}, slots.default?.());
 	}
 });
 //#endregion
@@ -3839,15 +3869,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 					ref_key: "panelEl",
 					ref: panelEl,
 					tabindex: "-1",
-					class: normalizeClass([
-						`im-${type.value}-content relative outline-none`,
-						spans.value && "w-full",
-						hasParts() ? "flex min-h-0 flex-col gap-4" : sheet.value && "overflow-y-auto",
-						unref(config).paddingClasses,
-						unref(config).panelClasses,
-						fullscreen.value.panel,
-						sheet.value && unref(sheetClasses).panel
-					]),
+					class: normalizeClass(unref(cn)(`im-${type.value}-content relative outline-none`, spans.value && "w-full", hasParts() ? "flex min-h-0 flex-col gap-4" : sheet.value && "overflow-y-auto", unref(panelClasses)[type.value], fullscreen.value.panel, sheet.value && unref(sheetClasses).panel, unref(config).partClasses.panel)),
 					"data-position": position.value,
 					"data-sheet": sheet.value ? "" : void 0,
 					"data-state": unref(context).isOpen.value ? "open" : "closed",
@@ -3855,7 +3877,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 					"data-inertiaui-modal-entered": entered.value
 				}, [sheet.value && unref(config).swipeToClose ? (openBlock(), createElementBlock("div", {
 					key: 0,
-					class: normalizeClass(unref(sheetClasses).handle),
+					class: normalizeClass(unref(cn)(unref(sheetClasses).handle, unref(config).partClasses.sheetHandle)),
 					"aria-hidden": "true"
 				}, null, 2)) : createCommentVNode("", true), ready.value ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [hasParts() ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
 					hasHeader() ? (openBlock(), createBlock(unref(ModalHeader), {
@@ -3877,7 +3899,7 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 					})) : createCommentVNode("", true),
 					unref(slots).default ? (openBlock(), createElementBlock("div", {
 						key: 1,
-						class: normalizeClass([`im-${type.value}-body`, (inside.value || sheet.value) && "-m-1 min-h-0 flex-auto overflow-y-auto p-1"])
+						class: normalizeClass(unref(cn)(`im-${type.value}-body`, (inside.value || sheet.value) && "-m-1 min-h-0 flex-auto overflow-y-auto p-1", unref(config).partClasses.body))
 					}, [renderSlot(_ctx.$slots, "default")], 2)) : createCommentVNode("", true),
 					unref(slots).footer ? (openBlock(), createBlock(unref(ModalFooter), {
 						key: 2,
@@ -3888,8 +3910,9 @@ var ModalDialog_default = /* @__PURE__ */ defineComponent({
 					})) : createCommentVNode("", true)
 				], 64)) : renderSlot(_ctx.$slots, "default", { key: 1 }), unref(config).closeButton ? (openBlock(), createBlock(CloseButton_default, {
 					key: 2,
+					"part-class": unref(config).partClasses.closeButton,
 					onClick: _cache[0] || (_cache[0] = ($event) => unref(modal).close("close-button"))
-				})) : createCommentVNode("", true)], 64)) : createCommentVNode("", true)], 10, _hoisted_1)], 2)], 2)], 2), createElementVNode("div", {
+				}, null, 8, ["part-class"])) : createCommentVNode("", true)], 64)) : createCommentVNode("", true)], 10, _hoisted_1)], 2)], 2)], 2), createElementVNode("div", {
 					ref: setPortalContainer,
 					class: normalizeClass(["im-modal-portal", !unref(blocking) && "pointer-events-auto"])
 				}, null, 2)]),

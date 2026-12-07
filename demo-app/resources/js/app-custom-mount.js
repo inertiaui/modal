@@ -32,8 +32,7 @@ if (window.location.pathname === '/props-from-config') {
             closeButton: false,
             closeExplicitly: true,
             maxWidth: '2xl',
-            paddingClasses: 'p-8',
-            panelClasses: 'min-h-screen bg-red-100',
+            partClasses: { panel: 'min-h-screen bg-red-100 p-8' },
             position: 'left',
         },
     })

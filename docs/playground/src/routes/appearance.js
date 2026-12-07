@@ -1,6 +1,6 @@
 import { get, modal, render } from '../server/inertia.js'
 
-// How modals look: stack styles, positions, widths, and theme tokens.
+// How modals look: stack styles, positions, widths, theme tokens, and part classes.
 
 get('/stack', () => render('Appearance/Stack'))
 
@@ -19,3 +19,7 @@ get('/sizes/panel', ({ query }) => modal('Appearance/Panel', { label: `max-width
 get('/theme', () => render('Appearance/Theme'))
 
 get('/theme/panel', () => modal('Appearance/ThemePanel').baseRoute('/theme'))
+
+get('/parts', () => render('Appearance/Parts'))
+
+get('/parts/panel', () => modal('Appearance/PartsPanel').baseRoute('/parts'))

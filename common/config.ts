@@ -1,4 +1,4 @@
-import type { ConfirmCallback, ModalBreakpoint, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types'
+import type { ConfirmCallback, ModalBreakpoint, ModalPartClasses, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types'
 
 export interface ModalTypeConfig {
     closeButton: boolean
@@ -6,8 +6,8 @@ export interface ModalTypeConfig {
     closeOnClickOutside: boolean
     closeOnEscape: boolean
     maxWidth: string
-    paddingClasses: string
-    panelClasses: string
+    /** Classes for the parts of the modal, which replace the defaults they conflict with. */
+    partClasses: ModalPartClasses
     position: string
     scroll: ModalScroll
     fullscreen: boolean
@@ -70,8 +70,7 @@ const defaultConfig = (): ModalConfig => ({
         closeOnClickOutside: true,
         closeOnEscape: true,
         maxWidth: 'lg',
-        paddingClasses: 'p-iui-modal-padding',
-        panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+        partClasses: {},
         position: 'center',
         scroll: 'outside',
         fullscreen: false,
@@ -85,9 +84,7 @@ const defaultConfig = (): ModalConfig => ({
         closeOnClickOutside: true,
         closeOnEscape: true,
         maxWidth: 'sm',
-        paddingClasses: 'p-iui-modal-slideover-padding',
-        panelClasses:
-            'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t',
+        partClasses: {},
         position: 'right',
         scroll: 'inside',
         fullscreen: false,

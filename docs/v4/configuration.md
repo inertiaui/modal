@@ -295,15 +295,18 @@ Each value reads its width from a `--container-iui-modal-*` token, which follows
 
 With `full`, a modal spans the width of the screen, minus the margin around it, and a slideover keeps three quarters of the width, like the Sheet of the starter kits. To fill the whole screen instead, see [`fullscreen`](#fullscreen). A slideover at the `top` or `bottom` always spans the width of the screen, so it ignores `max-width`.
 
-### `padding-classes`
+### `part-classes`
 
-The `padding-classes` prop sets the padding classes of the modal content. The default is `p-iui-modal-padding` for modals and `p-iui-modal-slideover-padding` for slideovers, which read the padding tokens of the [theme](/styling). To change the padding of every modal, you may customize those tokens instead:
+<a id="padding-classes"></a>
+<a id="panel-classes"></a>
+
+The `part-classes` prop sets the classes of the parts of the modal, such as its panel, title, or footer. Each part's classes replace the default classes they conflict with, and the other defaults stay:
 
 ::: code-group
 
 ```vue [Vue]
 <template>
-    <ModalLink href="/users/create" padding-classes="p-8">
+    <ModalLink href="/users/create" :part-classes="{ panel: 'p-8' }">
         Create User
     </ModalLink>
 </template>
@@ -312,7 +315,7 @@ The `padding-classes` prop sets the padding classes of the modal content. The de
 ```jsx [React]
 export default function UserIndex() {
     return (
-        <ModalLink href="/users/create" paddingClasses="p-8">
+        <ModalLink href="/users/create" partClasses={{ panel: 'p-8' }}>
             Create User
         </ModalLink>
     )
@@ -321,45 +324,7 @@ export default function UserIndex() {
 
 :::
 
-### `panel-classes`
-
-The `panel-classes` prop sets the classes of the modal panel, which hold its background, text color, border, radius, and shadow. A custom value replaces the default classes, so include the token utilities you want to keep. The modal default is:
-
-```text
-rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal
-```
-
-The slideover default is:
-
-```text
-min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t
-```
-
-The slideover's panel has a `data-position` attribute, so the last four classes put the border on the side that faces the page.
-
-The panel classes and the padding classes are merged, so you may change one without the other:
-
-::: code-group
-
-```vue [Vue]
-<template>
-    <ModalLink href="/users/create" panel-classes="rounded-2xl bg-blue-50 text-blue-950 shadow-xl">
-        Create User
-    </ModalLink>
-</template>
-```
-
-```jsx [React]
-export default function UserIndex() {
-    return (
-        <ModalLink href="/users/create" panelClasses="rounded-2xl bg-blue-50 text-blue-950 shadow-xl">
-            Create User
-        </ModalLink>
-    )
-}
-```
-
-:::
+See [Part Classes](/styling#part-classes) for the available parts and how the classes merge.
 
 ### `portal`
 
@@ -679,8 +644,7 @@ putConfig({
         closeOnClickOutside: true,
         closeOnEscape: true,
         maxWidth: 'lg',
-        paddingClasses: 'p-iui-modal-padding',
-        panelClasses: 'rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+        partClasses: {},
         position: 'center',
         scroll: 'outside',
         fullscreen: false,
@@ -694,8 +658,7 @@ putConfig({
         closeOnClickOutside: true,
         closeOnEscape: true,
         maxWidth: 'sm',
-        paddingClasses: 'p-iui-modal-slideover-padding',
-        panelClasses: 'min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t',
+        partClasses: {},
         position: 'right',
         scroll: 'inside',
         fullscreen: false,
@@ -1034,7 +997,8 @@ The `ModalConfig` class has a method for each of the [available props](#availabl
 | `role` | `ModalRole::Dialog` or `ModalRole::AlertDialog` |
 | `scroll` | `ModalScroll::Outside` or `ModalScroll::Inside` |
 | `stack` | The name of a [stack style](#stack) |
-| `paddingClasses`, `panelClasses` | A string of classes |
+| `partClass` | A part and its classes, as a string or a list, or `null` |
+| `partClasses` | An array of classes by part |
 
 The `maxWidth`, `fullscreenBelow`, and `sheetBelow` methods throw an `InvalidArgumentException` for any other value. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for `position`. A slideover takes every position except `center`.
 
@@ -1052,6 +1016,8 @@ The Laravel Rust crate and the Laravel Go module have the same methods, in snake
 | `position(ModalPosition::Left)` | `position(ModalPosition::Left)` | `Position(modal.PositionLeft)` |
 | `progress(delay: 500)` | `progress_delay(Duration::from_millis(500))` | `ProgressDelay(500 * time.Millisecond)` |
 | `progress(false)` | `without_progress()` | `WithoutProgress()` |
+| `partClasses(['panel' => 'p-8'])` | `part_classes([("panel", "p-8")])` | `PartClasses(map[string]string{"panel": "p-8"})` |
+| `partClass('panel', null)` | `without_part_class("panel")` | `WithoutPartClass("panel")` |
 
 On Laravel Rust, each boolean method takes its value. The `ModalRole` and `ModalScroll` enums work like `ModalPosition`, such as `modal.ScrollInside` on Laravel Go. Instead of throwing an `InvalidArgumentException`, Laravel Rust and Laravel Go panic for an invalid width or breakpoint.
 

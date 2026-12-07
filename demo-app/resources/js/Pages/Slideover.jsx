@@ -6,8 +6,7 @@ export default function Slideover() {
             closeButton={false}
             closeExplicitly={true}
             maxWidth="2xl"
-            paddingClasses="p-8"
-            panelClasses="bg-red-100 min-h-screen"
+            partClasses={{ panel: 'min-h-screen bg-red-100 p-8' }}
             position="left"
             slideover={true}
         >

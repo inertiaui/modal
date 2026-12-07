@@ -34,8 +34,9 @@ class ModalOptionsFixturesTest extends TestCase
                 ->slideover()
                 ->left()
                 ->maxWidth('3xl')
-                ->paddingClasses('p-8')
-                ->panelClasses('bg-white'),
+                ->partClasses(['panel' => 'p-8 bg-white', 'title' => [' text-xl', 'font-bold', 'text-xl', '']])
+                ->partClass('description', 'text-sm')
+                ->partClass('description', null),
             'a modal that only closes explicitly' => fn () => ModalConfig::new()
                 ->modal()
                 ->closeButton(false)

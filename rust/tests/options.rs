@@ -17,8 +17,9 @@ fn options(name: &str) -> Value {
                 .slideover()
                 .left()
                 .max_width("3xl")
-                .padding_classes("p-8")
-                .panel_classes("bg-white")
+                .part_classes([("panel", "p-8 bg-white"), ("title", " text-xl font-bold ")])
+                .part_class("description", "text-sm")
+                .without_part_class("description")
         ),
         "a modal that only closes explicitly" => json!(
             ModalConfig::new()
@@ -130,7 +131,7 @@ fn the_options_keep_the_order_of_laravel_php() {
 
     assert_eq!(
         config,
-        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null}"#
+        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"partClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null}"#
     );
 }
 

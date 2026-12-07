@@ -1,11 +1,7 @@
 import { useContext, useLayoutEffect, type ComponentProps } from 'react'
 
-import { stack, type Modal } from '../../common'
+import { cn, stack, type Modal } from '../../common'
 import { ModalConfigContext, ModalContext } from './context'
-
-function withClasses(classes: string, className?: string): string {
-    return className ? `${classes} ${className}` : classes
-}
 
 /**
  * Point the aria-labelledby or aria-describedby of the dialog to the element while it's mounted.
@@ -42,12 +38,13 @@ export function ModalTitle({ className, ...props }: ComponentProps<'h2'>) {
         <h2
             {...props}
             id={id ?? props.id}
-            className={withClasses(
+            className={cn(
                 config?.slideover
                     ? 'im-slideover-title font-semibold'
                     : config?.role === 'alertdialog'
                       ? 'im-modal-title text-lg font-semibold'
                       : 'im-modal-title text-lg leading-none font-semibold',
+                config?.partClasses.title,
                 className,
             )}
         />
@@ -59,7 +56,7 @@ export function ModalTitle({ className, ...props }: ComponentProps<'h2'>) {
  */
 export function ModalDescription({ className, ...props }: ComponentProps<'p'>) {
     const modal = useContext(ModalContext)
-    const slideover = useContext(ModalConfigContext)?.slideover
+    const config = useContext(ModalConfigContext)
     const id = modal?.descriptionId
 
     useReference(modal, 'describedBy', id)
@@ -68,8 +65,11 @@ export function ModalDescription({ className, ...props }: ComponentProps<'p'>) {
         <p
             {...props}
             id={id ?? props.id}
-            className={withClasses(
-                slideover ? 'im-slideover-description text-iui-modal-muted-foreground text-sm' : 'im-modal-description text-iui-modal-muted-foreground text-sm',
+            className={cn(
+                config?.slideover
+                    ? 'im-slideover-description text-iui-modal-muted-foreground text-sm'
+                    : 'im-modal-description text-iui-modal-muted-foreground text-sm',
+                config?.partClasses.description,
                 className,
             )}
         />
@@ -80,13 +80,14 @@ export function ModalDescription({ className, ...props }: ComponentProps<'p'>) {
  * The header of the modal, in the look of the DialogHeader or SheetHeader.
  */
 export function ModalHeader({ className, ...props }: ComponentProps<'div'>) {
-    const slideover = useContext(ModalConfigContext)?.slideover
+    const config = useContext(ModalConfigContext)
 
     return (
         <div
             {...props}
-            className={withClasses(
-                slideover ? 'im-slideover-header flex flex-col gap-1.5' : 'im-modal-header flex flex-col gap-2 text-center sm:text-left',
+            className={cn(
+                config?.slideover ? 'im-slideover-header flex flex-col gap-1.5' : 'im-modal-header flex flex-col gap-2 text-center sm:text-left',
+                config?.partClasses.header,
                 className,
             )}
         />
@@ -97,13 +98,16 @@ export function ModalHeader({ className, ...props }: ComponentProps<'div'>) {
  * The footer of the modal, in the look of the DialogFooter or SheetFooter.
  */
 export function ModalFooter({ className, ...props }: ComponentProps<'div'>) {
-    const slideover = useContext(ModalConfigContext)?.slideover
+    const config = useContext(ModalConfigContext)
 
     return (
         <div
             {...props}
-            className={withClasses(
-                slideover ? 'im-slideover-footer mt-auto flex flex-col gap-2' : 'im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+            className={cn(
+                config?.slideover
+                    ? 'im-slideover-footer mt-auto flex flex-col gap-2'
+                    : 'im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+                config?.partClasses.footer,
                 className,
             )}
         />

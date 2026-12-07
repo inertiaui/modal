@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { getConfig } from '../../common'
+import { cn, getConfig } from '../../common'
+
+defineProps<{ partClass?: string | null }>()
 
 const label = getConfig('closeLabel') as string
 </script>
@@ -7,7 +9,12 @@ const label = getConfig('closeLabel') as string
 <template>
     <button
         type="button"
-        class="im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+        :class="
+            cn(
+                'im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                partClass,
+            )
+        "
     >
         <svg
             class="size-4"

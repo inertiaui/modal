@@ -79,7 +79,7 @@ The theme defines the following tokens:
 | `--container-iui-modal-sm` to `--container-iui-modal-7xl` | Tailwind's container scale | Tailwind's container scale |
 | `--container-iui-modal-full` | `100%` | `100%` |
 
-[Tailwind theme variable namespaces](https://tailwindcss.com/docs/theme#theme-variable-namespaces) turn these tokens into utility classes. For example, `--color-iui-modal-surface` generates `bg-iui-modal-surface`, `--radius-iui-modal` generates `rounded-iui-modal`, and `--spacing-iui-modal-padding` generates `p-iui-modal-padding`. You may use these utilities in your own [panel classes](/configuration#panel-classes), so a custom panel still follows the theme.
+[Tailwind theme variable namespaces](https://tailwindcss.com/docs/theme#theme-variable-namespaces) turn these tokens into utility classes. For example, `--color-iui-modal-surface` generates `bg-iui-modal-surface`, `--radius-iui-modal` generates `rounded-iui-modal`, and `--spacing-iui-modal-padding` generates `p-iui-modal-padding`. You may use these utilities in your own [part classes](#part-classes), so a custom panel still follows the theme.
 
 ### Customizing Tokens
 
@@ -154,6 +154,161 @@ A [bottom sheet](/configuration#sheet-below) takes its height from its content a
 }
 ```
 
+## Part Classes
+
+The [theme tokens](#theme-tokens) change every modal at once. To change the classes of one part of a modal, such as its panel or title, you may pass a map of classes to the `part-classes` prop. Each part's classes replace the default classes they conflict with, so `p-8` replaces the padding token and `rounded-2xl` replaces the radius, while the other defaults stay:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink
+        href="/users/create"
+        :part-classes="{ panel: 'rounded-2xl p-8', title: 'text-2xl' }"
+    >
+        Create User
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function UserIndex() {
+    return (
+        <ModalLink
+            href="/users/create"
+            partClasses={{ panel: 'rounded-2xl p-8', title: 'text-2xl' }}
+        >
+            Create User
+        </ModalLink>
+    )
+}
+```
+
+:::
+
+Like the other [modal props](/configuration#available-props), you may also pass it to the `Modal` component or in the `config` option of the `visitModal` function. Pick a preset in the example below and open the modal:
+
+<LiveExample path="/parts" :height="480" />
+
+### Available Parts
+
+The `part-classes` prop takes the following parts:
+
+| Part | Element |
+| --- | --- |
+| `panel` | The panel, with its background, text color, border, radius, shadow, and padding |
+| `header` | The [header](/modal-layout#header-and-footer) around the title and description |
+| `title` | The [title](/basic-usage#title-and-description) of the modal |
+| `description` | The description of the modal |
+| `body` | The element around the content of a modal with a header, a footer, or [inside scroll](/configuration#scroll) |
+| `footer` | The footer of the modal |
+| `closeButton` | The close button |
+| `sheetHandle` | The grab handle at the top of a [bottom sheet](/configuration#sheet-below) |
+
+The `header`, `title`, `description`, and `footer` parts also style the `ModalHeader`, `ModalTitle`, `ModalDescription`, and `ModalFooter` components you render yourself. The classes you pass to those components win over the part classes.
+
+### Merging Part Classes
+
+Inertia Modal resolves the conflicts with [tailwind-merge](https://github.com/dcastil/tailwind-merge), which also knows the theme's utilities, such as `p-iui-modal-padding` and `rounded-iui-modal`. Classes that don't conflict with a default, such as `ring-2`, are added to it.
+
+The part classes of the configuration, the `Modal` component, and the link or visit merge by part. A part set on the link replaces the classes the component or the configuration sets for the same part, while their other parts stay. To bring back the default classes of a part, set it to `null`:
+
+```vue
+<template>
+    <ModalLink href="/users/create" :part-classes="{ title: null }">
+        Create User
+    </ModalLink>
+</template>
+```
+
+### Every Modal
+
+To set the part classes of every modal or every slideover, pass them to the `putConfig` function:
+
+```js
+import { putConfig } from '@inertiaui/modal-vue'
+
+putConfig('modal.partClasses', {
+    panel: 'rounded-2xl',
+    title: 'text-xl',
+})
+
+putConfig('slideover.partClasses', {
+    panel: 'p-6',
+})
+```
+
+### Server-Side Part Classes
+
+On the server, the `partClasses` method of `ModalConfig` sets the classes of several parts. On Laravel PHP, a part may also take a list of classes:
+
+::: code-group
+
+```php [Laravel PHP]
+use InertiaUI\Modal\ModalConfig;
+
+$config = ModalConfig::make()->partClasses([
+    'panel' => 'rounded-2xl p-8',
+    'title' => ['text-2xl', 'tracking-tight'],
+]);
+```
+
+```rust [Laravel Rust]
+use inertiaui_modal::ModalConfig;
+
+let config = ModalConfig::new().part_classes([
+    ("panel", "rounded-2xl p-8"),
+    ("title", "text-2xl tracking-tight"),
+]);
+```
+
+```go [Laravel Go]
+# import modal "github.com/inertiaui/modal/go"
+#
+# func _() {
+config := modal.NewConfig().PartClasses(map[string]string{
+	"panel": "rounded-2xl p-8",
+	"title": "text-2xl tracking-tight",
+})
+# 	_ = config
+# }
+```
+
+:::
+
+The `partClass` method sets one part. Calling it again for the same part replaces its classes, and `null` removes them, so the frontend's part classes apply:
+
+::: code-group
+
+```php [Laravel PHP]
+use InertiaUI\Modal\ModalConfig;
+
+$config = ModalConfig::make()
+    ->partClass('panel', 'rounded-2xl p-8')
+    ->partClass('title', null);
+```
+
+```rust [Laravel Rust]
+use inertiaui_modal::ModalConfig;
+
+let config = ModalConfig::new()
+    .part_class("panel", "rounded-2xl p-8")
+    .without_part_class("title");
+```
+
+```go [Laravel Go]
+# import modal "github.com/inertiaui/modal/go"
+#
+# func _() {
+config := modal.NewConfig().
+	PartClass("panel", "rounded-2xl p-8").
+	WithoutPartClass("title")
+# 	_ = config
+# }
+```
+
+:::
+
 ## Animations
 
 A modal fades in and scales up from 95% over 200 ms, like the Dialog of the starter kits. A slideover slides in from its side over 300 ms and out over 200 ms, with an easing that starts fast and settles softly, so it feels as quick as a modal while it travels further. The backdrop fades in and out over 150 ms. The durations and easing come from the following variables:
@@ -167,7 +322,7 @@ A modal fades in and scales up from 95% over 200 ms, like the Dialog of the star
 | `--iui-modal-slideover-easing` | `cubic-bezier(0.32, 0.72, 0, 1)` | The easing of a slideover |
 | `--iui-modal-backdrop-duration` | `150ms` | How long the backdrop takes to fade in and out |
 
-The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the easings take any CSS easing function. Inertia Modal reads them each time a modal opens or closes, so you may override them like the tokens. It reads the modal and slideover variables from the panel, so you may also set those on a wrapper element, or for one modal in its [panel classes](/configuration#panel-classes), such as `[--iui-modal-duration:300ms]`. The backdrop, which all modals share, reads its duration from its own element.
+The durations take milliseconds or seconds, such as `300ms` or `0.3s`, and the easings take any CSS easing function. Inertia Modal reads them each time a modal opens or closes, so you may override them like the tokens. It reads the modal and slideover variables from the panel, so you may also set those on a wrapper element, or for one modal in the classes of its `panel` [part](#part-classes), such as `[--iui-modal-duration:300ms]`. The backdrop, which all modals share, reads its duration from its own element.
 
 For example, to shorten the animation of modals and give slideovers the timing of the Sheet of the starter kits:
 

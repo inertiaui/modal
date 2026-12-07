@@ -28,12 +28,14 @@ import { animate, cancelAnimations, createDialogController, observeMediaQuery, p
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 
 import {
+    cn,
     createSwipe,
     dismiss,
     focusAfterLeave,
     focusTarget,
     getConfig,
     motion,
+    panelClasses,
     sheetClasses,
     sheetQuery,
     stack,
@@ -425,22 +427,24 @@ onBeforeUnmount(() => {
                         <div
                             ref="panelEl"
                             tabindex="-1"
-                            :class="[
-                                `im-${type}-content relative outline-none`,
-                                spans && 'w-full',
-                                hasParts() ? 'flex min-h-0 flex-col gap-4' : sheet && 'overflow-y-auto',
-                                config.paddingClasses,
-                                config.panelClasses,
-                                fullscreen.panel,
-                                sheet && sheetClasses.panel,
-                            ]"
+                            :class="
+                                cn(
+                                    `im-${type}-content relative outline-none`,
+                                    spans && 'w-full',
+                                    hasParts() ? 'flex min-h-0 flex-col gap-4' : sheet && 'overflow-y-auto',
+                                    panelClasses[type],
+                                    fullscreen.panel,
+                                    sheet && sheetClasses.panel,
+                                    config.partClasses.panel,
+                                )
+                            "
                             :data-position="position"
                             :data-sheet="sheet ? '' : undefined"
                             :data-state="context.isOpen.value ? 'open' : 'closed'"
                             :data-stack="config.stack"
                             :data-inertiaui-modal-entered="entered"
                         >
-                            <div v-if="sheet && config.swipeToClose" :class="sheetClasses.handle" aria-hidden="true" />
+                            <div v-if="sheet && config.swipeToClose" :class="cn(sheetClasses.handle, config.partClasses.sheetHandle)" aria-hidden="true" />
 
                             <template v-if="ready">
                                 <template v-if="hasParts()">
@@ -451,7 +455,12 @@ onBeforeUnmount(() => {
                                     </ModalHeader>
 
                                     <!-- The negative margin and padding leave room for the focus rings of fields at its edges -->
-                                    <div v-if="slots.default" :class="[`im-${type}-body`, (inside || sheet) && '-m-1 min-h-0 flex-auto overflow-y-auto p-1']">
+                                    <div
+                                        v-if="slots.default"
+                                        :class="
+                                            cn(`im-${type}-body`, (inside || sheet) && '-m-1 min-h-0 flex-auto overflow-y-auto p-1', config.partClasses.body)
+                                        "
+                                    >
                                         <slot />
                                     </div>
 
@@ -462,7 +471,7 @@ onBeforeUnmount(() => {
 
                                 <slot v-else />
 
-                                <CloseButton v-if="config.closeButton" @click="modal.close('close-button')" />
+                                <CloseButton v-if="config.closeButton" :part-class="config.partClasses.closeButton" @click="modal.close('close-button')" />
                             </template>
                         </div>
                     </div>

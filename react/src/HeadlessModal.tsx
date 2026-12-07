@@ -8,6 +8,7 @@ import {
     stack,
     trackBlockingModal,
     type Modal,
+    type ModalPartClasses,
     type ModalProps,
     type ModalRole,
     type ModalTypeConfig,
@@ -46,8 +47,8 @@ export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalCon
         initialFocus: options.initialFocus ?? props.initialFocus ?? null,
         finalFocus: options.finalFocus ?? props.finalFocus ?? null,
         maxWidth: pick('maxWidth'),
-        paddingClasses: pick('paddingClasses'),
-        panelClasses: pick('panelClasses'),
+        // Merged by part, so a null part brings back the default
+        partClasses: { ...(getConfigByType(slideover, 'partClasses') as ModalPartClasses), ...props.partClasses, ...options.partClasses },
         position: pick('position'),
         blocking: options.blocking ?? props.blocking ?? true,
         portal: options.portal ?? props.portal ?? (getConfig('portal') as string | HTMLElement),

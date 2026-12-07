@@ -1,6 +1,6 @@
-import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted } from 'vue'
+import { defineComponent, h, normalizeClass, onBeforeUnmount, onMounted } from 'vue'
 
-import { stack, type Modal } from '../../common'
+import { cn, stack, type Modal } from '../../common'
 import { useModal } from './context'
 
 /**
@@ -37,17 +37,19 @@ export const ModalTitle = defineComponent({
         return () =>
             h(
                 'h2',
-                mergeProps(
-                    {
-                        class: modal?.config.value.slideover
+                {
+                    ...attrs,
+                    class: cn(
+                        modal?.config.value.slideover
                             ? 'im-slideover-title font-semibold'
                             : modal?.config.value.role === 'alertdialog'
                               ? 'im-modal-title text-lg font-semibold'
                               : 'im-modal-title text-lg leading-none font-semibold',
-                    },
-                    attrs,
-                    { id: id ?? attrs.id },
-                ),
+                        modal?.config.value.partClasses.title,
+                        normalizeClass(attrs.class),
+                    ),
+                    id: id ?? attrs.id,
+                },
                 slots.default?.(),
             )
     },
@@ -68,15 +70,17 @@ export const ModalDescription = defineComponent({
         return () =>
             h(
                 'p',
-                mergeProps(
-                    {
-                        class: modal?.config.value.slideover
+                {
+                    ...attrs,
+                    class: cn(
+                        modal?.config.value.slideover
                             ? 'im-slideover-description text-iui-modal-muted-foreground text-sm'
                             : 'im-modal-description text-iui-modal-muted-foreground text-sm',
-                    },
-                    attrs,
-                    { id: id ?? attrs.id },
-                ),
+                        modal?.config.value.partClasses.description,
+                        normalizeClass(attrs.class),
+                    ),
+                    id: id ?? attrs.id,
+                },
                 slots.default?.(),
             )
     },
@@ -87,16 +91,22 @@ export const ModalDescription = defineComponent({
  */
 export const ModalHeader = defineComponent({
     name: 'ModalHeader',
-    setup(_, { slots }) {
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
         const modal = useModal()
 
         return () =>
             h(
                 'div',
                 {
-                    class: modal?.config.value.slideover
-                        ? 'im-slideover-header flex flex-col gap-1.5'
-                        : 'im-modal-header flex flex-col gap-2 text-center sm:text-left',
+                    ...attrs,
+                    class: cn(
+                        modal?.config.value.slideover
+                            ? 'im-slideover-header flex flex-col gap-1.5'
+                            : 'im-modal-header flex flex-col gap-2 text-center sm:text-left',
+                        modal?.config.value.partClasses.header,
+                        normalizeClass(attrs.class),
+                    ),
                 },
                 slots.default?.(),
             )
@@ -108,16 +118,22 @@ export const ModalHeader = defineComponent({
  */
 export const ModalFooter = defineComponent({
     name: 'ModalFooter',
-    setup(_, { slots }) {
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
         const modal = useModal()
 
         return () =>
             h(
                 'div',
                 {
-                    class: modal?.config.value.slideover
-                        ? 'im-slideover-footer mt-auto flex flex-col gap-2'
-                        : 'im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+                    ...attrs,
+                    class: cn(
+                        modal?.config.value.slideover
+                            ? 'im-slideover-footer mt-auto flex flex-col gap-2'
+                            : 'im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+                        modal?.config.value.partClasses.footer,
+                        normalizeClass(attrs.class),
+                    ),
                 },
                 slots.default?.(),
             )

@@ -1,5 +1,5 @@
 import { PropType } from 'vue';
-import { ModalBreakpoint, ModalProps, ModalRole, ModalScroll, StackStyle } from '../../common';
+import { ModalBreakpoint, ModalPartClasses, ModalProps, ModalRole, ModalScroll, StackStyle } from '../../common';
 /**
  * The modal options that Modal, HeadlessModal, and ModalLink accept as props.
  * Each defaults to undefined, so an option that isn't passed falls back to
@@ -46,12 +46,8 @@ export declare const modalOptionProps: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-    readonly paddingClasses: {
-        readonly type: PropType<string | false>;
-        readonly default: undefined;
-    };
-    readonly panelClasses: {
-        readonly type: PropType<string | false>;
+    readonly partClasses: {
+        readonly type: PropType<ModalPartClasses | null>;
         readonly default: undefined;
     };
     readonly portal: {

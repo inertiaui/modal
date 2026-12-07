@@ -9,6 +9,7 @@ import type {
     ModalCloseEvent,
     ModalBreakpoint,
     ModalEventListener,
+    ModalPartClasses,
     ModalProps,
     ModalRole,
     ModalScroll,
@@ -31,8 +32,7 @@ export interface ResolvedModalConfig {
     blocking: boolean
     maxWidth: string
     position: string
-    paddingClasses: string
-    panelClasses: string
+    partClasses: ModalPartClasses
     portal: string | HTMLElement
     stack: StackStyle
     role: ModalRole
@@ -194,12 +194,6 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
     const slideover = Boolean(visitSlideover ?? component.slideover ?? getConfig('type') === 'slideover')
     const pick = <K extends keyof ModalTypeConfig>(key: K): ModalTypeConfig[K] =>
         (options[key as keyof ModalProps] ?? component[key as keyof ModalProps] ?? getConfigByType(slideover, key)) as ModalTypeConfig[K]
-    // False leaves out the default classes
-    const classes = (key: 'paddingClasses' | 'panelClasses'): string => {
-        const value = pick(key) as string | false
-
-        return value === false ? '' : value
-    }
 
     return {
         slideover,
@@ -212,8 +206,8 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
         blocking: options.blocking ?? component.blocking ?? true,
         maxWidth: pick('maxWidth'),
         position: pick('position'),
-        paddingClasses: classes('paddingClasses'),
-        panelClasses: classes('panelClasses'),
+        // Merged by part, so a null part brings back the default
+        partClasses: { ...(getConfigByType(slideover, 'partClasses') as ModalPartClasses), ...component.partClasses, ...options.partClasses },
         portal: options.portal ?? component.portal ?? (getConfig('portal') as string | HTMLElement),
         stack: options.stack ?? component.stack ?? (getConfig('stack') as StackStyle),
         role: options.role ?? component.role ?? (getConfig('role') as ModalRole),

@@ -80,6 +80,9 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.0.0(react@19.0.0)
+      tailwind-merge:
+        specifier: ^3.7.3
+        version: 3.7.3
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
@@ -223,6 +226,9 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.0.0(react@19.0.0)
+      tailwind-merge:
+        specifier: ^3.7.3
+        version: 3.7.3
 
   vue:
     dependencies:
@@ -235,6 +241,9 @@ importers:
       '@inertiaui/vanilla':
         specifier: ^1.15.0
         version: 1.15.0
+      tailwind-merge:
+        specifier: ^3.7.3
+        version: 3.7.3
       vue:
         specifier: ^3.4.x
         version: 3.5.34(typescript@5.9.3)
@@ -2549,6 +2558,9 @@ packages:
 
   tabbable@6.5.0:
     resolution: {integrity: sha512-wieBHXygIm7OyQOu5hQlkk62/WyCFYGlWg7L6/ZCUZwx0o398Zkn4pVmMyfYhfMG8kGrj/Krt8eIk6UKC6VzwA==}
+
+  tailwind-merge@3.7.3:
+    resolution: {integrity: sha512-mso1nJGehpi+6B8vjy21KqSBRiH07O2gTohSaf7TjbNTYRtT8CHqKJ+6IykDEhfE8e1UpKX7Cx5WjL3QI7jbrQ==}
 
   tailwindcss@4.3.0:
     resolution: {integrity: sha512-y6nxMGB1nMW9R6k96e5gdIFzcfL/gTJRNaqGes1YvkLnPVXzWgbqFF2yLC0T8G774n24cx3Pe8XrKoniCOAH+Q==}
@@ -5086,6 +5098,8 @@ snapshots:
       has-flag: 4.0.0
 
   tabbable@6.5.0: {}
+
+  tailwind-merge@3.7.3: {}
 
   tailwindcss@4.3.0: {}
 

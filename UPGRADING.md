@@ -21,12 +21,12 @@ Inertia Modal 4 is rebuilt on Inertia.js 3.11 and keeps the vocabulary of 3.x: `
 - [Redirecting Back From a Modal](#redirecting-back-from-a-modal)
 - [Direct Visits to Modal URLs](#direct-visits-to-modal-urls)
 - [The `useModalStack` Function](#the-usemodalstack-function)
+- [Part Classes](#panel-and-padding-classes)
 
 #### Low Impact Changes
 
 - [Removed Exports](#removed-exports)
 - [ES Modules Only](#es-modules-only)
-- [Panel and Padding Classes](#panel-and-padding-classes)
 - [The `appElement` Option](#the-appelement-option)
 - [Non-Modal Responses](#non-modal-responses)
 - [Modifier Clicks on `ModalLink`](#modifier-clicks-on-modallink)
@@ -184,6 +184,33 @@ export default function UserIndex() {
 }
 ```
 
+<a name="panel-and-padding-classes"></a>
+### Part Classes
+
+**Likelihood Of Impact: Medium**
+
+The `panelClasses` and `paddingClasses` options are replaced by `partClasses`, which sets the classes of each part of a modal. Move the classes of both options to the `panel` part:
+
+```vue
+<!-- Before -->
+<Modal panel-classes="bg-white" padding-classes="p-8">
+
+<!-- After -->
+<Modal :part-classes="{ panel: 'bg-white p-8' }">
+```
+
+In React, pass `partClasses={{ panel: 'bg-white p-8' }}` instead. The same goes for `putConfig`, where `modal.partClasses` and `slideover.partClasses` replace the `panelClasses` and `paddingClasses` of each type. On the server, replace the `panelClasses` and `paddingClasses` methods of `ModalConfig` with `partClass`:
+
+```php
+// Before
+ModalConfig::make()->panelClasses('bg-white')->paddingClasses('p-8');
+
+// After
+ModalConfig::make()->partClass('panel', 'bg-white p-8');
+```
+
+Your classes no longer replace all default classes of the panel, only the ones they conflict with, so you may drop the token utilities you copied from the defaults. The `false` value that left out the default classes is gone. To remove a default, add a class that undoes it, such as `border-0` or `shadow-none`.
+
 <a name="removed-exports"></a>
 ### Removed Exports
 
@@ -199,13 +226,6 @@ The Vue `ModalInstance` export is now only a type, as in React, so it no longer 
 **Likelihood Of Impact: Low**
 
 The Vue and React packages now ship as ES modules only. Vite and other bundlers load them as before, but a `require` call or a `<script>` tag that loaded the UMD build no longer works.
-
-<a name="panel-and-padding-classes"></a>
-### Panel and Padding Classes
-
-**Likelihood Of Impact: Low**
-
-The default `panelClasses` and `paddingClasses` now use the theme's token utilities, such as `bg-iui-modal-surface` and `p-iui-modal-padding`. A custom value still replaces the default, so it also replaces those token utilities. Include the ones you want to keep, or remove your custom value and customize the tokens instead.
 
 <a name="the-appelement-option"></a>
 ### The `appElement` Option

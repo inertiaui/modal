@@ -1,5 +1,5 @@
 import { ComputedRef, InjectionKey, ShallowRef } from 'vue';
-import { flushPrefetchedModals, prefetch, visitModal, Modal, CloseOptions, BeforeCloseCallback, CloseReason, ModalCloseEvent, ModalBreakpoint, ModalEventListener, ModalProps, ModalRole, ModalScroll, PollOptions, ReloadOptions, StackStyle } from '../../common';
+import { flushPrefetchedModals, prefetch, visitModal, Modal, CloseOptions, BeforeCloseCallback, CloseReason, ModalCloseEvent, ModalBreakpoint, ModalEventListener, ModalPartClasses, ModalProps, ModalRole, ModalScroll, PollOptions, ReloadOptions, StackStyle } from '../../common';
 /**
  * The options of a modal once the component, the link or visit, and the config are combined.
  */
@@ -14,8 +14,7 @@ export interface ResolvedModalConfig {
     blocking: boolean;
     maxWidth: string;
     position: string;
-    paddingClasses: string;
-    panelClasses: string;
+    partClasses: ModalPartClasses;
     portal: string | HTMLElement;
     stack: StackStyle;
     role: ModalRole;

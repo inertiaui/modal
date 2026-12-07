@@ -55,7 +55,7 @@ describe('Modal', () => {
         expect(content.dataset.position).toBe('center')
         expect(content.dataset.state).toBe('open')
         expect(content.className).toBe(
-            'im-modal-content relative outline-none p-iui-modal-padding rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal',
+            'im-modal-content relative outline-none rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface p-iui-modal-padding text-iui-modal-foreground shadow-iui-modal',
         )
         // The content sits in the panel itself, without a body around it
         expect([...content.children].map((child) => child.tagName)).toEqual(['BUTTON', 'INPUT', 'BUTTON'])
@@ -188,11 +188,47 @@ describe('Modal', () => {
         // Its content sets its height, up to the max height token while its body scrolls inside, and it ignores the max width
         expect(classes(bottom, 'positioner')).toBe('im-slideover-positioner flex h-full items-end overflow-clip')
         expect(classes(bottom, 'wrapper')).toBe('im-slideover-wrapper flex w-full max-h-(--iui-modal-slideover-max-height)')
-        expect(classes(bottom, 'content')).toContain('w-full flex min-h-0 flex-col gap-4 p-iui-modal-slideover-padding')
+        expect(classes(bottom, 'content')).toContain(
+            'w-full flex flex-col gap-4 min-h-full border-iui-modal-border bg-iui-modal-surface p-iui-modal-slideover-padding',
+        )
         expect(classes(top, 'positioner')).toBe('im-slideover-positioner flex min-h-full items-start overflow-clip')
         expect(classes(top, 'wrapper')).toBe('im-slideover-wrapper flex w-full')
         expect([bottom, top].map((dialog) => dialog.querySelector<HTMLElement>('.im-slideover-content')!.dataset.position)).toEqual(['bottom', 'top'])
         expect(classes(bottom, 'content')).toContain('data-[position=top]:border-b data-[position=bottom]:border-t')
+    })
+
+    it('merges the part classes of the config, the component, and the visit by part, and lets them win over the defaults', async () => {
+        putConfig('modal.partClasses', { panel: 'rounded-2xl', title: 'text-xl', footer: 'justify-between' })
+        putConfig('slideover.partClasses', { panel: 'bg-red-500' })
+
+        components.Styled = defineComponent({
+            setup: () => () =>
+                h(
+                    Modal,
+                    { scroll: 'inside', partClasses: { panel: 'p-8', body: 'px-2' } },
+                    {
+                        header: () => h(ModalTitle, null, () => 'Edit profile'),
+                        default: () => h('input', { 'aria-label': 'Name' }),
+                        footer: () => h('button', { type: 'button' }, 'Cancel'),
+                    },
+                ),
+        })
+
+        renderApp()
+        respondWith(modalPage('Styled', '/styled'))
+        await open('/styled', { config: { partClasses: { title: null, closeButton: 'top-2' } } })
+        const content = dialogs()[0].querySelector<HTMLElement>('.im-modal-content')!
+
+        // The component's panel replaces the config's, and p-8 replaces the padding token
+        expect(content.className).toBe(
+            'im-modal-content relative outline-none flex min-h-0 flex-col gap-4 rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal p-8',
+        )
+        // The visit's null brings back the default title
+        expect(content.querySelector('h2')!.className).toBe('im-modal-title text-lg leading-none font-semibold')
+        expect(content.querySelector('.im-modal-body')!.className).toBe('im-modal-body -m-1 min-h-0 flex-auto overflow-y-auto p-1 px-2')
+        expect(content.querySelector('.im-modal-footer')!.className).toContain('sm:justify-end justify-between')
+        expect(content.querySelector('.im-close-button')!.className).toMatch(/absolute right-4 .* top-2$/)
+        expect(content.querySelector('.im-close-button')!.className).not.toContain('top-4')
     })
 
     it('fills the screen when fullscreen, or below the breakpoint of fullscreenBelow, unless it is false', async () => {
@@ -400,7 +436,7 @@ describe('Modal', () => {
         expect(top.hasAttribute('role')).toBe(false)
 
         const content = top.querySelector('.im-modal-content')!
-        expect(content.className).toContain('im-modal-content relative outline-none flex min-h-0 flex-col gap-4 p-iui-modal-padding')
+        expect(content.className).toContain('im-modal-content relative outline-none flex min-h-0 flex-col gap-4 rounded-iui-modal')
         expect(content.firstElementChild!.className).toBe('im-modal-header flex flex-col gap-2 text-center sm:text-left shrink-0')
         // Outside, the body doesn't scroll on its own, and the positioner keeps its height
         expect(content.querySelector('.im-modal-body')!.className).toBe('im-modal-body')
@@ -488,7 +524,7 @@ describe('Modal', () => {
 
         expect(dialog.querySelector('.im-modal-positioner')!.className).toBe('im-modal-positioner flex h-full justify-center items-center')
         expect(dialog.querySelector('.im-modal-wrapper')!.className).toBe('im-modal-wrapper w-full flex max-h-full flex-col sm:max-w-iui-modal-lg')
-        expect(content.className).toContain('flex min-h-0 flex-col gap-4 p-iui-modal-padding rounded-iui-modal')
+        expect(content.className).toContain('flex min-h-0 flex-col gap-4 rounded-iui-modal')
         expect([...content.children].map((child) => child.className)).toEqual([
             'im-modal-header flex flex-col gap-2 text-center sm:text-left shrink-0',
             'im-modal-body -m-1 min-h-0 flex-auto overflow-y-auto p-1',

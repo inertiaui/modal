@@ -23,8 +23,9 @@ var options = map[string]any{
 		Slideover().
 		Left().
 		MaxWidth("3xl").
-		PaddingClasses("p-8").
-		PanelClasses("bg-white"),
+		PartClasses(map[string]string{"title": " text-xl font-bold ", "panel": "p-8 bg-white"}).
+		PartClass("description", "text-sm").
+		WithoutPartClass("description"),
 	"a modal that only closes explicitly": modal.NewConfig().
 		Modal().
 		CloseButton(false).
@@ -127,7 +128,7 @@ func TestTheOptionsKeepTheOrderOfLaravelPHP(t *testing.T) {
 	}
 
 	config, _ := json.Marshal(modal.NewConfig())
-	if want := `{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null}`; string(config) != want {
+	if want := `{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"partClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null}`; string(config) != want {
 		t.Errorf("got %s, want %s", config, want)
 	}
 }

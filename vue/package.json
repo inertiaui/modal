@@ -34,7 +34,8 @@
         "test": "vitest"
     },
     "dependencies": {
-        "@inertiaui/vanilla": "^1.15.0"
+        "@inertiaui/vanilla": "^1.15.0",
+        "tailwind-merge": "^3.7.3"
     },
     "peerDependencies": {
         "@inertiajs/core": "^3.11.0",

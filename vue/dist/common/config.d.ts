@@ -1,12 +1,12 @@
-import { ConfirmCallback, ModalBreakpoint, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types';
+import { ConfirmCallback, ModalBreakpoint, ModalPartClasses, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types';
 export interface ModalTypeConfig {
     closeButton: boolean;
     closeExplicitly: boolean;
     closeOnClickOutside: boolean;
     closeOnEscape: boolean;
     maxWidth: string;
-    paddingClasses: string;
-    panelClasses: string;
+    /** Classes for the parts of the modal, which replace the defaults they conflict with. */
+    partClasses: ModalPartClasses;
     position: string;
     scroll: ModalScroll;
     fullscreen: boolean;

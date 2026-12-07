@@ -22,6 +22,13 @@ class ModalConfig implements Arrayable
     protected const BREAKPOINTS = ['sm', 'md', 'lg', 'xl', '2xl'];
 
     /**
+     * The classes of the parts of the modal, by part, such as the panel or title.
+     *
+     * @var array<string, string>
+     */
+    protected array $partClasses = [];
+
+    /**
      * Create a new modal configuration instance.
      */
     public function __construct(
@@ -29,8 +36,6 @@ class ModalConfig implements Arrayable
         protected ?bool $closeButton = null,
         protected ?bool $closeExplicitly = null,
         protected ?string $maxWidth = null,
-        protected ?string $paddingClasses = null,
-        protected ?string $panelClasses = null,
         protected ?ModalPosition $position = null,
         protected ?bool $closeOnClickOutside = null,
         protected ?bool $blocking = null,
@@ -214,21 +219,39 @@ class ModalConfig implements Arrayable
     }
 
     /**
-     * Set the padding classes of the modal content.
+     * Set the classes of a part of the modal, which win over its default classes. Null removes them.
+     *
+     * @param  list<string>|string|null  $class
      */
-    public function paddingClasses(?string $paddingClasses): self
+    public function partClass(string $part, array|string|null $class): self
     {
-        $this->paddingClasses = $paddingClasses;
+        if (is_array($class)) {
+            $class = collect($class)
+                ->map(fn (string $class) => trim($class))
+                ->filter()
+                ->unique()
+                ->implode(' ');
+        }
+
+        if (blank($class)) {
+            unset($this->partClasses[$part]);
+        } else {
+            $this->partClasses[$part] = trim($class);
+        }
 
         return $this;
     }
 
     /**
-     * Set the classes of the modal panel.
+     * Set the classes of several parts of the modal, by part.
+     *
+     * @param  array<string, list<string>|string|null>  $classes
      */
-    public function panelClasses(?string $panelClasses): self
+    public function partClasses(array $classes): self
     {
-        $this->panelClasses = $panelClasses;
+        foreach ($classes as $part => $class) {
+            $this->partClass($part, $class);
+        }
 
         return $this;
     }
@@ -341,8 +364,7 @@ class ModalConfig implements Arrayable
             'finalFocus' => $this->finalFocus,
             'blocking' => $this->blocking,
             'maxWidth' => $this->maxWidth,
-            'paddingClasses' => $this->paddingClasses,
-            'panelClasses' => $this->panelClasses,
+            'partClasses' => $this->partClasses ?: null,
             'position' => $this->position?->value,
             'stack' => $this->stack,
             'role' => $this->role?->value,

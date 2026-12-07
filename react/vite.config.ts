@@ -29,7 +29,16 @@ export default defineConfig({
         sourcemap: true,
         minify: false,
         rollupOptions: {
-            external: ['@inertiajs/core', '@inertiajs/react', '@inertiaui/vanilla', 'react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
+            external: [
+                '@inertiajs/core',
+                '@inertiajs/react',
+                '@inertiaui/vanilla',
+                'tailwind-merge',
+                'react',
+                'react-dom',
+                'react/jsx-runtime',
+                'react/jsx-dev-runtime',
+            ],
         },
     },
 })

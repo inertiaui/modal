@@ -49,12 +49,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-    paddingClasses: {
-        readonly type: PropType<string | false>;
-        readonly default: undefined;
-    };
-    panelClasses: {
-        readonly type: PropType<string | false>;
+    partClasses: {
+        readonly type: PropType<import('./inertiauiModal').ModalPartClasses | null>;
         readonly default: undefined;
     };
     portal: {
@@ -151,7 +147,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave")[], "error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "start" | "error" | "close" | "focus" | "close-prevented" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave")[], "blur" | "start" | "error" | "close" | "focus" | "close-prevented" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     role: {
         type: PropType<ModalRole | (string & {})>;
         default: undefined;
@@ -196,12 +192,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-    paddingClasses: {
-        readonly type: PropType<string | false>;
-        readonly default: undefined;
-    };
-    panelClasses: {
-        readonly type: PropType<string | false>;
+    partClasses: {
+        readonly type: PropType<import('./inertiauiModal').ModalPartClasses | null>;
         readonly default: undefined;
     };
     portal: {
@@ -297,8 +289,8 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         default: undefined;
     };
 }>> & Readonly<{
-    onStart?: ((...args: any[]) => any) | undefined;
     onSuccess?: ((...args: any[]) => any) | undefined;
+    onStart?: ((...args: any[]) => any) | undefined;
     onError?: ((...args: any[]) => any) | undefined;
     onPrefetched?: ((...args: any[]) => any) | undefined;
     onPrefetching?: ((...args: any[]) => any) | undefined;
@@ -309,10 +301,16 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     "onAfter-enter"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
+    position: string;
     progress: ProgressOption;
     data: RequestPayload;
     scroll: import('./inertiauiModal').ModalScroll;
+    method: import('@inertiajs/core').Method;
     replace: boolean;
+    headers: Record<string, string>;
+    queryStringArrayFormat: QueryStringArrayFormat;
+    prefetch: PrefetchOption;
+    closeButton: boolean;
     confirm: string | ConfirmOptions;
     closeExplicitly: boolean;
     closeOnEscape: boolean;
@@ -323,19 +321,12 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
     role: (string & {}) | ModalRole;
-    closeButton: boolean;
     maxWidth: string;
-    paddingClasses: string | false;
-    panelClasses: string | false;
-    position: string;
+    partClasses: Partial<Record<import('./inertiauiModal').ModalPart, string | null>> | null;
     fullscreen: boolean;
     fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
     swipeToClose: boolean;
     sheetBelow: false | import('./inertiauiModal').ModalBreakpoint;
-    method: import('@inertiajs/core').Method;
-    prefetch: PrefetchOption;
-    headers: Record<string, string>;
-    queryStringArrayFormat: QueryStringArrayFormat;
     initialFocus: string | HTMLElement | null;
     finalFocus: string | HTMLElement | null;
     blocking: boolean;

@@ -61,5 +61,5 @@ func ExampleNewVisit() {
 		panic(err)
 	}
 	fmt.Println(string(encoded))
-	// Output: {"method":null,"navigate":true,"replace":null,"data":null,"headers":null,"config":{"type":"slideover","modal":false,"slideover":true,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":"xl","paddingClasses":null,"panelClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null},"queryStringArrayFormat":null,"progress":null,"instant":null}
+	// Output: {"method":null,"navigate":true,"replace":null,"data":null,"headers":null,"config":{"type":"slideover","modal":false,"slideover":true,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":"xl","partClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null},"queryStringArrayFormat":null,"progress":null,"instant":null}
 }

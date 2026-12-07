@@ -1,5 +1,5 @@
 import { ReactNode, SyntheticEvent } from 'react';
-import { ClosePreventedEvent, CloseOptions, CloseReason, Modal, ModalBreakpoint, ModalCloseEvent, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common';
+import { ClosePreventedEvent, CloseOptions, CloseReason, Modal, ModalBreakpoint, ModalCloseEvent, ModalPartClasses, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common';
 /**
  * The options of a modal after combining the visit's config, the component's
  * props, and the config defaults for its type.
@@ -14,8 +14,7 @@ export interface ResolvedModalConfig {
     finalFocus: string | HTMLElement | null;
     blocking: boolean;
     maxWidth: string;
-    paddingClasses: string;
-    panelClasses: string;
+    partClasses: ModalPartClasses;
     position: string;
     portal: string | HTMLElement;
     stack: StackStyle;

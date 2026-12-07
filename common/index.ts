@@ -1,4 +1,5 @@
 export { ResponseCache, toMilliseconds } from './cache'
+export { cn, panelClasses } from './classes'
 export { getConfig, getConfigByType, putConfig, resetConfig } from './config'
 export type { ModalConfig, ModalTypeConfig } from './config'
 export { dismiss, focusAfterLeave, focusTarget, trackBlockingModal } from './dialog'

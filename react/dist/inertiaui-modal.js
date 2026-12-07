@@ -1,3 +1,4 @@
+import { extendTailwindMerge } from "tailwind-merge";
 import { animate, cancelAnimations, createDialogController, createSwipeDismiss, generateId, isStandardDomEvent, kebabCase, observeMediaQuery, observeVisibility, prefersReducedMotion, rejectNullValues, supportsWebAnimations } from "@inertiaui/vanilla";
 import { getScrollableParent, http, isPropsObject, isPropsObjectOrCallback, mergeDataIntoQueryString, normalizeLayouts, progress, router, shouldIntercept } from "@inertiajs/core";
 import { cloneElement, createContext, createElement, forwardRef, isValidElement, memo, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -81,6 +82,26 @@ var ResponseCache = class {
 	}
 };
 //#endregion
+//#region ../common/classes.ts
+var twMerge = extendTailwindMerge({ extend: { theme: {
+	radius: ["iui-modal"],
+	shadow: ["iui-modal"],
+	spacing: ["iui-modal-padding", "iui-modal-slideover-padding"]
+} } });
+/**
+* Join the classes, where a later Tailwind utility replaces an earlier one it conflicts with.
+*/
+function cn(...classes) {
+	return twMerge(classes.filter(Boolean).join(" "));
+}
+/**
+* The look of the panel of a modal and a slideover.
+*/
+var panelClasses = {
+	modal: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface p-iui-modal-padding text-iui-modal-foreground shadow-iui-modal",
+	slideover: "min-h-full border-iui-modal-border bg-iui-modal-surface p-iui-modal-slideover-padding text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t"
+};
+//#endregion
 //#region ../common/config.ts
 /**
 * What the confirm option asks with by default. The adapter's ModalRoot sets
@@ -108,8 +129,7 @@ var defaultConfig = () => ({
 		closeOnClickOutside: true,
 		closeOnEscape: true,
 		maxWidth: "lg",
-		paddingClasses: "p-iui-modal-padding",
-		panelClasses: "rounded-iui-modal border border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal",
+		partClasses: {},
 		position: "center",
 		scroll: "outside",
 		fullscreen: false,
@@ -123,8 +143,7 @@ var defaultConfig = () => ({
 		closeOnClickOutside: true,
 		closeOnEscape: true,
 		maxWidth: "sm",
-		paddingClasses: "p-iui-modal-slideover-padding",
-		panelClasses: "min-h-full border-iui-modal-border bg-iui-modal-surface text-iui-modal-foreground shadow-iui-modal data-[position=left]:border-r data-[position=right]:border-l data-[position=top]:border-b data-[position=bottom]:border-t",
+		partClasses: {},
 		position: "right",
 		scroll: "inside",
 		fullscreen: false,
@@ -2716,8 +2735,11 @@ function resolveConfig(modal, props) {
 		initialFocus: options.initialFocus ?? props.initialFocus ?? null,
 		finalFocus: options.finalFocus ?? props.finalFocus ?? null,
 		maxWidth: pick("maxWidth"),
-		paddingClasses: pick("paddingClasses"),
-		panelClasses: pick("panelClasses"),
+		partClasses: {
+			...getConfigByType(slideover, "partClasses"),
+			...props.partClasses,
+			...options.partClasses
+		},
 		position: pick("position"),
 		blocking: options.blocking ?? props.blocking ?? true,
 		portal: options.portal ?? props.portal ?? getConfig("portal"),
@@ -3072,9 +3094,6 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 }
 //#endregion
 //#region src/ModalParts.tsx
-function withClasses(classes, className) {
-	return className ? `${classes} ${className}` : classes;
-}
 /**
 * Point the aria-labelledby or aria-describedby of the dialog to the element while it's mounted.
 */
@@ -3102,7 +3121,7 @@ function ModalTitle({ className, ...props }) {
 	return /* @__PURE__ */ jsx("h2", {
 		...props,
 		id: id ?? props.id,
-		className: withClasses(config?.slideover ? "im-slideover-title font-semibold" : config?.role === "alertdialog" ? "im-modal-title text-lg font-semibold" : "im-modal-title text-lg leading-none font-semibold", className)
+		className: cn(config?.slideover ? "im-slideover-title font-semibold" : config?.role === "alertdialog" ? "im-modal-title text-lg font-semibold" : "im-modal-title text-lg leading-none font-semibold", config?.partClasses.title, className)
 	});
 }
 /**
@@ -3110,33 +3129,33 @@ function ModalTitle({ className, ...props }) {
 */
 function ModalDescription({ className, ...props }) {
 	const modal = useContext(ModalContext);
-	const slideover = useContext(ModalConfigContext)?.slideover;
+	const config = useContext(ModalConfigContext);
 	const id = modal?.descriptionId;
 	useReference(modal, "describedBy", id);
 	return /* @__PURE__ */ jsx("p", {
 		...props,
 		id: id ?? props.id,
-		className: withClasses(slideover ? "im-slideover-description text-iui-modal-muted-foreground text-sm" : "im-modal-description text-iui-modal-muted-foreground text-sm", className)
+		className: cn(config?.slideover ? "im-slideover-description text-iui-modal-muted-foreground text-sm" : "im-modal-description text-iui-modal-muted-foreground text-sm", config?.partClasses.description, className)
 	});
 }
 /**
 * The header of the modal, in the look of the DialogHeader or SheetHeader.
 */
 function ModalHeader({ className, ...props }) {
-	const slideover = useContext(ModalConfigContext)?.slideover;
+	const config = useContext(ModalConfigContext);
 	return /* @__PURE__ */ jsx("div", {
 		...props,
-		className: withClasses(slideover ? "im-slideover-header flex flex-col gap-1.5" : "im-modal-header flex flex-col gap-2 text-center sm:text-left", className)
+		className: cn(config?.slideover ? "im-slideover-header flex flex-col gap-1.5" : "im-modal-header flex flex-col gap-2 text-center sm:text-left", config?.partClasses.header, className)
 	});
 }
 /**
 * The footer of the modal, in the look of the DialogFooter or SheetFooter.
 */
 function ModalFooter({ className, ...props }) {
-	const slideover = useContext(ModalConfigContext)?.slideover;
+	const config = useContext(ModalConfigContext);
 	return /* @__PURE__ */ jsx("div", {
 		...props,
-		className: withClasses(slideover ? "im-slideover-footer mt-auto flex flex-col gap-2" : "im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)
+		className: cn(config?.slideover ? "im-slideover-footer mt-auto flex flex-col gap-2" : "im-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", config?.partClasses.footer, className)
 	});
 }
 //#endregion
@@ -3419,7 +3438,7 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 					children: /* @__PURE__ */ jsxs("div", {
 						ref: panelRef,
 						tabIndex: -1,
-						className: cx(`im-${type}-content relative outline-none`, spans && "w-full", hasParts ? "flex min-h-0 flex-col gap-4" : sheet && "overflow-y-auto", config.paddingClasses, config.panelClasses, fullscreen.panel, sheet && sheetClasses.panel),
+						className: cn(`im-${type}-content relative outline-none`, spans && "w-full", hasParts ? "flex min-h-0 flex-col gap-4" : sheet && "overflow-y-auto", panelClasses[type], fullscreen.panel, sheet && sheetClasses.panel, config.partClasses.panel),
 						"data-position": position,
 						"data-sheet": sheet ? "" : void 0,
 						"data-state": view.isOpen ? "open" : "closed",
@@ -3427,7 +3446,7 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 						"data-inertiaui-modal-entered": entered,
 						children: [
 							sheet && config.swipeToClose && /* @__PURE__ */ jsx("div", {
-								className: sheetClasses.handle,
+								className: cn(sheetClasses.handle, config.partClasses.sheetHandle),
 								"aria-hidden": "true"
 							}),
 							ready && !hasParts && children,
@@ -3441,7 +3460,7 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 									]
 								}),
 								children != null && /* @__PURE__ */ jsx("div", {
-									className: cx(`im-${type}-body`, (inside || sheet) && "-m-1 min-h-0 flex-auto overflow-y-auto p-1"),
+									className: cn(`im-${type}-body`, (inside || sheet) && "-m-1 min-h-0 flex-auto overflow-y-auto p-1", config.partClasses.body),
 									children
 								}),
 								footer && /* @__PURE__ */ jsx(ModalFooter, {
@@ -3449,7 +3468,10 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 									children: footer
 								})
 							] }),
-							ready && config.closeButton && /* @__PURE__ */ jsx(CloseButton, { onClick: () => modal.close("close-button") })
+							ready && config.closeButton && /* @__PURE__ */ jsx(CloseButton, {
+								className: config.partClasses.closeButton,
+								onClick: () => modal.close("close-button")
+							})
 						]
 					})
 				})
@@ -3460,10 +3482,10 @@ function ModalDialog({ modal: view, config, title, description, header, footer, 
 		})]
 	}), portalTarget(config.portal));
 }
-function CloseButton({ onClick }) {
+function CloseButton({ className, onClick }) {
 	return /* @__PURE__ */ jsxs("button", {
 		type: "button",
-		className: "im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden",
+		className: cn("im-close-button text-iui-modal-close hover:text-iui-modal-close-hover focus-visible:ring-iui-modal-ring focus-visible:ring-offset-iui-modal-ring-offset absolute top-4 right-4 rounded-xs transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden", className),
 		onClick,
 		children: [/* @__PURE__ */ jsxs("svg", {
 			className: "size-4",
@@ -3517,8 +3539,7 @@ var configProps = [
 	"maxWidth",
 	"position",
 	"portal",
-	"paddingClasses",
-	"panelClasses",
+	"partClasses",
 	"stack",
 	"role",
 	"scroll",

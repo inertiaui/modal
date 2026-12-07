@@ -116,7 +116,7 @@ Do:
 - Render popovers and dropdowns in a modal into `useModal()?.portalContainer`, so they show above the native dialog. In Vue, it's a computed ref: `modal?.portalContainer.value`.
 - In Vue, read the state of `useModal()` with `.value` in script, such as `modal.isOpen.value`. `props`, `config`, `index`, `isOpen`, `onTopOfStack`, `shouldRender`, and `portalContainer` are computed refs.
 - Import `Deferred`, `WhenVisible`, and `InfiniteScroll` from the modal package in components that render inside modals.
-- Change colors, radius, shadow, padding, and widths with the `--*-iui-modal-*` tokens in CSS instead of replacing `panelClasses`.
+- Change colors, radius, shadow, padding, and widths of every modal with the `--*-iui-modal-*` tokens in CSS. Use `partClasses`, such as `{ panel: 'p-8', title: 'text-xl' }`, for the parts of one modal or one type.
 - Ask with `await confirm(...)` from the package, or the `confirm` prop of `ModalLink`, instead of `window.confirm` or a hand-built confirm modal.
 
 Don't:

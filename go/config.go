@@ -1,8 +1,12 @@
 package modal
 
 import (
+	"bytes"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -79,8 +83,7 @@ type Config struct {
 	finalFocus          *string
 	blocking            *bool
 	maxWidth            *string
-	paddingClasses      *string
-	panelClasses        *string
+	partClasses         []partClass
 	position            *Position
 	stack               *string
 	role                *Role
@@ -201,16 +204,41 @@ func (c *Config) WithoutSheetBelow() *Config {
 	return c
 }
 
-// PaddingClasses sets the padding classes of the modal content.
-func (c *Config) PaddingClasses(classes string) *Config {
-	c.paddingClasses = &classes
+// partClass holds the classes of one part of a modal.
+type partClass struct {
+	part    string
+	classes string
+}
+
+// PartClass sets the classes of a part of the modal, such as "panel", "title", or "footer". They
+// win over the default classes of the part. Empty classes remove the part's classes.
+func (c *Config) PartClass(part, classes string) *Config {
+	classes = strings.TrimSpace(classes)
+	index := slices.IndexFunc(c.partClasses, func(p partClass) bool { return p.part == part })
+
+	switch {
+	case index >= 0 && classes == "":
+		c.partClasses = slices.Delete(c.partClasses, index, index+1)
+	case index >= 0:
+		c.partClasses[index].classes = classes
+	case classes != "":
+		c.partClasses = append(c.partClasses, partClass{part, classes})
+	}
 	return c
 }
 
-// PanelClasses sets the classes of the modal panel.
-func (c *Config) PanelClasses(classes string) *Config {
-	c.panelClasses = &classes
+// PartClasses sets the classes of several parts of the modal, by part, in the order of the parts'
+// names.
+func (c *Config) PartClasses(classes map[string]string) *Config {
+	for _, part := range slices.Sorted(maps.Keys(classes)) {
+		c.PartClass(part, classes[part])
+	}
 	return c
+}
+
+// WithoutPartClass removes the classes of a part of the modal, so it keeps its default classes.
+func (c *Config) WithoutPartClass(part string) *Config {
+	return c.PartClass(part, "")
 }
 
 // Position sets where the modal sits on the screen. [Config.Top], [Config.Center],
@@ -271,8 +299,7 @@ func (c *Config) MarshalJSON() ([]byte, error) {
 		FinalFocus          *string   `json:"finalFocus"`
 		Blocking            *bool     `json:"blocking"`
 		MaxWidth            *string   `json:"maxWidth"`
-		PaddingClasses      *string   `json:"paddingClasses"`
-		PanelClasses        *string   `json:"panelClasses"`
+		PartClasses         any       `json:"partClasses"`
 		Position            *Position `json:"position"`
 		Stack               *string   `json:"stack"`
 		Role                *Role     `json:"role"`
@@ -293,8 +320,7 @@ func (c *Config) MarshalJSON() ([]byte, error) {
 		c.finalFocus,
 		c.blocking,
 		c.maxWidth,
-		c.paddingClasses,
-		c.panelClasses,
+		c.encodedPartClasses(),
 		c.position,
 		c.stack,
 		c.role,
@@ -304,6 +330,23 @@ func (c *Config) MarshalJSON() ([]byte, error) {
 		c.swipeToClose,
 		c.sheetBelow,
 	})
+}
+
+// encodedPartClasses returns the classes of the parts as an object in the order they were set, or
+// nil when no part has classes.
+func (c *Config) encodedPartClasses() any {
+	if len(c.partClasses) == 0 {
+		return nil
+	}
+	var buffer bytes.Buffer
+	encoder := jsontext.NewEncoder(&buffer)
+	encoder.WriteToken(jsontext.BeginObject)
+	for _, p := range c.partClasses {
+		encoder.WriteToken(jsontext.String(p.part))
+		encoder.WriteToken(jsontext.String(p.classes))
+	}
+	encoder.WriteToken(jsontext.EndObject)
+	return jsontext.Value(bytes.TrimSpace(buffer.Bytes()))
 }
 
 // Visit holds the options of a modal visit, built on the server, such as for the row actions of a

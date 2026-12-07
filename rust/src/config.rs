@@ -111,8 +111,7 @@ pub struct ModalConfig {
     final_focus: Option<String>,
     blocking: Option<bool>,
     max_width: Option<String>,
-    padding_classes: Option<String>,
-    panel_classes: Option<String>,
+    part_classes: Vec<(String, String)>,
     position: Option<ModalPosition>,
     stack: Option<String>,
     role: Option<ModalRole>,
@@ -255,16 +254,45 @@ impl ModalConfig {
         self
     }
 
-    /// Set the padding classes of the modal's content.
-    pub fn padding_classes(mut self, classes: impl Into<String>) -> Self {
-        self.padding_classes = Some(classes.into());
+    /// Set the classes of a part of the modal, such as `panel`, `title`, or `footer`. They win
+    /// over the default classes of the part. Empty classes remove the part's classes.
+    pub fn part_class(mut self, part: impl Into<String>, classes: impl AsRef<str>) -> Self {
+        let part = part.into();
+        let classes = classes.as_ref().trim();
+        let index = self.part_classes.iter().position(|(name, _)| *name == part);
+
+        match (index, classes.is_empty()) {
+            (Some(index), true) => {
+                self.part_classes.remove(index);
+            }
+            (Some(index), false) => self.part_classes[index].1 = classes.to_owned(),
+            (None, false) => self.part_classes.push((part, classes.to_owned())),
+            (None, true) => {}
+        }
+
         self
     }
 
-    /// Set the classes of the modal's panel.
-    pub fn panel_classes(mut self, classes: impl Into<String>) -> Self {
-        self.panel_classes = Some(classes.into());
-        self
+    /// Set the classes of several parts of the modal, by part.
+    ///
+    /// ```
+    /// use inertiaui_modal::ModalConfig;
+    ///
+    /// let config = ModalConfig::new().part_classes([("panel", "p-8"), ("title", "text-xl")]);
+    /// ```
+    pub fn part_classes<P, C>(self, classes: impl IntoIterator<Item = (P, C)>) -> Self
+    where
+        P: Into<String>,
+        C: AsRef<str>,
+    {
+        classes.into_iter().fold(self, |config, (part, classes)| {
+            config.part_class(part, classes)
+        })
+    }
+
+    /// Remove the classes of a part of the modal, so it keeps its default classes.
+    pub fn without_part_class(self, part: impl Into<String>) -> Self {
+        self.part_class(part, "")
     }
 
     /// Set where the modal sits on the screen.
@@ -320,6 +348,15 @@ impl ModalConfig {
     }
 }
 
+/// The classes of the parts of a modal, as an object in the order they were set.
+struct PartClasses<'a>(&'a [(String, String)]);
+
+impl Serialize for PartClasses<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_map(self.0.iter().map(|(part, classes)| (part, classes)))
+    }
+}
+
 impl Serialize for ModalConfig {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         #[derive(Serialize)]
@@ -337,8 +374,7 @@ impl Serialize for ModalConfig {
             final_focus: Option<&'a str>,
             blocking: Option<bool>,
             max_width: Option<&'a str>,
-            padding_classes: Option<&'a str>,
-            panel_classes: Option<&'a str>,
+            part_classes: Option<PartClasses<'a>>,
             position: Option<ModalPosition>,
             stack: Option<&'a str>,
             role: Option<ModalRole>,
@@ -361,8 +397,8 @@ impl Serialize for ModalConfig {
             final_focus: self.final_focus.as_deref(),
             blocking: self.blocking,
             max_width: self.max_width.as_deref(),
-            padding_classes: self.padding_classes.as_deref(),
-            panel_classes: self.panel_classes.as_deref(),
+            part_classes: (!self.part_classes.is_empty())
+                .then_some(PartClasses(&self.part_classes)),
             position: self.position,
             stack: self.stack.as_deref(),
             role: self.role,

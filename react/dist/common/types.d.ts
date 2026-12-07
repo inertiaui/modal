@@ -138,8 +138,8 @@ export interface ModalProps {
     position?: string;
     /** Where the dialog renders, as a selector or an element. Defaults to the portal config, 'body'. */
     portal?: string | HTMLElement | null;
-    paddingClasses?: string | null;
-    panelClasses?: string | null;
+    /** Classes for the parts of the styled modal. They win over the config, and null brings back the default of a part. */
+    partClasses?: ModalPartClasses | null;
     /** How the modal looks while another modal is open above it. */
     stack?: StackStyle | null;
     /** The role of the dialog, 'alertdialog' for an urgent message that needs a response, such as a confirmation. */
@@ -155,6 +155,14 @@ export interface ModalProps {
     /** Show the modal as a bottom sheet below this breakpoint, unless it fills the screen there. False never does. */
     sheetBelow?: ModalBreakpoint | false | null;
 }
+/**
+ * The parts of the styled Modal and Slideover components that take classes of their own.
+ */
+export type ModalPart = 'panel' | 'header' | 'title' | 'description' | 'body' | 'footer' | 'closeButton' | 'sheetHandle';
+/**
+ * Classes for the parts of a modal, which replace the default utilities they conflict with. Null keeps the default.
+ */
+export type ModalPartClasses = Partial<Record<ModalPart, string | null>>;
 /**
  * The breakpoints of Tailwind's default theme.
  */

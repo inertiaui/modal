@@ -53,8 +53,8 @@ declare const _default: import('vue').Raw<import('vue').DefineComponent<import('
         default: string;
     };
 }>> & Readonly<{}>, {
-    cancelText: string;
     description: string;
+    cancelText: string;
     variant: DialogVariant;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>>;
 export default _default;
