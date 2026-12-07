@@ -965,49 +965,11 @@ On the page, pass the prop to `visitModal` as its options. Options you didn't se
 visitModal(`/users/${user.id}/edit`, props.editModal)
 ```
 
-The `ModalVisit` class has the `method`, `navigate`, `replace`, `instant`, `progress`, `data`, `headers`, `config`, and `queryStringArrayFormat` methods. On Laravel Rust, the `ModalVisit` struct has the same methods in snake case, and its `navigate`, `replace`, and `instant` methods take the boolean to send. On Laravel Go, the `modal.NewVisit` function returns a `*modal.Visit` with the same methods, such as `Navigate` and `QueryStringArrayFormat`, and its `Navigate`, `Replace`, and `Instant` methods send `true` without an argument. The `config` method accepts a `ModalConfig` instance or a closure that receives one. On Laravel Rust and Laravel Go, it accepts a `ModalConfig` or a `*modal.Config`:
+### `ModalVisit` Methods
 
-::: code-group
+The `ModalVisit` class has the `method`, `data`, `headers`, `queryStringArrayFormat`, `navigate`, `replace`, `instant`, `progress`, and `config` methods, which set the `visitModal` options of the same name. Calling `navigate`, `replace`, or `instant` without an argument turns the option on. See [Visit Options](#visit-options) for what these three do.
 
-```php [Laravel PHP]
-use InertiaUI\Modal\ModalConfig;
-use InertiaUI\Modal\ModalVisit;
-
-$visit = ModalVisit::make()
-    ->config(fn (ModalConfig $config) => $config
-        ->slideover()
-        ->left()
-    );
-```
-
-```rust [Laravel Rust]
-use inertiaui_modal::{ModalConfig, ModalVisit};
-
-let visit = ModalVisit::new()
-    .config(
-        ModalConfig::new()
-            .slideover()
-            .left()
-    );
-```
-
-```go [Laravel Go]
-# import modal "github.com/inertiaui/modal/go"
-#
-# func _() {
-visit := modal.NewVisit().
-	Config(
-		modal.NewConfig().
-			Slideover().
-			Left(),
-	)
-# 	_ = visit
-# }
-```
-
-:::
-
-The `progress` method sets the delay of the [progress bar](#progress-bar) in milliseconds. To hide the progress bar for the visit, pass `false`. On Laravel Rust, the `progress_delay` method takes a `Duration`, and the `without_progress` method hides the progress bar. On Laravel Go, the `ProgressDelay` and `WithoutProgress` methods do the same:
+The `progress` method sets the delay of the [progress bar](#progress-bar) in milliseconds. To hide the progress bar for the visit, pass `false`:
 
 ::: code-group
 
@@ -1046,22 +1008,51 @@ quiet := modal.NewVisit().WithoutProgress()
 
 :::
 
-The `ModalConfig` class has the following methods:
+The `config` method accepts a `ModalConfig`. On Laravel PHP, it also accepts a closure, which receives a new `ModalConfig`:
 
-- `modal` and `slideover` set the type.
-- `closeButton`, `closeExplicitly`, `closeOnClickOutside`, `closeOnEscape`, and `blocking` accept a boolean, which defaults to `true`.
-- `initialFocus` and `finalFocus` accept a CSS selector, like the [`initial-focus`](#initial-focus) and [`final-focus`](#final-focus) props.
-- `maxWidth` accepts the values from `sm` to `7xl` and `full`, and throws an `InvalidArgumentException` for any other value.
-- `fullscreen` accepts a boolean, which defaults to `true`.
-- `fullscreenBelow` accepts a breakpoint from `sm` to `2xl`, or `false`, and throws an `InvalidArgumentException` for any other breakpoint.
-- `sheetBelow` accepts a breakpoint from `sm` to `2xl`, or `false`, and throws an `InvalidArgumentException` for any other breakpoint.
-- `swipeToClose` accepts a boolean, which defaults to `true`.
-- `position` accepts a `ModalPosition` enum. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for it. A slideover takes every position except `center`.
-- `paddingClasses` and `panelClasses` accept a string of classes.
-- `stack` accepts the name of a [stack style](#stack).
-- `role` accepts a `ModalRole` enum: `ModalRole::Dialog` or `ModalRole::AlertDialog`.
-- `scroll` accepts a `ModalScroll` enum: `ModalScroll::Outside` or `ModalScroll::Inside`.
+```php
+use InertiaUI\Modal\ModalConfig;
+use InertiaUI\Modal\ModalVisit;
 
-On Laravel Rust, the `ModalConfig` struct has the same methods in snake case, such as `close_on_click_outside` and `max_width`, and the `ModalPosition`, `ModalRole`, and `ModalScroll` enums have the same cases. Its boolean methods take the value to send, such as `swipe_to_close(false)`. The `max_width` method panics for a value other than `sm` to `7xl` and `full`, and the `fullscreen_below` and `sheet_below` methods panic for a breakpoint outside `sm` to `2xl`. To send `false` for `fullscreenBelow` or `sheetBelow`, call the `without_fullscreen_below` or `without_sheet_below` method. Laravel PHP has a `make` method next to `new` on both classes, and Laravel Rust has `new`.
+$visit = ModalVisit::make()
+    ->config(fn (ModalConfig $config) => $config
+        ->slideover()
+        ->left()
+    );
+```
 
-On Laravel Go, the `modal.NewConfig` function returns a `*modal.Config` with the same methods, such as `CloseOnClickOutside` and `MaxWidth`. The `modal.Position`, `modal.Role`, and `modal.Scroll` types have a constant for each case, such as `modal.PositionLeft`, `modal.RoleAlertDialog`, and `modal.ScrollInside`. As on Laravel PHP, its boolean methods send `true` without an argument, so `SwipeToClose(false)` turns swiping off. The `MaxWidth` method panics for a value other than `sm` to `7xl` and `full`, and the `FullscreenBelow` and `SheetBelow` methods panic for a breakpoint outside `sm` to `2xl`. To send `false` for `fullscreenBelow` or `sheetBelow`, call the `WithoutFullscreenBelow` or `WithoutSheetBelow` method.
+### `ModalConfig` Methods
+
+The `ModalConfig` class has a method for each of the [available props](#available-props) except `portal`, such as `closeOnEscape` for the `close-on-escape` prop. The `modal` and `slideover` methods set the type. The methods of the boolean props, such as `closeExplicitly` and `swipeToClose`, take a boolean, and turn the option on when you call them without an argument. The other methods take the following values:
+
+| Method | Value |
+| --- | --- |
+| `initialFocus`, `finalFocus` | A CSS selector |
+| `maxWidth` | A width from `sm` to `7xl`, or `full` |
+| `fullscreenBelow`, `sheetBelow` | A breakpoint from `sm` to `2xl`, or `false` |
+| `position` | A `ModalPosition` enum, such as `ModalPosition::Left` |
+| `role` | `ModalRole::Dialog` or `ModalRole::AlertDialog` |
+| `scroll` | `ModalScroll::Outside` or `ModalScroll::Inside` |
+| `stack` | The name of a [stack style](#stack) |
+| `paddingClasses`, `panelClasses` | A string of classes |
+
+The `maxWidth`, `fullscreenBelow`, and `sheetBelow` methods throw an `InvalidArgumentException` for any other value. The `top`, `center`, `bottom`, `left`, and `right` methods are shortcuts for `position`. A slideover takes every position except `center`.
+
+### Laravel Rust and Laravel Go
+
+The Laravel Rust crate and the Laravel Go module have the same methods, in snake case on Laravel Rust and in Pascal case on Laravel Go. A few of them work differently:
+
+| Laravel PHP | Laravel Rust | Laravel Go |
+| --- | --- | --- |
+| `ModalConfig::make()` | `ModalConfig::new()` | `modal.NewConfig()` |
+| `navigate()` | `navigate(true)` | `Navigate()` |
+| `closeExplicitly()` | `close_explicitly(true)` | `CloseExplicitly()` |
+| `sheetBelow(false)` | `without_sheet_below()` | `WithoutSheetBelow()` |
+| `fullscreenBelow(false)` | `without_fullscreen_below()` | `WithoutFullscreenBelow()` |
+| `position(ModalPosition::Left)` | `position(ModalPosition::Left)` | `Position(modal.PositionLeft)` |
+| `progress(delay: 500)` | `progress_delay(Duration::from_millis(500))` | `ProgressDelay(500 * time.Millisecond)` |
+| `progress(false)` | `without_progress()` | `WithoutProgress()` |
+
+On Laravel Rust, each boolean method takes its value. The `ModalRole` and `ModalScroll` enums work like `ModalPosition`, such as `modal.ScrollInside` on Laravel Go. Instead of throwing an `InvalidArgumentException`, Laravel Rust and Laravel Go panic for an invalid width or breakpoint.
+
+On Laravel PHP, the `ModalVisit` and `ModalConfig` classes also have a `new` method, which works like `make`.
