@@ -3,8 +3,9 @@ import './history.js'
 import './app.css'
 import './routes.js'
 import { createInertiaApp } from '@inertiajs/vue3'
-import { withModal } from '@inertiaui/modal-vue'
+import { putConfig, withModal } from '@inertiaui/modal-vue'
 
+import AppSkeleton from './components/AppSkeleton.vue'
 import { client, visit } from './server/inertia.js'
 
 const pages = import.meta.glob('./pages/**/*.vue')
@@ -19,6 +20,8 @@ syncTheme()
 if (root) {
     new MutationObserver(syncTheme).observe(root, { attributes: true, attributeFilter: ['class'] })
 }
+
+putConfig('skeleton', AppSkeleton)
 
 createInertiaApp({
     page: await visit(new URLSearchParams(location.search).get('path') ?? '/'),

@@ -656,6 +656,10 @@ A form with unsaved changes may get lost in more ways than closing the modal: a 
 - The Back and Forward buttons ask the user first. The browser returns to the modal's history entry once the user stays.
 - A reload, or closing the tab, shows the browser's own confirmation.
 
+In the example below, type a note, then close the modal with its close button, the `Esc` key, or a click outside:
+
+<LiveExample path="/notes" :height="380" />
+
 ::: code-group
 
 ```vue [Vue]

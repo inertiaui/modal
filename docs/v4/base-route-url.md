@@ -225,6 +225,10 @@ Each modal you open with `navigate` gets its own history entry, so nested modals
 
 Closing a modal yourself returns to the history entry it was opened from, so Forward reopens it afterwards. A modal opened by a [direct visit](#direct-visits) has no such entry, so closing it replaces the current entry with the base URL instead of leaving your app.
 
+The contacts in the example below open with `navigate`. View a contact, edit it, and use the Back and Forward buttons above the example:
+
+<LiveExample path="/contacts" />
+
 ### Visits From a Modal
 
 An Inertia visit while modals are open, such as a form submission from a modal, decides what happens to the modals:
@@ -346,6 +350,10 @@ A direct visit to a modal URL, such as a refresh, a bookmark, or a link from ano
 A base URL may itself be a modal route. That modal then opens beneath the first one, and its own base URL loads next. Inertia Modal follows this chain up to five levels deep, and stops early once it loops back to a URL it already opened.
 
 A modal route without a base URL keeps the skeleton beneath the modal. Closing that modal visits the home page, `/`.
+
+The example below starts with a direct visit to a contact's URL. The modal shows at once, and the slower contacts page loads beneath it. Click the reload button above the example to visit it again:
+
+<LiveExample path="/contacts/1" />
 
 ### Skeleton
 

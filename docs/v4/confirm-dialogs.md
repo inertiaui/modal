@@ -6,6 +6,8 @@ Inertia Modal ships two functions that ask the user something in a dialog. The `
 
 Import the `confirm` function from the package and await it. It resolves to `true` once the user clicks the confirm button, and to `false` once they click the cancel button, press the `Esc` key, or click outside the dialog:
 
+<LiveExample path="/dialogs" :height="360" />
+
 ::: code-group
 
 ```vue [Vue]

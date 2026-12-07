@@ -32,6 +32,10 @@ Only the top modal handles the `Esc` key, outside clicks, and focus. Closing a m
 
 The modals beneath the top one cascade: they shrink and move up, so their top edge shows above the modal in front, even when that modal is as large as they are. To dim, hide, or blur them instead, see the [`stack`](/configuration#stack) option.
 
+In the example below, edit a member and click **New Role**. Saving the role closes only the role modal, and the member's modal selects the new role:
+
+<LiveExample path="/team" />
+
 ## Replacing a Modal
 
 To swap the top modal for a new one instead of stacking on it, such as for the steps of a wizard, you may add the `replace` prop to the `ModalLink` component. The top modal closes with the `replace` [close reason](/close-modal#close-reasons), and the new modal opens in its place:

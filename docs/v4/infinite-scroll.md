@@ -2,6 +2,10 @@
 
 Like regular Inertia pages, a modal may load a paginated list page by page as the user scrolls, with Inertia's [infinite scroll](https://inertiajs.com/docs/v3/data-props/infinite-scroll). Each page loads from the modal's URL and merges into the modal's props, while the page beneath the modals stays as it is.
 
+Open the activity log in the example below and scroll it. It loads 15 events at a time:
+
+<LiveExample path="/activity" :height="480" />
+
 ## Make a Prop Scrollable
 
 On the server, wrap the paginated data in Inertia's `scroll` method. On Laravel Rust, use the `scroll_with` function, which takes a callback that fetches the page. On Laravel Go, pass the `inertia.Scroll` function a function that fetches the page:

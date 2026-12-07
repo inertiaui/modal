@@ -3,10 +3,10 @@ import { back, get, modal, post, put, render, required, validate } from '../serv
 // The users example of the introduction, like a routes file and its controllers.
 
 const users = [
-    { id: 1, name: 'Taylor Otwell', email: 'taylor@example.com', role: 'Owner' },
-    { id: 2, name: 'Jess Archer', email: 'jess@example.com', role: 'Admin' },
-    { id: 3, name: 'Joe Tannenbaum', email: 'joe@example.com', role: 'Editor' },
-    { id: 4, name: 'Nuno Maduro', email: 'nuno@example.com', role: 'Viewer' },
+    { id: 1, name: 'Ava Thompson', email: 'ava@example.com', role: 'Owner' },
+    { id: 2, name: 'Liam Carter', email: 'liam@example.com', role: 'Admin' },
+    { id: 3, name: 'Mia Rodriguez', email: 'mia@example.com', role: 'Editor' },
+    { id: 4, name: 'Noah Bennett', email: 'noah@example.com', role: 'Viewer' },
 ]
 
 const findUser = (id) => users.find((user) => user.id === Number(id))

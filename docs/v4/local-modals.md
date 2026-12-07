@@ -2,6 +2,8 @@
 
 Instead of opening a modal from a URL, you may put the modal content directly in the page. This suits a modal that only one page needs, such as a confirmation dialog, and saves a request to the server.
 
+<LiveExample path="/local" :height="360" />
+
 To declare a local modal, add the `Modal` component to your page with a unique `name` prop, and place the content inside it. To open it, set the `href` of a `ModalLink` to the modal's name, prefixed with a `#`:
 
 ::: code-group

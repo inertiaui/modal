@@ -238,7 +238,8 @@ async function pageFor(result, request) {
 
     page.props.errors = session.errors
 
-    if (result.modal) {
+    // Like every prop, a partial reload only returns the modal marker when it asks for it
+    if (result.modal && !isPartial) {
         page.props._inertiaui_modal = { baseUrl: resolveBaseUrl(result.modal, request), replace: result.modal.replace }
     }
 

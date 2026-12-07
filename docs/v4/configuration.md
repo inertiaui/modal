@@ -267,6 +267,8 @@ The content of a modal renders once the modal opens, so a selector is the way to
 
 The `max-width` prop sets the maximum width of the modal. The default is `lg` for modals and `sm` for slideovers. Valid values are `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `5xl`, `6xl`, `7xl`, and `full`:
 
+<LiveExample path="/sizes" :height="380" />
+
 ::: code-group
 
 ```vue [Vue]
@@ -390,6 +392,8 @@ To change the element for every modal, see [Default Portal](#default-portal). To
 ### `position`
 
 The `position` prop sets the position of the modal. The default is `center` for modals and `right` for slideovers. Valid values for modals are `bottom`, `center`, and `top`. Valid values for slideovers are `left`, `right`, `top`, and `bottom`:
+
+<LiveExample path="/positions" :height="360" />
 
 ::: code-group
 
@@ -560,6 +564,8 @@ export default function UserIndex() {
 The `stack` prop sets how a modal looks while another modal is open on top of it. The default is `cascade`: the modal shrinks a little and moves up, so its top edge shows above the modal in front, even when that modal is as large as it is. A slideover moves away from its edge instead, so one at the `bottom` moves up and one at the `top` moves down, and a modal at the `top` position moves down. Each level deeper shrinks it a little further, and modals three or more levels deep fade out.
 
 The other styles are `dim`, `hide`, and `blur`. The `dim` style darkens the modal beneath and moves it like `cascade` does, without shrinking it, so its edge still shows past the modal in front. The `hide` style hides the modal beneath until the modal on top closes, and `blur` blurs it, like Inertia Modal 3.x did:
+
+<LiveExample path="/stack" />
 
 ::: code-group
 

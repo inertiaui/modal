@@ -2,6 +2,10 @@
 
 Like regular Inertia pages, a modal may defer a prop, so it loads after the modal has opened. This lets the modal open faster.
 
+In the example below, the invoice opens at once, and its lines load in a second request:
+
+<LiveExample path="/invoices" :height="380" />
+
 ## Make a Prop Deferred
 
 Deferring modal props works the same as [deferring page props](https://inertiajs.com/docs/v3/data-props/deferred-props) in Inertia. Use the `defer` method and pass a callback that returns the data. On Laravel Rust, use the `inertia::defer` function. On Laravel Go, use the `inertia.Defer` function, which takes a function that returns the data, such as the `Get` method of a query:

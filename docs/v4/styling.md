@@ -100,6 +100,10 @@ To customize a token, override it in your application CSS, after the imports. Da
 
 You may also override tokens on a wrapper element, so they only apply to the modals inside it.
 
+The example below applies a few presets of tokens. Pick one and open the modal:
+
+<LiveExample path="/theme" :height="480" />
+
 ### Widths
 
 Each `maxWidth` value reads its width from a `--container-iui-modal-*` token:
@@ -119,6 +123,8 @@ Each `maxWidth` value reads its width from a `--container-iui-modal-*` token:
 | `full` | `--container-iui-modal-full` | `100%` |
 
 Modals default to `lg` and slideovers to `sm`. Redefining a token changes what its value means for every modal, so the following makes each `xl` modal 40rem wide:
+
+<LiveExample path="/sizes" :height="380" />
 
 ```css
 :root {

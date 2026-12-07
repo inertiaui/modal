@@ -2,6 +2,10 @@
 
 A modal opens once the server responds to its request. To open modals faster, you may prefetch them before the user clicks, or open them at once with a loading panel. This page also covers the progress bar that shows while a modal request runs.
 
+In the example below, the server takes a second to respond. The first link waits for it, the second link prefetches the modal while you hover it, and the third link opens an instant modal:
+
+<LiveExample path="/products" :height="340" />
+
 ## Prefetching
 
 To load a modal before the user clicks its link, you may use the `prefetch` prop. Opening a prefetched modal doesn't wait for the server. The prop accepts the following values:

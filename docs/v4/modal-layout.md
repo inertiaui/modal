@@ -6,6 +6,8 @@ The `Modal` component renders your page in a panel. This page covers how to keep
 
 By default, the screen around a modal scrolls, so a long form pushes its buttons out of view. To keep the header and the buttons in view, set the [`scroll`](/configuration#scroll) prop to `inside` and pass the content of the header and footer separately. The modal then stays within the screen, and only the body between the header and footer scrolls. In Vue, use the `header` and `footer` slots. In React, use the `header` and `footer` props:
 
+<LiveExample path="/profile" />
+
 ::: code-group
 
 ```vue [Vue]
