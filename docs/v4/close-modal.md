@@ -300,6 +300,10 @@ return web.Back()
 
 :::
 
+::: info Closing Counts From the Top
+The server closes the modals at the top of the stack once the response arrives, not the modal that sent the request. A form in the top modal closes its own modal. A request from elsewhere closes the top modal as well, such as a form on the page beneath a [non-blocking](/configuration#blocking) modal. The same goes for a modal that opened on top while the request was still running. To close the modal that sent the request, you may use the [`closeOnSuccess`](#closing-from-the-form) method instead.
+:::
+
 ### Returning a Result
 
 The `result` argument hands a value back to the opener, like the [`resolve`](#closing-with-a-result) method does in the browser. On Laravel Rust, chain the `close_modal_with` method instead. On Laravel Go, call `modal.CloseWith` with the result. The lowest modal that closes receives the result, and its opener stays open. The modals above it close without one:
