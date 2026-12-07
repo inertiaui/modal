@@ -270,7 +270,8 @@ async function dispatch(method, target, headers, input, redirects = 0) {
     const path = parsed.pathname
 
     // Like Inertia Modal's service provider: back() returns to the page beneath the open modals.
-    const referer = samePath(header(headers, 'X-InertiaUI-Modal-Base-Url')) ?? location.pathname + location.search
+    // The browser sends the Referer itself, so the page in the iframe's address stands in for it.
+    const referer = samePath(header(headers, 'X-InertiaUI-Modal-Base-Url')) ?? samePath(header(headers, 'Referer')) ?? location.pathname + location.search
 
     for (const candidate of routes) {
         const match = candidate.method === method && path.match(candidate.pattern)

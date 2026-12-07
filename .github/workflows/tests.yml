@@ -72,6 +72,10 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
+            # The PHP tests check the same fixtures against Laravel
+            - name: Check the docs playground against Laravel's pages
+              run: pnpm run test:playground
+
             - name: Build frontend packages
               run: |
                   pnpm --filter @inertiaui/modal-vue run build

@@ -1,0 +1,393 @@
+[
+    {
+        "name": "an Inertia visit to a page",
+        "request": {
+            "method": "GET",
+            "url": "/parity/contacts",
+            "headers": {
+                "X-Inertia": "true"
+            }
+        },
+        "page": {
+            "component": "Parity/Contacts",
+            "props": {
+                "contacts": [
+                    {
+                        "company": "Acme Inc.",
+                        "id": 1,
+                        "name": "Ava Thompson"
+                    },
+                    {
+                        "company": "Globex",
+                        "id": 2,
+                        "name": "Liam Carter"
+                    }
+                ],
+                "errors": []
+            },
+            "url": "/parity/contacts"
+        }
+    },
+    {
+        "name": "a modal opened from the page beneath it",
+        "request": {
+            "method": "GET",
+            "url": "/parity/contacts/1",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/contacts?sort=name"
+            }
+        },
+        "page": {
+            "component": "Parity/ShowContact",
+            "props": {
+                "_inertiaui_modal": {
+                    "baseUrl": "/parity/contacts?sort=name",
+                    "replace": false
+                },
+                "contact": {
+                    "company": "Acme Inc.",
+                    "id": 1,
+                    "name": "Ava Thompson"
+                },
+                "errors": []
+            },
+            "url": "/parity/contacts/1"
+        }
+    },
+    {
+        "name": "a modal opened by a link without a modal stack",
+        "request": {
+            "method": "GET",
+            "url": "/parity/contacts/2",
+            "headers": {
+                "X-Inertia": "true",
+                "Referer": "/parity/contacts"
+            }
+        },
+        "page": {
+            "component": "Parity/ShowContact",
+            "props": {
+                "_inertiaui_modal": {
+                    "baseUrl": "/parity/contacts",
+                    "replace": false
+                },
+                "contact": {
+                    "company": "Globex",
+                    "id": 2,
+                    "name": "Liam Carter"
+                },
+                "errors": []
+            },
+            "url": "/parity/contacts/2"
+        }
+    },
+    {
+        "name": "a direct visit to a modal URL",
+        "request": {
+            "method": "GET",
+            "url": "/parity/contacts/1"
+        },
+        "page": {
+            "component": "Parity/ShowContact",
+            "props": {
+                "_inertiaui_modal": {
+                    "baseUrl": "/parity/contacts",
+                    "replace": false
+                },
+                "contact": {
+                    "company": "Acme Inc.",
+                    "id": 1,
+                    "name": "Ava Thompson"
+                },
+                "errors": []
+            },
+            "url": "/parity/contacts/1"
+        }
+    },
+    {
+        "name": "a modal whose base URL header points at itself",
+        "request": {
+            "method": "GET",
+            "url": "/parity/contacts/1",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/contacts/1"
+            }
+        },
+        "page": {
+            "component": "Parity/ShowContact",
+            "props": {
+                "_inertiaui_modal": {
+                    "baseUrl": "/parity/contacts",
+                    "replace": false
+                },
+                "contact": {
+                    "company": "Acme Inc.",
+                    "id": 1,
+                    "name": "Ava Thompson"
+                },
+                "errors": []
+            },
+            "url": "/parity/contacts/1"
+        }
+    },
+    {
+        "name": "a submission that fails validation",
+        "request": {
+            "method": "PUT",
+            "url": "/parity/contacts/1",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/contacts"
+            },
+            "data": {
+                "name": ""
+            }
+        },
+        "page": {
+            "component": "Parity/Contacts",
+            "props": {
+                "contacts": [
+                    {
+                        "company": "Acme Inc.",
+                        "id": 1,
+                        "name": "Ava Thompson"
+                    },
+                    {
+                        "company": "Globex",
+                        "id": 2,
+                        "name": "Liam Carter"
+                    }
+                ],
+                "errors": {
+                    "name": "The name field is required."
+                }
+            },
+            "url": "/parity/contacts"
+        }
+    },
+    {
+        "name": "a submission that closes the modal",
+        "request": {
+            "method": "PUT",
+            "url": "/parity/contacts/1",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/contacts"
+            },
+            "data": {
+                "name": "Ava"
+            }
+        },
+        "page": {
+            "component": "Parity/Contacts",
+            "flash": {
+                "_inertiaui_modal_close": "top"
+            },
+            "props": {
+                "contacts": [
+                    {
+                        "company": "Acme Inc.",
+                        "id": 1,
+                        "name": "Ava Thompson"
+                    },
+                    {
+                        "company": "Globex",
+                        "id": 2,
+                        "name": "Liam Carter"
+                    }
+                ],
+                "errors": []
+            },
+            "url": "/parity/contacts"
+        }
+    },
+    {
+        "name": "a submission that closes the modal with a result",
+        "request": {
+            "method": "PUT",
+            "url": "/parity/contacts/1",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/contacts"
+            },
+            "data": {
+                "name": "Ava",
+                "with_result": "1"
+            }
+        },
+        "page": {
+            "component": "Parity/Contacts",
+            "flash": {
+                "_inertiaui_modal_close": {
+                    "levels": 1,
+                    "result": {
+                        "saved": true
+                    }
+                }
+            },
+            "props": {
+                "contacts": [
+                    {
+                        "company": "Acme Inc.",
+                        "id": 1,
+                        "name": "Ava Thompson"
+                    },
+                    {
+                        "company": "Globex",
+                        "id": 2,
+                        "name": "Liam Carter"
+                    }
+                ],
+                "errors": []
+            },
+            "url": "/parity/contacts"
+        }
+    },
+    {
+        "name": "a modal with a deferred prop",
+        "request": {
+            "method": "GET",
+            "url": "/parity/invoices/7",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/invoices"
+            }
+        },
+        "page": {
+            "component": "Parity/Invoice",
+            "deferredProps": {
+                "default": ["lines"]
+            },
+            "props": {
+                "_inertiaui_modal": {
+                    "baseUrl": "/parity/invoices",
+                    "replace": false
+                },
+                "errors": [],
+                "invoice": {
+                    "number": "INV-7"
+                }
+            },
+            "url": "/parity/invoices/7"
+        }
+    },
+    {
+        "name": "the partial reload of the deferred prop",
+        "request": {
+            "method": "GET",
+            "url": "/parity/invoices/7",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/invoices",
+                "X-Inertia-Partial-Component": "Parity/Invoice",
+                "X-Inertia-Partial-Data": "lines"
+            }
+        },
+        "page": {
+            "component": "Parity/Invoice",
+            "props": {
+                "errors": [],
+                "lines": [
+                    {
+                        "description": "Design review"
+                    }
+                ]
+            },
+            "url": "/parity/invoices/7"
+        }
+    },
+    {
+        "name": "a modal with an infinite scroll prop",
+        "request": {
+            "method": "GET",
+            "url": "/parity/activity/log",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/activity"
+            }
+        },
+        "page": {
+            "component": "Parity/ActivityLog",
+            "mergeProps": ["events.data"],
+            "props": {
+                "_inertiaui_modal": {
+                    "baseUrl": "/parity/activity",
+                    "replace": false
+                },
+                "errors": [],
+                "events": {
+                    "data": [
+                        {
+                            "id": 1
+                        },
+                        {
+                            "id": 2
+                        }
+                    ]
+                }
+            },
+            "scrollProps": {
+                "events": {
+                    "currentPage": 1,
+                    "nextPage": 2,
+                    "pageName": "page",
+                    "previousPage": null,
+                    "reset": false
+                }
+            },
+            "url": "/parity/activity/log"
+        }
+    },
+    {
+        "name": "the next page of the infinite scroll prop",
+        "request": {
+            "method": "GET",
+            "url": "/parity/activity/log?page=2",
+            "headers": {
+                "X-Inertia": "true",
+                "X-InertiaUI-Modal": "modal-1",
+                "X-InertiaUI-Modal-Base-Url": "/parity/activity",
+                "X-Inertia-Partial-Component": "Parity/ActivityLog",
+                "X-Inertia-Partial-Data": "events",
+                "X-Inertia-Infinite-Scroll-Merge-Intent": "append"
+            }
+        },
+        "page": {
+            "component": "Parity/ActivityLog",
+            "mergeProps": ["events.data"],
+            "props": {
+                "errors": [],
+                "events": {
+                    "data": [
+                        {
+                            "id": 3
+                        },
+                        {
+                            "id": 4
+                        }
+                    ]
+                }
+            },
+            "scrollProps": {
+                "events": {
+                    "currentPage": 2,
+                    "nextPage": 3,
+                    "pageName": "page",
+                    "previousPage": 1,
+                    "reset": false
+                }
+            },
+            "url": "/parity/activity/log?page=2"
+        }
+    }
+]
