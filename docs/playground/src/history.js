@@ -3,11 +3,22 @@
 // docs page shows its own Back, Forward, and Reload buttons, which send their commands with postMessage.
 
 const replaceState = History.prototype.replaceState.bind(history)
-const entries = [{ state: history.state, url: location.href }]
-let index = 0
 
 // The example app's URLs start at the root, such as /users, and replaceState puts them in the iframe's address.
 const currentPath = () => location.pathname + location.search
+
+// Start at the path the docs page asks for, so the first page replaces this entry instead of adding one.
+replaceState(null, '', new URLSearchParams(location.search).get('path') ?? '/')
+
+// The entries keep their own copy of the state, as Safari returns null for history.state inside an iframe.
+const entries = [{ state: null, url: location.href }]
+let index = 0
+
+Object.defineProperty(history, 'state', { configurable: true, get: () => entries[index].state })
+
+function entry(state) {
+    return { state: structuredClone(state ?? null), url: location.href }
+}
 
 function report() {
     parent.postMessage({ playground: 'location', path: currentPath(), back: index > 0, forward: index < entries.length - 1 }, location.origin)
@@ -23,14 +34,14 @@ function reload() {
 
 history.pushState = (state, unused, url) => {
     replaceState(state, unused, url)
-    entries.splice(index + 1, Infinity, { state: history.state, url: location.href })
+    entries.splice(index + 1, Infinity, entry(state))
     index = entries.length - 1
     report()
 }
 
 history.replaceState = (state, unused, url) => {
     replaceState(state, unused, url)
-    entries[index] = { state: history.state, url: location.href }
+    entries[index] = entry(state)
     report()
 }
 

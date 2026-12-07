@@ -24,7 +24,8 @@ if (root) {
 putConfig('skeleton', AppSkeleton)
 
 createInertiaApp({
-    page: await visit(new URLSearchParams(location.search).get('path') ?? '/'),
+    // history.js already moved the iframe to the path the docs page asks for
+    page: await visit(location.pathname + location.search),
     http: client,
     resolve: (name) => pages[`./pages/${name}.vue`](),
     withApp: withModal,
