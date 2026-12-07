@@ -45,7 +45,7 @@ Inertia Modal 4.x has new minimum requirements:
 | Inertia Laravel | 3.0+ | 3.8+ |
 | `@inertiajs/vue3` | 3.0+ | 3.11+ |
 | `@inertiajs/react` | 3.0+ | 3.11+ |
-| Vue | 3.4+ | 3.4+ |
+| Vue | 3.4+ | 3.5+ |
 | React | 19+ | 19+ |
 | Tailwind CSS | 4+, or 3.x with headless mode | 4.3+ |
 

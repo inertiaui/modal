@@ -36,7 +36,7 @@ On Laravel Go, it requires:
 The Vue and React packages require Tailwind CSS 4.3 or later, and the Inertia adapter of their framework:
 
 - **React**: React 19+ with `@inertiajs/react` 3.11+
-- **Vue**: Vue 3.4+ with `@inertiajs/vue3` 3.11+
+- **Vue**: Vue 3.5+ with `@inertiajs/vue3` 3.11+
 
 ## TypeScript Support
 
