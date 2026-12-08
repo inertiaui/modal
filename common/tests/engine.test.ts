@@ -230,8 +230,8 @@ describe('the modal engine', () => {
         expect(reasons).toEqual(['navigation', 'navigation'])
     })
 
-    it('refreshes a modal when a visit from it lands on its own URL, and gives the page beneath the fresh shared props', async () => {
-        const { engine, stack, router, fire, respondWith } = await boot(
+    it('refreshes a modal and its deferred props when a visit from it lands on its own URL, and gives the page beneath the fresh shared props', async () => {
+        const { engine, stack, router, requests, fire, respondWith } = await boot(
             page('Users/Index', '/users', { users: ['Ann'], flash: {} }, { sharedProps: ['errors', 'flash'] }),
         )
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
@@ -246,14 +246,20 @@ describe('the modal engine', () => {
             preserveUrl: false,
             completed: true,
         }
-        const landed = { ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob', flash: { message: 'Saved' } }), sharedProps: ['errors', 'flash'] }
+        const landed = {
+            ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob', flash: { message: 'Saved' } }),
+            sharedProps: ['errors', 'flash'],
+            deferredProps: { default: ['roles'] },
+        }
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
         fire('before', { visit: submit })
         fire('success', { page: landed })
         fire('finish', { visit: submit })
         await flush()
 
         expect(stack.modals).toEqual([modal])
-        expect(modal.props.user).toBe('Bob')
+        expect(requests[1].headers).toMatchObject({ 'X-Inertia-Partial-Data': 'roles' })
+        expect(modal.props).toMatchObject({ user: 'Bob', roles: [1] })
         expect(router.replace).toHaveBeenLastCalledWith(
             expect.objectContaining({
                 component: 'Users/Index',

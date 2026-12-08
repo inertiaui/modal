@@ -33,6 +33,7 @@ $scenarios = [
     ['issue' => 299, 'title' => 'A page that fails to render', 'href' => '/issues/299'],
     ['issue' => 304, 'title' => 'Deferred props of the page beneath a navigate modal', 'href' => '/issues/304'],
     ['issue' => 308, 'title' => 'Closing a navigate modal, also with encrypted history', 'href' => '/issues/308'],
+    ['issue' => 309, 'title' => 'Deferred props of a modal after a reload or a save', 'href' => '/issues/309'],
 ];
 
 /**
@@ -160,6 +161,25 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
 
         return redirect($target === 'query' ? '/issues/308?saved=1' : '/issues')->closeModal();
     })->whereIn('target', ['elsewhere', 'query']);
+
+    // The modal reloads, or its form saves and redirects back to the modal, while it has a deferred prop
+    Route::get('309', fn () => $scenario(309, [
+        $link('/issues/309/edit'),
+        $link('/issues/309/edit', ['navigate' => true], 'Open navigate modal', 'open-navigate-modal'),
+    ]));
+    Route::get('309/edit', fn () => Inertia::modal('Issues/DeferredFormModal', [
+        'roles' => Inertia::defer(function () {
+            Sleep::for(300)->milliseconds();
+
+            return 'Roles loaded '.Str::random();
+        }),
+        'saved' => session('saved'),
+    ])->baseUrl('/issues/309'));
+    Route::post('309/edit', function () {
+        request()->validate(['name' => 'required|min:3']);
+
+        return redirect('/issues/309/edit')->with('saved', request('name'));
+    });
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));
     Route::get('298/{name}', fn (string $name) => Inertia::modal('Issues/StepModal', [

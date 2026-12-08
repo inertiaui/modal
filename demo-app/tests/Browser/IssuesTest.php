@@ -353,3 +353,25 @@ it('stays on the page that the form of a navigate modal redirected to with close
     'another page' => ['open-modal', '/issues'],
     'the page beneath with a query string' => ['open-query-modal', '/issues/308?saved=1'],
 ]);
+
+it('loads the deferred props of a modal again after a reload or a save that redirects back to it (#309)', function (string $link, string $action) {
+    $page = visit('/issues/309')
+        ->click("[data-testid='{$link}']")
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn("[data-testid='roles']", 'Roles loaded');
+
+    $before = $page->text("[data-testid='roles']");
+
+    if ($action === 'reload') {
+        $page->press('Reload')->assertSeeIn("[data-testid='reloaded']", 'Reloaded');
+    } else {
+        $page->type('name', 'Anna')->press('Save')->assertSeeIn("[data-testid='saved']", 'Saved Anna');
+    }
+
+    $page->assertSeeIn("[data-testid='roles']", 'Roles loaded')
+        ->assertDontSeeIn("[data-testid='roles']", $before)
+        ->assertNoJavaScriptErrors();
+})->with([
+    'modal' => 'open-modal',
+    'navigate modal' => 'open-navigate-modal',
+])->with(['reload', 'save']);
