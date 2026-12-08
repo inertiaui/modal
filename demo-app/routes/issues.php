@@ -144,7 +144,7 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
     Route::post('304', function () {
         request()->validate(['name' => 'required|min:3']);
 
-        return back();
+        return back()->closeModal();
     });
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));

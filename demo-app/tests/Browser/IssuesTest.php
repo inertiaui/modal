@@ -292,3 +292,13 @@ it('keeps the page beneath and the validation errors when the form of a direct v
         ->assertPathIs('/issues/304/create')
         ->assertNoJavaScriptErrors();
 });
+
+it('loads the deferred props of the page beneath again when the server closes the modal (#304)', function () {
+    $submit = fn ($page) => waitUntilMissingModal($page->assertPresent(waitForModalSelector())->type('name', 'Anna')->press('Create'))
+        ->assertPathIs('/issues/304')
+        ->waitForText('Count loaded from /issues/304')
+        ->assertNoJavaScriptErrors();
+
+    $submit(visit('/issues/304')->waitForText('Count loaded from /issues/304')->click("[data-testid='open-modal']"));
+    $submit(visit('/issues/304/create'));
+});
