@@ -312,7 +312,7 @@ it('keeps the page beneath a navigate modal mounted when the modal closes (#308)
         ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
         ->click("[data-testid='open-modal']")
         ->assertPresent(waitForModalSelector())
-        ->assertPathIs('/issues/308/create');
+        ->assertPathIs('/issues/308/elsewhere');
 
     clickModalCloseButton($page);
 
@@ -331,22 +331,25 @@ it('keeps the page beneath a navigate modal mounted when the modal closes (#308)
         ->assertNoJavaScriptErrors();
 })->with(['plain history' => false, 'encrypted history' => true]);
 
-it('stays on the page that the form of a navigate modal redirected to with closeModal() (#308)', function (bool $encrypt) {
+it('stays on the page that the form of a navigate modal redirected to with closeModal() (#308)', function (bool $encrypt, string $link, string $url) {
     config(['inertia.history.encrypt' => $encrypt]);
 
     $page = visit('/issues/308')
-        ->click("[data-testid='open-modal']")
+        ->click("[data-testid='{$link}']")
         ->assertPresent(waitForModalSelector())
         ->type('name', 'Anna')
         ->press('Create');
 
     waitUntilMissingModal($page)
         ->wait(0.5)
-        ->assertPathIs('/issues')
+        ->assertScript('location.pathname + location.search', $url)
         ->assertSee('Closing a navigate modal, also with encrypted history')
         ->back()
-        ->assertPathIs('/issues/308')
+        ->assertScript('location.pathname + location.search', '/issues/308')
         ->assertPresent("[data-testid='page-button']")
         ->assertNotPresent(modalSelector())
         ->assertNoJavaScriptErrors();
-})->with(['plain history' => false, 'encrypted history' => true]);
+})->with(['plain history' => false, 'encrypted history' => true])->with([
+    'another page' => ['open-modal', '/issues'],
+    'the page beneath with a query string' => ['open-query-modal', '/issues/308?saved=1'],
+]);

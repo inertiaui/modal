@@ -148,14 +148,18 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
         return back()->closeModal();
     });
 
-    // The form of the navigate modal redirects to another page
-    Route::get('308', fn () => $scenario(308, [$link('/issues/308/create', ['navigate' => true])]));
-    Route::get('308/create', fn () => Inertia::modal('Issues/ServerCloseModal', ['action' => '/issues/308'])->baseUrl('/issues/308'));
-    Route::post('308', function () {
+    // The form of the navigate modal redirects to another page, or to the page beneath with a query string
+    Route::get('308', fn () => $scenario(308, [
+        $link('/issues/308/elsewhere', ['navigate' => true]),
+        $link('/issues/308/query', ['navigate' => true], 'Open modal that saves with a query string', 'open-query-modal'),
+    ]));
+    Route::get('308/{target}', fn (string $target) => Inertia::modal('Issues/ServerCloseModal', ['action' => "/issues/308/{$target}"])->baseUrl('/issues/308'))
+        ->whereIn('target', ['elsewhere', 'query']);
+    Route::post('308/{target}', function (string $target) {
         request()->validate(['name' => 'required|min:3']);
 
-        return redirect('/issues')->closeModal();
-    });
+        return redirect($target === 'query' ? '/issues/308?saved=1' : '/issues')->closeModal();
+    })->whereIn('target', ['elsewhere', 'query']);
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));
     Route::get('298/{name}', fn (string $name) => Inertia::modal('Issues/StepModal', [

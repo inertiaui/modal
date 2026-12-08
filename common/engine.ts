@@ -1028,7 +1028,7 @@ function syncHistory(): void {
         state.history = links.slice(0, matching)
         state.historyDirty = false
 
-        if (!snapshotOf(state.page) && !samePath(state.page.url, currentBaseUrl())) {
+        if (!snapshotOf(state.page) && !sameUrl(state.page.url, currentBaseUrl())) {
             // A visit from the modal, such as its form, replaced the entry of the modal with another page, where the user stays
             return
         }
