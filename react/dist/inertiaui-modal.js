@@ -297,7 +297,7 @@ function fillOnceProps(response, from) {
 * marks as merge, prepend, or deep merge are combined with their current
 * values, and every prop the response leaves out keeps its current value.
 */
-function mergePage(current, response, { partial = false, only = [], except = [] } = {}) {
+function mergePage(current, response, { partial = false, only = [], except = [], preserveErrors = false } = {}) {
 	fillOnceProps(response, current);
 	if (!partial || response.component !== current.component) return response;
 	const props = { ...response.props };
@@ -317,6 +317,7 @@ function mergePage(current, response, { partial = false, only = [], except = [] 
 	new Set([...only, ...except].filter((prop) => prop.includes(".")).map((prop) => prop.split(".")[0])).forEach((key) => {
 		if (isObject(current.props[key]) && isObject(props[key])) props[key] = deepMergeObjects(current.props[key], props[key]);
 	});
+	if (preserveErrors && hasErrors(current.props.errors) && !hasErrors(props.errors)) props.errors = current.props.errors;
 	return {
 		...response,
 		props: {
@@ -336,6 +337,9 @@ function mergePage(current, response, { partial = false, only = [], except = [] 
 }
 function isObject(value) {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function hasErrors(errors) {
+	return isObject(errors) && Object.keys(errors).length > 0;
 }
 function deepMergeObjects(target, source) {
 	const result = { ...target };
@@ -459,11 +463,11 @@ async function requestPage(request) {
 				...request.headers,
 				...inertiaHeaders(request.page, request.partial)
 			}
-		}), void 0, request.silent);
+		}), void 0, request.silent || request.cancelled?.());
 	} catch (error) {
 		const response = error.response;
 		if (!response) throw error;
-		return handleResponse(url, response, error, request.silent);
+		return handleResponse(url, response, error, request.silent || request.cancelled?.());
 	} finally {
 		finishProgress();
 	}
@@ -638,6 +642,11 @@ var Modal$1 = class {
 	guardRemovals = /* @__PURE__ */ new Set();
 	/** Removes the callbacks and listeners of the visit that opened the modal. */
 	visitCleanups = [];
+	/** Counts the pages that replaced the modal's outside its reloads, such as a form that redirected to the modal's URL. */
+	pageRevision = 0;
+	/** Numbers the full reloads in the order they started, so one that finishes late doesn't undo a later one. */
+	fullReloads = 0;
+	shownFullReload = 0;
 	resolveClosed = () => {};
 	constructor(options) {
 		this.id = options.id ?? generateId$1();
@@ -881,6 +890,9 @@ var Modal$1 = class {
 		const page = this.page;
 		if (!page) return;
 		const partial = Boolean(options.only?.length || options.except?.length || options.reset?.length);
+		const revision = this.pageRevision;
+		const sequence = partial ? 0 : ++this.fullReloads;
+		const left = () => this.state !== "open" || this.page?.component !== page.component || !samePath(this.page.url, page.url);
 		options.onStart?.();
 		try {
 			const result = await requestPage({
@@ -899,8 +911,10 @@ var Modal$1 = class {
 					except: options.except,
 					reset: options.reset
 				} : void 0,
-				progress: false
+				progress: false,
+				cancelled: left
 			});
+			if (!this.page || left()) return;
 			if (result.type === "handled") {
 				options.onError?.(result.error);
 				return;
@@ -909,16 +923,23 @@ var Modal$1 = class {
 				stackHooks.handOff(result.page);
 				return;
 			}
-			if (this.state !== "open" || !this.page || !partial && this.page !== page) return;
+			if (!partial && (this.pageRevision !== revision || sequence < this.shownFullReload)) return;
 			const merged = mergePage(this.page, result.page, {
 				partial,
 				only: options.only,
-				except: options.except
+				except: options.except,
+				preserveErrors: options.preserveErrors
 			});
-			this.updatePage(options.preserveUrl ? {
+			const reloadedPage = options.preserveUrl ? {
 				...merged,
 				url: this.page.url
-			} : merged);
+			} : merged;
+			if (partial) this.setPage(reloadedPage);
+			else {
+				this.shownFullReload = sequence;
+				this.setPage(reloadedPage);
+				this.loadDeferredProps();
+			}
 			options.onSuccess?.(this.props);
 		} catch (error) {
 			options.onError?.(error);
@@ -941,7 +962,10 @@ var Modal$1 = class {
 		const start = () => {
 			stop();
 			if (this.state === "open") {
-				timer = setInterval(() => this.reload(options), interval);
+				timer = setInterval(() => this.reload({
+					preserveErrors: true,
+					...options
+				}), interval);
 				this.polls.add(timer);
 			}
 		};
@@ -955,9 +979,20 @@ var Modal$1 = class {
 	* Load the props the server deferred, one request per group.
 	*/
 	loadDeferredProps() {
-		Object.values(this.page?.deferredProps ?? {}).forEach((group) => this.reload({ only: group }));
+		Object.values(this.page?.deferredProps ?? {}).forEach((group) => this.reload({
+			only: group,
+			preserveErrors: true
+		}));
 	}
 	updatePage(page) {
+		this.pageRevision++;
+		this.setPage(page);
+	}
+	/**
+	* Show the page a reload of the modal returned. Unlike a new page from
+	* updatePage(), it leaves the other reloads in flight current.
+	*/
+	setPage(page) {
 		this.page = page;
 		this.props = pageProps(page);
 		stack.notify();
@@ -1733,6 +1768,7 @@ function landOnModalPage(page, { pushed }) {
 	const top = stacks ? stack.top() : null;
 	if (previous && top?.page && top.page.component === page.component && sameUrl(top.page.url, page.url)) {
 		top.updatePage(page);
+		top.loadDeferredProps();
 		restoreBasePage(previous, top.navigate ? page : {
 			...page,
 			url: currentBaseUrl() ?? previous.url
@@ -1892,17 +1928,29 @@ function onPopstate(event) {
 	const target = event.state?.page;
 	const current = state.page;
 	const expectingBack = state.expectingBack;
-	if (!target || target instanceof ArrayBuffer || typeof target.component !== "string" || !current || isModalPage(current)) return;
-	const snapshot = snapshotOf(target);
-	const baseUrl = snapshot?.baseUrl ?? target.url;
-	if (!(target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)) || !expectingBack && !stack.hasOpenModals() && !snapshot) return;
+	if (!target || !current || isModalPage(current)) return;
+	let url;
+	let rememberedState;
+	let snapshot = null;
+	if (target instanceof ArrayBuffer) {
+		url = toPath(window.location.href);
+		if (!expectingBack && !(stack.hasOpenModals() && sameUrl(url, currentBaseUrl()))) return;
+		rememberedState = rememberedStateWith(expectingBack ? state.history : []);
+	} else {
+		if (typeof target.component !== "string") return;
+		snapshot = snapshotOf(target);
+		const baseUrl = snapshot?.baseUrl ?? target.url;
+		if (!(target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)) || !expectingBack && !stack.hasOpenModals() && !snapshot) return;
+		url = target.url;
+		rememberedState = target.rememberedState ?? {};
+	}
 	event.stopImmediatePropagation();
 	state.expectingBack = null;
 	inertia.router.replace({
-		url: target.url,
+		url,
 		preserveScroll: true,
 		preserveState: true,
-		rememberedState: target.rememberedState ?? {}
+		rememberedState
 	});
 	if (expectingBack) return;
 	if (snapshot) reconcile(snapshot);
@@ -1979,9 +2027,9 @@ function syncHistory() {
 	const dropped = links.slice(matching);
 	const added = desired.slice(matching);
 	if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
-		forgetReplacedEntry();
 		state.history = links.slice(0, matching);
 		state.historyDirty = false;
+		if (!snapshotOf(state.page) && !sameUrl(state.page.url, currentBaseUrl())) return;
 		state.expectingBack = {
 			page: state.page,
 			steps: dropped.length
@@ -2000,29 +2048,6 @@ function syncHistory() {
 	});
 	state.history = next;
 	state.historyDirty = false;
-}
-/**
-* A visit from a navigate modal, such as the form it submitted, replaced the
-* history entry of the modal with the page it landed on, and the router
-* carried the remembered state of the entry, with its modals, over to that
-* page. Leave the modals out before going back over the entry, so Forward
-* doesn't open the submitted form again.
-*/
-function forgetReplacedEntry() {
-	const entry = window.history.state;
-	const page = entry?.page;
-	if (!page || page instanceof ArrayBuffer) return;
-	const modals = snapshotOf(page)?.modals ?? [];
-	const top = modals[modals.length - 1];
-	if (!top || sameUrl(page.url, top.page.url)) return;
-	const { [HISTORY_KEY]: _snapshot, ...remembered } = page.rememberedState;
-	window.history.replaceState({
-		...entry,
-		page: {
-			...page,
-			rememberedState: remembered
-		}
-	}, "");
 }
 function writeHistory(links, method) {
 	const top = links.length ? stack.find(links[links.length - 1].id) : null;
@@ -2064,9 +2089,16 @@ function rememberedStateWith(links) {
 function storableConfig(config) {
 	return Object.fromEntries(Object.entries(config).filter(([, value]) => !(value instanceof Element)));
 }
+/**
+* The navigate modals a history entry holds. The entry of a navigate modal
+* shows the URL of its top modal. An entry with another URL is one that a
+* visit from the modal replaced, such as the form it submitted, and the
+* router carried the modals over to it, so it holds none.
+*/
 function snapshotOf(page) {
 	const snapshot = page.rememberedState?.[HISTORY_KEY];
-	return snapshot?.modals?.length ? snapshot : null;
+	const top = snapshot?.modals?.[snapshot.modals.length - 1];
+	return snapshot && top && sameUrl(page.url, top.page.url) ? snapshot : null;
 }
 //#endregion
 //#region ../common/dialogs.ts
@@ -3023,6 +3055,7 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 			height: parent.scrollHeight
 		};
 		modal.reload({
+			preserveErrors: true,
 			...options,
 			data: {
 				...options.data,
@@ -4014,6 +4047,7 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = "div", a
 			fetchingRef.current = true;
 			setFetching(true);
 			modal.reload({
+				preserveErrors: true,
 				...options,
 				onFinish: () => {
 					fetchingRef.current = false;

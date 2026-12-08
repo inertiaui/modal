@@ -35,6 +35,8 @@ export interface PageRequest {
     progress?: ProgressOption;
     /** Leave error pages, redirects, and asset version changes alone, as a prefetch does. */
     silent?: boolean;
+    /** Tells that the response is no longer wanted, such as for a modal that closed meanwhile, which makes it silent. */
+    cancelled?: () => boolean;
 }
 export type PageResult = 
 /**

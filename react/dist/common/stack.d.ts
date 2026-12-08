@@ -88,6 +88,11 @@ export declare class Modal {
     protected guardRemovals: Set<() => void>;
     /** Removes the callbacks and listeners of the visit that opened the modal. */
     protected visitCleanups: Array<() => void>;
+    /** Counts the pages that replaced the modal's outside its reloads, such as a form that redirected to the modal's URL. */
+    protected pageRevision: number;
+    /** Numbers the full reloads in the order they started, so one that finishes late doesn't undo a later one. */
+    protected fullReloads: number;
+    protected shownFullReload: number;
     protected resolveClosed: (event: ModalCloseEvent) => void;
     constructor(options: ModalOptions);
     get isOpen(): boolean;
@@ -181,6 +186,11 @@ export declare class Modal {
      */
     loadDeferredProps(): void;
     updatePage(page: PageResponse): void;
+    /**
+     * Show the page a reload of the modal returned. Unlike a new page from
+     * updatePage(), it leaves the other reloads in flight current.
+     */
+    protected setPage(page: PageResponse): void;
     updateProps(props: Record<string, unknown>): void;
     /**
      * Run the before-close callbacks without closing. False when one kept the modal open.

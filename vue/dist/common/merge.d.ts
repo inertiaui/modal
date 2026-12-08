@@ -10,8 +10,9 @@ export declare function fillOnceProps(response: PageResponse, from: Pick<PageRes
  * marks as merge, prepend, or deep merge are combined with their current
  * values, and every prop the response leaves out keeps its current value.
  */
-export declare function mergePage(current: PageResponse, response: PageResponse, { partial, only, except }?: {
+export declare function mergePage(current: PageResponse, response: PageResponse, { partial, only, except, preserveErrors, }?: {
     partial?: boolean;
     only?: string[];
     except?: string[];
+    preserveErrors?: boolean;
 }): PageResponse;
