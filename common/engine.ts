@@ -852,27 +852,51 @@ function onPopstate(event: PopStateEvent): void {
     const current = state.page
     const expectingBack = state.expectingBack
 
-    if (!target || target instanceof ArrayBuffer || typeof target.component !== 'string' || !current || isModalPage(current)) {
-        // An encrypted entry or another page: the router restores it and onNavigate follows
+    if (!target || !current || isModalPage(current)) {
         return
     }
 
-    const snapshot = snapshotOf(target)
-    const baseUrl = snapshot?.baseUrl ?? target.url
-    const samePage = target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)
+    let url: string
+    let rememberedState: Record<string, unknown>
+    let snapshot: HistorySnapshot | null = null
 
-    if (!samePage || (!expectingBack && !stack.hasOpenModals() && !snapshot)) {
-        return
+    if (target instanceof ArrayBuffer) {
+        // The engine can't read an encrypted entry, but its own step back and Back to the page
+        // beneath the modals lead to the page it holds, at the URL the browser shows now
+        url = toPath(window.location.href)
+
+        if (!expectingBack && !(stack.hasOpenModals() && sameUrl(url, currentBaseUrl()))) {
+            // Another modal or another page: the router restores it and onNavigate follows
+            return
+        }
+
+        rememberedState = rememberedStateWith(expectingBack ? state.history : [])
+    } else {
+        if (typeof target.component !== 'string') {
+            return
+        }
+
+        snapshot = snapshotOf(target)
+        const baseUrl = snapshot?.baseUrl ?? target.url
+        const samePage = target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)
+
+        if (!samePage || (!expectingBack && !stack.hasOpenModals() && !snapshot)) {
+            // Another page: the router restores it and onNavigate follows
+            return
+        }
+
+        url = target.url
+        rememberedState = target.rememberedState ?? {}
     }
 
     event.stopImmediatePropagation()
     state.expectingBack = null
 
     inertia.router.replace({
-        url: target.url,
+        url,
         preserveScroll: true,
         preserveState: true,
-        rememberedState: target.rememberedState ?? {},
+        rememberedState,
     } as Parameters<typeof inertia.router.replace>[0])
 
     if (expectingBack) {
@@ -1001,9 +1025,14 @@ function syncHistory(): void {
     const added = desired.slice(matching)
 
     if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
-        forgetReplacedEntry()
         state.history = links.slice(0, matching)
         state.historyDirty = false
+
+        if (!snapshotOf(state.page) && !sameUrl(state.page.url, currentBaseUrl())) {
+            // A visit from the modal, such as its form, replaced the entry of the modal with another page, where the user stays
+            return
+        }
+
         state.expectingBack = { page: state.page, steps: dropped.length }
         window.history.go(-dropped.length)
 
@@ -1023,34 +1052,6 @@ function syncHistory(): void {
 
     state.history = next
     state.historyDirty = false
-}
-
-/**
- * A visit from a navigate modal, such as the form it submitted, replaced the
- * history entry of the modal with the page it landed on, and the router
- * carried the remembered state of the entry, with its modals, over to that
- * page. Leave the modals out before going back over the entry, so Forward
- * doesn't open the submitted form again.
- */
-function forgetReplacedEntry(): void {
-    const entry = window.history.state as { page?: PageResponse | ArrayBuffer } | null
-    const page = entry?.page
-
-    if (!page || page instanceof ArrayBuffer) {
-        return
-    }
-
-    const modals = snapshotOf(page)?.modals ?? []
-    const top = modals[modals.length - 1]
-
-    // The entry of a navigate modal shows the URL of the top modal it holds
-    if (!top || sameUrl(page.url, top.page.url)) {
-        return
-    }
-
-    const { [HISTORY_KEY]: _snapshot, ...remembered } = page.rememberedState as Record<string, unknown>
-
-    window.history.replaceState({ ...entry, page: { ...page, rememberedState: remembered } }, '')
 }
 
 function writeHistory(links: HistoryLink[], method: 'push' | 'replace'): void {
@@ -1093,8 +1094,15 @@ function storableConfig(config: ModalProps): ModalProps {
     return Object.fromEntries(Object.entries(config).filter(([, value]) => !(value instanceof Element)))
 }
 
+/**
+ * The navigate modals a history entry holds. The entry of a navigate modal
+ * shows the URL of its top modal. An entry with another URL is one that a
+ * visit from the modal replaced, such as the form it submitted, and the
+ * router carried the modals over to it, so it holds none.
+ */
 function snapshotOf(page: PageResponse): HistorySnapshot | null {
     const snapshot = (page.rememberedState as Record<string, unknown> | undefined)?.[HISTORY_KEY] as HistorySnapshot | undefined
+    const top = snapshot?.modals?.[snapshot.modals.length - 1]
 
-    return snapshot?.modals?.length ? snapshot : null
+    return snapshot && top && sameUrl(page.url, top.page.url) ? snapshot : null
 }
