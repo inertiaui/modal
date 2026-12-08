@@ -2,11 +2,12 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 /*
- * Scenarios for the issues and pull requests reported against Inertia Modal 3.x.
+ * Scenarios for the issues and pull requests reported against Inertia Modal.
  * The /issues page lists them, and tests/Browser/IssuesTest.php covers them.
  */
 
@@ -30,17 +31,20 @@ $scenarios = [
     ['issue' => 297, 'title' => 'A local modal in a persistent layout closes on navigation', 'href' => '/issues/297'],
     ['issue' => 298, 'title' => 'Reloading the top of nested modals', 'href' => '/issues/298'],
     ['issue' => 299, 'title' => 'A page that fails to render', 'href' => '/issues/299'],
+    ['issue' => 304, 'title' => 'Deferred props of the page beneath a navigate modal', 'href' => '/issues/304'],
 ];
 
 /**
  * A page with links that open the modals of a scenario, under the title of its issue in the list.
  *
  * @param  array<int, array{label: string, href: string, testid: string, attrs?: array<string, mixed>}>  $links
+ * @param  array<string, mixed>  $props
  */
-$scenario = fn (int $issue, array $links) => Inertia::render('Issues/Scenario', [
+$scenario = fn (int $issue, array $links, array $props = []) => Inertia::render('Issues/Scenario', [
     'issue' => $issue,
     'title' => collect($scenarios)->firstWhere('issue', $issue)['title'],
     'links' => $links,
+    ...$props,
 ]);
 
 $link = fn (string $href, array $attrs = [], string $label = 'Open modal', string $testid = 'open-modal') => [
@@ -127,6 +131,21 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
     Route::get('297/second', fn () => Inertia::render('Issues/PersistentLayoutSecond'));
 
     Route::get('299', fn () => Inertia::render('Issues/BrokenPage'));
+
+    // The deferred prop is still loading when the modal opens or its form fails validation
+    Route::get('304', fn () => $scenario(304, [$link('/issues/304/create', ['navigate' => true])], [
+        'count' => Inertia::defer(function () {
+            Sleep::for(1)->seconds();
+
+            return 'Count loaded from /'.request()->path();
+        }),
+    ]));
+    Route::get('304/create', fn () => Inertia::modal('Issues/ServerCloseModal', ['action' => '/issues/304'])->baseUrl('/issues/304'));
+    Route::post('304', function () {
+        request()->validate(['name' => 'required|min:3']);
+
+        return back();
+    });
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));
     Route::get('298/{name}', fn (string $name) => Inertia::modal('Issues/StepModal', [

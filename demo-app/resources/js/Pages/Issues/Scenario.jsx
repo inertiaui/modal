@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import Container from '../Container'
 
-export default function Scenario({ issue, title, links }) {
+export default function Scenario({ issue, title, links, count }) {
     const [clicks, setClicks] = useState(0)
 
     return (
@@ -34,6 +34,12 @@ export default function Scenario({ issue, title, links }) {
                     Page button clicked {clicks} times
                 </button>
             </div>
+
+            {count && (
+                <p data-testid="count" className="mt-4 text-sm">
+                    {count}
+                </p>
+            )}
 
             <div id="scenario-portal" data-testid="scenario-portal" className="mt-4"></div>
         </Container>

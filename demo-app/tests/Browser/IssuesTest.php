@@ -269,3 +269,26 @@ it('renders a page that fails to render once instead of remounting it without en
     expect($renders)->toBeGreaterThan(0)->toBeLessThan(10)
         ->and($page->script('window.brokenPageRenders'))->toBe($renders);
 });
+
+it('loads the deferred props of the page beneath a navigate modal from that page (#304)', function () {
+    visit('/issues/304')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertPathIs('/issues/304/create')
+        ->waitForText('Count loaded from /issues/304')
+        ->assertPresent("[data-testid='page-button']")
+        ->assertPresent(waitForModalSelector())
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the page beneath and the validation errors when the form of a direct visit fails (#304)', function () {
+    visit('/issues/304/create')
+        ->assertPresent(waitForModalSelector())
+        ->press('Create')
+        ->assertPresent("[data-testid='name-error']")
+        ->waitForText('Count loaded from /issues/304')
+        ->assertPresent("[data-testid='name-error']")
+        ->assertPresent("[data-testid='page-button']")
+        ->assertPathIs('/issues/304/create')
+        ->assertNoJavaScriptErrors();
+});
