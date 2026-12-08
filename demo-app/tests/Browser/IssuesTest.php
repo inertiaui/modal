@@ -269,3 +269,18 @@ it('renders a page that fails to render once instead of remounting it without en
     expect($renders)->toBeGreaterThan(0)->toBeLessThan(10)
         ->and($page->script('window.brokenPageRenders'))->toBe($renders);
 });
+
+it('passes the layout props a page sets with setLayoutProps() to its layout (#305)', function () {
+    visit('/issues/305')
+        ->assertSeeIn("[data-testid='breadcrumbs']", 'Teams / Ocean Crew')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn(modalSelector(), 'Modal team')
+        ->assertSeeIn("[data-testid='breadcrumbs']", 'Teams / Ocean Crew')
+        ->assertNoJavaScriptErrors();
+
+    visit('/issues/305/modal')
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn("[data-testid='breadcrumbs']", 'Teams / Ocean Crew')
+        ->assertNoJavaScriptErrors();
+});

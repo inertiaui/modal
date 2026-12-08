@@ -1,8 +1,8 @@
-import { App, usePage } from '@inertiajs/react'
-import { act, render, screen } from '@testing-library/react'
-import { StrictMode, createContext, useContext, type ReactNode } from 'react'
+import { App, router as inertiaRouter, resetLayoutProps, setLayoutProps, usePage } from '@inertiajs/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode, createContext, useContext, useState, type ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { Modal as ModalInstance, putConfig, stack } from '../../common'
 import Modal from '../src/Modal'
@@ -45,12 +45,15 @@ function Skeleton() {
     return <p>Loading the page beneath</p>
 }
 
-const app = (initialPage = page('Users', '/users', { title: 'All users' }), initialComponent: unknown = Users) => (
+// Inertia's router keeps the resolver of the first App it sees, so every App of this file resolves pages from here
+const pages: Record<string, unknown> = { Users, WithOwnLayout }
+
+const app = (initialPage = page('Users', '/users', { title: 'All users' }), initialComponent: unknown = Users, defaultLayout: unknown = DefaultLayout) => (
     <App
         initialPage={initialPage as never}
         initialComponent={initialComponent as never}
-        resolveComponent={(name: string) => ({ Users, WithOwnLayout })[name] as never}
-        defaultLayout={() => DefaultLayout}
+        resolveComponent={(name: string) => pages[name] as never}
+        defaultLayout={() => defaultLayout as never}
     />
 )
 
@@ -77,25 +80,122 @@ describe('ModalRoot', () => {
         expect(screen.queryByTestId('default-layout')).toBeNull()
     })
 
-    it('passes the props of a layout callback to the layout, as setLayoutProps() values stay with Inertia', () => {
-        function TitledLayout({ title, children }: { title: string; children?: ReactNode }) {
+    it('renders every kind of layout the way Inertia renders it without modals (#305)', async () => {
+        onTestFinished(resetLayoutProps)
+
+        function Outer({ title = 'Outer', children }: { title?: string; children?: ReactNode }) {
             return (
-                <main data-testid="layout">
-                    <h2>{title}</h2>
-                    {children}
-                </main>
+                <section>
+                    {title} [{children}]
+                </section>
             )
         }
 
-        function Profile() {
-            return <p>Ann</p>
+        function Inner({ title = 'Inner', children }: { title?: string; children?: ReactNode }) {
+            return (
+                <article>
+                    {title} [{children}]
+                </article>
+            )
         }
 
-        Profile.layout = (props: { name: string }) => [TitledLayout, { title: `Profile: ${props.name}` }]
+        const dynamic = () => setLayoutProps({ title: 'Dynamic' })
 
-        render(withModal(app(page('Profile', '/profile', { name: 'Ann' }), Profile)))
+        const cases: Array<[string, unknown, unknown, (() => void)?]> = [
+            ['no layouts', undefined, undefined],
+            ['a default layout', undefined, Outer],
+            ['nested default layouts', undefined, [Outer, Inner]],
+            ['a default layout with static props', undefined, [Outer, { title: 'Static' }]],
+            ['named default layouts', undefined, { app: Outer, content: [Inner, { title: 'Static' }] }],
+            ['a layout component', Inner, Outer],
+            ['a render function', (page: ReactNode) => <Inner>{page}</Inner>, Outer],
+            ['nested layouts', [Outer, Inner], undefined],
+            [
+                'nested layouts with static props',
+                [
+                    [Outer, { title: 'First' }],
+                    [Inner, { title: 'Second' }],
+                ],
+                undefined,
+            ],
+            ['a layout object', { component: Inner, props: { title: 'Object' } }, Outer],
+            ['named layouts', { app: Outer, content: [Inner, { title: 'Static' }] }, undefined],
+            ['static props for the default layouts', { title: 'Static' }, [Outer, Inner]],
+            ['callback props for the default layouts', (props: { name: string }) => ({ title: props.name }), [Outer, Inner]],
+            ['a layout callback', (props: { name: string }) => [Inner, { title: props.name }], Outer],
+            ['a layout callback with named layouts', (props: { name: string }) => ({ app: Outer, content: [Inner, { title: props.name }] }), undefined],
+            ['a layout callback with components only', () => ({ app: Outer, content: Inner }), Outer],
+            ['no layout at all', false, Outer],
+            ['dynamic props for the default layouts', undefined, [Outer, Inner], dynamic],
+            ['dynamic props over static props', [Inner, { title: 'Static' }], Outer, dynamic],
+            ['dynamic props over callback props', (props: { name: string }) => ({ title: props.name }), Outer, dynamic],
+            ['dynamic props for a named layout', { app: Outer, content: Inner }, undefined, () => setLayoutProps('content', { title: 'Dynamic' })],
+            ['dynamic props for a named default layout', undefined, { app: Outer, content: Inner }, () => setLayoutProps('content', { title: 'Dynamic' })],
+            ['dynamic props and a render function', (page: ReactNode) => <Inner>{page}</Inner>, Outer, dynamic],
+        ]
 
-        expect(screen.getByTestId('layout').textContent).toBe('Profile: AnnAnn')
+        for (const [description, layout, defaultLayout, setProps] of cases) {
+            const Profile = Object.assign(
+                () => {
+                    setProps?.()
+
+                    return <>Ann</>
+                },
+                { layout },
+            )
+            const profile = () => app(page('Profile', '/profile', { name: 'Ann' }), Profile, defaultLayout)
+            const html = async (element: ReactNode) => {
+                const { container, unmount } = render(element)
+                await act(async () => {})
+                const rendered = container.innerHTML
+
+                unmount()
+                resetLayoutProps()
+
+                return rendered
+            }
+
+            const inertia = await html(profile())
+
+            expect(inertia, description).toContain('Ann')
+            expect(await html(withModal(profile())), description).toBe(inertia)
+            expect(renderToString(withModal(profile())), description).toBe(renderToString(profile()))
+            resetLayoutProps()
+        }
+    })
+
+    it('keeps the modals mounted while the page beneath them changes, whatever layouts the pages have', async () => {
+        function Counter() {
+            const [count, setCount] = useState(0)
+
+            return (
+                <button data-testid="counter" onClick={() => setCount(count + 1)}>
+                    {count}
+                </button>
+            )
+        }
+
+        function WithLayoutElement() {
+            return <>Element layout</>
+        }
+
+        WithLayoutElement.layout = (child: ReactNode) => <section data-testid="element-layout">{child}</section>
+
+        pages.WithLayoutElement = WithLayoutElement
+        render(withModal(app()))
+        act(() => void stack.add(new ModalInstance({ page: modalPage('Counter', '/counter'), component: Counter })))
+        fireEvent.click(screen.getByTestId('counter'))
+
+        for (const [component, testId, text] of [
+            ['WithOwnLayout', 'layout', 'Own layout'],
+            ['WithLayoutElement', 'element-layout', 'Element layout'],
+            ['Users', 'default-layout', 'Back'],
+        ]) {
+            act(() => inertiaRouter.push({ component, url: `/${component}`, props: { errors: {}, title: 'Back' } }))
+
+            await waitFor(() => expect(screen.getByTestId(testId).textContent).toBe(text))
+            expect(screen.getByTestId('counter').textContent).toBe('1')
+        }
     })
 
     it('renders the skeleton for a modal page that renders as the main page', () => {

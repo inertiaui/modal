@@ -1,10 +1,13 @@
-import type { Page } from '@inertiajs/core'
-import { App, usePage } from '@inertiajs/react'
+import { isPropsObject, isPropsObjectOrCallback, normalizeLayouts, type Page } from '@inertiajs/core'
+import { App } from '@inertiajs/react'
 import { animate, cancelAnimations, prefersReducedMotion } from '@inertiaui/vanilla'
 import {
     cloneElement,
+    createContext,
+    createElement,
     isValidElement,
     memo,
+    useContext,
     useEffect,
     useLayoutEffect,
     useRef,
@@ -32,15 +35,18 @@ import AlertDialog from './AlertDialog'
 import { ModalContext, useStackModals } from './context'
 import { blockingModals, portalTarget } from './ModalDialog'
 import ModalLoading from './ModalLoading'
-import { renderPage, type DefaultLayout, type PageRenderOptions } from './renderPage'
 import Skeleton from './Skeleton'
 
 type InertiaAppProps = ComponentProps<typeof App>
 
-type ChildrenOptions = PageRenderOptions & {
-    /** The page as Inertia renders it by default, with the layout props of setLayoutProps(), where the children callback receives it. */
-    renderPage?: () => ReactNode
-}
+type Resolver = (name: string, page?: PageResponse) => unknown
+
+type DefaultLayout = (name: string, page: Page) => unknown
+
+/**
+ * The loading prop of the ModalRoot around the app.
+ */
+const LoadingContext = createContext<ComponentType | undefined>(undefined)
 
 export interface ModalRootProps {
     /** What renders beneath a modal opened by a direct visit, while the page beneath it loads. */
@@ -71,22 +77,31 @@ export function ModalRoot({ skeleton, loading, children }: ModalRootProps): Reac
             install({ initialPage: initialPage as unknown as PageResponse })
         }
 
-        return cloneElement(element, {
-            initialComponent: initialComponentFor(initialPage as unknown as PageResponse, initialComponent, resolveSkeleton),
-            resolveComponent: resolveComponent && resolveWithSkeleton(resolveComponent as (name: string) => unknown, resolveSkeleton),
-            children: (options: ChildrenOptions) => (
-                <>
-                    {renderChildren ? (
-                        renderChildren(options as Parameters<typeof renderChildren>[0])
-                    ) : options.renderPage ? (
-                        options.renderPage()
-                    ) : (
-                        <InertiaPage options={options} defaultLayout={defaultLayout as DefaultLayout | undefined} />
-                    )}
-                    <ModalStack loading={loading ?? (getConfig('loading') as ComponentType | null) ?? ModalLoading} />
-                </>
-            ),
-        } as Partial<InertiaAppProps>)
+        const initial = initialComponentFor(initialPage as unknown as PageResponse, initialComponent, resolveSkeleton)
+        const resolve = resolveComponent && resolveWithSkeleton(resolveComponent as Resolver, resolveSkeleton)
+
+        // Inertia renders the page and its layouts itself, with the layout props of setLayoutProps(),
+        // and the modal layer as the outermost layout. A children callback of the app renders the page instead.
+        const props = renderChildren
+            ? {
+                  initialComponent: initial,
+                  resolveComponent: resolve,
+                  children: (options: Parameters<typeof renderChildren>[0]) => (
+                      <>
+                          {renderChildren(options)}
+                          <ModalStack />
+                      </>
+                  ),
+              }
+            : {
+                  initialComponent: withModalLayer(initial),
+                  // The modal stack resolves its components without a page, and renders them without layouts
+                  resolveComponent:
+                      resolve && ((name: string, page?: PageResponse) => (page ? Promise.resolve(resolve(name, page)).then(withModalLayer) : resolve(name))),
+                  defaultLayout: (name: string, page: Page) => layoutsWithLayer((defaultLayout as DefaultLayout | undefined)?.(name, page)),
+              }
+
+        return <LoadingContext value={loading}>{cloneElement(element, props as Partial<InertiaAppProps>)}</LoadingContext>
     })
 
     if (!app) {
@@ -127,8 +142,88 @@ function mapInertiaApp(node: ReactNode, map: (app: ReactElement<InertiaAppProps>
     return cloneElement(node, undefined, ...(Array.isArray(children) ? mapped.map((child, index) => child ?? children[index]) : mapped))
 }
 
-function InertiaPage({ options, defaultLayout }: { options: PageRenderOptions; defaultLayout?: DefaultLayout }): ReactNode {
-    return renderPage(options, usePage() as Page, defaultLayout)
+const LAYER = 'inertiaui-modal'
+
+/**
+ * The outermost layout of every page: the page, then the modal stack. Every
+ * page has it at the root, so the modals stay mounted while the pages
+ * beneath them change.
+ */
+function ModalLayer({ children }: { children?: ReactNode }): ReactNode {
+    return (
+        <>
+            {children}
+            <ModalStack />
+        </>
+    )
+}
+
+function isComponent(value: unknown): value is ComponentType {
+    return typeof value === 'function' || (typeof value === 'object' && value !== null && '$$typeof' in value)
+}
+
+// Inertia's checks for a layout that renders the page itself, such as (page) => <Layout>{page}</Layout>
+function isRenderFunction(value: unknown): boolean {
+    return typeof value === 'function' && value.length === 1 && typeof value.prototype === 'undefined'
+}
+
+function isLayoutResolver(value: unknown): value is (value: unknown) => unknown {
+    return typeof value === 'function' && value.length <= 1 && typeof value.prototype === 'undefined'
+}
+
+/**
+ * The layouts of a layout definition inside the modal layer. They're named
+ * layouts, so the named layouts of the page keep their names for
+ * setLayoutProps(), and tuples, so Inertia doesn't take them for layout props.
+ */
+function layoutsWithLayer(layout: unknown, renderFunction?: (value: unknown) => boolean): Record<string, [ComponentType, Record<string, unknown>]> {
+    const layouts = normalizeLayouts(layout, isComponent, renderFunction)
+
+    return Object.fromEntries([
+        [LAYER, [ModalLayer, {}]],
+        ...layouts.map(({ component, props, name }, index) => [name ?? `${LAYER}-${index}`, [component, props]]),
+    ])
+}
+
+const layeredPages = new WeakMap<object, ComponentType>()
+
+/**
+ * The page component with its own layouts inside the modal layer. A page
+ * without layouts of its own gets the layer from the default layout.
+ */
+function withModalLayer<T>(component: T): T {
+    const page = component as (ComponentType<object> & { layout?: unknown }) | undefined
+
+    if (!page || page.layout == null || isPropsObject(page.layout, isComponent)) {
+        return component
+    }
+
+    if (!layeredPages.has(page)) {
+        const layout = page.layout
+
+        layeredPages.set(
+            page,
+            Object.assign((props: object) => createElement(page, props), {
+                displayName: page.displayName ?? page.name,
+                // Inertia calls it like the layout of the page, with the props of the page, then the page when it renders it
+                layout: (value: unknown) => {
+                    if (!isLayoutResolver(layout)) {
+                        return layoutsWithLayer(layout, isRenderFunction)
+                    }
+
+                    const result = layout(value)
+
+                    if (isValidElement(result)) {
+                        return <ModalLayer>{result}</ModalLayer>
+                    }
+
+                    return isPropsObjectOrCallback(result, isComponent) ? result : layoutsWithLayer(result, isRenderFunction)
+                },
+            }),
+        )
+    }
+
+    return layeredPages.get(page) as T
 }
 
 const noProps = {}
@@ -138,8 +233,9 @@ const noProps = {}
  * instant modals, as a flat list, and the backdrop they share. Local modals
  * render where their component declares them.
  */
-function ModalStack({ loading }: { loading: ComponentType }): ReactNode {
+function ModalStack(): ReactNode {
     const modals = useStackModals()
+    const loading = useContext(LoadingContext) ?? (getConfig('loading') as ComponentType | null) ?? ModalLoading
 
     return (
         <>

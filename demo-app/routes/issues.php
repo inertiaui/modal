@@ -30,6 +30,7 @@ $scenarios = [
     ['issue' => 297, 'title' => 'A local modal in a persistent layout closes on navigation', 'href' => '/issues/297'],
     ['issue' => 298, 'title' => 'Reloading the top of nested modals', 'href' => '/issues/298'],
     ['issue' => 299, 'title' => 'A page that fails to render', 'href' => '/issues/299'],
+    ['issue' => 305, 'title' => 'Layout props a page sets with setLayoutProps()', 'href' => '/issues/305'],
 ];
 
 /**
@@ -134,4 +135,7 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
         'random' => Str::random(),
         'next' => $name === 'parent' ? '/issues/298/child' : null,
     ])->baseUrl('/issues/298'))->whereIn('name', ['parent', 'child']);
+
+    Route::get('305', fn () => Inertia::render('Issues/LayoutProps', ['team' => 'Ocean Crew']));
+    Route::get('305/modal', fn () => Inertia::modal('Issues/StepModal', ['name' => 'team'])->baseUrl('/issues/305'));
 });
