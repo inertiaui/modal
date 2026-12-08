@@ -114,6 +114,8 @@ export class Modal {
     protected guardRemovals = new Set<() => void>()
     /** Removes the callbacks and listeners of the visit that opened the modal. */
     protected visitCleanups: Array<() => void> = []
+    /** Counts the pages that replaced the modal's, so a full reload can tell that a newer one came in while it ran. */
+    protected pageRevision = 0
     protected resolveClosed: (event: ModalCloseEvent) => void = () => {}
 
     constructor(options: ModalOptions) {
@@ -439,6 +441,7 @@ export class Modal {
      */
     async reload(options: ReloadOptions = {}): Promise<void> {
         const page = this.page
+        const revision = this.pageRevision
 
         if (!page) {
             return
@@ -478,13 +481,21 @@ export class Modal {
                 return
             }
 
-            // A partial reload merges into the current props, which another reload may have changed meanwhile
-            if (this.state !== 'open' || !this.page || (!partial && this.page !== page)) {
+            // A partial reload merges into the current props, which another reload may have changed meanwhile. A full
+            // reload is outdated once another page replaced the modal's, not when a partial reload merged into it
+            if (this.state !== 'open' || !this.page || (!partial && this.pageRevision !== revision)) {
                 return
             }
 
             const merged = mergePage(this.page, result.page, { partial, only: options.only, except: options.except })
-            this.updatePage(options.preserveUrl ? { ...merged, url: this.page.url } : merged)
+            const reloadedPage = options.preserveUrl ? { ...merged, url: this.page.url } : merged
+
+            if (partial) {
+                this.setPage(reloadedPage)
+            } else {
+                this.updatePage(reloadedPage)
+            }
+
             options.onSuccess?.(this.props)
         } catch (error) {
             options.onError?.(error)
@@ -531,6 +542,15 @@ export class Modal {
     }
 
     updatePage(page: PageResponse): void {
+        this.pageRevision++
+        this.setPage(page)
+    }
+
+    /**
+     * Show the given page without counting it as a new one, as a partial
+     * reload that merged into the current page.
+     */
+    protected setPage(page: PageResponse): void {
         this.page = page
         this.props = pageProps(page)
         stack.notify()

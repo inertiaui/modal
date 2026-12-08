@@ -508,6 +508,40 @@ describe('the modal engine', () => {
         expect(modal.props).toMatchObject({ user: 'Ann', roles: [1], teams: [2] })
     })
 
+    it('applies a full reload when a partial reload finished while it ran, such as a deferred group', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respond = respondLater()
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
+        const onSuccess = vi.fn()
+        const full = modal.reload({ onSuccess })
+        await modal.reload({ only: ['roles'] })
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob', roles: [2] }))
+        await full
+
+        expect(modal.props).toMatchObject({ user: 'Bob', roles: [2] })
+        expect(onSuccess).toHaveBeenCalledOnce()
+    })
+
+    it('ignores a full reload that finished after a later one', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respond = respondLater()
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Cid' }))
+        const onSuccess = vi.fn()
+        const earlier = modal.reload({ onSuccess })
+        await modal.reload()
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob' }))
+        await earlier
+
+        expect(modal.props.user).toBe('Cid')
+        expect(onSuccess).not.toHaveBeenCalled()
+    })
+
     it('keeps the URL of a modal on a reload with preserveUrl, such as loading the next page of a list', async () => {
         const { engine, requests, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Roles', '/users/1/roles', '/users', { roles: [1] }))
