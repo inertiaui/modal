@@ -3,7 +3,9 @@ name: Integration Tests
 on:
     pull_request:
         branches: [4.x]
+    # Commits of pull requests run on pull_request, so pushes run only for 4.x.
     push:
+        branches: [4.x]
         paths:
             - '**.js'
             - '**.jsx'

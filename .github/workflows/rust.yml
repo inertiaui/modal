@@ -20,7 +20,9 @@ on:
             - 'package.json'
             - 'pnpm-lock.yaml'
             - '.github/workflows/rust.yml'
+    # Commits of pull requests run on pull_request, so pushes run only for 4.x.
     push:
+        branches: [4.x]
         paths:
             - 'rust/**'
             - 'docs/**/*.md'
