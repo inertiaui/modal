@@ -230,8 +230,8 @@ describe('the modal engine', () => {
         expect(reasons).toEqual(['navigation', 'navigation'])
     })
 
-    it('refreshes a modal when a visit from it lands on its own URL, and gives the page beneath the fresh shared props', async () => {
-        const { engine, stack, router, fire, respondWith } = await boot(
+    it('refreshes a modal and its deferred props when a visit from it lands on its own URL, and gives the page beneath the fresh shared props', async () => {
+        const { engine, stack, router, requests, fire, respondWith } = await boot(
             page('Users/Index', '/users', { users: ['Ann'], flash: {} }, { sharedProps: ['errors', 'flash'] }),
         )
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
@@ -246,14 +246,20 @@ describe('the modal engine', () => {
             preserveUrl: false,
             completed: true,
         }
-        const landed = { ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob', flash: { message: 'Saved' } }), sharedProps: ['errors', 'flash'] }
+        const landed = {
+            ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob', flash: { message: 'Saved' } }),
+            sharedProps: ['errors', 'flash'],
+            deferredProps: { default: ['roles'] },
+        }
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
         fire('before', { visit: submit })
         fire('success', { page: landed })
         fire('finish', { visit: submit })
         await flush()
 
         expect(stack.modals).toEqual([modal])
-        expect(modal.props.user).toBe('Bob')
+        expect(requests[1].headers).toMatchObject({ 'X-Inertia-Partial-Data': 'roles' })
+        expect(modal.props).toMatchObject({ user: 'Bob', roles: [1] })
         expect(router.replace).toHaveBeenLastCalledWith(
             expect.objectContaining({
                 component: 'Users/Index',
@@ -514,6 +520,76 @@ describe('the modal engine', () => {
         await Promise.all([modal.reload({ only: ['roles'] }), modal.reload({ only: ['teams'] })])
 
         expect(modal.props).toMatchObject({ user: 'Ann', roles: [1], teams: [2] })
+    })
+
+    it('applies a full reload when a partial reload finished while it ran, such as a deferred group', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respond = respondLater()
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
+        const onSuccess = vi.fn()
+        const full = modal.reload({ onSuccess })
+        await modal.reload({ only: ['roles'] })
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob', roles: [2] }))
+        await full
+
+        expect(modal.props).toMatchObject({ user: 'Bob', roles: [2] })
+        expect(onSuccess).toHaveBeenCalledOnce()
+    })
+
+    it('loads the deferred props again after a full reload, as the server leaves them out', async () => {
+        const { engine, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith({ ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }), deferredProps: { default: ['roles'] } })
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
+        const modal = await engine.visitModal('/users/1/edit')
+        await flush()
+
+        respondWith({ ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob' }), deferredProps: { default: ['roles'] } })
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [2] }))
+        await modal.reload()
+        await flush()
+
+        expect(requests[3].headers).toMatchObject({ 'X-Inertia-Partial-Data': 'roles' })
+        expect(modal.props).toMatchObject({ user: 'Bob', roles: [2] })
+    })
+
+    it('applies full reloads that finish in the order they started', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respondFirst = respondLater()
+        const respondSecond = respondLater()
+        const onSuccess = vi.fn()
+        const first = modal.reload()
+        const second = modal.reload({ onSuccess })
+        await flush()
+        respondFirst(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob' }))
+        await first
+        respondSecond(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Cid' }))
+        await second
+
+        expect(modal.props.user).toBe('Cid')
+        expect(onSuccess).toHaveBeenCalledOnce()
+    })
+
+    it('ignores a full reload that finished after a later one', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respond = respondLater()
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Cid' }))
+        const onSuccess = vi.fn()
+        const earlier = modal.reload({ onSuccess })
+        await modal.reload()
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob' }))
+        await earlier
+
+        expect(modal.props.user).toBe('Cid')
+        expect(onSuccess).not.toHaveBeenCalled()
     })
 
     it('keeps the URL of a modal on a reload with preserveUrl, such as loading the next page of a list', async () => {

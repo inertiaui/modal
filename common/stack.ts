@@ -114,6 +114,11 @@ export class Modal {
     protected guardRemovals = new Set<() => void>()
     /** Removes the callbacks and listeners of the visit that opened the modal. */
     protected visitCleanups: Array<() => void> = []
+    /** Counts the pages that replaced the modal's outside its reloads, such as a form that redirected to the modal's URL. */
+    protected pageRevision = 0
+    /** Numbers the full reloads in the order they started, so one that finishes late doesn't undo a later one. */
+    protected fullReloads = 0
+    protected shownFullReload = 0
     protected resolveClosed: (event: ModalCloseEvent) => void = () => {}
 
     constructor(options: ModalOptions) {
@@ -445,6 +450,8 @@ export class Modal {
         }
 
         const partial = Boolean(options.only?.length || options.except?.length || options.reset?.length)
+        const revision = this.pageRevision
+        const sequence = partial ? 0 : ++this.fullReloads
 
         options.onStart?.()
 
@@ -478,13 +485,24 @@ export class Modal {
                 return
             }
 
-            // A partial reload merges into the current props, which another reload may have changed meanwhile
-            if (this.state !== 'open' || !this.page || (!partial && this.page !== page)) {
+            // A partial reload merges into the current props, which another reload may have changed meanwhile. A full
+            // reload is outdated once another page replaced the modal's, or a full reload that started later is shown
+            if (this.state !== 'open' || !this.page || (!partial && (this.pageRevision !== revision || sequence < this.shownFullReload))) {
                 return
             }
 
             const merged = mergePage(this.page, result.page, { partial, only: options.only, except: options.except })
-            this.updatePage(options.preserveUrl ? { ...merged, url: this.page.url } : merged)
+            const reloadedPage = options.preserveUrl ? { ...merged, url: this.page.url } : merged
+
+            if (partial) {
+                this.setPage(reloadedPage)
+            } else {
+                this.shownFullReload = sequence
+                this.setPage(reloadedPage)
+                // Like Inertia's own reload, the server leaves the deferred props out again
+                this.loadDeferredProps()
+            }
+
             options.onSuccess?.(this.props)
         } catch (error) {
             options.onError?.(error)
@@ -531,6 +549,15 @@ export class Modal {
     }
 
     updatePage(page: PageResponse): void {
+        this.pageRevision++
+        this.setPage(page)
+    }
+
+    /**
+     * Show the page a reload of the modal returned. Unlike a new page from
+     * updatePage(), it leaves the other reloads in flight current.
+     */
+    protected setPage(page: PageResponse): void {
         this.page = page
         this.props = pageProps(page)
         stack.notify()

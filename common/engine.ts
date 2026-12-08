@@ -675,6 +675,7 @@ function landOnModalPage(page: PageResponse, { pushed }: { pushed: boolean }): v
         // Such as a form in the modal that redirected to the modal's own URL:
         // refresh the modal instead of stacking a copy of it
         top.updatePage(page)
+        top.loadDeferredProps()
         restoreBasePage(previous, top.navigate ? page : { ...page, url: currentBaseUrl() ?? previous.url })
 
         return
