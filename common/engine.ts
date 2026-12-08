@@ -1003,11 +1003,8 @@ function syncHistory(): void {
     if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
         state.history = links.slice(0, matching)
         state.historyDirty = false
-
-        forgetReplacedEntry(() => {
-            state.expectingBack = { page: state.page, steps: dropped.length }
-            window.history.go(-dropped.length)
-        })
+        state.expectingBack = { page: state.page, steps: dropped.length }
+        window.history.go(-dropped.length)
 
         return
     }
@@ -1025,34 +1022,6 @@ function syncHistory(): void {
 
     state.history = next
     state.historyDirty = false
-}
-
-/**
- * A visit from a navigate modal, such as the form it submitted, replaced the
- * history entry of the modal with the page it landed on, and the router
- * carried the remembered state of the entry, with its modals, over to that
- * page. Have the router leave the modals out of the entry, then go back
- * over it, so Forward doesn't open the submitted form again.
- */
-function forgetReplacedEntry(then: () => void): void {
-    const page = state.page!
-    const modals = snapshotOf(page)?.modals ?? []
-    const top = modals[modals.length - 1]
-
-    // The entry of a navigate modal shows the URL of the top modal it holds
-    if (!top || sameUrl(page.url, top.page.url)) {
-        then()
-
-        return
-    }
-
-    inertia.router.replace({
-        url: page.url,
-        preserveScroll: true,
-        preserveState: true,
-        rememberedState: rememberedStateWith([]),
-        onFinish: then,
-    } as Parameters<typeof inertia.router.replace>[0])
 }
 
 function writeHistory(links: HistoryLink[], method: 'push' | 'replace'): void {
@@ -1095,8 +1064,15 @@ function storableConfig(config: ModalProps): ModalProps {
     return Object.fromEntries(Object.entries(config).filter(([, value]) => !(value instanceof Element)))
 }
 
+/**
+ * The navigate modals a history entry holds. The entry of a navigate modal
+ * shows the URL of its top modal. An entry with another URL is one that a
+ * visit from the modal replaced, such as the form it submitted, and the
+ * router carried the modals over to it, so it holds none.
+ */
 function snapshotOf(page: PageResponse): HistorySnapshot | null {
     const snapshot = (page.rememberedState as Record<string, unknown> | undefined)?.[HISTORY_KEY] as HistorySnapshot | undefined
+    const top = snapshot?.modals?.[snapshot.modals.length - 1]
 
-    return snapshot?.modals?.length ? snapshot : null
+    return snapshot && top && sameUrl(page.url, top.page.url) ? snapshot : null
 }

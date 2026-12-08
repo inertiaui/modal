@@ -73,7 +73,7 @@ it('can redirect back to the same base route', function () {
 it('does not open a submitted navigate modal again with the Forward button', function (bool $encrypt) {
     config(['inertia.history.encrypt' => $encrypt]);
 
-    $user = nthUser($encrypt ? 7 : 6);  // Use unique user to avoid parallel test conflicts
+    $user = nthUser($encrypt ? 18 : 17);  // Use unique user to avoid parallel test conflicts
 
     $page = visit('/users?navigate=1')
         ->waitForText($user->name)
