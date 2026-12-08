@@ -45,14 +45,6 @@ function Skeleton() {
     return <p>Loading the page beneath</p>
 }
 
-function TitledLayout({ title = 'Untitled', children }: { title?: string; children?: ReactNode }) {
-    return (
-        <main data-testid="titled-layout">
-            {title}: {children}
-        </main>
-    )
-}
-
 // Inertia's router keeps the resolver of the first App it sees, so every App of this file resolves pages from here
 const pages: Record<string, unknown> = { Users, WithOwnLayout }
 
@@ -88,52 +80,86 @@ describe('ModalRoot', () => {
         expect(screen.queryByTestId('default-layout')).toBeNull()
     })
 
-    it('passes the props of a layout callback to the layout', () => {
-        function Profile() {
-            return <>Ann</>
-        }
-
-        Profile.layout = (props: { name: string }) => [TitledLayout, { title: `Profile of ${props.name}` }]
-
-        render(withModal(app(page('Profile', '/profile', { name: 'Ann' }), Profile)))
-
-        expect(screen.getByTestId('titled-layout').textContent).toBe('Profile of Ann: Ann')
-    })
-
-    it('passes the layout props of setLayoutProps() to the default layout and to the layouts of a page (#305)', async () => {
+    it('renders every kind of layout the way Inertia renders it without modals (#305)', async () => {
         onTestFinished(resetLayoutProps)
 
-        function Profile() {
-            setLayoutProps({ title: 'Profile' })
-
-            return <>Ann</>
+        function Outer({ title = 'Outer', children }: { title?: string; children?: ReactNode }) {
+            return (
+                <section>
+                    {title} [{children}]
+                </section>
+            )
         }
 
-        function Team() {
-            setLayoutProps({ title: 'Team' })
-
-            return <>Members</>
+        function Inner({ title = 'Inner', children }: { title?: string; children?: ReactNode }) {
+            return (
+                <article>
+                    {title} [{children}]
+                </article>
+            )
         }
 
-        Team.layout = [TitledLayout, { title: 'Static' }]
+        const dynamic = () => setLayoutProps({ title: 'Dynamic' })
 
-        function Settings() {
-            setLayoutProps('settings', { title: 'Settings' })
+        const cases: Array<[string, unknown, unknown, (() => void)?]> = [
+            ['no layouts', undefined, undefined],
+            ['a default layout', undefined, Outer],
+            ['nested default layouts', undefined, [Outer, Inner]],
+            ['a default layout with static props', undefined, [Outer, { title: 'Static' }]],
+            ['named default layouts', undefined, { app: Outer, content: [Inner, { title: 'Static' }] }],
+            ['a layout component', Inner, Outer],
+            ['a render function', (page: ReactNode) => <Inner>{page}</Inner>, Outer],
+            ['nested layouts', [Outer, Inner], undefined],
+            [
+                'nested layouts with static props',
+                [
+                    [Outer, { title: 'First' }],
+                    [Inner, { title: 'Second' }],
+                ],
+                undefined,
+            ],
+            ['a layout object', { component: Inner, props: { title: 'Object' } }, Outer],
+            ['named layouts', { app: Outer, content: [Inner, { title: 'Static' }] }, undefined],
+            ['static props for the default layouts', { title: 'Static' }, [Outer, Inner]],
+            ['callback props for the default layouts', (props: { name: string }) => ({ title: props.name }), [Outer, Inner]],
+            ['a layout callback', (props: { name: string }) => [Inner, { title: props.name }], Outer],
+            ['a layout callback with named layouts', (props: { name: string }) => ({ app: Outer, content: [Inner, { title: props.name }] }), undefined],
+            ['a layout callback with components only', () => ({ app: Outer, content: Inner }), Outer],
+            ['no layout at all', false, Outer],
+            ['dynamic props for the default layouts', undefined, [Outer, Inner], dynamic],
+            ['dynamic props over static props', [Inner, { title: 'Static' }], Outer, dynamic],
+            ['dynamic props over callback props', (props: { name: string }) => ({ title: props.name }), Outer, dynamic],
+            ['dynamic props for a named layout', { app: Outer, content: Inner }, undefined, () => setLayoutProps('content', { title: 'Dynamic' })],
+            ['dynamic props for a named default layout', undefined, { app: Outer, content: Inner }, () => setLayoutProps('content', { title: 'Dynamic' })],
+            ['dynamic props and a render function', (page: ReactNode) => <Inner>{page}</Inner>, Outer, dynamic],
+        ]
 
-            return <>Password</>
-        }
+        for (const [description, layout, defaultLayout, setProps] of cases) {
+            const Profile = Object.assign(
+                () => {
+                    setProps?.()
 
-        Settings.layout = { app: DefaultLayout, settings: TitledLayout }
+                    return <>Ann</>
+                },
+                { layout },
+            )
+            const profile = () => app(page('Profile', '/profile', { name: 'Ann' }), Profile, defaultLayout)
+            const html = async (element: ReactNode) => {
+                const { container, unmount } = render(element)
+                await act(async () => {})
+                const rendered = container.innerHTML
 
-        for (const [Page, text] of [
-            [Profile, 'Profile: Ann'],
-            [Team, 'Team: Members'],
-            [Settings, 'Settings: Password'],
-        ] as const) {
-            const { unmount } = render(withModal(app(page(Page.name, `/${Page.name}`), Page, TitledLayout)))
+                unmount()
+                resetLayoutProps()
 
-            await waitFor(() => expect(screen.getByTestId('titled-layout').textContent).toBe(text))
-            unmount()
+                return rendered
+            }
+
+            const inertia = await html(profile())
+
+            expect(inertia, description).toContain('Ann')
+            expect(await html(withModal(profile())), description).toBe(inertia)
+            expect(renderToString(withModal(profile())), description).toBe(renderToString(profile()))
             resetLayoutProps()
         }
     })
