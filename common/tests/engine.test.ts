@@ -353,6 +353,29 @@ describe('the modal engine', () => {
         expect(reload.preserveUrl).toBe(true)
     })
 
+    it('sends the deferred props the router reloads from a modal URL to the base URL before it announces the URL', async () => {
+        const { engine, fire, respondWith } = await boot(page('Users/Index', '/users', {}, { deferredProps: { default: ['count'] } }))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+
+        // The router moves to the modal URL and reloads the deferred props before its clientVisit event
+        const reload = {
+            id: 'r',
+            url: new URL('http://localhost/users/1/edit'),
+            method: 'get',
+            async: true,
+            replace: false,
+            preserveUrl: false,
+            deferredProps: true,
+            only: ['count'],
+        }
+        fire('before', { visit: reload })
+
+        expect(reload.url.pathname).toBe('/users')
+        expect(reload.preserveUrl).toBe(true)
+    })
+
     it('leaves the reloads of the page the user went to after the modals closed alone', async () => {
         const { engine, stack, fire, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))

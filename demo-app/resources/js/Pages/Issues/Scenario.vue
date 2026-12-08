@@ -9,6 +9,7 @@ defineProps({
     issue: Number,
     title: String,
     links: Array,
+    count: String,
 })
 
 const clicks = ref(0)
@@ -36,6 +37,8 @@ const clicks = ref(0)
                 Page button clicked {{ clicks }} times
             </button>
         </div>
+
+        <p v-if="count" data-testid="count" class="mt-4 text-sm">{{ count }}</p>
 
         <div id="scenario-portal" data-testid="scenario-portal" class="mt-4"></div>
     </Container>

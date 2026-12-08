@@ -1,12 +1,12 @@
 import { useForm } from '@inertiajs/react'
 import { Modal } from '@inertiaui/modal-react'
 
-export default function ServerCloseModal() {
+export default function ServerCloseModal({ action = '/issues/228' }) {
     const form = useForm({ name: '' })
 
     function submit(event) {
         event.preventDefault()
-        form.post('/issues/228')
+        form.post(action)
     }
 
     return (
