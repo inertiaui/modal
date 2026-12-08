@@ -549,6 +549,26 @@ describe('the modal engine', () => {
         expect(modal.props).toMatchObject({ user: 'Bob', roles: [2] })
     })
 
+    it('applies full reloads that finish in the order they started', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respondFirst = respondLater()
+        const respondSecond = respondLater()
+        const onSuccess = vi.fn()
+        const first = modal.reload()
+        const second = modal.reload({ onSuccess })
+        await flush()
+        respondFirst(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob' }))
+        await first
+        respondSecond(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Cid' }))
+        await second
+
+        expect(modal.props.user).toBe('Cid')
+        expect(onSuccess).toHaveBeenCalledOnce()
+    })
+
     it('ignores a full reload that finished after a later one', async () => {
         const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
