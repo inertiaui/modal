@@ -1,8 +1,8 @@
-import { App, usePage } from '@inertiajs/react'
-import { act, render, screen } from '@testing-library/react'
-import { StrictMode, createContext, useContext, type ReactNode } from 'react'
+import { App, router as inertiaRouter, resetLayoutProps, setLayoutProps, usePage } from '@inertiajs/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode, createContext, useContext, useState, type ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { Modal as ModalInstance, putConfig, stack } from '../../common'
 import Modal from '../src/Modal'
@@ -45,12 +45,23 @@ function Skeleton() {
     return <p>Loading the page beneath</p>
 }
 
-const app = (initialPage = page('Users', '/users', { title: 'All users' }), initialComponent: unknown = Users) => (
+function TitledLayout({ title = 'Untitled', children }: { title?: string; children?: ReactNode }) {
+    return (
+        <main data-testid="titled-layout">
+            {title}: {children}
+        </main>
+    )
+}
+
+// Inertia's router keeps the resolver of the first App it sees, so every App of this file resolves pages from here
+const pages: Record<string, unknown> = { Users, WithOwnLayout }
+
+const app = (initialPage = page('Users', '/users', { title: 'All users' }), initialComponent: unknown = Users, defaultLayout: unknown = DefaultLayout) => (
     <App
         initialPage={initialPage as never}
         initialComponent={initialComponent as never}
-        resolveComponent={(name: string) => ({ Users, WithOwnLayout })[name] as never}
-        defaultLayout={() => DefaultLayout}
+        resolveComponent={(name: string) => pages[name] as never}
+        defaultLayout={() => defaultLayout as never}
     />
 )
 
@@ -77,25 +88,88 @@ describe('ModalRoot', () => {
         expect(screen.queryByTestId('default-layout')).toBeNull()
     })
 
-    it('passes the props of a layout callback to the layout, as setLayoutProps() values stay with Inertia', () => {
-        function TitledLayout({ title, children }: { title: string; children?: ReactNode }) {
-            return (
-                <main data-testid="layout">
-                    <h2>{title}</h2>
-                    {children}
-                </main>
-            )
-        }
-
+    it('passes the props of a layout callback to the layout', () => {
         function Profile() {
-            return <p>Ann</p>
+            return <>Ann</>
         }
 
-        Profile.layout = (props: { name: string }) => [TitledLayout, { title: `Profile: ${props.name}` }]
+        Profile.layout = (props: { name: string }) => [TitledLayout, { title: `Profile of ${props.name}` }]
 
         render(withModal(app(page('Profile', '/profile', { name: 'Ann' }), Profile)))
 
-        expect(screen.getByTestId('layout').textContent).toBe('Profile: AnnAnn')
+        expect(screen.getByTestId('titled-layout').textContent).toBe('Profile of Ann: Ann')
+    })
+
+    it('passes the layout props of setLayoutProps() to the default layout and to the layouts of a page (#305)', async () => {
+        onTestFinished(resetLayoutProps)
+
+        function Profile() {
+            setLayoutProps({ title: 'Profile' })
+
+            return <>Ann</>
+        }
+
+        function Team() {
+            setLayoutProps({ title: 'Team' })
+
+            return <>Members</>
+        }
+
+        Team.layout = [TitledLayout, { title: 'Static' }]
+
+        function Settings() {
+            setLayoutProps('settings', { title: 'Settings' })
+
+            return <>Password</>
+        }
+
+        Settings.layout = { app: DefaultLayout, settings: TitledLayout }
+
+        for (const [Page, text] of [
+            [Profile, 'Profile: Ann'],
+            [Team, 'Team: Members'],
+            [Settings, 'Settings: Password'],
+        ] as const) {
+            const { unmount } = render(withModal(app(page(Page.name, `/${Page.name}`), Page, TitledLayout)))
+
+            await waitFor(() => expect(screen.getByTestId('titled-layout').textContent).toBe(text))
+            unmount()
+            resetLayoutProps()
+        }
+    })
+
+    it('keeps the modals mounted while the page beneath them changes, whatever layouts the pages have', async () => {
+        function Counter() {
+            const [count, setCount] = useState(0)
+
+            return (
+                <button data-testid="counter" onClick={() => setCount(count + 1)}>
+                    {count}
+                </button>
+            )
+        }
+
+        function WithLayoutElement() {
+            return <>Element layout</>
+        }
+
+        WithLayoutElement.layout = (child: ReactNode) => <section data-testid="element-layout">{child}</section>
+
+        pages.WithLayoutElement = WithLayoutElement
+        render(withModal(app()))
+        act(() => void stack.add(new ModalInstance({ page: modalPage('Counter', '/counter'), component: Counter })))
+        fireEvent.click(screen.getByTestId('counter'))
+
+        for (const [component, testId, text] of [
+            ['WithOwnLayout', 'layout', 'Own layout'],
+            ['WithLayoutElement', 'element-layout', 'Element layout'],
+            ['Users', 'default-layout', 'Back'],
+        ]) {
+            act(() => inertiaRouter.push({ component, url: `/${component}`, props: { errors: {}, title: 'Back' } }))
+
+            await waitFor(() => expect(screen.getByTestId(testId).textContent).toBe(text))
+            expect(screen.getByTestId('counter').textContent).toBe('1')
+        }
     })
 
     it('renders the skeleton for a modal page that renders as the main page', () => {
