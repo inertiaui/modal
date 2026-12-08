@@ -32,6 +32,7 @@ $scenarios = [
     ['issue' => 298, 'title' => 'Reloading the top of nested modals', 'href' => '/issues/298'],
     ['issue' => 299, 'title' => 'A page that fails to render', 'href' => '/issues/299'],
     ['issue' => 304, 'title' => 'Deferred props of the page beneath a navigate modal', 'href' => '/issues/304'],
+    ['issue' => 308, 'title' => 'Closing a navigate modal, also with encrypted history', 'href' => '/issues/308'],
 ];
 
 /**
@@ -145,6 +146,15 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
         request()->validate(['name' => 'required|min:3']);
 
         return back()->closeModal();
+    });
+
+    // The form of the navigate modal redirects to another page
+    Route::get('308', fn () => $scenario(308, [$link('/issues/308/create', ['navigate' => true])]));
+    Route::get('308/create', fn () => Inertia::modal('Issues/ServerCloseModal', ['action' => '/issues/308'])->baseUrl('/issues/308'));
+    Route::post('308', function () {
+        request()->validate(['name' => 'required|min:3']);
+
+        return redirect('/issues')->closeModal();
     });
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));

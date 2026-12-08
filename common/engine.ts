@@ -852,27 +852,51 @@ function onPopstate(event: PopStateEvent): void {
     const current = state.page
     const expectingBack = state.expectingBack
 
-    if (!target || target instanceof ArrayBuffer || typeof target.component !== 'string' || !current || isModalPage(current)) {
-        // An encrypted entry or another page: the router restores it and onNavigate follows
+    if (!target || !current || isModalPage(current)) {
         return
     }
 
-    const snapshot = snapshotOf(target)
-    const baseUrl = snapshot?.baseUrl ?? target.url
-    const samePage = target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)
+    let url: string
+    let rememberedState: Record<string, unknown>
+    let snapshot: HistorySnapshot | null = null
 
-    if (!samePage || (!expectingBack && !stack.hasOpenModals() && !snapshot)) {
-        return
+    if (target instanceof ArrayBuffer) {
+        // The engine can't read an encrypted entry, but its own step back and Back to the page
+        // beneath the modals lead to the page it holds, at the URL the browser shows now
+        url = toPath(window.location.href)
+
+        if (!expectingBack && !(stack.hasOpenModals() && sameUrl(url, currentBaseUrl()))) {
+            // Another modal or another page: the router restores it and onNavigate follows
+            return
+        }
+
+        rememberedState = rememberedStateWith(expectingBack ? state.history : [])
+    } else {
+        if (typeof target.component !== 'string') {
+            return
+        }
+
+        snapshot = snapshotOf(target)
+        const baseUrl = snapshot?.baseUrl ?? target.url
+        const samePage = target.component === current.component && sameUrl(baseUrl, currentBaseUrl() ?? current.url)
+
+        if (!samePage || (!expectingBack && !stack.hasOpenModals() && !snapshot)) {
+            // Another page: the router restores it and onNavigate follows
+            return
+        }
+
+        url = target.url
+        rememberedState = target.rememberedState ?? {}
     }
 
     event.stopImmediatePropagation()
     state.expectingBack = null
 
     inertia.router.replace({
-        url: target.url,
+        url,
         preserveScroll: true,
         preserveState: true,
-        rememberedState: target.rememberedState ?? {},
+        rememberedState,
     } as Parameters<typeof inertia.router.replace>[0])
 
     if (expectingBack) {
@@ -1003,6 +1027,12 @@ function syncHistory(): void {
     if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
         state.history = links.slice(0, matching)
         state.historyDirty = false
+
+        if (!snapshotOf(state.page) && !samePath(state.page.url, currentBaseUrl())) {
+            // A visit from the modal, such as its form, replaced the entry of the modal with another page, where the user stays
+            return
+        }
+
         state.expectingBack = { page: state.page, steps: dropped.length }
         window.history.go(-dropped.length)
 

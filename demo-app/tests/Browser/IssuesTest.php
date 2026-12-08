@@ -302,3 +302,51 @@ it('loads the deferred props of the page beneath again when the server closes th
     $submit(visit('/issues/304')->waitForText('Count loaded from /issues/304')->click("[data-testid='open-modal']"));
     $submit(visit('/issues/304/create'));
 });
+
+it('keeps the page beneath a navigate modal mounted when the modal closes (#308)', function (bool $encrypt) {
+    config(['inertia.history.encrypt' => $encrypt]);
+
+    $page = visit('/issues/308')
+        ->assertScript('history.state.page instanceof ArrayBuffer', $encrypt)
+        ->click("[data-testid='page-button']")
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertPathIs('/issues/308/create');
+
+    clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)
+        ->wait(0.5)
+        ->assertPathIs('/issues/308')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->back();
+
+    waitUntilMissingModal($page)
+        ->wait(0.5)
+        ->assertPathIs('/issues/308')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->assertNoJavaScriptErrors();
+})->with(['plain history' => false, 'encrypted history' => true]);
+
+it('stays on the page that the form of a navigate modal redirected to with closeModal() (#308)', function (bool $encrypt) {
+    config(['inertia.history.encrypt' => $encrypt]);
+
+    $page = visit('/issues/308')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->type('name', 'Anna')
+        ->press('Create');
+
+    waitUntilMissingModal($page)
+        ->wait(0.5)
+        ->assertPathIs('/issues')
+        ->assertSee('Closing a navigate modal, also with encrypted history')
+        ->back()
+        ->assertPathIs('/issues/308')
+        ->assertPresent("[data-testid='page-button']")
+        ->assertNotPresent(modalSelector())
+        ->assertNoJavaScriptErrors();
+})->with(['plain history' => false, 'encrypted history' => true]);
