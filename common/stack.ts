@@ -493,7 +493,9 @@ export class Modal {
             if (partial) {
                 this.setPage(reloadedPage)
             } else {
+                // Like Inertia's own reload, the server leaves the deferred props out again
                 this.updatePage(reloadedPage)
+                this.loadDeferredProps()
             }
 
             options.onSuccess?.(this.props)

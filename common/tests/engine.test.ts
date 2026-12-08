@@ -525,6 +525,22 @@ describe('the modal engine', () => {
         expect(onSuccess).toHaveBeenCalledOnce()
     })
 
+    it('loads the deferred props again after a full reload, as the server leaves them out', async () => {
+        const { engine, requests, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith({ ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }), deferredProps: { default: ['roles'] } })
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
+        const modal = await engine.visitModal('/users/1/edit')
+        await flush()
+
+        respondWith({ ...modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Bob' }), deferredProps: { default: ['roles'] } })
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [2] }))
+        await modal.reload()
+        await flush()
+
+        expect(requests[3].headers).toMatchObject({ 'X-Inertia-Partial-Data': 'roles' })
+        expect(modal.props).toMatchObject({ user: 'Bob', roles: [2] })
+    })
+
     it('ignores a full reload that finished after a later one', async () => {
         const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
