@@ -1001,11 +1001,13 @@ function syncHistory(): void {
     const added = desired.slice(matching)
 
     if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
-        forgetReplacedEntry()
         state.history = links.slice(0, matching)
         state.historyDirty = false
-        state.expectingBack = { page: state.page, steps: dropped.length }
-        window.history.go(-dropped.length)
+
+        forgetReplacedEntry(() => {
+            state.expectingBack = { page: state.page, steps: dropped.length }
+            window.history.go(-dropped.length)
+        })
 
         return
     }
@@ -1029,28 +1031,28 @@ function syncHistory(): void {
  * A visit from a navigate modal, such as the form it submitted, replaced the
  * history entry of the modal with the page it landed on, and the router
  * carried the remembered state of the entry, with its modals, over to that
- * page. Leave the modals out before going back over the entry, so Forward
- * doesn't open the submitted form again.
+ * page. Have the router leave the modals out of the entry, then go back
+ * over it, so Forward doesn't open the submitted form again.
  */
-function forgetReplacedEntry(): void {
-    const entry = window.history.state as { page?: PageResponse | ArrayBuffer } | null
-    const page = entry?.page
-
-    if (!page || page instanceof ArrayBuffer) {
-        return
-    }
-
+function forgetReplacedEntry(then: () => void): void {
+    const page = state.page!
     const modals = snapshotOf(page)?.modals ?? []
     const top = modals[modals.length - 1]
 
     // The entry of a navigate modal shows the URL of the top modal it holds
     if (!top || sameUrl(page.url, top.page.url)) {
+        then()
+
         return
     }
 
-    const { [HISTORY_KEY]: _snapshot, ...remembered } = page.rememberedState as Record<string, unknown>
-
-    window.history.replaceState({ ...entry, page: { ...page, rememberedState: remembered } }, '')
+    inertia.router.replace({
+        url: page.url,
+        preserveScroll: true,
+        preserveState: true,
+        rememberedState: rememberedStateWith([]),
+        onFinish: then,
+    } as Parameters<typeof inertia.router.replace>[0])
 }
 
 function writeHistory(links: HistoryLink[], method: 'push' | 'replace'): void {
