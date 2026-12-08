@@ -283,8 +283,8 @@ describe('the modal engine', () => {
         expect(router.replace).not.toHaveBeenCalled()
     })
 
-    it('leaves the modals out of an entry that a visit from a navigate modal replaced, before going back over it', async () => {
-        const { engine, respondWith } = await boot(page('Users/Index', '/users'))
+    it('opens no modals for an entry that a visit from a navigate modal replaced', async () => {
+        const { engine, stack, router, fire, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
         const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
 
@@ -293,14 +293,22 @@ describe('the modal engine', () => {
 
         // The form of the modal saved and landed on the page beneath, and the router carried the modal over to its entry
         const snapshot = { baseUrl: '/users', modals: [{ id: modal.id, pushed: true, page: modal.page, config: {} }] }
-        const landed = page('Users/Index', '/users', {}, { rememberedState: { _inertiaui_modal: snapshot, filters: 'active' } })
-        window.history.replaceState({ page: landed }, '', '/users')
+        const landed = page('Users/Index', '/users', {}, { rememberedState: { _inertiaui_modal: snapshot } })
+        fire('navigate', { page: landed, type: 'visit' })
 
         modal.close()
         await flush()
 
         expect(go).toHaveBeenCalledWith(-1)
-        expect(window.history.state.page.rememberedState).toEqual({ filters: 'active' })
+        expect(router.replace).not.toHaveBeenCalled()
+
+        // The step back reaches the entry of the page beneath, then Forward returns to the replaced entry
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page: page('Users/Index', '/users') } }))
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page: landed } }))
+        fire('navigate', { page: landed, type: 'history' })
+        await flush()
+
+        expect(stack.hasOpenModals()).toBe(false)
     })
 
     it('keeps a modal that replaced a navigate modal open when going back over the history entry of the replaced one', async () => {

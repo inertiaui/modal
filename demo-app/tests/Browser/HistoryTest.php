@@ -70,6 +70,28 @@ it('can redirect back to the same base route', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+it('does not open a submitted navigate modal again with the Forward button', function (bool $encrypt) {
+    config(['inertia.history.encrypt' => $encrypt]);
+
+    $user = nthUser($encrypt ? 18 : 17);  // Use unique user to avoid parallel test conflicts
+
+    $page = visit('/users?navigate=1')
+        ->waitForText($user->name)
+        ->assertScript('history.state.page instanceof ArrayBuffer', $encrypt)
+        ->click("[data-testid='edit-user-{$user->id}']")
+        ->assertSeeIn('.im-modal-content', 'Edit User')
+        ->type('name', Str::random(10))
+        ->press('Save');
+
+    waitUntilMissingModal($page)
+        ->assertPathIs('/users')
+        ->forward()
+        ->wait(1)
+        ->assertPathIs('/users')
+        ->assertNotPresent(modalSelector())
+        ->assertNoJavaScriptErrors();
+})->with(['plain history' => false, 'encrypted history' => true]);
+
 it('can redirect back to a different base route', function () {
     $user = nthUser(5);  // Use unique user to avoid parallel test conflicts
 
