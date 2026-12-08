@@ -176,7 +176,11 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
         'saved' => session('saved'),
     ])->baseUrl('/issues/309'));
     Route::post('309/edit', function () {
-        request()->validate(['name' => 'required|min:3']);
+        $validator = validator(request()->all(), ['name' => 'required|min:3']);
+
+        if ($validator->fails()) {
+            return redirect('/issues/309/edit')->withErrors($validator);
+        }
 
         return redirect('/issues/309/edit')->with('saved', request('name'));
     });

@@ -6,6 +6,7 @@ import { ref } from 'vue'
 defineProps({
     roles: String,
     saved: String,
+    errors: Object,
 })
 
 const form = useForm({ name: '' })
@@ -25,6 +26,7 @@ const reloaded = ref(false)
         </Deferred>
 
         <p v-if="saved" data-testid="saved">Saved {{ saved }}</p>
+        <p v-if="errors?.name" data-testid="name-error">{{ errors.name }}</p>
         <p v-if="reloaded" data-testid="reloaded">Reloaded</p>
 
         <button type="button" class="mt-4 underline" @click="reload({ onSuccess: () => (reloaded = true) })">Reload</button>

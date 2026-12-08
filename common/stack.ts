@@ -1,7 +1,7 @@
 import type { Page, VisitOptions } from '@inertiajs/core'
 
 import { getConfig } from './config'
-import { generateId, isBrowser, kebabCase } from './helpers'
+import { generateId, isBrowser, kebabCase, samePath } from './helpers'
 import { mergePage } from './merge'
 import { HEADER_BASE_URL, HEADER_MODAL, MODAL_PROP, requestPage } from './request'
 import type {
@@ -453,6 +453,10 @@ export class Modal {
         const revision = this.pageRevision
         const sequence = partial ? 0 : ++this.fullReloads
 
+        // Like Inertia drops the requests of a page you leave, the response is dropped, redirects and errors
+        // included, once the modal closed or shows another page, such as after a reload that redirected
+        const left = () => this.state !== 'open' || this.page?.component !== page.component || !samePath(this.page.url, page.url)
+
         options.onStart?.()
 
         try {
@@ -468,7 +472,12 @@ export class Modal {
                 page,
                 partial: partial ? { component: page.component, only: options.only, except: options.except, reset: options.reset } : undefined,
                 progress: false,
+                cancelled: left,
             })
+
+            if (!this.page || left()) {
+                return
+            }
 
             if (result.type === 'handled') {
                 options.onError?.(result.error)
@@ -487,11 +496,11 @@ export class Modal {
 
             // A partial reload merges into the current props, which another reload may have changed meanwhile. A full
             // reload is outdated once another page replaced the modal's, or a full reload that started later is shown
-            if (this.state !== 'open' || !this.page || (!partial && (this.pageRevision !== revision || sequence < this.shownFullReload))) {
+            if (!partial && (this.pageRevision !== revision || sequence < this.shownFullReload)) {
                 return
             }
 
-            const merged = mergePage(this.page, result.page, { partial, only: options.only, except: options.except })
+            const merged = mergePage(this.page, result.page, { partial, only: options.only, except: options.except, preserveErrors: options.preserveErrors })
             const reloadedPage = options.preserveUrl ? { ...merged, url: this.page.url } : merged
 
             if (partial) {
@@ -529,7 +538,7 @@ export class Modal {
             stop()
 
             if (this.state === 'open') {
-                timer = setInterval(() => this.reload(options), interval)
+                timer = setInterval(() => this.reload({ preserveErrors: true, ...options }), interval)
                 this.polls.add(timer)
             }
         }
@@ -545,7 +554,7 @@ export class Modal {
      * Load the props the server deferred, one request per group.
      */
     loadDeferredProps(): void {
-        Object.values(this.page?.deferredProps ?? {}).forEach((group) => this.reload({ only: group }))
+        Object.values(this.page?.deferredProps ?? {}).forEach((group) => this.reload({ only: group, preserveErrors: true }))
     }
 
     updatePage(page: PageResponse): void {

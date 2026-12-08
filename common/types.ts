@@ -201,6 +201,8 @@ export interface ReloadOptions {
     headers?: Record<string, string>
     /** Keep the modal's URL, instead of taking the URL of the response, such as one with the data in its query string. */
     preserveUrl?: boolean
+    /** Keep the current validation errors when a partial reload returns none, as deferred props, polls, WhenVisible, and InfiniteScroll do. */
+    preserveErrors?: boolean
     onStart?: () => void
     onSuccess?: (props: Record<string, unknown>) => void
     onError?: (error: unknown) => void

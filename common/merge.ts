@@ -27,7 +27,12 @@ export function fillOnceProps(response: PageResponse, from: Pick<PageResponse, '
 export function mergePage(
     current: PageResponse,
     response: PageResponse,
-    { partial = false, only = [], except = [] }: { partial?: boolean; only?: string[]; except?: string[] } = {},
+    {
+        partial = false,
+        only = [],
+        except = [],
+        preserveErrors = false,
+    }: { partial?: boolean; only?: string[]; except?: string[]; preserveErrors?: boolean } = {},
 ): PageResponse {
     fillOnceProps(response, current)
 
@@ -60,6 +65,11 @@ export function mergePage(
         }
     })
 
+    // The Laravel adapter sends the validation errors with every response, so a background reload would clear them
+    if (preserveErrors && hasErrors(current.props.errors) && !hasErrors(props.errors)) {
+        props.errors = current.props.errors
+    }
+
     return {
         ...response,
         props: { ...current.props, ...props },
@@ -71,6 +81,10 @@ export function mergePage(
 
 function isObject(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function hasErrors(errors: unknown): boolean {
+    return isObject(errors) && Object.keys(errors).length > 0
 }
 
 function deepMergeObjects(target: Record<string, unknown>, source: Record<string, unknown>): Record<string, unknown> {

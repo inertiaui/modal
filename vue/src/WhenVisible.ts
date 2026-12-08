@@ -63,6 +63,7 @@ export default defineComponent({
 
                     fetching.value = true
                     modal!.reload({
+                        preserveErrors: true,
                         ...options,
                         onStart: () => {
                             fetching.value = true

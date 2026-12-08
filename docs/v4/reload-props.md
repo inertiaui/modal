@@ -61,6 +61,12 @@ Props the server marks with `Inertia::merge` or `Inertia::deepMerge` are merged 
 reload({ reset: ['activities'] })
 ```
 
+Laravel sends the validation errors with every response, so a partial reload clears the errors the modal received. Deferred props, polls, and the `WhenVisible` and `InfiniteScroll` components keep them, unless the response has new errors. To do the same for a reload, pass the `preserveErrors` option:
+
+```js
+reload({ only: ['roles'], preserveErrors: true })
+```
+
 ## Lifecycle Events
 
 To track the state of a reload, you may pass Inertia-style lifecycle callbacks to the `reload` method:

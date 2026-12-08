@@ -69,6 +69,7 @@ function ModalWhenVisible({ modal, children, data, params, buffer, as = 'div', a
                 setFetching(true)
 
                 modal.reload({
+                    preserveErrors: true,
                     ...options,
                     onFinish: () => {
                         fetchingRef.current = false

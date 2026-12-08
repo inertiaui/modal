@@ -93,15 +93,16 @@ async function boot(initialPage: PageResponse) {
      * Answer the next request once the test calls the returned function.
      */
     const respondLater = () => {
-        let answer: (response: PageResponse, status?: number) => void = () => {}
+        let answer: (response: PageResponse, status?: number, headers?: Record<string, string>) => void = () => {}
         responses.push(
             () =>
                 new Promise<Response>((resolve) => {
-                    answer = (response, status = 200) => resolve({ status, data: JSON.stringify(response), headers: { 'x-inertia': 'true' } })
+                    answer = (response, status = 200, headers = {}) =>
+                        resolve({ status, data: JSON.stringify(response), headers: { 'x-inertia': 'true', ...headers } })
                 }),
         )
 
-        return (response: PageResponse, status?: number) => answer(response, status)
+        return (response: PageResponse, status?: number, headers?: Record<string, string>) => answer(response, status, headers)
     }
 
     return { engine, stack, router, requests, fire, respondWith, respondLater }
@@ -590,6 +591,54 @@ describe('the modal engine', () => {
 
         expect(modal.props.user).toBe('Cid')
         expect(onSuccess).not.toHaveBeenCalled()
+    })
+
+    it('keeps the validation errors when the deferred props load, but not on a reload of some props', async () => {
+        const { engine, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith({ ...modalPage('Users/Edit', '/users/1/edit', '/users', { errors: { name: 'Required' } }), deferredProps: { default: ['roles'] } })
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [1] }))
+        const modal = await engine.visitModal('/users/1/edit')
+        await flush()
+
+        expect(modal.props).toMatchObject({ errors: { name: 'Required' }, roles: [1] })
+
+        respondWith(page('Users/Edit', '/users/1/edit', { roles: [2] }))
+        await modal.reload({ only: ['roles'] })
+
+        expect(modal.props).toMatchObject({ errors: {}, roles: [2] })
+    })
+
+    it('ignores a partial reload of the page a modal showed before a reload redirected it', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respondPartial = respondLater()
+        const partial = modal.reload({ only: ['roles'] })
+        respondWith(modalPage('Users/Edit', '/users/2/edit', '/users', { user: 'Bob', roles: ['user-2'] }))
+        await modal.reload()
+        respondPartial(page('Users/Edit', '/users/1/edit', { roles: ['user-1'] }))
+        await partial
+
+        expect(modal.url).toBe('/users/2/edit')
+        expect(modal.props).toMatchObject({ user: 'Bob', roles: ['user-2'] })
+    })
+
+    it('ignores the responses of a reload once the modal closed, also when they redirect', async () => {
+        const { engine, router, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respondWithLogin = respondLater()
+        const respondWithRedirect = respondLater()
+        const reloads = Promise.all([modal.reload({ only: ['roles'] }), modal.reload()])
+        await modal.close()
+        respondWithLogin(page('Auth/Login', '/login'))
+        respondWithRedirect(page('Auth/Login', '/login'), 409, { 'x-inertia-redirect': '/login' })
+        await reloads
+
+        expect(router.push).not.toHaveBeenCalled()
+        expect(router.visit).not.toHaveBeenCalled()
     })
 
     it('keeps the URL of a modal on a reload with preserveUrl, such as loading the next page of a list', async () => {

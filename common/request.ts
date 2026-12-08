@@ -38,6 +38,8 @@ export interface PageRequest {
     progress?: ProgressOption
     /** Leave error pages, redirects, and asset version changes alone, as a prefetch does. */
     silent?: boolean
+    /** Tells that the response is no longer wanted, such as for a modal that closed meanwhile, which makes it silent. */
+    cancelled?: () => boolean
 }
 
 export type PageResult =
@@ -149,7 +151,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             headers: { ...request.headers, ...inertiaHeaders(request.page, request.partial) },
         })
 
-        return handleResponse(url, response, undefined, request.silent)
+        return handleResponse(url, response, undefined, request.silent || request.cancelled?.())
     } catch (error) {
         const response = (error as { response?: HttpResponse }).response
 
@@ -157,7 +159,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             throw error
         }
 
-        return handleResponse(url, response, error, request.silent)
+        return handleResponse(url, response, error, request.silent || request.cancelled?.())
     } finally {
         finishProgress()
     }

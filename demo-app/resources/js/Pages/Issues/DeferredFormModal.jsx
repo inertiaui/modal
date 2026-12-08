@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react'
 import { Deferred, Modal } from '@inertiaui/modal-react'
 import { useState } from 'react'
 
-export default function DeferredFormModal({ roles, saved }) {
+export default function DeferredFormModal({ roles, saved, errors }) {
     const form = useForm({ name: '' })
     const [reloaded, setReloaded] = useState(false)
 
@@ -22,6 +22,7 @@ export default function DeferredFormModal({ roles, saved }) {
                     </Deferred>
 
                     {saved && <p data-testid="saved">Saved {saved}</p>}
+                    {errors?.name && <p data-testid="name-error">{errors.name}</p>}
                     {reloaded && <p data-testid="reloaded">Reloaded</p>}
 
                     <button type="button" onClick={() => reload({ onSuccess: () => setReloaded(true) })} className="mt-4 underline">
