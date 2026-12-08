@@ -140,6 +140,7 @@ function useModalInfiniteScroll(
         loadingSide.value = side
 
         modal.reload({
+            preserveErrors: true,
             ...options,
             data: { ...(options.data as Record<string, unknown>), [scrollProp.value!.pageName]: page } as RequestPayload,
             only: [...(options.only ?? []), props.data],

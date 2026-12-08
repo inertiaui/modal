@@ -178,6 +178,7 @@ function ModalInfiniteScroll({
         }
 
         modal.reload({
+            preserveErrors: true,
             ...options,
             data: { ...(options.data as Record<string, unknown>), [scrollProp.pageName]: page } as RequestPayload,
             only: [...(options.only ?? []), data],

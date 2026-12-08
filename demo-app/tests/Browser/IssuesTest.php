@@ -375,3 +375,19 @@ it('loads the deferred props of a modal again after a reload or a save that redi
     'modal' => 'open-modal',
     'navigate modal' => 'open-navigate-modal',
 ])->with(['reload', 'save']);
+
+it('keeps the validation errors of a modal while its deferred props load again (#309)', function () {
+    $page = visit('/issues/309')
+        ->click("[data-testid='open-navigate-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn("[data-testid='roles']", 'Roles loaded');
+
+    $before = $page->text("[data-testid='roles']");
+
+    $page->press('Save')
+        ->assertSeeIn("[data-testid='name-error']", 'The name field is required')
+        ->assertSeeIn("[data-testid='roles']", 'Roles loaded')
+        ->assertDontSeeIn("[data-testid='roles']", $before)
+        ->assertSeeIn("[data-testid='name-error']", 'The name field is required')
+        ->assertNoJavaScriptErrors();
+});
