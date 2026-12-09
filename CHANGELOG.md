@@ -2,7 +2,17 @@
 
 All notable changes to `inertiaui/modal` will be documented in this file.
 
-## [Unreleased](https://github.com/inertiaui/modal/compare/4.0.3...4.x)
+## [Unreleased](https://github.com/inertiaui/modal/compare/4.0.4...4.x)
+
+## [4.0.4](https://github.com/inertiaui/modal/compare/4.0.3...4.0.4) - 2026-12-09
+
+A form that redirects to a modal route over its own page, such as a login form that redirects to a two-factor modal, now opens the modal on top of that page instead of rendering the skeleton first and mounting the page again, so the page keeps its state. The page beneath a modal whose form redirects back to the modal with validation errors stays mounted as well. This applies to submissions that preserve state, which `useForm`, the `Form` component, and the router's `post`, `put`, `patch`, and `delete` methods do by default. The `onSuccess` callback of such a submission, and the router's `navigate` and `success` events, now receive that page at the modal URL instead of the modal page. Pass `preserveState: false` to the submission to keep the previous behavior (#312).
+
+### What's Changed
+
+* Keep the page mounted beneath the modal a form redirects to by @pascalbaljet in https://github.com/inertiaui/modal/pull/312
+
+**Full Changelog**: https://github.com/inertiaui/modal/compare/4.0.3...4.0.4
 
 ## [4.0.3](https://github.com/inertiaui/modal/compare/4.0.2...4.0.3) - 2026-12-08
 
@@ -66,11 +76,13 @@ cargo add inertiaui-modal@0.1.0-beta.1
 
 
 
+
 ```
 On Laravel Go, add the `github.com/inertiaui/modal/go` module:
 
 ```bash
 go get github.com/inertiaui/modal/go@v0.1.0-beta.1
+
 
 
 
@@ -93,6 +105,7 @@ pub async fn edit(user: User) -> Modal {
 
 
 
+
 ```
 The Go module takes the base route as an option of `modal.Render`:
 
@@ -107,6 +120,7 @@ func Edit(r *web.Request) *web.Response {
 		"user": user,
 	}, modal.BaseRoute("users.index"))
 }
+
 
 
 
@@ -130,6 +144,7 @@ createInertiaApp({
 
 
 
+
 ```
 The React package exports the same `withModal` function from `@inertiaui/modal-react`.
 
@@ -149,6 +164,7 @@ class UserController
             ->baseRoute('users.index');
     }
 }
+
 
 
 
@@ -177,6 +193,7 @@ class RoleController
 
 
 
+
 ```
 The form may also close the modal itself, which works for `useForm`, the router, and Inertia's `useHttp` alike. The `closeOnSuccess` method of the `useModal` function returns the options for the submit, and it accepts the other options of the submit as well. A validation error keeps the modal open:
 
@@ -184,6 +201,7 @@ The form may also close the modal itself, which works for `useForm`, the router,
 const { closeOnSuccess } = useModal()
 
 form.post('/roles', closeOnSuccess({ preserveScroll: true }))
+
 
 
 
@@ -203,11 +221,13 @@ The modals beneath the top one now cascade by default: they shrink a little and 
 
 
 
+
 ```
 To change the style of every modal, set the `stack` option:
 
 ```js
 putConfig('stack', 'blur')
+
 
 
 
@@ -227,6 +247,7 @@ The modals and slideovers now look like the Dialog and Sheet of the Laravel star
 
 
 
+
 ```
 The theme also tells Tailwind where to find the package's classes, so your CSS needs no `@source` line for Inertia Modal. To customize a token, override it after the imports. Redefining a width token changes what that width means for every modal:
 
@@ -235,6 +256,7 @@ The theme also tells Tailwind where to find the package's classes, so your CSS n
     --radius-iui-modal: 1rem;
     --container-iui-modal-xl: 40rem;
 }
+
 
 
 
@@ -248,6 +270,7 @@ To restyle one part of a modal, such as its panel or title, pass a map of classe
 <ModalLink href="/users/create" :part-classes="{ panel: 'rounded-2xl p-8', title: 'text-2xl' }">
     Create User
 </ModalLink>
+
 
 
 
@@ -266,6 +289,7 @@ async function deleteUser(user) {
         router.delete(`/users/${user.id}`)
     }
 }
+
 
 
 
@@ -290,6 +314,7 @@ if (result) {
 
 
 
+
 ```
 A server may close modals with a result as well, through the `result` argument of `closeModal`. See [Programmatic Usage](https://inertiaui.com/inertia-modal/docs/programmatic-usage) for the options of `visitModal`.
 
@@ -305,6 +330,7 @@ On touch screens, slideovers close with a swipe toward their edge. The `sheet-be
 
 
 
+
 ```
 A swipe goes through your before-close callbacks with the `swipe` reason, and `swipe-to-close` turns it off. Slideovers may now open from the top and the bottom as well.
 
@@ -316,6 +342,7 @@ The `prefetch` prop loads a modal before the user clicks its link, on hover, on 
 <ModalLink href="/users/create" instant>
     Create User
 </ModalLink>
+
 
 
 
@@ -348,6 +375,7 @@ The `title` and `description` props render a header in the look of the starter k
 
 
 
+
 ```
 Popovers and dropdowns inside a modal may render into its `portalContainer`, so they show above the panel. See [Modal Layout](https://inertiaui.com/inertia-modal/docs/modal-layout) for more.
 
@@ -360,6 +388,7 @@ The `assertModal` method checks that a route responds with a modal, and its seco
 
 $this->get(route('users.edit', $user))
     ->assertModal('Users/Edit', '/users');
+
 
 
 
