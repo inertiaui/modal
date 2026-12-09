@@ -72,6 +72,8 @@ const state = {
     pushedVisits: new Set<string>(),
     /** The main page when each visit started, to tell whether the visit rendered a page. */
     visitPages: new Map<string, PageResponse | null>(),
+    /** The modal pages that visits landed on over the page they were made from, by the page the router rendered in their place. */
+    keptBeneath: new WeakMap<PageResponse, PageResponse>(),
     /** A visit the user confirmed to leave guarded modals for, made again after an async confirm. */
     approvedVisit: false,
     /** Going forward again after the user chose to stay on Back, so the popstate it causes is skipped. */
@@ -129,6 +131,7 @@ export function install({ initialPage }: InstallOptions): void {
     })
 
     router.on('before', (event) => onBeforeVisit(event.detail.visit as unknown as RouterVisit))
+    router.on('beforeUpdate', (event) => keepPageBeneath(event.detail.page as unknown as PageResponse))
     router.on('navigate', (event) => onNavigate(event.detail.page as unknown as PageResponse, event.detail.type))
     router.on('success', (event) => trackPage(event.detail.page as unknown as PageResponse))
     router.on('error', (event) => event.detail.page && trackPage(event.detail.page as unknown as PageResponse))
@@ -467,8 +470,10 @@ function trackPage(page: PageResponse): void {
     state.page = page
 
     if (!isModalPage(page)) {
-        // While a modal URL shows in the address bar, the page beneath it lives at the base URL
-        const baseUrl = stack.hasOpenModals() ? currentBaseUrl() : null
+        // While a modal URL shows in the address bar, the page beneath it lives at the base URL,
+        // also before the modal that a visit landed on over it opens
+        const landed = state.keptBeneath.get(page)
+        const baseUrl = landed ? (landed.props[MODAL_PROP] as ModalPageMeta).baseUrl : stack.hasOpenModals() ? currentBaseUrl() : null
 
         state.previousPage = baseUrl ? { ...page, url: baseUrl } : page
     }
@@ -611,7 +616,8 @@ function onFinishVisit(visit: { id: string; async: boolean; completed: boolean; 
         return
     }
 
-    const page = state.page
+    // The modal page the visit landed on, also when the page beneath rendered in its place
+    const page = state.keptBeneath.get(state.page) ?? state.page
 
     if (isModalPage(page)) {
         landOnModalPage(page, { pushed })
@@ -651,6 +657,42 @@ function onNavigate(page: PageResponse, type: 'initial' | 'visit' | 'history'): 
     } else if (type === 'history') {
         restoreFromHistory(page)
     }
+}
+
+/**
+ * A visit by the router landed on a modal page over the page it was made
+ * from, such as a form that redirects to a modal route: render that page in
+ * place of the modal page, rather than the skeleton, so it stays mounted, as
+ * beneath a modal that visitModal() opens. It takes the URL, the shared props
+ * and the flash data of the response, and the visit's preserveState and
+ * preserveScroll apply to it, as to a visit that lands on the page it was
+ * made from. The modal opens on top once the visit finishes, as it does
+ * over the skeleton.
+ */
+function keepPageBeneath(page: PageResponse): void {
+    // While the skeleton renders, the page beneath isn't there to keep
+    const beneath = state.page && !isModalPage(state.page) ? state.previousPage : null
+    const meta = isModalPage(page) ? (page.props[MODAL_PROP] as ModalPageMeta) : null
+
+    if (!beneath || !meta?.baseUrl || !samePath(meta.baseUrl, beneath.url)) {
+        return
+    }
+
+    const landed = { ...page }
+
+    // The router renders the very object it passes to this event
+    Object.keys(page).forEach((key) => delete page[key])
+    Object.assign(page, beneath, {
+        url: landed.url,
+        props: { ...beneath.props, ...sharedPropsOf(landed) },
+        flash: landed.flash,
+        clearHistory: landed.clearHistory,
+        encryptHistory: landed.encryptHistory,
+        deferredProps: undefined,
+        rememberedState: undefined,
+    })
+
+    state.keptBeneath.set(page, landed)
 }
 
 /**
@@ -707,19 +749,26 @@ function landOnModalPage(page: PageResponse, { pushed }: { pushed: boolean }): v
  */
 function restoreBasePage(base: PageResponse, landed: PageResponse): void {
     const { flash: _flash, ...page } = base
-    const shared = Object.fromEntries((landed.sharedProps ?? []).filter((key) => key in landed.props).map((key) => [key, landed.props[key]]))
 
     state.historyDirty = false
 
     inertia.router.replace({
         ...page,
-        props: { ...page.props, ...shared },
+        props: { ...page.props, ...sharedPropsOf(landed) },
         url: landed.url,
         deferredProps: undefined,
         preserveScroll: true,
-        preserveState: false,
+        // The skeleton makes way for the page, while a page that kept rendering keeps its state, see keepPageBeneath()
+        preserveState: !!state.page && !isModalPage(state.page),
         rememberedState: rememberedStateWith(state.history),
     } as Parameters<typeof inertia.router.replace>[0])
+}
+
+/**
+ * The props of a page that are shared with every page, such as the user and flash messages.
+ */
+function sharedPropsOf(page: PageResponse): Record<string, unknown> {
+    return Object.fromEntries((page.sharedProps ?? []).filter((key) => key in page.props).map((key) => [key, page.props[key]]))
 }
 
 /**

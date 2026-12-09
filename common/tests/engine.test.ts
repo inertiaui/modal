@@ -266,8 +266,162 @@ describe('the modal engine', () => {
                 component: 'Users/Index',
                 url: '/users/1/edit',
                 props: { errors: {}, users: ['Ann'], flash: { message: 'Saved' } },
+                preserveState: false,
             }),
         )
+    })
+
+    it('keeps the page a form was submitted from mounted beneath the modal page it redirects to, and opens the modal over it', async () => {
+        const { stack, router, requests, fire, respondWith } = await boot(
+            page('Auth/Login', '/login', { remember: true, flash: {} }, { sharedProps: ['errors', 'flash'], deferredProps: { default: ['providers'] } }),
+        )
+        const submit = {
+            id: 'a',
+            url: new URL('http://localhost/login/attempt'),
+            method: 'post',
+            async: false,
+            replace: false,
+            preserveUrl: false,
+            preserveState: true,
+            completed: true,
+        }
+        const landed = {
+            ...modalPage('Auth/TwoFactor', '/two-factor', '/login', { method: 'totp', flash: { message: 'Enter your code' } }),
+            sharedProps: ['errors', 'flash'],
+            deferredProps: { default: ['devices'] },
+        }
+        respondWith(page('Auth/TwoFactor', '/two-factor', { devices: ['Phone'] }))
+
+        fire('before', { visit: submit })
+        // The router renders the very page its beforeUpdate event passes
+        fire('beforeUpdate', { page: landed })
+
+        expect(landed).toEqual({
+            component: 'Auth/Login',
+            url: '/two-factor',
+            version: 'v1',
+            props: { errors: {}, remember: true, flash: { message: 'Enter your code' } },
+            flash: {},
+            sharedProps: ['errors', 'flash'],
+        })
+        expect(submit.preserveState).toBe(true)
+
+        fire('success', { page: landed })
+        fire('finish', { visit: submit })
+        await flush()
+
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Auth/TwoFactor'])
+        expect(stack.modals[0].props).toMatchObject({ method: 'totp', devices: ['Phone'] })
+        expect(requests[0].headers).toMatchObject({ 'X-Inertia-Partial-Data': 'devices' })
+        expect(stack.baseUrl).toBe('/login')
+        expect(router.visit).not.toHaveBeenCalled()
+        // The page beneath keeps its state, and its history entry now holds the modal
+        expect(router.replace).toHaveBeenCalledOnce()
+        expect(router.replace.mock.calls[0][0]).toMatchObject({
+            component: 'Auth/Login',
+            url: '/two-factor',
+            preserveState: true,
+            rememberedState: { _inertiaui_modal: { baseUrl: '/login', modals: [expect.objectContaining({ pushed: true })] } },
+        })
+    })
+
+    it('refreshes the modal over the page beneath when a form in it redirects to its own URL, and keeps that page mounted', async () => {
+        const { stack, router, fire } = await boot(page('Auth/Login', '/login', {}, { sharedProps: ['errors'] }))
+        const visit = (id: string, url: string) => ({
+            id,
+            url: new URL(url),
+            method: 'post',
+            async: false,
+            replace: false,
+            preserveUrl: false,
+            preserveState: true,
+            completed: true,
+        })
+        const land = (current: ReturnType<typeof visit>, landed: PageResponse) => {
+            fire('before', { visit: current })
+            fire('beforeUpdate', { page: landed })
+            fire('success', { page: landed })
+            fire('finish', { visit: current })
+        }
+
+        land(visit('a', 'http://localhost/login/attempt'), { ...modalPage('Auth/TwoFactor', '/two-factor', '/login'), sharedProps: ['errors'] })
+        await flush()
+        const modal = stack.top()!
+
+        // A wrong code, before the router announced the history entry it wrote for the modal
+        const failed = { ...modalPage('Auth/TwoFactor', '/two-factor', '/login', { errors: { code: 'Invalid' } }), sharedProps: ['errors'] }
+        land(visit('b', 'http://localhost/two-factor'), failed)
+        await flush()
+
+        expect(failed).toMatchObject({ component: 'Auth/Login', url: '/two-factor', props: { errors: { code: 'Invalid' } } })
+        expect(stack.modals).toEqual([modal])
+        expect(modal.props.errors).toEqual({ code: 'Invalid' })
+        expect(router.replace.mock.calls.map(([options]) => [options.component, options.url, options.preserveState])).toEqual([
+            ['Auth/Login', '/two-factor', true],
+            ['Auth/Login', '/two-factor', true],
+        ])
+    })
+
+    it('opens the modal page a form in a modal redirects to in place of that modal, over the page beneath, which stays mounted', async () => {
+        const { engine, stack, router, fire, respondWith } = await boot(page('Dashboard', '/dashboard'))
+        respondWith(modalPage('Customers/Find', '/customers/find', '/dashboard'))
+        vi.spyOn(window.history, 'go').mockImplementation(() => {})
+
+        const find = await engine.visitModal('/customers/find', { navigate: true })
+        await flush()
+        // The router now shows the modal URL for the page beneath it
+        fire('clientVisit', { page: page('Dashboard', '/customers/find') })
+
+        const submit = {
+            id: 'a',
+            url: new URL('http://localhost/customers/find'),
+            method: 'post',
+            async: false,
+            replace: false,
+            preserveUrl: false,
+            completed: true,
+        }
+        const landed = modalPage('Customers/Confirm', '/customers/confirm', '/dashboard', { customer: 1 }, true)
+        fire('before', { visit: submit })
+        fire('beforeUpdate', { page: landed })
+
+        expect(landed).toMatchObject({ component: 'Dashboard', url: '/customers/confirm' })
+
+        fire('success', { page: landed })
+        fire('finish', { visit: submit })
+        await flush()
+
+        expect(find.state).toBe('closed')
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Customers/Confirm'])
+        const written = router.replace.mock.lastCall![0]
+        expect(written).toMatchObject({ component: 'Dashboard', url: '/customers/confirm', preserveState: true })
+        expect(written.rememberedState._inertiaui_modal.modals.map((modal: { page: PageResponse }) => modal.page.component)).toEqual(['Customers/Confirm'])
+    })
+
+    it('renders a modal page over another page than the one a visit was made from as before, and loads that page beneath it', async () => {
+        const { stack, router, fire } = await boot(page('Users/Index', '/users'))
+        const link = {
+            id: 'a',
+            url: new URL('http://localhost/roles/1/edit'),
+            method: 'get',
+            async: false,
+            replace: false,
+            preserveUrl: false,
+            completed: true,
+        }
+        const landed = modalPage('Roles/Edit', '/roles/1/edit', '/roles')
+
+        fire('before', { visit: link })
+        fire('beforeUpdate', { page: landed })
+
+        expect(landed.component).toBe('Roles/Edit')
+
+        fire('success', { page: landed })
+        fire('finish', { visit: link })
+        await flush()
+
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Roles/Edit'])
+        expect(router.visit).toHaveBeenCalledWith('/roles', expect.objectContaining({ replace: true, preserveUrl: true }))
     })
 
     it('gives a navigate modal a history entry, and goes back over it when it closes', async () => {

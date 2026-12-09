@@ -167,6 +167,8 @@ The base route only applies to direct visits. A modal you open from a page stays
 
 A URL from the browser only counts when it's on your app's own origin. The Referer header of a regular browser request, such as a link from another site, never counts as the base URL. A base URL that points to the modal itself is skipped as well.
 
+When a visit made by Inertia's router lands on a modal route over the page it came from, such as a form that redirects to a modal route, the modal opens over that page instead of over a skeleton. The visit's `preserveState` option decides whether the page keeps its state, as for a visit that lands back on the same page: a form submission keeps it, while a regular `Link` renders the page anew unless it preserves state.
+
 ## Open a Modal With Its URL
 
 To show the modal URL in the address bar, add the `navigate` prop to the `ModalLink` component:
