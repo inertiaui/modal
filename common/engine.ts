@@ -72,12 +72,22 @@ const state = {
     pushedVisits: new Set<string>(),
     /** The main page when each visit started, to tell whether the visit rendered a page. */
     visitPages: new Map<string, PageResponse | null>(),
+    /** The form submission in flight, and the modal page it landed on while the page it was submitted from kept rendering, see keepPageBeneath(). */
+    submission: null as Submission | null,
     /** A visit the user confirmed to leave guarded modals for, made again after an async confirm. */
     approvedVisit: false,
     /** Going forward again after the user chose to stay on Back, so the popstate it causes is skipped. */
     restoringEntry: false,
     /** A popstate the user confirmed after an async confirm, dispatched again for the router. */
     replayingPopstate: false,
+}
+
+interface Submission {
+    id: string
+    /** The modal page the submission landed on, while the page it was submitted from renders in its place. */
+    landed: PageResponse | null
+    /** The component of that page. */
+    component: string | null
 }
 
 export interface InstallOptions {
@@ -129,6 +139,7 @@ export function install({ initialPage }: InstallOptions): void {
     })
 
     router.on('before', (event) => onBeforeVisit(event.detail.visit as unknown as RouterVisit))
+    router.on('start', (event) => onStartVisit(event.detail.visit as unknown as RouterVisit))
     router.on('navigate', (event) => onNavigate(event.detail.page as unknown as PageResponse, event.detail.type))
     router.on('success', (event) => trackPage(event.detail.page as unknown as PageResponse))
     router.on('error', (event) => event.detail.page && trackPage(event.detail.page as unknown as PageResponse))
@@ -466,9 +477,19 @@ function baseUrlHeader(): Record<string, string> {
 function trackPage(page: PageResponse): void {
     state.page = page
 
+    const submission = state.submission
+
+    if (submission?.landed && (isModalPage(page) || page.component !== submission.component || !sameUrl(page.url, submission.landed.url))) {
+        // A client visit left the page a form submission kept in place of the
+        // modal page it landed on, such as in its onSuccess callback
+        submission.landed = null
+    }
+
     if (!isModalPage(page)) {
-        // While a modal URL shows in the address bar, the page beneath it lives at the base URL
-        const baseUrl = stack.hasOpenModals() ? currentBaseUrl() : null
+        // While a modal URL shows in the address bar, the page beneath it lives at the base URL,
+        // also while a form submission waits to open the modal page it landed on over that page
+        const landed = submission?.landed
+        const baseUrl = landed ? (landed.props[MODAL_PROP] as ModalPageMeta).baseUrl : stack.hasOpenModals() ? currentBaseUrl() : null
 
         state.previousPage = baseUrl ? { ...page, url: baseUrl } : page
     }
@@ -561,6 +582,33 @@ function onBeforeVisit(visit: RouterVisit): boolean | void {
 }
 
 /**
+ * A form submission keeps the state of the page it's made from, so that page
+ * also stays beneath a modal page the submission lands on. Its own
+ * onBeforeUpdate callback gets the page the router is about to render, once
+ * the request is under way. A GET visit renders that page anew, and its
+ * response may come from the prefetch cache, which must stay as it is.
+ */
+function onStartVisit(visit: RouterVisit): void {
+    if (visit.async || visit.prefetch || visit.preserveState !== true || ['get', 'query'].includes(visit.method) || state.ownVisits.has(visit.id)) {
+        return
+    }
+
+    const submission: Submission = { id: visit.id, landed: null, component: null }
+    const onBeforeUpdate = visit.onBeforeUpdate as (page: PageResponse) => void
+
+    state.submission = submission
+    visit.onBeforeUpdate = (page: PageResponse) => {
+        onBeforeUpdate(page)
+
+        // The router passes the callbacks of a submission on to the visit that
+        // follows a redirect the server sent as a 409 response, which isn't one
+        if (state.submission === submission) {
+            keepPageBeneath(page, submission)
+        }
+    }
+}
+
+/**
  * Whether a visit leaves the page beneath the modals, so they close once it
  * lands. A visit that submits data may redirect back, so the server decides,
  * as it does for a visit to the URL of an open modal or the page beneath.
@@ -600,7 +648,12 @@ function onFinishVisit(visit: { id: string; async: boolean; completed: boolean; 
     const own = state.ownVisits.delete(visit.id)
     const pushed = state.pushedVisits.delete(visit.id)
     const pageAtStart = state.visitPages.get(visit.id)
+    const submission = state.submission?.id === visit.id ? state.submission : null
     state.visitPages.delete(visit.id)
+
+    if (submission) {
+        state.submission = null
+    }
 
     if (visit.completed && visit.invalidateCacheTags?.length) {
         prefetchCache.flush(visit.invalidateCacheTags)
@@ -611,7 +664,8 @@ function onFinishVisit(visit: { id: string; async: boolean; completed: boolean; 
         return
     }
 
-    const page = state.page
+    // The modal page the visit landed on, also when the page it was submitted from kept rendering in its place
+    const page = submission?.landed ?? state.page
 
     if (isModalPage(page)) {
         landOnModalPage(page, { pushed })
@@ -651,6 +705,44 @@ function onNavigate(page: PageResponse, type: 'initial' | 'visit' | 'history'): 
     } else if (type === 'history') {
         restoreFromHistory(page)
     }
+}
+
+/**
+ * A form submission landed on a modal page over the page it was submitted
+ * from, such as a login form that redirects to a two-factor modal. Render
+ * that page in place of the modal page, instead of the skeleton, so it keeps
+ * its state, as on a submission that redirects back to it. It takes the URL,
+ * the shared props, and the flash data of the response. The modal opens on
+ * top of it once the visit finishes.
+ */
+function keepPageBeneath(page: PageResponse, submission: Submission): void {
+    // While the skeleton renders, there's no page to keep
+    const beneath = state.page && !isModalPage(state.page) ? state.previousPage : null
+    const meta = isModalPage(page) ? (page.props[MODAL_PROP] as ModalPageMeta) : null
+
+    if (!beneath || !meta?.baseUrl || !samePath(meta.baseUrl, beneath.url)) {
+        return
+    }
+
+    const landed = { ...page }
+    const { [HISTORY_KEY]: _snapshot, ...remembered } = (beneath.rememberedState ?? {}) as Record<string, unknown>
+
+    // The router renders the very page it passes to the onBeforeUpdate callback.
+    // The response of a form submission is never cached, so rewriting it is safe.
+    Object.keys(page).forEach((key) => delete page[key])
+    Object.assign(page, beneath, {
+        url: landed.url,
+        props: { ...beneath.props, ...sharedPropsOf(landed) },
+        flash: landed.flash,
+        clearHistory: landed.clearHistory,
+        encryptHistory: landed.encryptHistory,
+        deferredProps: undefined,
+        // The latest values, as the router reads them from the history entry it's about to leave
+        rememberedState: Object.fromEntries(Object.keys(remembered).map((key) => [key, inertia.router.restore(key)])),
+    })
+
+    submission.landed = landed
+    submission.component = beneath.component
 }
 
 /**
@@ -707,19 +799,26 @@ function landOnModalPage(page: PageResponse, { pushed }: { pushed: boolean }): v
  */
 function restoreBasePage(base: PageResponse, landed: PageResponse): void {
     const { flash: _flash, ...page } = base
-    const shared = Object.fromEntries((landed.sharedProps ?? []).filter((key) => key in landed.props).map((key) => [key, landed.props[key]]))
 
     state.historyDirty = false
 
     inertia.router.replace({
         ...page,
-        props: { ...page.props, ...shared },
+        props: { ...page.props, ...sharedPropsOf(landed) },
         url: landed.url,
         deferredProps: undefined,
         preserveScroll: true,
-        preserveState: false,
+        // A page that kept rendering beneath the modal keeps its state, while the skeleton makes way for a page that mounts anew
+        preserveState: !!state.page && !isModalPage(state.page),
         rememberedState: rememberedStateWith(state.history),
     } as Parameters<typeof inertia.router.replace>[0])
+}
+
+/**
+ * The props of a page that every page shares, such as the user and flash messages.
+ */
+function sharedPropsOf(page: PageResponse): Record<string, unknown> {
+    return Object.fromEntries((page.sharedProps ?? []).filter((key) => key in page.props).map((key) => [key, page.props[key]]))
 }
 
 /**

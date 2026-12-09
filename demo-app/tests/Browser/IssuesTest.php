@@ -391,3 +391,50 @@ it('keeps the validation errors of a modal while its deferred props load again (
         ->assertSeeIn("[data-testid='name-error']", 'The name field is required')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the page a form was submitted from mounted beneath the modal it redirects to (#311)', function () {
+    $page = visit('/issues/311')
+        ->assertSeeIn("[data-testid='count']", 'Count loaded')
+        ->click("[data-testid='page-button']")
+        ->click("[data-testid='page-button']");
+
+    $count = $page->text("[data-testid='count']");
+
+    $page->click("[data-testid='page-post']")
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn(modalSelector(), 'Modal two-factor')
+        ->assertPathIs('/issues/311/two-factor')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 2 times')
+        ->assertSeeIn("[data-testid='count']", $count);
+
+    clickModalCloseButton($page);
+
+    $page->assertNotPresent(modalSelector())
+        ->assertPathIs('/issues/311')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 2 times')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the page mounted when a form in a navigate modal over it redirects to another modal (#311)', function () {
+    $page = visit('/issues/311')
+        ->click("[data-testid='page-button']")
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->type('name', 'Anna')
+        ->press('Create')
+        ->assertPresent(waitForModalSelector(1))
+        ->assertSeeIn(modalSelector(1), 'Modal two-factor')
+        ->assertPathIs('/issues/311/two-factor')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times');
+
+    clickModalCloseButton($page, 1);
+
+    $page->assertPathIs('/issues/311/find');
+
+    clickModalCloseButton($page);
+
+    $page->assertNotPresent(modalSelector())
+        ->assertPathIs('/issues/311')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->assertNoJavaScriptErrors();
+});

@@ -1,0 +1,313 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { PageResponse } from '../types'
+
+const page = (component: string, url: string, props: Record<string, unknown> = {}, extra: Partial<PageResponse> = {}): PageResponse => ({
+    component,
+    url,
+    version: 'v1',
+    props: { errors: {}, ...props },
+    flash: {},
+    ...extra,
+})
+
+const modalPage = (component: string, url: string, baseUrl: string, props: Record<string, unknown> = {}, extra: Partial<PageResponse> = {}): PageResponse =>
+    page(component, url, { ...props, _inertiaui_modal: { baseUrl, replace: false } }, extra)
+
+interface Swap {
+    component: string
+    url: string
+    preserveState: boolean
+}
+
+/**
+ * Removes the window and document listeners of the routers and engines that earlier tests installed.
+ */
+const cleanups: Array<() => void> = []
+
+/**
+ * Inertia's router, with a fake server that answers by path, and a fresh copy of the engine for each test.
+ * A string answers with a redirect the server sends as a 409 response, such as one to a URL with a fragment.
+ */
+async function boot(initialPage: PageResponse, server: Record<string, PageResponse | Promise<PageResponse> | string>, onSwap: (swap: Swap) => void = () => {}) {
+    vi.resetModules()
+    // The address bar of the browser the router starts in
+    ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`http://localhost${initialPage.url}`)
+    window.scrollTo = vi.fn()
+
+    const added: Array<[EventTarget, Parameters<typeof window.addEventListener>]> = []
+
+    for (const target of [window, document]) {
+        const addEventListener = target.addEventListener.bind(target)
+        vi.spyOn(target, 'addEventListener').mockImplementation((...args: Parameters<typeof window.addEventListener>) => {
+            added.push([target, args])
+            addEventListener(...args)
+        })
+    }
+
+    cleanups.push(() => added.forEach(([target, args]) => target.removeEventListener(...args)))
+
+    const { router, http } = await import('@inertiajs/core')
+    const { install, visitModal } = await import('../engine')
+    const { stack } = await import('../stack')
+
+    const requests: string[] = []
+
+    http.setClient({
+        request: async (config: { url: string; method: string }) => {
+            const path = new URL(config.url, 'http://localhost').pathname
+            requests.push(`${config.method.toUpperCase()} ${path}`)
+            const response = await server[path]
+
+            return typeof response === 'string'
+                ? { status: 409, data: '', headers: { 'x-inertia-redirect': response } }
+                : { status: 200, data: JSON.stringify(response), headers: { 'x-inertia': 'true' } }
+        },
+    } as never)
+
+    const swaps: Swap[] = []
+
+    install({ initialPage })
+    router.init({
+        initialPage: initialPage as never,
+        resolveComponent: async (name: string) => ({ name }),
+        swapComponent: async ({ page, preserveState }: { page: PageResponse; preserveState: boolean }) => {
+            const swap = { component: page.component, url: page.url, preserveState }
+            swaps.push(swap)
+            onSwap(swap)
+        },
+    } as never)
+    await flush()
+    vi.restoreAllMocks()
+
+    /**
+     * Visit a URL, or submit a form to it, and wait for the visit to finish, and for the modals it opens.
+     */
+    const visitWith =
+        (method: 'get' | 'post') =>
+        async (url: string, onSuccess: (page: PageResponse) => unknown = () => {}) => {
+            let landed: PageResponse | undefined
+
+            await new Promise<void>((resolve) =>
+                router[method](url, {}, { onSuccess: (page: PageResponse) => onSuccess((landed = page)), onFinish: () => resolve() } as never),
+            )
+            await flush()
+
+            return landed
+        }
+
+    return { router, stack, swaps, requests, visitModal, visit: visitWith('get'), submit: visitWith('post') }
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 30))
+
+describe('the modal engine with the router', () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+        cleanups.splice(0).forEach((cleanup) => cleanup())
+    })
+
+    it('keeps the page a form was submitted from beneath the modal page it lands on', async () => {
+        const { stack, swaps, submit } = await boot(page('Auth/Login', '/login', { auth: null }, { sharedProps: ['errors', 'auth'] }), {
+            '/login': modalPage('Auth/TwoFactor', '/two-factor', '/login', { method: 'totp', auth: { pending: true } }, { sharedProps: ['errors', 'auth'] }),
+        })
+
+        const landed = await submit('/login')
+
+        expect(stack.modals.map((modal) => [modal.page!.component, modal.props.method])).toEqual([['Auth/TwoFactor', 'totp']])
+        // The page stays mounted, without the skeleton in between
+        expect(swaps.slice(1)).toEqual([
+            { component: 'Auth/Login', url: '/two-factor', preserveState: true },
+            { component: 'Auth/Login', url: '/two-factor', preserveState: true },
+        ])
+        // The callbacks of the visit get the page that renders, with the props of the response that every page shares
+        expect(landed).toMatchObject({ component: 'Auth/Login', url: '/two-factor', props: { errors: {}, auth: { pending: true } } })
+        expect(landed!.props).not.toHaveProperty('method')
+    })
+
+    it('keeps the page beneath a modal mounted when a form in the modal redirects back to it with errors', async () => {
+        const { stack, swaps, visitModal, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/create': modalPage('Users/Create', '/users/create', '/users'),
+            '/users/store': modalPage('Users/Create', '/users/create', '/users', { errors: { name: 'The name field is required.' } }),
+        })
+
+        const modal = await visitModal('/users/create')
+        await flush()
+        const swapped = swaps.length
+
+        await submit('/users/store')
+
+        expect(stack.modals).toEqual([modal])
+        expect(modal.props.errors).toEqual({ name: 'The name field is required.' })
+        expect(swaps.slice(swapped).map(({ component, preserveState }) => [component, preserveState])).toEqual([
+            ['Users/Index', true],
+            ['Users/Index', true],
+        ])
+    })
+
+    it('keeps the page beneath while the onSuccess callback of the submission updates its props', async () => {
+        const { router, stack, swaps, requests, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/invite': modalPage('Users/Invite', '/users/invite', '/users'),
+        })
+
+        await submit(
+            '/users/invite',
+            () =>
+                new Promise<void>((resolve) =>
+                    router.replace({ props: (props) => ({ ...props, saved: true }), preserveState: true, onFinish: () => resolve() }),
+                ),
+        )
+
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Invite'])
+        expect(requests).toEqual(['POST /users/invite'])
+        expect(swaps.every(({ preserveState }) => preserveState)).toBe(true)
+    })
+
+    it('opens the modal page a submission reaches through a redirect to a URL with a fragment', async () => {
+        const { stack, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/save': '/users/invite#code',
+            '/users/invite': modalPage('Users/Invite', '/users/invite', '/users'),
+        })
+
+        await submit('/users/save')
+
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Invite'])
+    })
+
+    it('leaves the modal page a submission landed on once its onSuccess callback visits another page', async () => {
+        const { router, stack, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/invite': modalPage('Users/Invite', '/users/invite', '/users'),
+        })
+
+        await submit(
+            '/users/invite',
+            () => new Promise<void>((resolve) => router.push({ component: 'Dashboard', url: '/dashboard', props: { errors: {} }, onFinish: () => resolve() })),
+        )
+
+        expect(stack.hasOpenModals()).toBe(false)
+        expect(window.location.pathname).toBe('/dashboard')
+    })
+
+    it('opens the modal page a client visit in the onSuccess callback of the submission renders instead', async () => {
+        const { router, stack, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/invite': modalPage('Users/Invite', '/users/invite', '/users'),
+        })
+
+        await submit(
+            '/users/invite',
+            () =>
+                new Promise<void>((resolve) =>
+                    router.replace({
+                        component: 'Users/Index',
+                        url: '/users/invite',
+                        props: { errors: {}, step: 'review', _inertiaui_modal: { baseUrl: '/users', replace: false } },
+                        preserveState: true,
+                        onFinish: () => resolve(),
+                    }),
+                ),
+        )
+
+        expect(stack.modals.map((modal) => [modal.page!.component, modal.props.step])).toEqual([['Users/Index', 'review']])
+    })
+
+    it('keeps the page beneath for a submission while another submission is rejected before it starts', async () => {
+        let respond: (page: PageResponse) => void = () => {}
+        const { router, stack, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/invite': new Promise((resolve) => (respond = resolve)),
+        })
+
+        const submitted = submit('/users/invite')
+        await flush()
+        // Such as a guard against double submissions
+        const stop = router.on('before', (event) => event.detail.visit.method !== 'post')
+        router.post('/users/invite')
+        stop()
+        respond(modalPage('Users/Invite', '/users/invite', '/users'))
+        await submitted
+
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Invite'])
+    })
+
+    it('leaves the response of another visit alone while a submission is under way', async () => {
+        let respond: (page: PageResponse) => void = () => {}
+        const { router, stack, submit } = await boot(page('Users/Index', '/users'), {
+            '/users': modalPage('Users/Upgrade', '/users/upgrade', '/users'),
+            '/users/save': new Promise((resolve) => (respond = resolve)),
+        })
+
+        const submitted = submit('/users/save')
+        await flush()
+        await new Promise<void>((resolve) => router.reload({ onFinish: () => resolve() }))
+        respond(page('Users/Index', '/users', { saved: true }))
+        await submitted
+
+        expect(stack.hasOpenModals()).toBe(false)
+    })
+
+    it('renders the modal page a link lands on over the page it was made from as before', async () => {
+        const { stack, swaps, visit } = await boot(page('Users/Index', '/users'), {
+            '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users', { user: { id: 1 } }),
+        })
+
+        const landed = await visit('/users/1/edit')
+
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Edit'])
+        expect(swaps[1]).toMatchObject({ component: 'Users/Edit', preserveState: false })
+        expect(landed).toMatchObject({ component: 'Users/Edit', props: { user: { id: 1 } } })
+    })
+
+    it.each(['visit', 'submit'] as const)('opens the modal page a %s lands on when the page beneath remembers state while it renders', async (action) => {
+        // Inertia copies its page when it remembers state, as useRemember() does when a page mounts
+        let router: Awaited<ReturnType<typeof boot>>['router'] | undefined
+        const booted = await boot(page('Users/Index', '/users'), { '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users') }, (swap) => {
+            if (swap.component === 'Users/Index') {
+                router?.remember({ name: 'Ann' }, 'users-form')
+            }
+        })
+        router = booted.router
+
+        await booted[action]('/users/1/edit')
+
+        expect(booted.stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Edit'])
+    })
+
+    it('leaves a prefetched modal page as the server sent it, for the next visit that uses it', async () => {
+        const { router, visit } = await boot(page('Users/Index', '/users'), {
+            '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users', { user: { id: 1 } }),
+        })
+
+        router.prefetch('/users/1/edit', {}, { cacheFor: '1m' })
+        await flush()
+        await visit('/users/1/edit')
+
+        expect((await router.getCached('/users/1/edit')!.response).getPageResponse()).toMatchObject({
+            component: 'Users/Edit',
+            props: { user: { id: 1 }, _inertiaui_modal: { baseUrl: '/users' } },
+        })
+    })
+
+    it('carries the remembered state of the page beneath into the history entry of the modal page a form lands on', async () => {
+        let router: Awaited<ReturnType<typeof boot>>['router'] | undefined
+        const booted = await boot(
+            page('Dashboard', '/dashboard'),
+            {
+                '/users': page('Users/Index', '/users'),
+                '/users/invite': modalPage('Users/Invite', '/users/invite', '/users'),
+            },
+            (swap) => {
+                if (swap.component === 'Users/Index' && !swap.preserveState) {
+                    router?.remember({ name: '' }, 'users-form')
+                }
+            },
+        )
+        router = booted.router
+
+        await booted.visit('/users')
+        // Typed into the form once the page rendered
+        router.remember({ name: 'Ann' }, 'users-form')
+        await booted.submit('/users/invite')
+
+        expect(booted.stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Invite'])
+        expect(router.restore('users-form')).toEqual({ name: 'Ann' })
+    })
+})

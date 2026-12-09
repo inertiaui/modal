@@ -167,6 +167,8 @@ The base route only applies to direct visits. A modal you open from a page stays
 
 A URL from the browser only counts when it's on your app's own origin. The Referer header of a regular browser request, such as a link from another site, never counts as the base URL. A base URL that points to the modal itself is skipped as well.
 
+A form that redirects to a modal route over its own page, such as a login form that redirects to a two-factor modal, opens the modal over that page instead of over a skeleton. The page stays mounted and keeps its state, as on a form submission that redirects back to it. This applies to submissions that preserve state, which the form helper, the `Form` component, and the router's `post`, `put`, `patch`, and `delete` methods do by default. Until the modal opens, the router renders that page with the modal URL, so the `onSuccess` callback of the submission, and the router's `navigate` and `success` events, receive that page instead of the modal page. A `Link` or another `GET` visit still renders the modal page over a skeleton first, and then the page beneath.
+
 ## Open a Modal With Its URL
 
 To show the modal URL in the address bar, add the `navigate` prop to the `ModalLink` component:
