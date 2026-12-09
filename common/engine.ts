@@ -479,7 +479,7 @@ function trackPage(page: PageResponse): void {
 
     const submission = state.submission
 
-    if (submission?.landed && (page.component !== submission.component || !sameUrl(page.url, submission.landed.url))) {
+    if (submission?.landed && (isModalPage(page) || page.component !== submission.component || !sameUrl(page.url, submission.landed.url))) {
         // A client visit left the page a form submission kept in place of the
         // modal page it landed on, such as in its onSuccess callback
         submission.landed = null

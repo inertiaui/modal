@@ -188,6 +188,28 @@ describe('the modal engine with the router', () => {
         expect(window.location.pathname).toBe('/dashboard')
     })
 
+    it('opens the modal page a client visit in the onSuccess callback of the submission renders instead', async () => {
+        const { router, stack, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/invite': modalPage('Users/Invite', '/users/invite', '/users'),
+        })
+
+        await submit(
+            '/users/invite',
+            () =>
+                new Promise<void>((resolve) =>
+                    router.replace({
+                        component: 'Users/Index',
+                        url: '/users/invite',
+                        props: { errors: {}, step: 'review', _inertiaui_modal: { baseUrl: '/users', replace: false } },
+                        preserveState: true,
+                        onFinish: () => resolve(),
+                    }),
+                ),
+        )
+
+        expect(stack.modals.map((modal) => [modal.page!.component, modal.props.step])).toEqual([['Users/Index', 'review']])
+    })
+
     it('keeps the page beneath for a submission while another submission is rejected before it starts', async () => {
         let respond: (page: PageResponse) => void = () => {}
         const { router, stack, submit } = await boot(page('Users/Index', '/users'), {
