@@ -337,6 +337,102 @@ describe('the modal engine', () => {
         expect(stack.modals).toEqual([first])
     })
 
+    describe('with encrypted history', () => {
+        // What the router stores for an entry it encrypted, which the engine can't read
+        const encrypted = () => ({ page: new ArrayBuffer(8) })
+
+        /**
+         * Go to the history entry at the given URL, as the Back and Forward buttons do. Returns whether the router got to restore it.
+         */
+        const goTo = (url: string) => {
+            const router = vi.fn()
+            window.addEventListener('popstate', router)
+            window.history.replaceState(null, '', url)
+            window.dispatchEvent(new PopStateEvent('popstate', { state: encrypted() }))
+            window.removeEventListener('popstate', router)
+
+            return router.mock.calls.length > 0
+        }
+
+        /**
+         * Open a navigate modal over the users index, and let the router render the history entry the engine pushed for it.
+         */
+        const openModal = async ({ engine, router, fire, respondWith }: Awaited<ReturnType<typeof boot>>, url: string) => {
+            respondWith(modalPage('Users/Edit', url, '/users'))
+            const modal = await engine.visitModal(url, { navigate: true })
+            await flush()
+            fire('clientVisit', { page: page('Users/Index', url, {}, { rememberedState: router.push.mock.lastCall![0].rememberedState }) })
+
+            return modal
+        }
+
+        it('opens the modal of an entry again on Forward, over the page beneath, which stays mounted', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            const { stack, router, fire } = app
+            const modal = await openModal(app, '/users/1/edit')
+
+            // Back to the page beneath closes the modal
+            expect(goTo('/users')).toBe(false)
+            fire('clientVisit', { page: page('Users/Index', '/users') })
+            await flush()
+            expect(stack.modals).toEqual([])
+
+            expect(goTo('/users/1/edit')).toBe(false)
+            await flush()
+
+            expect(stack.modals.map((open) => [open.id, open.page!.component, open.isOpen])).toEqual([[modal.id, 'Users/Edit', true]])
+            expect(router.replace).toHaveBeenLastCalledWith({
+                url: '/users/1/edit',
+                preserveScroll: true,
+                preserveState: true,
+                rememberedState: { _inertiaui_modal: { baseUrl: '/users', modals: [expect.objectContaining({ id: modal.id, pushed: true })] } },
+            })
+        })
+
+        it('closes the top modal on Back to the entry of the modal beneath it, which stays open', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            const { stack, router } = app
+            const first = await openModal(app, '/users/1/edit')
+            const second = await openModal(app, '/users/1/roles')
+
+            expect(goTo('/users/1/edit')).toBe(false)
+            await flush()
+
+            expect(first.isOpen).toBe(true)
+            expect(second.isOpen).toBe(false)
+            expect(stack.modals).toEqual([first])
+            expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ url: '/users/1/edit', preserveState: true }))
+        })
+
+        it('leaves an entry to the router when another page renders, or when it never rendered the entry', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            const { router, fire } = app
+            await openModal(app, '/users/1/edit')
+            expect(goTo('/users')).toBe(false)
+            const replaced = router.replace.mock.calls.length
+
+            // An entry of modals the engine never saw, such as one from before a reload of the browser
+            fire('clientVisit', { page: page('Users/Index', '/users') })
+            expect(goTo('/users/2/edit')).toBe(true)
+
+            // The entry it saw, but now over another page
+            fire('success', { page: page('Roles/Index', '/roles') })
+            expect(goTo('/users/1/edit')).toBe(true)
+
+            expect(router.replace).toHaveBeenCalledTimes(replaced)
+        })
+
+        it('leaves an entry to the router when a modal of its stack has the same URL, as the URL does not tell them apart', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            await openModal(app, '/users/1/edit')
+            await openModal(app, '/users/1/roles')
+            await openModal(app, '/users/1/edit')
+
+            expect(goTo('/users/1/roles')).toBe(false)
+            expect(goTo('/users/1/edit')).toBe(true)
+        })
+    })
+
     it('leaves the elements of a modal config out of its history entry, which the browser cannot clone', async () => {
         const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))

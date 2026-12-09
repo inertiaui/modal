@@ -74,6 +74,8 @@ const state = {
     visitPages: new Map<string, PageResponse | null>(),
     /** The form submission in flight, and the modal page it landed on while the page it was submitted from kept rendering, see keepPageBeneath(). */
     submission: null as Submission | null,
+    /** The navigate modals of the history entries the router rendered, by the URL of each entry, see rememberEntry(). */
+    entries: new Map<string, { component: string; snapshot: HistorySnapshot }>(),
     /** A visit the user confirmed to leave guarded modals for, made again after an async confirm. */
     approvedVisit: false,
     /** Going forward again after the user chose to stay on Back, so the popstate it causes is skipped. */
@@ -492,6 +494,7 @@ function trackPage(page: PageResponse): void {
         const baseUrl = landed ? (landed.props[MODAL_PROP] as ModalPageMeta).baseUrl : stack.hasOpenModals() ? currentBaseUrl() : null
 
         state.previousPage = baseUrl ? { ...page, url: baseUrl } : page
+        rememberEntry(page)
     }
 }
 
@@ -962,15 +965,17 @@ function onPopstate(event: PopStateEvent): void {
 
     if (target instanceof ArrayBuffer) {
         // The engine can't read an encrypted entry, but its own step back and Back to the page
-        // beneath the modals lead to the page it holds, at the URL the browser shows now
+        // beneath the modals lead to the page it holds, at the URL the browser shows now.
+        // So does an entry of modals that the router rendered over that page before.
         url = toPath(window.location.href)
+        snapshot = expectingBack ? null : knownSnapshot(current)
 
-        if (!expectingBack && !(stack.hasOpenModals() && sameUrl(url, currentBaseUrl()))) {
+        if (!expectingBack && !snapshot && !(stack.hasOpenModals() && sameUrl(url, currentBaseUrl()))) {
             // Another modal or another page: the router restores it and onNavigate follows
             return
         }
 
-        rememberedState = rememberedStateWith(expectingBack ? state.history : [])
+        rememberedState = snapshot ? { ...rememberedStateWith([]), [HISTORY_KEY]: snapshot } : rememberedStateWith(expectingBack ? state.history : [])
     } else {
         if (typeof target.component !== 'string') {
             return
@@ -1205,4 +1210,36 @@ function snapshotOf(page: PageResponse): HistorySnapshot | null {
     const top = snapshot?.modals?.[snapshot.modals.length - 1]
 
     return snapshot && top && sameUrl(page.url, top.page.url) ? snapshot : null
+}
+
+/**
+ * Remember the navigate modals of a history entry the router rendered, by
+ * the URL of the entry, as the engine can't read the entry again once the
+ * router encrypted it. The URL tells the entries of a stack apart, unless
+ * two modals of the stack have the same one.
+ */
+function rememberEntry(page: PageResponse): void {
+    const snapshot = snapshotOf(page)
+
+    if (!snapshot) {
+        return
+    }
+
+    const url = toPath(page.url, { hash: false })
+
+    if (snapshot.modals.filter((modal) => sameUrl(modal.page.url, url)).length > 1) {
+        state.entries.delete(url)
+    } else {
+        state.entries.set(url, { component: page.component, snapshot })
+    }
+}
+
+/**
+ * The navigate modals of the encrypted history entry the browser went to,
+ * when the router rendered that entry over the page it renders now.
+ */
+function knownSnapshot(current: PageResponse): HistorySnapshot | null {
+    const entry = state.entries.get(toPath(window.location.href, { hash: false }))
+
+    return entry?.component === current.component && sameUrl(entry.snapshot.baseUrl, currentBaseUrl() ?? current.url) ? entry.snapshot : null
 }
