@@ -1,5 +1,5 @@
 <script setup>
-import { Link } from '@inertiajs/vue3'
+import { Link, router } from '@inertiajs/vue3'
 import { ModalLink } from '@inertiaui/modal-vue'
 import { ref } from 'vue'
 
@@ -10,6 +10,7 @@ defineProps({
     title: String,
     links: Array,
     count: String,
+    post: String,
 })
 
 const clicks = ref(0)
@@ -35,6 +36,10 @@ const clicks = ref(0)
 
             <button type="button" data-testid="page-button" class="rounded-md bg-gray-200 px-2 py-1 text-xs" @click="clicks++">
                 Page button clicked {{ clicks }} times
+            </button>
+
+            <button v-if="post" type="button" data-testid="page-post" class="rounded-md bg-gray-200 px-2 py-1 text-xs" @click="router.post(post)">
+                Submit page form
             </button>
         </div>
 

@@ -1,10 +1,10 @@
-import { Link } from '@inertiajs/react'
+import { Link, router } from '@inertiajs/react'
 import { ModalLink } from '@inertiaui/modal-react'
 import { useState } from 'react'
 
 import Container from '../Container'
 
-export default function Scenario({ issue, title, links, count }) {
+export default function Scenario({ issue, title, links, count, post }) {
     const [clicks, setClicks] = useState(0)
 
     return (
@@ -33,6 +33,12 @@ export default function Scenario({ issue, title, links, count }) {
                 <button type="button" data-testid="page-button" className="rounded-md bg-gray-200 px-2 py-1 text-xs" onClick={() => setClicks(clicks + 1)}>
                     Page button clicked {clicks} times
                 </button>
+
+                {post && (
+                    <button type="button" data-testid="page-post" className="rounded-md bg-gray-200 px-2 py-1 text-xs" onClick={() => router.post(post)}>
+                        Submit page form
+                    </button>
+                )}
             </div>
 
             {count && (
