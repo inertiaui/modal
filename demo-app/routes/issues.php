@@ -34,6 +34,7 @@ $scenarios = [
     ['issue' => 304, 'title' => 'Deferred props of the page beneath a navigate modal', 'href' => '/issues/304'],
     ['issue' => 308, 'title' => 'Closing a navigate modal, also with encrypted history', 'href' => '/issues/308'],
     ['issue' => 309, 'title' => 'Deferred props of a modal after a reload or a save', 'href' => '/issues/309'],
+    ['issue' => 311, 'title' => 'A form that redirects to a modal over its own page', 'href' => '/issues/311'],
 ];
 
 /**
@@ -184,6 +185,16 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
 
         return redirect('/issues/309/edit')->with('saved', request('name'));
     });
+
+    // A form on the page, or in a navigate modal over it, redirects to a modal route over that page
+    Route::get('311', fn () => $scenario(311, [$link('/issues/311/find', ['navigate' => true])], [
+        'post' => '/issues/311',
+        'count' => Inertia::defer(fn () => 'Count loaded '.Str::random()),
+    ]));
+    Route::post('311', fn () => redirect('/issues/311/two-factor'));
+    Route::get('311/find', fn () => Inertia::modal('Issues/ServerCloseModal', ['action' => '/issues/311/find'])->baseUrl('/issues/311'));
+    Route::post('311/find', fn () => redirect('/issues/311/two-factor'));
+    Route::get('311/two-factor', fn () => Inertia::modal('Issues/StepModal', ['name' => 'two-factor', 'random' => Str::random()])->baseUrl('/issues/311'));
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));
     Route::get('298/{name}', fn (string $name) => Inertia::modal('Issues/StepModal', [
