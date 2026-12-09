@@ -84,7 +84,10 @@ const state = {
 
 interface Submission {
     id: string
+    /** The modal page the submission landed on, while the page it was submitted from renders in its place. */
     landed: PageResponse | null
+    /** The component of that page. */
+    component: string | null
 }
 
 export interface InstallOptions {
@@ -474,10 +477,18 @@ function baseUrlHeader(): Record<string, string> {
 function trackPage(page: PageResponse): void {
     state.page = page
 
+    const submission = state.submission
+
+    if (submission?.landed && (page.component !== submission.component || !sameUrl(page.url, submission.landed.url))) {
+        // A client visit left the page a form submission kept in place of the
+        // modal page it landed on, such as in its onSuccess callback
+        submission.landed = null
+    }
+
     if (!isModalPage(page)) {
         // While a modal URL shows in the address bar, the page beneath it lives at the base URL,
         // also while a form submission waits to open the modal page it landed on over that page
-        const landed = state.submission?.landed
+        const landed = submission?.landed
         const baseUrl = landed ? (landed.props[MODAL_PROP] as ModalPageMeta).baseUrl : stack.hasOpenModals() ? currentBaseUrl() : null
 
         state.previousPage = baseUrl ? { ...page, url: baseUrl } : page
@@ -582,13 +593,18 @@ function onStartVisit(visit: RouterVisit): void {
         return
     }
 
-    const submission: Submission = { id: visit.id, landed: null }
+    const submission: Submission = { id: visit.id, landed: null, component: null }
     const onBeforeUpdate = visit.onBeforeUpdate as (page: PageResponse) => void
 
     state.submission = submission
     visit.onBeforeUpdate = (page: PageResponse) => {
         onBeforeUpdate(page)
-        keepPageBeneath(page, submission)
+
+        // The router passes the callbacks of a submission on to the visit that
+        // follows a redirect the server sent as a 409 response, which isn't one
+        if (state.submission === submission) {
+            keepPageBeneath(page, submission)
+        }
     }
 }
 
@@ -726,6 +742,7 @@ function keepPageBeneath(page: PageResponse, submission: Submission): void {
     })
 
     submission.landed = landed
+    submission.component = beneath.component
 }
 
 /**

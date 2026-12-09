@@ -27,8 +27,9 @@ const cleanups: Array<() => void> = []
 
 /**
  * Inertia's router, with a fake server that answers by path, and a fresh copy of the engine for each test.
+ * A string answers with a redirect the server sends as a 409 response, such as one to a URL with a fragment.
  */
-async function boot(initialPage: PageResponse, server: Record<string, PageResponse | Promise<PageResponse>>, onSwap: (swap: Swap) => void = () => {}) {
+async function boot(initialPage: PageResponse, server: Record<string, PageResponse | Promise<PageResponse> | string>, onSwap: (swap: Swap) => void = () => {}) {
     vi.resetModules()
     // The address bar of the browser the router starts in
     ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`http://localhost${initialPage.url}`)
@@ -56,8 +57,11 @@ async function boot(initialPage: PageResponse, server: Record<string, PageRespon
         request: async (config: { url: string; method: string }) => {
             const path = new URL(config.url, 'http://localhost').pathname
             requests.push(`${config.method.toUpperCase()} ${path}`)
+            const response = await server[path]
 
-            return { status: 200, data: JSON.stringify(await server[path]), headers: { 'x-inertia': 'true' } }
+            return typeof response === 'string'
+                ? { status: 409, data: '', headers: { 'x-inertia-redirect': response } }
+                : { status: 200, data: JSON.stringify(response), headers: { 'x-inertia': 'true' } }
         },
     } as never)
 
@@ -157,6 +161,31 @@ describe('the modal engine with the router', () => {
         expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Invite'])
         expect(requests).toEqual(['POST /users/invite'])
         expect(swaps.every(({ preserveState }) => preserveState)).toBe(true)
+    })
+
+    it('opens the modal page a submission reaches through a redirect to a URL with a fragment', async () => {
+        const { stack, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/save': '/users/invite#code',
+            '/users/invite': modalPage('Users/Invite', '/users/invite', '/users'),
+        })
+
+        await submit('/users/save')
+
+        expect(stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Invite'])
+    })
+
+    it('leaves the modal page a submission landed on once its onSuccess callback visits another page', async () => {
+        const { router, stack, submit } = await boot(page('Users/Index', '/users'), {
+            '/users/invite': modalPage('Users/Invite', '/users/invite', '/users'),
+        })
+
+        await submit(
+            '/users/invite',
+            () => new Promise<void>((resolve) => router.push({ component: 'Dashboard', url: '/dashboard', props: { errors: {} }, onFinish: () => resolve() })),
+        )
+
+        expect(stack.hasOpenModals()).toBe(false)
+        expect(window.location.pathname).toBe('/dashboard')
     })
 
     it('keeps the page beneath for a submission while another submission is rejected before it starts', async () => {
