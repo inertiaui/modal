@@ -280,6 +280,17 @@ describe('HeadlessModal', () => {
         expect(events).toEqual(['close'])
     })
 
+    it('gives the URL of the page beneath the modals with the stack', async () => {
+        const { baseUrl } = useModalStack()
+        mount(() => h(Modal, { name: 'first' }, () => 'First'), { attachTo: document.body })
+
+        expect(baseUrl.value).toBeNull()
+
+        await open('#first')
+
+        expect(baseUrl.value).toBe('/users')
+    })
+
     it('renders a local modal opened twice as two modals, each with its own slot', async () => {
         let count = 0
         let closeAll: (force?: boolean) => Promise<boolean> = async () => true

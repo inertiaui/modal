@@ -235,6 +235,28 @@ describe('HeadlessModal', () => {
         expect(screen.getByText('Roles: admin, editor')).toBeDefined()
     })
 
+    it('gives the URL of the page beneath the modals with the stack', async () => {
+        const spy = vi.fn()
+
+        function Beneath() {
+            spy(useModalStack().baseUrl)
+
+            return null
+        }
+
+        render(
+            <>
+                <Beneath />
+                <Modal name="first">First</Modal>
+            </>,
+        )
+        expect(spy).toHaveBeenLastCalledWith(null)
+
+        await open('#first')
+
+        expect(spy).toHaveBeenLastCalledWith('/users')
+    })
+
     it('lets the stack be used anywhere, without a provider', async () => {
         const spy = vi.fn()
 
