@@ -634,6 +634,46 @@ describe('Modal', () => {
         expect(input.value).toBe('ann')
         expect(document.activeElement).toBe(input)
     })
+
+    it('blocks the page or not as the visit that opens a kept local modal again asks', async () => {
+        const root = document.documentElement
+        renderApp()
+        render(
+            <Modal name="filters" keepMounted>
+                <p>Filters</p>
+            </Modal>,
+        )
+
+        const backdrop = () => document.querySelector<HTMLElement>('.im-backdrop')
+        const reopen = async (modal: Awaited<ReturnType<typeof open>>, options = {}) => {
+            await act(async () => {
+                await modal.close()
+            })
+
+            return open('#filters', options)
+        }
+
+        const modal = await open('#filters')
+        const [dialog] = dialogs()
+        expect(dialog.className).not.toContain('pointer-events-none')
+        expect(document.body.style.overflow).toBe('hidden')
+        expect(backdrop()!.hidden).toBe(false)
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
+
+        await reopen(modal, { config: { blocking: false } })
+        expect((dialog as HTMLDialogElement).open).toBe(true)
+        expect(dialog.className).toContain('pointer-events-none')
+        expect(document.body.style.overflow).toBe('')
+        await vi.waitFor(() => expect(backdrop()?.hidden ?? true).toBe(true))
+        await vi.waitFor(() => expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(false))
+
+        // Without options, it blocks the page again, like the Modal does by default
+        await reopen(modal)
+        expect(dialog.className).not.toContain('pointer-events-none')
+        expect(document.body.style.overflow).toBe('hidden')
+        await vi.waitFor(() => expect(backdrop()!.hidden).toBe(false))
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
+    })
 })
 
 describe('Modal dismissal and focus', () => {

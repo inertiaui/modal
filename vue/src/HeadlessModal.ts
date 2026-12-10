@@ -11,6 +11,7 @@ import {
     type Component,
     type SlotsType,
     type VNodeChild,
+    watch,
 } from 'vue'
 
 import { stack, trackBlockingModal, type ClosePreventedEvent, type ModalCloseEvent } from '../../common'
@@ -110,6 +111,15 @@ export default defineComponent({
             // The component plays the leave transition, and calls afterLeave() once it's done
             modal.mounted = true
 
+            // The blocking option of each opening, which a kept modal can change when it opens again
+            let untrackBlocking = () => {}
+            const trackBlocking = () => {
+                untrackBlocking()
+                untrackBlocking = context.config.value.blocking ? trackBlockingModal(modal) : () => {}
+            }
+
+            trackBlocking()
+
             cleanups = [
                 ...Object.entries(modalListeners(attrs)).map(([event, listener]) => modal.on(event, listener)),
                 modal.on('close-prevented', events.onClosePrevented),
@@ -121,7 +131,12 @@ export default defineComponent({
                     afterEnter: events.onAfterEnter,
                     afterLeave: events.onAfterLeave,
                 }),
-                context.config.value.blocking ? trackBlockingModal(modal) : () => {},
+                watch(context.isOpen, (open) => {
+                    if (open) {
+                        trackBlocking()
+                    }
+                }),
+                () => untrackBlocking(),
             ]
 
             if (modal.isOpen) {

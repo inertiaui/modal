@@ -209,6 +209,8 @@ export default function ModalDialog({ modal: view, config, title, description, h
     const quiet = useRef(false)
     const configRef = useRef(config)
     configRef.current = config
+    // Whether the modal blocks the page beneath it, which can't change while it's open, only when a kept modal opens again
+    const blockingRef = useRef(config.blocking)
 
     // Below its sheetBelow breakpoint, the modal shows as a bottom sheet, which spans the screen like a slideover at the bottom
     const query = sheetQuery(config)
@@ -225,7 +227,9 @@ export default function ModalDialog({ modal: view, config, title, description, h
     const [controller] = useState(() =>
         createDialogController({
             native: getConfig('useNativeDialog') !== false,
-            modal: config.blocking,
+            get modal() {
+                return blockingRef.current
+            },
             // Focus the autofocus control in a div dialog, like focusInitialElement() does
             preferAutofocus: true,
             // A second Escape closes the modal beneath while the one on top plays its leave transition
@@ -297,6 +301,12 @@ export default function ModalDialog({ modal: view, config, title, description, h
         }),
     )
 
+    if (view.state === 'open' && !controller.isOpen) {
+        blockingRef.current = config.blocking
+    }
+
+    const blocking = blockingRef.current
+
     useLayoutEffect(() => {
         if (!modal.isOpen) {
             return
@@ -330,7 +340,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
     }, [ready])
 
     useLayoutEffect(() => {
-        if (!config.blocking) {
+        if (!blocking) {
             return
         }
 
@@ -339,8 +349,9 @@ export default function ModalDialog({ modal: view, config, title, description, h
 
         return () => {
             blockingModals.delete(modal)
+            stack.notify()
         }
-    }, [])
+    }, [blocking])
 
     useEffect(() => {
         if (modal.isOpen && ready && !controller.isOpen) {
@@ -356,7 +367,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
             return
         }
 
-        returnsFocus.current = config.blocking || Boolean(dialogRef.current?.contains(document.activeElement))
+        returnsFocus.current = blocking || Boolean(dialogRef.current?.contains(document.activeElement))
 
         if (controller.isOpen) {
             controller.close()
@@ -379,7 +390,7 @@ export default function ModalDialog({ modal: view, config, title, description, h
         }
     }
 
-    const { slideover, blocking } = config
+    const { slideover } = config
     const type = slideover ? 'slideover' : 'modal'
     const Element = controller.native ? 'dialog' : 'div'
     const inside = config.scroll === 'inside'

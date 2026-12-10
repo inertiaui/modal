@@ -1,8 +1,11 @@
 import { Modal, ModalLink } from '@inertiaui/modal-react'
+import { useState } from 'react'
 
 import Container from '../Container'
 
 export default function KeptModalOptions() {
+    const [clicks, setClicks] = useState(0)
+
     return (
         <>
             <Container>
@@ -22,6 +25,19 @@ export default function KeptModalOptions() {
                     >
                         Open small modal without close button
                     </ModalLink>
+
+                    <ModalLink
+                        href="#filters"
+                        blocking={false}
+                        data-testid="open-non-blocking"
+                        className="rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600"
+                    >
+                        Open modal without blocking the page
+                    </ModalLink>
+
+                    <button type="button" data-testid="page-button" className="rounded-md bg-gray-200 px-2 py-1 text-xs" onClick={() => setClicks(clicks + 1)}>
+                        Page button clicked {clicks} times
+                    </button>
                 </div>
             </Container>
 
