@@ -649,6 +649,39 @@ describe('Modal', () => {
         expect(input.value).toBe('ann')
         expect(document.activeElement).toBe(input)
     })
+
+    it('blocks the page or not as the visit that opens a kept local modal again asks', async () => {
+        const root = document.documentElement
+        renderApp(() => h(Modal, { name: 'filters', keepMounted: true }, () => h('p', 'Filters')))
+
+        const reopen = async (modal: Awaited<ReturnType<typeof open>>, options = {}) => {
+            await modal.close()
+            await settle()
+
+            return open('#filters', options)
+        }
+
+        const modal = await open('#filters')
+        const [dialog] = dialogs()
+        expect(dialog.className).not.toContain('pointer-events-none')
+        expect(document.body.style.overflow).toBe('hidden')
+        expect(document.querySelector('.im-backdrop')).not.toBeNull()
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
+
+        await reopen(modal, { config: { blocking: false } })
+        expect((dialog as HTMLDialogElement).open).toBe(true)
+        expect(dialog.className).toContain('pointer-events-none')
+        expect(document.body.style.overflow).toBe('')
+        await vi.waitFor(() => expect(document.querySelector('.im-backdrop')).toBeNull())
+        await vi.waitFor(() => expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(false))
+
+        // Without options, it blocks the page again, like the Modal does by default
+        await reopen(modal)
+        expect(dialog.className).not.toContain('pointer-events-none')
+        expect(document.body.style.overflow).toBe('hidden')
+        expect(document.querySelector('.im-backdrop')).not.toBeNull()
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
+    })
 })
 
 describe('Modal dismissal and focus', () => {

@@ -1,7 +1,10 @@
 <script setup>
 import { Modal, ModalLink } from '@inertiaui/modal-vue'
+import { ref } from 'vue'
 
 import Container from '../Container.vue'
+
+const clicks = ref(0)
 </script>
 
 <template>
@@ -22,6 +25,19 @@ import Container from '../Container.vue'
             >
                 Open small modal without close button
             </ModalLink>
+
+            <ModalLink
+                href="#filters"
+                :blocking="false"
+                data-testid="open-non-blocking"
+                class="rounded-md bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-600"
+            >
+                Open modal without blocking the page
+            </ModalLink>
+
+            <button type="button" data-testid="page-button" class="rounded-md bg-gray-200 px-2 py-1 text-xs" @click="clicks++">
+                Page button clicked {{ clicks }} times
+            </button>
         </div>
     </Container>
 

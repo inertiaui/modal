@@ -87,8 +87,8 @@ const describedBy = computed(() => (version.value, modal.describedBy ?? undefine
 const hasHeader = () => Boolean(props.title || props.description || slots.header)
 const hasParts = () => inside.value || hasHeader() || Boolean(slots.footer)
 
-// Whether the modal blocks the page beneath it, which can't change once it's open
-const blocking = config.value.blocking
+// Whether the modal blocks the page beneath it, which can't change while it's open, only when a kept modal opens again
+const blocking = ref(config.value.blocking)
 
 const portalTarget = computed(() => {
     const portal = config.value.portal
@@ -108,7 +108,9 @@ const controller = createDialogController({
     panel: () => panelEl.value,
     // Feature detection decides, unless the config asks for the div dialog
     native: getConfig('useNativeDialog') === false ? false : undefined,
-    modal: blocking,
+    get modal() {
+        return blocking.value
+    },
     // Focus the autofocus control in a div dialog, like focusInitialElement() does
     preferAutofocus: true,
     // A second Escape closes the modal beneath while the one on top plays its leave transition
@@ -207,7 +209,7 @@ function focusInitialElement(): void {
 }
 
 function onCancel(): void {
-    if (modal.onTopOfStack || !blocking) {
+    if (modal.onTopOfStack || !blocking.value) {
         dismiss(modal, 'escape', config.value, panelEl.value)
     }
 }
@@ -250,7 +252,7 @@ function onClick(event: MouseEvent): void {
 
     pressedOutside = releasedOutside = false
 
-    if (outside && blocking && modal.isOpen && modal.onTopOfStack) {
+    if (outside && blocking.value && modal.isOpen && modal.onTopOfStack) {
         dismiss(modal, 'outside', config.value, panelEl.value)
     }
 }
@@ -258,7 +260,7 @@ function onClick(event: MouseEvent): void {
 function onNativeClose(): void {
     const dialog = dialogEl.value as HTMLDialogElement | null
 
-    if (unmounting || !dialog?.isConnected || dialog.open || !blocking || !modal.isOpen || !controller.isOpen) {
+    if (unmounting || !dialog?.isConnected || dialog.open || !blocking.value || !modal.isOpen || !controller.isOpen) {
         return
     }
 
@@ -274,7 +276,7 @@ function onNativeClose(): void {
 function raise(): void {
     const dialog = dialogEl.value as HTMLDialogElement | null
 
-    if (native && blocking && dialog?.open) {
+    if (native && blocking.value && dialog?.open) {
         dialog.close()
         dialog.showModal()
 
@@ -298,7 +300,7 @@ onMounted(() => {
         return
     }
 
-    if (blocking) {
+    if (blocking.value) {
         toggleBackdrop(modal.id, true)
     }
 
@@ -307,7 +309,7 @@ onMounted(() => {
     quiet = shownModals.has(modal)
     shownModals.add(modal)
 
-    const opensBeneath = blocking && !modal.onTopOfStack
+    const opensBeneath = blocking.value && !modal.onTopOfStack
 
     if (opensBeneath && !native) {
         // A div dialog beneath others waits until it's on top, so it doesn't make them inert
@@ -332,7 +334,7 @@ onMounted(() => {
     }
 
     ready.value = true
-    nextTick(() => modal.isOpen && (modal.onTopOfStack || !blocking) && focusInitialElement())
+    nextTick(() => modal.isOpen && (modal.onTopOfStack || !blocking.value) && focusInitialElement())
 })
 
 watch(context.onTopOfStack, (onTop) => {
@@ -346,7 +348,7 @@ watch(context.onTopOfStack, (onTop) => {
 
 watch(context.isOpen, (open) => {
     if (!open) {
-        returnsFocus = blocking || Boolean(dialogEl.value?.contains(document.activeElement))
+        returnsFocus = blocking.value || Boolean(dialogEl.value?.contains(document.activeElement))
         toggleBackdrop(modal.id, false)
         controller.close()
     }
@@ -357,13 +359,15 @@ watch(
     context.isOpen,
     (open) => {
         if (open && !controller.isOpen) {
-            if (blocking) {
+            blocking.value = config.value.blocking
+
+            if (blocking.value) {
                 toggleBackdrop(modal.id, true)
             }
 
             controller.open()
             controller.mount()
-            nextTick(() => modal.isOpen && (modal.onTopOfStack || !blocking) && focusInitialElement())
+            nextTick(() => modal.isOpen && (modal.onTopOfStack || !blocking.value) && focusInitialElement())
         }
     },
     { flush: 'post' },

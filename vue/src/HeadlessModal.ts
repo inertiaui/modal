@@ -11,6 +11,7 @@ import {
     type Component,
     type SlotsType,
     type VNodeChild,
+    watch,
 } from 'vue'
 
 import { stack, trackBlockingModal, type ClosePreventedEvent, type ModalCloseEvent } from '../../common'
@@ -121,7 +122,16 @@ export default defineComponent({
                     afterEnter: events.onAfterEnter,
                     afterLeave: events.onAfterLeave,
                 }),
-                context.config.value.blocking ? trackBlockingModal(modal) : () => {},
+                // A kept modal can open again with another blocking option
+                watch(
+                    () => context.config.value.blocking,
+                    (blocking, _, onCleanup) => {
+                        if (blocking) {
+                            onCleanup(trackBlockingModal(modal))
+                        }
+                    },
+                    { immediate: true },
+                ),
             ]
 
             if (modal.isOpen) {

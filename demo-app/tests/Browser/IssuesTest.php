@@ -500,3 +500,27 @@ it('opens a kept local modal again with the options of the new visit (#320)', fu
         ->assertPresent(closeButtonSelector())
         ->assertNoJavaScriptErrors();
 });
+
+it('blocks the page or not as the visit that opens a kept local modal again asks', function () {
+    $page = visit('/issues/320')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertVisible('.im-backdrop')
+        ->click("[data-testid='close-modal']");
+
+    waitUntilMissingModal($page)
+        ->click("[data-testid='open-non-blocking']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='page-button']")
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->assertPresent(waitForModalSelector())
+        ->assertMissing('.im-backdrop')
+        ->click("[data-testid='close-modal']");
+
+    // Without options, it blocks the page again, like the Modal does by default
+    waitUntilMissingModal($page)
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertVisible('.im-backdrop')
+        ->assertNoJavaScriptErrors();
+});
