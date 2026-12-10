@@ -80,8 +80,8 @@ const state = {
     restoringEntry: false,
     /** A popstate the user confirmed after an async confirm, dispatched again for the router. */
     replayingPopstate: false,
-    /** A popstate the engine stopped to decrypt its entry, dispatched again for the router to restore it. */
-    passingToRouter: false,
+    /** The history entries the engine wrote for navigate modals, with the URL of the page beneath them. */
+    modalEntries: [] as { url: string; baseUrl: string }[],
     /** The popstate whose encrypted entry the router decrypts, until the next popstate. */
     decrypting: null as PopStateEvent | null,
 }
@@ -926,10 +926,6 @@ function reconcile(snapshot: HistorySnapshot): void {
  * the router rendering the props the entry holds from earlier.
  */
 function onPopstate(event: PopStateEvent): void {
-    if (state.passingToRouter) {
-        return
-    }
-
     state.decrypting = null
 
     if (state.restoringEntry) {
@@ -953,48 +949,85 @@ function onPopstate(event: PopStateEvent): void {
     }
 
     const target = event.state?.page as PageResponse | ArrayBuffer | undefined
-    const current = state.page
+    const closedByModalEntry = target instanceof ArrayBuffer && !state.expectingBack ? modalsClosedByStepTo(toPath(window.location.href)) : null
 
-    if (
-        target instanceof ArrayBuffer &&
-        !state.expectingBack &&
-        current &&
-        !isModalPage(current) &&
-        !(stack.hasOpenModals() && sameUrl(toPath(window.location.href), currentBaseUrl()))
-    ) {
-        // The engine can't read an encrypted entry, so the router decrypts it first. When the
-        // engine doesn't restore the entry itself, it hands the popstate back to the router.
+    if (!state.expectingBack && !state.replayingPopstate && !allowsHistoryNavigation(event, closedByModalEntry ?? modalsClosedBy(target))) {
         event.stopImmediatePropagation()
-        const replaying = state.replayingPopstate
+
+        return
+    }
+
+    if (closedByModalEntry !== null) {
+        // The engine can't read the encrypted entry of a navigate modal. Once the modals it closes
+        // may close, the router decrypts it, which also makes it the router's current entry,
+        // and the engine restores it like a readable entry.
+        event.stopImmediatePropagation()
         state.decrypting = event
 
         inertia.router
             .decryptHistory()
             .catch(() => null)
             .then((page) => {
-                // Unless the user already went on to another entry
-                if (state.decrypting === event && (!page || !restoreEntry(event, page as unknown as PageResponse, replaying))) {
-                    passToRouter(event)
+                if (state.decrypting !== event) {
+                    // The user already went on to another entry
+                    return
+                }
+
+                state.decrypting = null
+
+                if (!page || !restoreEntry(event, page as unknown as PageResponse)) {
+                    // Such as an entry the router can't decrypt after clearHistory(), which Inertia loads again as well
+                    inertia.router.visit(window.location.href, { preserveState: true, preserveScroll: true, replace: true })
                 }
             })
 
         return
     }
 
-    restoreEntry(event, target, state.replayingPopstate)
+    restoreEntry(event, target)
+}
+
+/**
+ * The open modals that a step to the encrypted history entry at the URL
+ * closes, when it's the entry of a navigate modal over the page beneath, as
+ * the engine tells without reading the entry: Back to an open modal closes
+ * the modals above it, and Forward to an entry the engine wrote closes the
+ * modals the current entry doesn't hold. Null for any other entry.
+ */
+function modalsClosedByStepTo(url: string): Modal[] | null {
+    const current = state.page
+    const baseUrl = stack.hasOpenModals() ? currentBaseUrl() : current?.url
+
+    if (!current || isModalPage(current) || sameUrl(url, baseUrl)) {
+        return null
+    }
+
+    const open = openModals()
+    const index = open.findIndex((modal) => modal.navigate && sameUrl(modal.url, url))
+
+    if (index !== -1) {
+        return open.slice(index + 1)
+    }
+
+    if (!wroteModalEntry(url, baseUrl)) {
+        return null
+    }
+
+    return open.filter((modal) => !state.history.some((link) => link.id === modal.id))
+}
+
+/**
+ * Whether the engine wrote a history entry at the URL for navigate modals over the page beneath at the base URL.
+ */
+function wroteModalEntry(url: string, baseUrl: string | null | undefined): boolean {
+    return state.modalEntries.some((entry) => sameUrl(entry.url, url) && sameUrl(entry.baseUrl, baseUrl))
 }
 
 /**
  * Restore the history entry the browser went to when it holds the page
  * beneath the modals. Returns false when the router restores it instead.
  */
-function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer | undefined, replaying: boolean): boolean {
-    if (!state.expectingBack && !replaying && !allowsHistoryNavigation(event, target)) {
-        event.stopImmediatePropagation()
-
-        return true
-    }
-
+function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer | undefined): boolean {
     const current = state.page
     const expectingBack = state.expectingBack
 
@@ -1007,9 +1040,15 @@ function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer |
     let snapshot: HistorySnapshot | null = null
 
     if (target instanceof ArrayBuffer) {
-        // Without reading the encrypted entry: the engine's own step back and Back to the page
+        // The engine can't read an encrypted entry, but its own step back and Back to the page
         // beneath the modals lead to the page it holds, at the URL the browser shows now
         url = toPath(window.location.href)
+
+        if (!expectingBack && !(stack.hasOpenModals() && sameUrl(url, currentBaseUrl()))) {
+            // Another modal or another page: the router restores it and onNavigate follows
+            return false
+        }
+
         rememberedState = rememberedStateWith(expectingBack ? state.history : [])
     } else {
         if (typeof target.component !== 'string') {
@@ -1056,26 +1095,12 @@ function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer |
 }
 
 /**
- * Hand a popstate the engine stopped back to the router, which restores its entry.
- */
-function passToRouter(event: PopStateEvent): void {
-    state.passingToRouter = true
-
-    try {
-        window.dispatchEvent(new PopStateEvent('popstate', { state: event.state }))
-    } finally {
-        state.passingToRouter = false
-    }
-}
-
-/**
  * Ask the before-close callbacks, such as guards, of the modals a history
  * entry closes. When they keep a modal open, go forward to the entry the
  * user left again. After an async confirm, dispatch the popstate again once
  * the user confirmed.
  */
-function allowsHistoryNavigation(event: PopStateEvent, target: PageResponse | ArrayBuffer | undefined): boolean {
-    const closing = modalsClosedBy(target)
+function allowsHistoryNavigation(event: PopStateEvent, closing: Modal[]): boolean {
     const allowed = closing.length > 0 ? stack.allowClose(closing, 'back') : true
 
     if (allowed === true) {
@@ -1227,8 +1252,12 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace'): void {
         rememberedState: rememberedStateWith(links),
     } as Parameters<typeof inertia.router.push>[0])
 
+    const baseUrl = currentBaseUrl()
+
     if (!top) {
         state.baseUrl = stack.baseUrl
+    } else if (baseUrl && !wroteModalEntry(url, baseUrl)) {
+        state.modalEntries.push({ url, baseUrl })
     }
 }
 

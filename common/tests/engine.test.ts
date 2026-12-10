@@ -409,20 +409,71 @@ describe('the modal engine', () => {
             expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ url: '/users/1/edit', preserveState: true }))
         })
 
-        it('hands the entry of another page back to the router, also when it cannot be decrypted', async () => {
+        it('asks the guards of the modals that close before the router decrypts the entry, which it leaves alone when they stay open', async () => {
             const app = await boot(page('Users/Index', '/users'))
+            const { engine, stack, router, respondWith } = app
+            respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+            respondWith(modalPage('Users/Roles', '/users/1/roles', '/users'))
+            const first = await engine.visitModal('/users/1/edit', { navigate: true })
+            await flush()
+            const second = await engine.visitModal('/users/1/roles', { navigate: true })
+            await flush()
+            const { putConfig } = await import('../config')
+            const confirm = vi.fn(() => false)
+            putConfig('confirm', confirm)
+            second.guard(() => true, 'Discard the roles?')
+            const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
 
-            const restores = goTo(app, '/roles', page('Roles/Index', '/roles'))
+            // Decrypting makes it the router's current entry, which router.restore() reads from
+            const restores = goTo(app, '/users/1/edit', entryOf(app, 0))
+            await flush()
+
+            expect(confirm.mock.calls.map(([message]) => message)).toEqual(['Discard the roles?'])
+            expect(router.decryptHistory).not.toHaveBeenCalled()
+            expect(go).toHaveBeenCalledWith(1)
             expect(restores).not.toHaveBeenCalled()
-            await flush()
-            expect(restores).toHaveBeenCalledOnce()
-            expect(restores.mock.calls[0][0].state.page).toBeInstanceOf(ArrayBuffer)
+            expect(stack.modals).toEqual([first, second])
+        })
 
-            const failing = goTo(app, '/roles', Promise.reject(new Error('Unable to decrypt history')))
+        it('leaves the entry of another page to the router without decrypting it', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            const { engine, router, fire, respondWith } = app
+            respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+            await engine.visitModal('/users/1/edit', { navigate: true })
             await flush()
-            expect(failing).toHaveBeenCalledOnce()
+            goTo(app, '/users')
+            await flush()
 
-            expect(app.router.replace).not.toHaveBeenCalled()
+            expect(goTo(app, '/roles')).toHaveBeenCalledOnce()
+
+            // The same modal URL over another page beneath, such as an edit modal opened from a dashboard
+            fire('navigate', { page: page('Dashboard', '/dashboard'), type: 'visit' })
+            expect(goTo(app, '/users/1/edit')).toHaveBeenCalledOnce()
+
+            expect(router.decryptHistory).not.toHaveBeenCalled()
+        })
+
+        it('loads the entry of a navigate modal again when the router cannot decrypt it, or it holds another page', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            const { engine, router, respondWith } = app
+            respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+            await engine.visitModal('/users/1/edit', { navigate: true })
+            await flush()
+            goTo(app, '/users')
+            await flush()
+            const reload = [`${location.origin}/users/1/edit`, { preserveState: true, preserveScroll: true, replace: true }]
+
+            // Such as after the history was cleared
+            const failing = goTo(app, '/users/1/edit', Promise.reject(new Error('Unable to decrypt history')))
+            await flush()
+            expect(failing).not.toHaveBeenCalled()
+            expect(router.visit).toHaveBeenLastCalledWith(...reload)
+
+            const another = goTo(app, '/users/1/edit', page('Users/Show', '/users/1/edit'))
+            await flush()
+            expect(another).not.toHaveBeenCalled()
+            expect(router.visit).toHaveBeenCalledTimes(2)
+            expect(router.visit).toHaveBeenLastCalledWith(...reload)
         })
 
         it('drops an entry that the user went on from while the router decrypted it', async () => {
