@@ -1,0 +1,13 @@
+# Semgrep's default ignore list, without its test paths, so the rules in .semgrep cover the tests too.
+node_modules/
+build/
+dist/
+vendor/
+.env/
+.venv/
+.tox/
+*.min.js
+.npm/
+.yarn/
+.semgrep
+.semgrep_logs/

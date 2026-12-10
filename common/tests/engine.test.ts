@@ -112,7 +112,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('the modal engine', () => {
     beforeEach(() => {
-        window.history.replaceState(null, '', '/users')
+        ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${location.origin}/users`)
     })
 
     afterEach(() => {
@@ -914,7 +914,7 @@ describe('confirm and alert', () => {
     const AlertDialog = { name: 'AlertDialog' }
 
     beforeEach(() => {
-        window.history.replaceState(null, '', '/users')
+        ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${location.origin}/users`)
     })
 
     afterEach(() => {

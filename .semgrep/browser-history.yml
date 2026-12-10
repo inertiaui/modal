@@ -1,0 +1,17 @@
+rules:
+    - id: browser-history-belongs-to-inertia
+      message: >-
+          Only Inertia's router writes and reads the browser history. Calling pushState or replaceState
+          corrupts the entries the router keeps, and history.state holds encrypted page data when history
+          encryption is enabled. Use router.visit(), router.replace(), or router.reload() instead.
+      languages: [javascript, typescript]
+      severity: ERROR
+      paths:
+          exclude:
+              # The docs playground plays the browser for the example app in its iframe.
+              - docs/playground/src/history.js
+      pattern-either:
+          - pattern: $HISTORY.pushState
+          - pattern: $HISTORY.replaceState
+          - pattern: history.state
+          - pattern: $WINDOW.history.state
