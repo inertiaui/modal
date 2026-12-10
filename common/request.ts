@@ -111,6 +111,12 @@ export function inertiaHeaders(page: PageRequest['page'], partial?: PageRequest[
 }
 
 /**
+ * Whether Inertia's progress bar can show. It can't when createInertiaApp()
+ * didn't set it up, with progress: false, as starting it then throws.
+ */
+let progressBar = true
+
+/**
  * Show the progress bar once a request takes longer than the delay.
  */
 export function startProgress(option: ProgressOption | undefined): () => void {
@@ -120,8 +126,16 @@ export function startProgress(option: ProgressOption | undefined): () => void {
 
     let started = false
     const timeout = setTimeout(() => {
-        started = true
-        inertia.progress.start()
+        if (!progressBar) {
+            return
+        }
+
+        try {
+            inertia.progress.start()
+            started = true
+        } catch {
+            progressBar = false
+        }
     }, option?.delay ?? 250)
 
     return () => {

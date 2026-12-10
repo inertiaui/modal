@@ -719,6 +719,8 @@ To hide the progress bar for modal requests, set the option to `false`:
 putConfig('progress', false)
 ```
 
+When you disable Inertia's progress bar by passing `progress: false` to `createInertiaApp`, modal requests don't show it either.
+
 ### Default Portal
 
 Modals render into `body` by default. To render every modal into another element, set the `portal` option to a CSS selector or an element:

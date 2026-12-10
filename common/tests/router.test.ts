@@ -310,4 +310,25 @@ describe('the modal engine with the router', () => {
         expect(booted.stack.modals.map((modal) => modal.page!.component)).toEqual(['Users/Invite'])
         expect(router.restore('users-form')).toEqual({ name: 'Ann' })
     })
+
+    it('opens a modal that loads longer than the progress delay when the progress bar is off', async () => {
+        // Without setupProgress(), as createInertiaApp() leaves the progress bar with progress: false
+        const slow = (response: PageResponse) => new Promise<PageResponse>((resolve) => setTimeout(() => resolve(response), 600))
+        const { stack, visitModal } = await boot(page('Users/Index', '/users'), {
+            get '/users/create'() {
+                return slow(modalPage('Users/Create', '/users/create', '/users'))
+            },
+            get '/users/invite'() {
+                return slow(modalPage('Users/Invite', '/users/invite', '/users'))
+            },
+        })
+
+        const modal = await visitModal('/users/create')
+        // Another one, once the first found the progress bar off
+        const nested = await visitModal('/users/invite')
+        await flush()
+
+        expect(stack.modals).toEqual([modal, nested])
+        expect(document.getElementById('nprogress')).toBeNull()
+    })
 })
