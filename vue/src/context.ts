@@ -236,6 +236,8 @@ export function contextFor(modal: Modal): InternalModalContext {
     const version = useStackVersion()
     const live = <T>(read: () => T): ComputedRef<T> => computed(() => (version.value, read()))
     const declared = shallowRef<() => ModalProps>(() => ({}))
+    // A kept local modal opens again with the config of its new visit
+    const visit = live(() => modal.config)
 
     const context: InternalModalContext = {
         id: modal.id,
@@ -244,7 +246,7 @@ export function contextFor(modal: Modal): InternalModalContext {
         descriptionId: modal.descriptionId,
         instance: markRaw(modal),
         props: live(() => modal.props),
-        config: computed(() => resolveConfig(declared.value(), modal.config)),
+        config: computed(() => resolveConfig(declared.value(), visit.value)),
         index: live(() => modal.index),
         isOpen: live(() => modal.isOpen),
         onTopOfStack: live(() => modal.onTopOfStack),

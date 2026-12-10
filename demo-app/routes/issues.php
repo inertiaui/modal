@@ -36,6 +36,7 @@ $scenarios = [
     ['issue' => 309, 'title' => 'Deferred props of a modal after a reload or a save', 'href' => '/issues/309'],
     ['issue' => 311, 'title' => 'A form that redirects to a modal over its own page', 'href' => '/issues/311'],
     ['issue' => 313, 'title' => 'Back and Forward between navigate modals, also with encrypted history', 'href' => '/issues/313'],
+    ['issue' => 320, 'title' => 'A kept local modal opened again with other options', 'href' => '/issues/320'],
 ];
 
 /**
@@ -204,6 +205,8 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
         'next' => $step < 2 ? '/issues/313/'.($step + 1) : null,
         'navigate' => true,
     ])->baseUrl('/issues/313'))->whereNumber('step');
+
+    Route::get('320', fn () => Inertia::render('Issues/KeptModalOptions'));
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));
     Route::get('298/{name}', fn (string $name) => Inertia::modal('Issues/StepModal', [

@@ -398,4 +398,46 @@ describe('HeadlessModal', () => {
         expect(modal.isOpen).toBe(false)
         expect(unloadIsPrevented()).toBe(false)
     })
+
+    it('gives a kept local modal the config of the visit that opens it again (#320)', async () => {
+        let received = {} as HeadlessModalSlotProps
+        let context = {} as ModalContext
+
+        const Filters = defineComponent({
+            setup() {
+                context = useModal()!
+
+                return () => h('p', 'Filters')
+            },
+        })
+
+        mount(
+            () =>
+                h(
+                    HeadlessModal,
+                    { name: 'filters', keepMounted: true, maxWidth: 'xl' },
+                    { default: (slotProps: HeadlessModalSlotProps) => ((received = slotProps), h(Filters)) },
+                ),
+            { attachTo: document.body },
+        )
+
+        const reopen = async (options = {}) => {
+            await received.close()
+            received.afterLeave()
+
+            return open('#filters', options)
+        }
+
+        const modal = await open('#filters')
+        expect(received.config).toMatchObject({ maxWidth: 'xl', closeButton: true })
+
+        expect(await reopen({ config: { maxWidth: 'sm', closeButton: false } })).toBe(modal)
+        expect(received.config).toMatchObject({ maxWidth: 'sm', closeButton: false })
+        expect(context.config.value).toMatchObject({ maxWidth: 'sm', closeButton: false })
+
+        // Without options, it has those of the component again
+        await reopen()
+        expect(received.config).toMatchObject({ maxWidth: 'xl', closeButton: true })
+        expect(context.config.value).toMatchObject({ maxWidth: 'xl', closeButton: true })
+    })
 })
