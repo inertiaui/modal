@@ -207,8 +207,7 @@ type Listener = () => void;
  */
 declare class ModalStack {
     modals: Modal[];
-    /** The URL of the page beneath the modals, without the modal URL that may show in the address bar. */
-    baseUrl: string | null;
+    protected base: string | null;
     protected version: number;
     protected listeners: Set<Listener>;
     protected localModals: Map<string, {
@@ -218,6 +217,9 @@ declare class ModalStack {
     /** The modal of each kept local modal, which opens again instead of a new one. */
     protected keptModals: Map<string, Modal>;
     subscribe: (listener: Listener) => (() => void);
+    /** The URL of the page beneath the modals, without the modal URL that may show in the address bar. */
+    get baseUrl(): string | null;
+    set baseUrl(url: string | null);
     getVersion: () => number;
     notify(): void;
     /**

@@ -2,6 +2,8 @@ import { Modal } from './stack';
 import { PageResponse, PrefetchOptions, VisitOptions } from './types';
 export interface InstallOptions {
     initialPage: PageResponse;
+    /** Whether an instant modal has a loading panel to show while its page loads. Without one, it opens once its page arrives. */
+    hasLoadingPanel?: () => boolean;
 }
 /**
  * Connect the modal stack to the router: follow the main page, keep history
@@ -10,7 +12,7 @@ export interface InstallOptions {
  * before the router initializes, so it sees the initial navigate event and
  * handles popstate before the router does.
  */
-export declare function install({ initialPage }: InstallOptions): void;
+export declare function install({ initialPage, hasLoadingPanel }: InstallOptions): void;
 /**
  * Open a modal from a URL, a local modal from #name, or a component with a
  * Modal or HeadlessModal at its root.

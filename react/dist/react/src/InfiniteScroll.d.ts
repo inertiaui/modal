@@ -33,5 +33,7 @@ export interface InfiniteScrollProps extends Omit<HTMLAttributes<HTMLElement>, '
  * Inertia's InfiniteScroll, loading the pages of a scroll prop of the modal it
  * renders in. Outside a modal, it is Inertia's own.
  */
-declare const InfiniteScroll: import('react').ForwardRefExoticComponent<InfiniteScrollProps & import('react').RefAttributes<InfiniteScrollRef>>;
+declare const InfiniteScroll: import('react').ForwardRefExoticComponent<InfiniteScrollProps & import('react').RefAttributes<InfiniteScrollRef>> & {
+    displayName: string;
+};
 export default InfiniteScroll;

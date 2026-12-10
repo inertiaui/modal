@@ -177,7 +177,6 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     "onAfter-enter"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
-    position: string;
     scroll: import('./inertiauiModal').ModalScroll;
     closeButton: boolean;
     keepMounted: boolean;
@@ -190,6 +189,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     role: import('./inertiauiModal').ModalRole;
     maxWidth: string;
     partClasses: Partial<Record<import('./inertiauiModal').ModalPart, string | null>> | null;
+    position: string;
     fullscreen: boolean;
     fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
     swipeToClose: boolean;

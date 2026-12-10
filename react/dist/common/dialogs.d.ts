@@ -1,16 +1,13 @@
-import { AlertOptions, ConfirmOptions, DialogVariant } from './types';
+import { AlertOptions, ConfirmOptions } from './types';
 /**
- * The buttons of the alert dialog, in the look of the shadcn/ui Button: the
- * outline button cancels, and the default or destructive button confirms.
- */
-export declare const alertDialogClasses: Record<'cancel' | DialogVariant, string>;
-/**
- * Set the component that confirm() and alert() open, and let guards ask with
- * it unless the confirm config says otherwise. The adapter's ModalRoot calls it.
+ * Set the component that confirm() and alert() open unless the alertDialog
+ * config says otherwise, or null to ask with the browser's own dialog, and
+ * let guards ask with confirm() unless the confirm config says otherwise.
+ * The adapter's ModalRoot calls it.
  *
  * @internal
  */
-export declare function registerAlertDialog(component: object): void;
+export declare function registerAlertDialog(component: object | null): void;
 /**
  * Ask the user in an alert dialog. Resolves to true once they confirm, and to
  * false once they cancel, press Escape, or click outside the dialog.

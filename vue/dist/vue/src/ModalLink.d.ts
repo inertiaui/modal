@@ -147,7 +147,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     };
 }>, () => import('vue').VNode<import('vue').RendererNode, import('vue').RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("blur" | "start" | "error" | "close" | "focus" | "close-prevented" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave")[], "blur" | "start" | "error" | "close" | "focus" | "close-prevented" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}>, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, ("error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave")[], "error" | "blur" | "close" | "focus" | "close-prevented" | "start" | "success" | "prefetched" | "prefetching" | "after-enter" | "after-leave", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     role: {
         type: PropType<ModalRole | (string & {})>;
         default: undefined;
@@ -301,7 +301,6 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     "onAfter-enter"?: ((...args: any[]) => any) | undefined;
     "onAfter-leave"?: ((...args: any[]) => any) | undefined;
 }>, {
-    position: string;
     progress: ProgressOption;
     data: RequestPayload;
     scroll: import('./inertiauiModal').ModalScroll;
@@ -323,6 +322,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     role: (string & {}) | ModalRole;
     maxWidth: string;
     partClasses: Partial<Record<import('./inertiauiModal').ModalPart, string | null>> | null;
+    position: string;
     fullscreen: boolean;
     fullscreenBelow: false | import('./inertiauiModal').ModalBreakpoint;
     swipeToClose: boolean;
