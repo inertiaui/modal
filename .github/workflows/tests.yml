@@ -18,6 +18,7 @@ on:
             - '**/composer.json'
             - '**/package.json'
             - '.gitattributes'
+            - 'check-history.sh'
             - 'pnpm-lock.yaml'
             - 'pnpm-workspace.yaml'
             - 'common/**'
@@ -61,6 +62,9 @@ jobs:
               run: |
                   diff -u vue/theme.css react/theme.css
                   diff -u vue/shadcn.css react/shadcn.css
+
+            - name: Check that only Inertia's router touches the browser history
+              run: bash check-history.sh
 
             - name: Install pnpm
               uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
