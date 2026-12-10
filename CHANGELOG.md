@@ -2,7 +2,54 @@
 
 All notable changes to `inertiaui/modal` will be documented in this file.
 
-## [Unreleased](https://github.com/inertiaui/modal/compare/4.0.4...4.x)
+## [Unreleased](https://github.com/inertiaui/modal/compare/4.1.0...4.x)
+
+## [4.1.0](https://github.com/inertiaui/modal/compare/4.0.4...4.1.0) - 2026-12-10
+
+Version 4.1 adds a headless entry and a replaceable alert dialog for apps that render their modals with their own UI, and `useModalStack()` now returns the base URL of the stack. It also fixes Back and Forward between navigate modals with encrypted history, kept modals that open again with other options, and modals that never opened while Inertia's progress bar was turned off.
+
+### Headless Entry
+
+An app that renders every modal on the `HeadlessModal` component may now import the package from its `headless` entry, so its bundle leaves out the styled components and tailwind-merge (#326):
+
+```js
+import { putConfig, withModal } from '@inertiaui/modal-vue/headless'
+
+```
+The entry exports everything the main entry does, apart from the styled components. Its `ModalRoot` has no alert dialog or loading panel, and its default skeleton is an empty element. In a Vite app, the package adds 14.1 kB gzip on Vue and 15.1 kB on React through this entry, down from 39.6 kB and 36.6 kB.
+
+### Your Own Alert Dialog
+
+The `confirm` and `alert` functions, the `confirm` prop of `ModalLink`, and guards for unsaved changes may now open a dialog of your own. To use one, set the `alertDialog` option to a component whose root is a `Modal` or `HeadlessModal` component (#326):
+
+```js
+putConfig('alertDialog', MyAlertDialog)
+
+```
+The component receives the `title`, `description`, `actionText`, `cancelText`, and `variant` props, and its action button resolves the modal with `true`. The headless entry asks with the browser's own `window.confirm` and `window.alert` until you set the option.
+
+### Base URL of the Modal Stack
+
+`useModalStack()` now also returns `baseUrl`, the URL of the page beneath the modals (#314). It differs from the address bar while a navigate modal shows its own URL there, and it tells where a redirect back from a modal leads. It's a computed ref in Vue, a value in React, and `null` while the stack is empty.
+
+### Fixes
+
+With encrypted history, Back and Forward between navigate modals now keep the page beneath mounted, as they already did without it (#315). A kept local modal that opens again takes the options of that visit, such as another `max-width` or `blocking` value, in both adapters (#323, #324). Modals now open while Inertia's progress bar is turned off with `progress: false` in `createInertiaApp`, where a slow modal request used to throw (#325). The Vue `ModalLink` passes every slot to the component of its `as` prop, including named slots (#322). On React, a `loading` option set after the app mounts now applies to the next instant modal, as it already did on Vue.
+
+### What's Changed
+
+* Return the base URL of the modal stack from useModalStack() by @onlime in https://github.com/inertiaui/modal/pull/314
+* Bump the github-actions group with 3 updates by @dependabot[bot] in https://github.com/inertiaui/modal/pull/319
+* Check the browser tests for direct access to the browser history by @pascalbaljet in https://github.com/inertiaui/modal/pull/316
+* Keep the page mounted on Back and Forward between navigate modals with encrypted history by @pascalbaljet in https://github.com/inertiaui/modal/pull/315
+* Follow the visit options when a kept Vue modal opens again by @pascalbaljet in https://github.com/inertiaui/modal/pull/323
+* Follow the blocking option when a kept modal opens again by @pascalbaljet in https://github.com/inertiaui/modal/pull/324
+* Open modals when Inertia's progress bar is turned off by @pascalbaljet in https://github.com/inertiaui/modal/pull/325
+* Add a headless entry and a replaceable alert dialog by @pascalbaljet in https://github.com/inertiaui/modal/pull/326
+* Pass every slot of the Vue `ModalLink` to its `as` component by @pascalbaljet in https://github.com/inertiaui/modal/pull/322
+* Allow composer installs while Packagist flags every Laravel release by @pascalbaljet in https://github.com/inertiaui/modal/pull/327
+
+**Full Changelog**: https://github.com/inertiaui/modal/compare/4.0.4...4.1.0
 
 ## [4.0.4](https://github.com/inertiaui/modal/compare/4.0.3...4.0.4) - 2026-12-09
 
@@ -77,11 +124,13 @@ cargo add inertiaui-modal@0.1.0-beta.1
 
 
 
+
 ```
 On Laravel Go, add the `github.com/inertiaui/modal/go` module:
 
 ```bash
 go get github.com/inertiaui/modal/go@v0.1.0-beta.1
+
 
 
 
@@ -106,6 +155,7 @@ pub async fn edit(user: User) -> Modal {
 
 
 
+
 ```
 The Go module takes the base route as an option of `modal.Render`:
 
@@ -120,6 +170,7 @@ func Edit(r *web.Request) *web.Response {
 		"user": user,
 	}, modal.BaseRoute("users.index"))
 }
+
 
 
 
@@ -145,6 +196,7 @@ createInertiaApp({
 
 
 
+
 ```
 The React package exports the same `withModal` function from `@inertiaui/modal-react`.
 
@@ -164,6 +216,7 @@ class UserController
             ->baseRoute('users.index');
     }
 }
+
 
 
 
@@ -194,6 +247,7 @@ class RoleController
 
 
 
+
 ```
 The form may also close the modal itself, which works for `useForm`, the router, and Inertia's `useHttp` alike. The `closeOnSuccess` method of the `useModal` function returns the options for the submit, and it accepts the other options of the submit as well. A validation error keeps the modal open:
 
@@ -201,6 +255,7 @@ The form may also close the modal itself, which works for `useForm`, the router,
 const { closeOnSuccess } = useModal()
 
 form.post('/roles', closeOnSuccess({ preserveScroll: true }))
+
 
 
 
@@ -222,11 +277,13 @@ The modals beneath the top one now cascade by default: they shrink a little and 
 
 
 
+
 ```
 To change the style of every modal, set the `stack` option:
 
 ```js
 putConfig('stack', 'blur')
+
 
 
 
@@ -248,6 +305,7 @@ The modals and slideovers now look like the Dialog and Sheet of the Laravel star
 
 
 
+
 ```
 The theme also tells Tailwind where to find the package's classes, so your CSS needs no `@source` line for Inertia Modal. To customize a token, override it after the imports. Redefining a width token changes what that width means for every modal:
 
@@ -256,6 +314,7 @@ The theme also tells Tailwind where to find the package's classes, so your CSS n
     --radius-iui-modal: 1rem;
     --container-iui-modal-xl: 40rem;
 }
+
 
 
 
@@ -275,6 +334,7 @@ To restyle one part of a modal, such as its panel or title, pass a map of classe
 
 
 
+
 ```
 ### Confirm and Alert Dialogs
 
@@ -289,6 +349,7 @@ async function deleteUser(user) {
         router.delete(`/users/${user.id}`)
     }
 }
+
 
 
 
@@ -315,6 +376,7 @@ if (result) {
 
 
 
+
 ```
 A server may close modals with a result as well, through the `result` argument of `closeModal`. See [Programmatic Usage](https://inertiaui.com/inertia-modal/docs/programmatic-usage) for the options of `visitModal`.
 
@@ -331,6 +393,7 @@ On touch screens, slideovers close with a swipe toward their edge. The `sheet-be
 
 
 
+
 ```
 A swipe goes through your before-close callbacks with the `swipe` reason, and `swipe-to-close` turns it off. Slideovers may now open from the top and the bottom as well.
 
@@ -342,6 +405,7 @@ The `prefetch` prop loads a modal before the user clicks its link, on hover, on 
 <ModalLink href="/users/create" instant>
     Create User
 </ModalLink>
+
 
 
 
@@ -376,6 +440,7 @@ The `title` and `description` props render a header in the look of the starter k
 
 
 
+
 ```
 Popovers and dropdowns inside a modal may render into its `portalContainer`, so they show above the panel. See [Modal Layout](https://inertiaui.com/inertia-modal/docs/modal-layout) for more.
 
@@ -388,6 +453,7 @@ The `assertModal` method checks that a route responds with a modal, and its seco
 
 $this->get(route('users.edit', $user))
     ->assertModal('Users/Edit', '/users');
+
 
 
 
