@@ -82,8 +82,8 @@ const state = {
     replayingPopstate: false,
     /** A popstate the engine stopped to decrypt its entry, dispatched again for the router to restore it. */
     passingToRouter: false,
-    /** How many popstates the engine handled, so it drops a decrypted entry the user already went on from. */
-    popstates: 0,
+    /** The popstate whose encrypted entry the router decrypts, until the next popstate. */
+    decrypting: null as PopStateEvent | null,
 }
 
 interface Submission {
@@ -930,7 +930,7 @@ function onPopstate(event: PopStateEvent): void {
         return
     }
 
-    const popstate = ++state.popstates
+    state.decrypting = null
 
     if (state.restoringEntry) {
         // The entry the user stayed on, which the router still shows
@@ -966,20 +966,17 @@ function onPopstate(event: PopStateEvent): void {
         // engine doesn't restore the entry itself, it hands the popstate back to the router.
         event.stopImmediatePropagation()
         const replaying = state.replayingPopstate
+        state.decrypting = event
 
-        inertia.router.decryptHistory().then(
-            (page) => {
+        inertia.router
+            .decryptHistory()
+            .catch(() => null)
+            .then((page) => {
                 // Unless the user already went on to another entry
-                if (popstate === state.popstates && !restoreEntry(event, page as unknown as PageResponse, replaying)) {
+                if (state.decrypting === event && (!page || !restoreEntry(event, page as unknown as PageResponse, replaying))) {
                     passToRouter(event)
                 }
-            },
-            () => {
-                if (popstate === state.popstates) {
-                    passToRouter(event)
-                }
-            },
-        )
+            })
 
         return
     }
