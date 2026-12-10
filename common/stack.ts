@@ -521,9 +521,14 @@ export class Modal {
     }
 
     /**
-     * Reload the modal's props on an interval while it is open.
+     * Reload the modal's props on an interval while it is open, and with the
+     * pause option, only while the browser tab shows.
      */
-    poll(interval: number, options: ReloadOptions = {}, { autoStart = true }: PollOptions = {}): { start: () => void; stop: () => void } {
+    poll(
+        interval: number,
+        options: ReloadOptions = {},
+        { autoStart = true, background = 'continue' }: PollOptions = {},
+    ): { start: () => void; stop: () => void } {
         let timer: ReturnType<typeof setInterval> | null = null
 
         const stop = () => {
@@ -538,7 +543,11 @@ export class Modal {
             stop()
 
             if (this.state === 'open') {
-                timer = setInterval(() => this.reload({ preserveErrors: true, ...options }), interval)
+                timer = setInterval(() => {
+                    if (background === 'continue' || !document.hidden) {
+                        this.reload({ preserveErrors: true, ...options })
+                    }
+                }, interval)
                 this.polls.add(timer)
             }
         }

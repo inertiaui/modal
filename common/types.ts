@@ -211,6 +211,8 @@ export interface ReloadOptions {
 
 export interface PollOptions {
     autoStart?: boolean
+    /** Whether the poll goes on while the browser tab is in the background, or waits until it shows again. Defaults to 'continue'. */
+    background?: 'continue' | 'pause'
 }
 
 export type ProgressOption = false | { delay?: number }

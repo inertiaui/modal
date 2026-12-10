@@ -329,6 +329,25 @@ describe('the modal stack', () => {
         expect(unloadIsPrevented()).toBe(false)
     })
 
+    it('polls while the browser tab is in the background, unless the poll pauses there', () => {
+        vi.useFakeTimers()
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+        const modal = open()
+        const reload = vi.spyOn(modal, 'reload').mockResolvedValue()
+
+        modal.poll(1000)
+        modal.poll(1000, {}, { background: 'pause' })
+        vi.advanceTimersByTime(3000)
+        expect(reload).toHaveBeenCalledTimes(3)
+
+        hidden.mockReturnValue(false)
+        vi.advanceTimersByTime(3000)
+        expect(reload).toHaveBeenCalledTimes(9)
+
+        vi.useRealTimers()
+        vi.restoreAllMocks()
+    })
+
     it('opens a kept local modal again as the same modal, without the listeners of the previous visit', async () => {
         const fromVisit = vi.fn()
         const fromComponent = vi.fn()

@@ -239,6 +239,12 @@ Polling stops once the modal closes. To start polling later, such as from a butt
 const { start, stop } = modal.poll(2000, { only: ['export'] }, { autoStart: false })
 ```
 
+A poll goes on while the browser tab is in the background. To let it wait until the tab shows again, pass `background: 'pause'`, as with [Inertia's polling](https://inertiajs.com/docs/v3/data-props/polling):
+
+```js
+modal.poll(2000, { only: ['export'] }, { background: 'pause' })
+```
+
 ## Example With Nested / Stacked Modal
 
 The `reload` function also helps with [nested modals](/nested-stacked-modals). For example, you may reload the parent modal once the child modal closes:
