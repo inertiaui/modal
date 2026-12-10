@@ -438,3 +438,41 @@ it('keeps the page mounted when a form in a navigate modal over it redirects to 
         ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the page beneath mounted on Back and Forward between navigate modals (#313)', function (bool $encrypt) {
+    config(['inertia.history.encrypt' => $encrypt]);
+
+    $page = visit('/issues/313')
+        ->assertScript("JSON.parse(document.querySelector('script[data-page]').textContent).encryptHistory === true", $encrypt)
+        ->click("[data-testid='page-button']")
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->click("[data-testid='next-step-1']")
+        ->assertPresent(waitForModalSelector(1))
+        ->assertPathIs('/issues/313/2')
+        ->back();
+
+    // Back to the modal beneath closes only the top one
+    waitUntilMissingModal($page, 1)
+        ->assertSeeIn(modalSelector(), 'Modal step-1')
+        ->assertPathIs('/issues/313/1')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->forward()
+        ->assertPresent(waitForModalSelector(1))
+        ->assertSeeIn(modalSelector(1), 'Modal step-2')
+        ->assertPathIs('/issues/313/2')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->back();
+
+    waitUntilMissingModal($page, 1)->back();
+
+    waitUntilMissingModal($page)
+        ->assertPathIs('/issues/313')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->forward()
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn(modalSelector(), 'Modal step-1')
+        ->assertPathIs('/issues/313/1')
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->assertNoJavaScriptErrors();
+})->with(['plain history' => false, 'encrypted history' => true]);
