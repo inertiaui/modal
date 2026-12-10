@@ -112,7 +112,7 @@ A modal route may return `Inertia::render` instead of `Inertia::modal`. Its page
 
 ## The Modal Stack
 
-The `useModalStack` function gives any component access to the open modals. It needs no provider, and returns the modals from bottom to top as `stack`, together with the `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll` functions:
+The `useModalStack` function gives any component access to the open modals. It needs no provider, and returns the modals from bottom to top as `stack` and the URL of the page beneath them as `baseUrl`, together with the `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll` functions:
 
 ::: code-group
 
@@ -131,6 +131,8 @@ const { stack, closeAll } = useModalStack()
 :::
 
 The `stack` holds modal instances, like the one `visitModal` resolves to. In Vue, `stack` is a computed ref, so read `stack.value` in your script. In React, `stack` is a new array whenever the stack or one of its modals changes, so the components that read it re-render.
+
+The `baseUrl` is the URL of the page beneath the modals, which differs from the address bar while a modal opened with [`navigate`](/base-route-url#open-a-modal-with-its-url) shows its own URL there. It is `null` while the stack is empty, and for a modal visited directly without a [base URL](/base-route-url). In Vue, `baseUrl` is a computed ref as well.
 
 The `closeAll` function closes every modal, top first, and runs their [before-close callbacks](/close-modal#before-close). To skip the callbacks and the leave transitions, pass `true`:
 

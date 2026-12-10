@@ -674,9 +674,8 @@ type Listener = () => void
  */
 class ModalStack {
     modals: Modal[] = []
-    /** The URL of the page beneath the modals, without the modal URL that may show in the address bar. */
-    baseUrl: string | null = null
 
+    protected base: string | null = null
     protected version = 0
     protected listeners = new Set<Listener>()
     protected localModals = new Map<string, { count: number; keepMounted: boolean }>()
@@ -687,6 +686,19 @@ class ModalStack {
         this.listeners.add(listener)
 
         return () => this.listeners.delete(listener)
+    }
+
+    /** The URL of the page beneath the modals, without the modal URL that may show in the address bar. */
+    get baseUrl(): string | null {
+        return this.base
+    }
+
+    set baseUrl(url: string | null) {
+        if (url !== this.base) {
+            this.base = url
+            // The adapters give it out with the stack, and it may change while the modals stay
+            this.notify()
+        }
     }
 
     getVersion = (): number => this.version
@@ -733,7 +745,7 @@ class ModalStack {
         this.modals.splice(index, 1)
 
         if (this.modals.length === 0) {
-            this.baseUrl = null
+            this.base = null
             stackHooks.emptied()
         }
 
@@ -798,7 +810,7 @@ class ModalStack {
      */
     reset(): void {
         this.modals = []
-        this.baseUrl = null
+        this.base = null
         this.keptModals.clear()
         this.notify()
     }

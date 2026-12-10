@@ -235,6 +235,39 @@ describe('HeadlessModal', () => {
         expect(screen.getByText('Roles: admin, editor')).toBeDefined()
     })
 
+    it('gives the URL of the page beneath the modals with the stack, and null while the stack is empty', async () => {
+        const rendered: Array<[number, string | null]> = []
+
+        function Beneath() {
+            const { stack: modals, baseUrl } = useModalStack()
+            rendered.push([modals.length, baseUrl])
+
+            return null
+        }
+
+        render(
+            <>
+                <Beneath />
+                <Modal name="first">First</Modal>
+            </>,
+        )
+        expect(rendered.at(-1)).toEqual([0, null])
+
+        // The engine remembers the base URL before the first modal opens
+        act(() => void (stack.baseUrl = '/users'))
+        expect(rendered.at(-1)).toEqual([0, null])
+
+        const modal = await open('#first')
+        expect(rendered.at(-1)).toEqual([1, '/users'])
+
+        // A redirect back with another query string, while the modal stays open
+        act(() => void (stack.baseUrl = '/users?page=2'))
+        expect(rendered.at(-1)).toEqual([1, '/users?page=2'])
+
+        await act(async () => void (await modal.close()))
+        expect(rendered.at(-1)).toEqual([0, null])
+    })
+
     it('lets the stack be used anywhere, without a provider', async () => {
         const spy = vi.fn()
 

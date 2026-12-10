@@ -24,6 +24,17 @@ describe('the modal stack', () => {
         expect(stack.modals).toEqual([])
     })
 
+    it('tells its subscribers when the URL of the page beneath the modals changes', () => {
+        const listener = vi.fn()
+        const unsubscribe = stack.subscribe(listener)
+
+        stack.baseUrl = '/users'
+        stack.baseUrl = '/users'
+
+        expect(listener).toHaveBeenCalledOnce()
+        unsubscribe()
+    })
+
     it('keeps a rendered modal in the stack until its leave transition ends', () => {
         const modal = open()
         modal.mounted = true

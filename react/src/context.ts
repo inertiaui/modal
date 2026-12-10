@@ -209,6 +209,8 @@ export function useModal(): ModalContextValue | null {
 export interface ModalStack {
     /** The modals from bottom to top, including those playing their leave transition. */
     stack: Modal[]
+    /** The URL of the page beneath the modals, without the modal URL that may show in the address bar. Null while the stack is empty. */
+    baseUrl: string | null
     visitModal: typeof visitModal
     prefetch: typeof prefetch
     flushPrefetchedModals: typeof flushPrefetchedModals
@@ -228,6 +230,11 @@ function stackViews(): Modal[] {
     return viewsSnapshot
 }
 
+function stackBaseUrl(): string | null {
+    // The engine remembers the base URL before the first modal opens
+    return stack.modals.length > 0 ? stack.baseUrl : null
+}
+
 function closeAll(force = false, reason: CloseReason = 'programmatic'): Promise<boolean> {
     return stack.closeAll(reason, { force, immediate: force })
 }
@@ -237,6 +244,7 @@ function closeAll(force = false, reason: CloseReason = 'programmatic'): Promise<
  */
 export function useModalStack(): ModalStack {
     const modals = useSyncExternalStore(stack.subscribe, stackViews, stackViews)
+    const baseUrl = useSyncExternalStore(stack.subscribe, stackBaseUrl, stackBaseUrl)
 
-    return { stack: modals, visitModal, prefetch, flushPrefetchedModals, closeAll: (force) => closeAll(force) }
+    return { stack: modals, baseUrl, visitModal, prefetch, flushPrefetchedModals, closeAll: (force) => closeAll(force) }
 }

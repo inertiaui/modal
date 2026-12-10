@@ -301,6 +301,8 @@ export function useModal(): ModalContext | null {
 export interface ModalStack {
     /** The modals from bottom to top, including those playing their leave transition. */
     stack: ComputedRef<readonly Modal[]>
+    /** The URL of the page beneath the modals, without the modal URL that may show in the address bar. Null while the stack is empty. */
+    baseUrl: ComputedRef<string | null>
     visitModal: typeof visitModal
     prefetch: typeof prefetch
     flushPrefetchedModals: typeof flushPrefetchedModals
@@ -316,6 +318,8 @@ export function useModalStack(): ModalStack {
 
     return {
         stack: computed<readonly Modal[]>(() => (version.value, [...stack.modals])),
+        // The engine remembers the base URL before the first modal opens
+        baseUrl: computed(() => (version.value, stack.modals.length > 0 ? stack.baseUrl : null)),
         visitModal,
         prefetch,
         flushPrefetchedModals,
