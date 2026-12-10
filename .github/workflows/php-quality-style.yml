@@ -19,6 +19,10 @@ concurrency:
 
 permissions: {}
 
+env:
+    # Packagist flags every Laravel 12 and 13 release until composer/packagist#2042 is fixed
+    COMPOSER_NO_SECURITY_BLOCKING: 1
+
 jobs:
     php-quality-style:
         name: PHP Quality and Style
