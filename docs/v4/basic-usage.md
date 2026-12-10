@@ -302,6 +302,8 @@ import MyCustomButton from './MyCustomButton.vue'
 </template>
 ```
 
+The component receives each slot you pass to the `ModalLink`, including named slots. Each slot receives the slot props the component passes to it, plus the `loading` slot prop described in [Loading State](#loading-state).
+
 ### Loading State
 
 To show a loading state while the modal request runs, you may use the `loading` slot prop of the `ModalLink` component:
