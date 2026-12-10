@@ -214,6 +214,39 @@ describe('ModalLink', () => {
         expect(byText('Sure?')).toBeDefined()
     })
 
+    it('passes each slot to the component it renders as, with the slot props of that component and the loading state (#321)', async () => {
+        const ListItem = defineComponent({
+            setup(_, { slots }) {
+                return () => h('li', [slots.default?.(), slots.append?.({ roles: 3 })])
+            },
+        })
+
+        renderApp(() =>
+            h(
+                ModalLink,
+                { href: '/users/1/edit', as: ListItem },
+                {
+                    default: ({ loading }: { loading: boolean }) => h('span', loading ? 'Opening' : 'Ada'),
+                    append: ({ loading, roles }: { loading: boolean; roles: number }) => h('small', loading ? 'Wait' : `${roles} roles`),
+                },
+            ),
+        )
+
+        const item = document.querySelector('li')!
+        const texts = () => [...item.children].map((child) => child.textContent)
+        expect(item.getAttribute('href')).toBe('/users/1/edit')
+        expect(texts()).toEqual(['Ada', '3 roles'])
+
+        respondWith(modalPage('EditUser', '/users/1/edit'))
+        click(item)
+        await nextTick()
+        expect(texts()).toEqual(['Opening', 'Wait'])
+
+        await settle()
+        expect(byText('Edit user')).toBeDefined()
+        expect(texts()).toEqual(['Ada', '3 roles'])
+    })
+
     it('emits blur and focus when a modal opens on its modal and closes again', async () => {
         const events: string[] = []
 

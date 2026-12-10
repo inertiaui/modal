@@ -186,7 +186,10 @@ export default defineComponent({
                     onMouseleave,
                     onMousedown,
                 }),
-                { default: () => slots.default?.({ loading: loading.value }) },
+                // Each slot, with the slot props of the component it renders as and the loading state
+                Object.fromEntries(
+                    Object.entries(slots).map(([name, slot]) => [name, (slotProps?: object) => slot?.({ ...slotProps, loading: loading.value })]),
+                ),
             )
     },
 })
