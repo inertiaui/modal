@@ -476,3 +476,27 @@ it('keeps the page beneath mounted on Back and Forward between navigate modals (
         ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
         ->assertNoJavaScriptErrors();
 })->with(['plain history' => false, 'encrypted history' => true]);
+
+it('opens a kept local modal again with the options of the new visit (#320)', function () {
+    $page = visit('/issues/320')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertPresent(modalSelector().' [class*="sm:max-w-iui-modal-lg"]')
+        ->assertPresent(closeButtonSelector())
+        ->click("[data-testid='close-modal']");
+
+    waitUntilMissingModal($page)
+        ->click("[data-testid='open-small-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertPresent(modalSelector().' [class*="sm:max-w-iui-modal-sm"]')
+        ->assertNotPresent(closeButtonSelector())
+        ->click("[data-testid='close-modal']");
+
+    // Without options, it has those of the Modal again
+    waitUntilMissingModal($page)
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertPresent(modalSelector().' [class*="sm:max-w-iui-modal-lg"]')
+        ->assertPresent(closeButtonSelector())
+        ->assertNoJavaScriptErrors();
+});
