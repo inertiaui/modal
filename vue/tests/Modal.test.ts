@@ -682,6 +682,28 @@ describe('Modal', () => {
         expect(document.querySelector('.im-backdrop')).not.toBeNull()
         expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
     })
+
+    it('keeps the blocking option of an open modal until it opens again', async () => {
+        const root = document.documentElement
+        const blocking = ref(true)
+        renderApp(() => h(Modal, { name: 'filters', keepMounted: true, blocking: blocking.value }, () => h('p', 'Filters')))
+
+        const modal = await open('#filters')
+        const [dialog] = dialogs()
+
+        blocking.value = false
+        await settle()
+        expect(dialog.className).not.toContain('pointer-events-none')
+        expect(document.body.style.overflow).toBe('hidden')
+        expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(true)
+
+        await modal.close()
+        await settle()
+        await open('#filters')
+        expect(dialog.className).toContain('pointer-events-none')
+        expect(document.body.style.overflow).toBe('')
+        await vi.waitFor(() => expect(root.hasAttribute('data-inertiaui-modal-open')).toBe(false))
+    })
 })
 
 describe('Modal dismissal and focus', () => {
