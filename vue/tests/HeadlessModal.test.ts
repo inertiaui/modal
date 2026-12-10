@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref, watchEffect } from 'vue'
+import { defineComponent, h, ref, watch, watchEffect } from 'vue'
 
 import { putConfig, stack, visitModal } from '../../common'
 import { useModal, useModalStack, type HeadlessModalSlotProps, type ModalContext, type ModalRef } from '../src/context'
@@ -280,15 +280,28 @@ describe('HeadlessModal', () => {
         expect(events).toEqual(['close'])
     })
 
-    it('gives the URL of the page beneath the modals with the stack', async () => {
-        const { baseUrl } = useModalStack()
+    it('gives the URL of the page beneath the modals with the stack, and null while the stack is empty', async () => {
+        const { stack: modals, baseUrl } = useModalStack()
+        const seen: Array<[number, string | null]> = []
+        const stop = watch([modals, baseUrl], ([current, url]) => void seen.push([current.length, url]), { flush: 'sync' })
         mount(() => h(Modal, { name: 'first' }, () => 'First'), { attachTo: document.body })
 
         expect(baseUrl.value).toBeNull()
 
-        await open('#first')
-
+        const modal = await open('#first')
         expect(baseUrl.value).toBe('/users')
+
+        // A redirect back with another query string, while the modal stays open
+        stack.baseUrl = '/users?page=2'
+        expect([modals.value.length, baseUrl.value]).toEqual([1, '/users?page=2'])
+
+        await modal.close()
+        await flushPromises()
+        expect([modals.value.length, baseUrl.value]).toEqual([0, null])
+
+        // Also not while the first modal opens, as the engine remembers the base URL before it adds the modal
+        expect(seen.filter(([length, url]) => length === 0 && url !== null)).toEqual([])
+        stop()
     })
 
     it('renders a local modal opened twice as two modals, each with its own slot', async () => {

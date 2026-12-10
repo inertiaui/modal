@@ -318,7 +318,8 @@ export function useModalStack(): ModalStack {
 
     return {
         stack: computed<readonly Modal[]>(() => (version.value, [...stack.modals])),
-        baseUrl: computed(() => (version.value, stack.baseUrl)),
+        // The engine remembers the base URL before the first modal opens
+        baseUrl: computed(() => (version.value, stack.modals.length > 0 ? stack.baseUrl : null)),
         visitModal,
         prefetch,
         flushPrefetchedModals,

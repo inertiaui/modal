@@ -231,7 +231,8 @@ function stackViews(): Modal[] {
 }
 
 function stackBaseUrl(): string | null {
-    return stack.baseUrl
+    // The engine remembers the base URL before the first modal opens
+    return stack.modals.length > 0 ? stack.baseUrl : null
 }
 
 function closeAll(force = false, reason: CloseReason = 'programmatic'): Promise<boolean> {
