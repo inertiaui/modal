@@ -5,7 +5,7 @@ import Modal from './Modal'
 /**
  * The default content of the loading panel: a few lines that pulse while the page loads.
  */
-export const LoadingSkeleton = markRaw(
+export const LoadingSkeleton = /* @__PURE__ */ markRaw(
     defineComponent({
         name: 'ModalLoadingSkeleton',
         render: () =>
@@ -35,4 +35,4 @@ export function loadingWith(content: () => VNodeChild): Component {
  * What an instant modal renders while it waits for its page: the styled
  * modal, with the config of the link or visit, around the skeleton.
  */
-export default loadingWith(() => h(LoadingSkeleton))
+export default /* @__PURE__ */ loadingWith(() => h(LoadingSkeleton))

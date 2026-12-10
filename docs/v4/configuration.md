@@ -776,6 +776,8 @@ import LoadingModal from './LoadingModal.vue'
 putConfig('loading', LoadingModal)
 ```
 
+The [headless entry](/headless-mode#headless-entry) has no built-in loading panel. Until you set the option, an instant modal opens there once its page arrives, like any other modal.
+
 The `loading` prop of the `ModalRoot` component takes precedence over the option, for a [custom setup](/custom-app-mounting). In Vue, a `loading` slot on `ModalRoot` comes between the two, and renders inside the styled modal:
 
 ```js
@@ -784,6 +786,8 @@ h(ModalRoot, null, {
     loading: () => h('p', 'Loading...'),
 })
 ```
+
+The `ModalRoot` of the headless entry renders the slot as the loading panel itself, so its content needs a `HeadlessModal` at its root.
 
 Only the props of the link or the visit reach the loading panel, as the page's `Modal` component isn't known until the page arrives. Props the page's `Modal` declares, such as `max-width` or `slideover`, apply once it shows, so set them on the link as well, or the modal changes its size when the page replaces the loading panel.
 

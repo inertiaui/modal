@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, type ComponentProps } from 'react'
 
-import { cn, stack, type Modal } from '../../common'
+import { stack, type Modal } from '../../common'
+import { cn } from '../../common/classes'
 import { ModalConfigContext, ModalContext } from './context'
 
 /**

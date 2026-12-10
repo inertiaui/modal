@@ -7,7 +7,7 @@ import type { ModalRef, StyledModalProps } from './types'
 /**
  * The styled modal: the shadcn/ui Dialog, or the Sheet when it's a slideover.
  */
-const Modal = forwardRef<ModalRef, StyledModalProps>(function Modal({ children, title, description, header, footer, ...props }, ref) {
+const Modal = /* @__PURE__ */ forwardRef<ModalRef, StyledModalProps>(function Modal({ children, title, description, header, footer, ...props }, ref) {
     return (
         <HeadlessModal ref={ref} {...props}>
             {(renderProps) => (

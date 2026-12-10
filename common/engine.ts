@@ -55,6 +55,8 @@ interface RouterVisit {
 
 const state = {
     installed: false,
+    /** Whether an instant modal has a loading panel to show, which the ModalRoot decides. */
+    hasLoadingPanel: (): boolean => true,
     /** The main page, as the router last rendered it. */
     page: null as PageResponse | null,
     /** The last main page that wasn't a modal page. */
@@ -96,6 +98,8 @@ interface Submission {
 
 export interface InstallOptions {
     initialPage: PageResponse
+    /** Whether an instant modal has a loading panel to show while its page loads. Without one, it opens once its page arrives. */
+    hasLoadingPanel?: () => boolean
 }
 
 /**
@@ -105,8 +109,13 @@ export interface InstallOptions {
  * before the router initializes, so it sees the initial navigate event and
  * handles popstate before the router does.
  */
-export function install({ initialPage }: InstallOptions): void {
+export function install({ initialPage, hasLoadingPanel }: InstallOptions): void {
     trackPage(initialPage)
+
+    if (hasLoadingPanel) {
+        // From the ModalRoot that set up last
+        state.hasLoadingPanel = hasLoadingPanel
+    }
 
     if (state.installed || !isBrowser) {
         return
@@ -184,7 +193,7 @@ export async function visitModal(href: string | object, options: VisitOptions = 
     // Only modals are prefetched
     let isModal = true
     // An instant modal opens at once, and shows its page once the server responds
-    const loading = !page && options.instant ? openLoadingModal(id, options) : null
+    const loading = !page && options.instant && state.hasLoadingPanel() ? openLoadingModal(id, options) : null
 
     if (!page) {
         const request = requestPage({

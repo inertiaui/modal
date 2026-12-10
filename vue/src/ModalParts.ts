@@ -1,6 +1,7 @@
 import { defineComponent, h, normalizeClass, onBeforeUnmount, onMounted } from 'vue'
 
-import { cn, stack, type Modal } from '../../common'
+import { stack, type Modal } from '../../common'
+import { cn } from '../../common/classes'
 import { useModal } from './context'
 
 /**

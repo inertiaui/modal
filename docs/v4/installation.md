@@ -206,3 +206,5 @@ Inertia Modal builds on Tailwind CSS 4.3 or later. Import the package theme in y
 :::
 
 The theme also tells Tailwind where to find the package's classes, so your CSS needs no `@source` line for Inertia Modal. Apps built on a Laravel starter kit should import `shadcn.css` as well, so the modals pick up the kit's colors and radius. See [Styling](/styling) for both files and the tokens you may customize.
+
+An app that renders every modal with its own UI on the `HeadlessModal` component needs neither file. Its bundle may leave out the styled components as well, with the [headless entry](/headless-mode#headless-entry) of the package.

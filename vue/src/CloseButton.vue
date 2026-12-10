@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { cn, getConfig } from '../../common'
+import { getConfig } from '../../common'
+import { cn } from '../../common/classes'
 
 defineProps<{ partClass?: string | null }>()
 

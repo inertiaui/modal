@@ -273,7 +273,7 @@ visit := modal.NewVisit().
 
 The user may close the loading panel like any modal, and the page that arrives later is then left out. A failed request closes the modal with the `error` [close reason](/close-modal#close-reasons). A response with a page that isn't a modal, such as the login page after the session expired, closes the modal and renders the page as usual. In both cases, the `error` event fires.
 
-The loading panel shows a few pulsing lines in the styled modal. To show something else, see [Loading Panel](/configuration#loading-panel) in the configuration. A [`HeadlessModal`](/headless-mode#loading-state) receives a `loading` slot prop instead.
+The loading panel shows a few pulsing lines in the styled modal. To show something else, see [Loading Panel](/configuration#loading-panel) in the configuration. The [headless entry](/headless-mode#headless-entry) has no loading panel of its own, so an instant modal opens there once its page arrives until you set one. A [`HeadlessModal`](/headless-mode#loading-state) receives a `loading` slot prop instead.
 
 ## Progress Bar
 

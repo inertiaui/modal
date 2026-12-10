@@ -153,7 +153,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
  * modals opened with visitModal('#name'). Without UI of its own: the render
  * function gets the modal's state, config, and methods.
  */
-const HeadlessModal = forwardRef<ModalRef, HeadlessModalProps>(function HeadlessModal({ name, keepMounted = false, children, ...props }, ref) {
+const HeadlessModal = /* @__PURE__ */ forwardRef<ModalRef, HeadlessModalProps>(function HeadlessModal({ name, keepMounted = false, children, ...props }, ref) {
     const stackModals = useStackModals()
     const context = useContext(ModalContext)
     // A kept local modal opens as the same modal each time, and renders while it's closed

@@ -24,6 +24,10 @@
             "types": "./dist/inertiaui-modal.d.ts",
             "import": "./dist/inertiaui-modal.js"
         },
+        "./headless": {
+            "types": "./dist/headless.d.ts",
+            "import": "./dist/headless.js"
+        },
         "./theme.css": "./theme.css",
         "./shadcn.css": "./shadcn.css"
     },

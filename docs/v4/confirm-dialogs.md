@@ -252,6 +252,8 @@ export default function MyAlertDialog({ title, description, actionText, cancelTe
 
 A Vue component receives only the props it declares, as with any modal.
 
+The [headless entry](/headless-mode#headless-entry) of the package has no built-in dialog. Until you set the `alertDialog` option, the functions ask with the browser's own `window.confirm` and `window.alert`, with the description beneath the title. The browser's dialogs have buttons of their own, so they ignore the button texts and the variant.
+
 ## Testing
 
 In browser tests, the dialog is a modal in the stack like any other, so the [selectors](/testing#browser-testing) of the `PestModalHelpers` class find it. Its confirm button has the `im-alert-dialog-action` class, and its cancel button the `im-alert-dialog-cancel` class:

@@ -23,11 +23,11 @@ export interface ModalConfig {
     progress: ProgressOption
     portal: string | HTMLElement
     skeleton: unknown
-    /** The component an instant modal renders while it loads, with a Modal or HeadlessModal at its root. */
+    /** The component an instant modal renders while it loads, with a Modal or HeadlessModal at its root. Without one in the headless entry, an instant modal opens once its page arrives. */
     loading: unknown
-    /** The component confirm() and alert() open, with a Modal or HeadlessModal at its root. Defaults to the styled alert dialog. */
+    /** The component confirm() and alert() open, with a Modal or HeadlessModal at its root. Defaults to the styled alert dialog, or to the browser's own dialog in the headless entry. */
     alertDialog: unknown
-    /** Asks whether to discard the unsaved changes of a guarded modal. Defaults to the styled confirm dialog. */
+    /** Asks whether to discard the unsaved changes of a guarded modal. Defaults to confirm(). */
     confirm: ConfirmCallback
     stack: StackStyle
     role: ModalRole
@@ -45,7 +45,7 @@ export interface ModalConfig {
 
 /**
  * What the confirm option asks with by default. The adapter's ModalRoot sets
- * it to the styled confirm dialog, and the browser's own dialog asks before.
+ * it to confirm(), and the browser's own dialog asks before.
  */
 export const configHooks = {
     confirm: ((message) => window.confirm(message)) as ConfirmCallback,

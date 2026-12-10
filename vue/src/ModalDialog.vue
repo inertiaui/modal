@@ -27,23 +27,12 @@ const focusableSelector = [
 import { animate, cancelAnimations, createDialogController, observeMediaQuery, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 
-import {
-    cn,
-    createSwipe,
-    dismiss,
-    focusAfterLeave,
-    focusTarget,
-    getConfig,
-    motion,
-    panelClasses,
-    sheetClasses,
-    sheetQuery,
-    stack,
-    swipeEdge,
-    swipeExit,
-    trackPanel,
-    untilHidden,
-} from '../../common'
+import { dismiss, focusAfterLeave, focusTarget, getConfig, stack } from '../../common'
+import { cn, panelClasses } from '../../common/classes'
+import { motion, untilHidden } from '../../common/motion'
+import { sheetClasses, sheetQuery } from '../../common/sheet'
+import { trackPanel } from '../../common/stackLayout'
+import { createSwipe, swipeEdge, swipeExit } from '../../common/swipe'
 import { toggleBackdrop } from './backdrop'
 import CloseButton from './CloseButton.vue'
 import { useStackVersion, type InternalModalContext } from './context'

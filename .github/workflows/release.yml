@@ -138,7 +138,7 @@ jobs:
 
                   pnpm run build
 
-                  for file in {vue,react}/dist/inertiaui-modal.{js,d.ts}; do
+                  for file in {vue,react}/dist/{inertiaui-modal,headless,runtime}.js {vue,react}/dist/{inertiaui-modal,headless}.d.ts; do
                       if [ ! -s "$file" ]; then
                           echo "::error::$file is missing or empty"
                           exit 1
