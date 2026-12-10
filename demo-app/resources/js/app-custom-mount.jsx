@@ -22,9 +22,8 @@ createInertiaApp({
             </ModalRoot>,
         )
     },
-    progress: {
-        color: '#4B5563',
-    },
+    // The scenario of issue #317 runs without the progress bar
+    progress: window.location.pathname.startsWith('/issues/317') ? false : { color: '#4B5563' },
 })
 
 if (window.location.pathname === '/props-from-config') {

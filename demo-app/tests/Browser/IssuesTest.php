@@ -524,3 +524,12 @@ it('blocks the page or not as the visit that opens a kept local modal again asks
         ->assertVisible('.im-backdrop')
         ->assertNoJavaScriptErrors();
 });
+
+it('opens a modal that loads longer than the progress delay while Inertia\'s progress bar is off (#317)', function () {
+    visit('/issues/317')
+        ->click("[data-testid='open-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn(modalSelector(), 'Modal slow')
+        ->assertNotPresent('#nprogress')
+        ->assertNoJavaScriptErrors();
+});

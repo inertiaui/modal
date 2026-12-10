@@ -36,6 +36,7 @@ $scenarios = [
     ['issue' => 309, 'title' => 'Deferred props of a modal after a reload or a save', 'href' => '/issues/309'],
     ['issue' => 311, 'title' => 'A form that redirects to a modal over its own page', 'href' => '/issues/311'],
     ['issue' => 313, 'title' => 'Back and Forward between navigate modals, also with encrypted history', 'href' => '/issues/313'],
+    ['issue' => 317, 'title' => 'A slow modal request while Inertia\'s progress bar is off', 'href' => '/issues/317'],
     ['issue' => 320, 'title' => 'A kept local modal opened again with other options', 'href' => '/issues/320'],
 ];
 
@@ -207,6 +208,14 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
     ])->baseUrl('/issues/313'))->whereNumber('step');
 
     Route::get('320', fn () => Inertia::render('Issues/KeptModalOptions'));
+
+    // The page turns off Inertia's progress bar when it loads, and the modal takes longer than the progress delay
+    Route::get('317', fn () => $scenario(317, [$link('/issues/317/modal')]));
+    Route::get('317/modal', function () {
+        Sleep::for(600)->milliseconds();
+
+        return Inertia::modal('Issues/StepModal', ['name' => 'slow'])->baseUrl('/issues/317');
+    });
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));
     Route::get('298/{name}', fn (string $name) => Inertia::modal('Issues/StepModal', [

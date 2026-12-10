@@ -12,9 +12,8 @@ if (import.meta.env.VITE_USE_NATIVE_DIALOG !== undefined) {
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
-    progress: {
-        color: '#4B5563',
-    },
+    // The scenario of issue #317 runs without the progress bar
+    progress: window.location.pathname.startsWith('/issues/317') ? false : { color: '#4B5563' },
     withApp: withModal,
 })
 
