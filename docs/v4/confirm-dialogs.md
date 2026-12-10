@@ -146,7 +146,7 @@ The prop works for [local modals](/local-modals) as well.
 
 ## Unsaved Changes
 
-A [guard](/close-modal#unsaved-changes) for unsaved changes asks with the same dialog, with the message of the guard as its title. After the user goes Back, the address bar already shows the previous page while the dialog asks, and returns to the modal's URL once the user stays. To ask with the browser's own dialog instead, or with a dialog of your own, set the `confirm` option of the [configuration](/configuration#confirming-unsaved-changes):
+A [guard](/close-modal#unsaved-changes) for unsaved changes asks with the same dialog, with the message of the guard as its title, or with [your own dialog](#your-own-dialog). After the user goes Back, the address bar already shows the previous page while the dialog asks, and returns to the modal's URL once the user stays. To ask guards with the browser's own dialog instead, or with a function of your own, set the `confirm` option of the [configuration](/configuration#confirming-unsaved-changes):
 
 ```js
 putConfig('confirm', (message) => window.confirm(message))
@@ -173,6 +173,84 @@ The dialog is a modal with the `alertdialog` [role](/configuration#role), named 
 It always opens as a modal of the `lg` width, never as a slideover, a fullscreen modal, or a sheet. The `Esc` key and outside clicks always close it, whatever the configuration says. It takes the other options from the [configuration](/configuration) of modals, such as the position and the panel classes. The confirm button uses the foreground and surface tokens of the theme, and the destructive button uses the `--color-iui-modal-destructive` token, as listed in [Theme Tokens](/styling#theme-tokens).
 
 To show something else, such as a form or a list, open a component of your own with the `visitModal` function, as described in [Opening a Component](/programmatic-usage#opening-a-component). The `confirm` and `alert` functions open their dialog in the same way, and resolve with the [result](/close-modal#closing-with-a-result) it closes with.
+
+## Your Own Dialog
+
+To ask with a dialog of your own, such as one built with a component library or a [custom UI](/headless-mode), set the `alertDialog` option of the configuration to a component whose root is a `Modal` or `HeadlessModal` component. The `confirm` and `alert` functions, the `confirm` prop of `ModalLink`, and [guards](#unsaved-changes) then open it instead of the built-in dialog:
+
+```js
+import MyAlertDialog from './MyAlertDialog.vue'
+
+putConfig('alertDialog', MyAlertDialog)
+```
+
+The component receives the following props, with the default button texts of the [configuration](#button-texts) where the call passes none:
+
+| Prop | Description |
+| --- | --- |
+| `title` | The title of the dialog. |
+| `description` | The description beneath the title, or `undefined` without one. |
+| `actionText` | The text of the button that confirms, or of the only button of an alert. |
+| `cancelText` | The text of the cancel button, or `undefined` for an alert, which has the action button alone. |
+| `variant` | `default`, or `destructive` for an action that destroys something. |
+
+The action button closes the modal with the result `true`, through the `resolve` slot prop of `HeadlessModal` or `Modal`. The `confirm` function resolves to `false` once the dialog closes in any other way, such as with its cancel button or the `Esc` key:
+
+::: code-group
+
+```vue [Vue]
+<!-- MyAlertDialog.vue -->
+<script setup>
+import { HeadlessModal } from '@inertiaui/modal-vue'
+import MyDialog from './MyDialog.vue'
+
+defineProps({
+    title: String,
+    description: String,
+    actionText: String,
+    cancelText: String,
+    variant: String,
+})
+</script>
+
+<template>
+    <HeadlessModal v-slot="modal">
+        <MyDialog :modal="modal" :title="title" :description="description">
+            <button v-if="cancelText !== undefined" type="button" @click="modal.close()">{{ cancelText }}</button>
+            <button type="button" :class="{ 'bg-red-600': variant === 'destructive' }" @click="modal.resolve(true)">{{ actionText }}</button>
+        </MyDialog>
+    </HeadlessModal>
+</template>
+```
+
+```jsx [React]
+// MyAlertDialog.jsx
+import { HeadlessModal } from '@inertiaui/modal-react'
+import MyDialog from './MyDialog'
+
+export default function MyAlertDialog({ title, description, actionText, cancelText, variant }) {
+    return (
+        <HeadlessModal>
+            {(modal) => (
+                <MyDialog modal={modal} title={title} description={description}>
+                    {cancelText !== undefined && (
+                        <button type="button" onClick={() => modal.close()}>
+                            {cancelText}
+                        </button>
+                    )}
+                    <button type="button" className={variant === 'destructive' ? 'bg-red-600' : undefined} onClick={() => modal.resolve(true)}>
+                        {actionText}
+                    </button>
+                </MyDialog>
+            )}
+        </HeadlessModal>
+    )
+}
+```
+
+:::
+
+A Vue component receives only the props it declares, as with any modal.
 
 ## Testing
 

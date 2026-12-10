@@ -25,6 +25,8 @@ export interface ModalConfig {
     skeleton: unknown
     /** The component an instant modal renders while it loads, with a Modal or HeadlessModal at its root. */
     loading: unknown
+    /** The component confirm() and alert() open, with a Modal or HeadlessModal at its root. Defaults to the styled alert dialog. */
+    alertDialog: unknown
     /** Asks whether to discard the unsaved changes of a guarded modal. Defaults to the styled confirm dialog. */
     confirm: ConfirmCallback
     stack: StackStyle
@@ -57,6 +59,7 @@ const defaultConfig = (): ModalConfig => ({
     portal: 'body',
     skeleton: null,
     loading: null,
+    alertDialog: null,
     confirm: (message, context) => configHooks.confirm(message, context),
     stack: 'cascade',
     role: 'dialog',

@@ -18,8 +18,9 @@ export const alertDialogClasses: Record<'cancel' | DialogVariant, string> = {
 let dialog: object | null = null
 
 /**
- * Set the component that confirm() and alert() open, and let guards ask with
- * it unless the confirm config says otherwise. The adapter's ModalRoot calls it.
+ * Set the component that confirm() and alert() open unless the alertDialog
+ * config says otherwise, and let guards ask with confirm() unless the confirm
+ * config says otherwise. The adapter's ModalRoot calls it.
  *
  * @internal
  */
@@ -64,7 +65,9 @@ async function openAlertDialog(props: AlertDialogProps): Promise<ModalCloseEvent
     }
 
     // Without the options that weren't passed, such as the cancel text of an alert
-    const modal = await visitModal(dialog, { props: Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) })
+    const modal = await visitModal((getConfig('alertDialog') as object | null) ?? dialog, {
+        props: Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)),
+    })
 
     return modal.closed
 }

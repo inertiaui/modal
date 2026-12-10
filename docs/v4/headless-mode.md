@@ -214,6 +214,10 @@ export default function MyLoadingModal() {
 
 Once the page arrives, the page's own component takes over the same modal, with `loading` set to `false`. The modal keeps its `id`, so a dialog that only plays its entrance once per modal doesn't play it again.
 
+### Confirm and Alert Dialogs
+
+The [`confirm` and `alert`](/confirm-dialogs) functions, the `confirm` prop of `ModalLink`, and guards for unsaved changes open the styled alert dialog. To open your own UI instead, pass a component whose root is a `HeadlessModal` to the `alertDialog` option of the configuration, as described in [Your Own Dialog](/confirm-dialogs#your-own-dialog).
+
 ### Kept Local Modals
 
 A [local modal](/local-modals#keeping-a-local-modal-mounted) with the `keep-mounted` prop keeps rendering its slot while it's closed, with `isOpen` and `shouldRender` set to `false`. Your UI then hides its dialog, with the `hidden` attribute or `display: none`, so its content stays out of the tab order and away from screen readers until the modal opens again.

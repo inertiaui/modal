@@ -2,8 +2,9 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { useEffect } from 'react'
 import { describe, expect, it } from 'vitest'
 
-import { alert, confirm, putConfig, stack } from '../../common'
+import { alert, confirm, putConfig, stack, type AlertDialogProps } from '../../common'
 import { useModal } from '../src/context'
+import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
 import ModalLink from '../src/ModalLink'
 import { matchScreen, open, renderApp } from './app'
@@ -199,5 +200,76 @@ describe('confirm and alert', () => {
 
         expect(await draft.closed).toEqual({ reason: 'close-button', result: undefined })
         expect(dialogs()).toEqual([])
+    })
+
+    it('opens the component of the alertDialog config for confirm(), alert(), the confirm prop of ModalLink, and guards', async () => {
+        putConfig('alertDialog', function MyAlertDialog({ title, description, actionText, cancelText, variant }: AlertDialogProps) {
+            return (
+                <HeadlessModal>
+                    {({ close, resolve, afterLeave }) => (
+                        <div className="my-alert-dialog" data-variant={variant}>
+                            <h2>{title}</h2>
+                            {description && <p>{description}</p>}
+                            {cancelText !== undefined && <button onClick={() => (close(), afterLeave())}>{cancelText}</button>}
+                            <button onClick={() => (resolve(true), afterLeave())}>{actionText}</button>
+                        </div>
+                    )}
+                </HeadlessModal>
+            )
+        })
+        renderApp()
+        render(
+            <ModalLink href="/users/1/edit" confirm="Edit Ann?">
+                Edit Ann
+            </ModalLink>,
+        )
+        const custom = () => document.querySelector('.my-alert-dialog')
+
+        let answer!: Promise<boolean>
+        await act(async () => void (answer = confirm({ title: 'Delete Ann?', description: 'Her posts go too.', variant: 'destructive' })))
+        await settle()
+
+        expect(dialogs()).toEqual([])
+        expect(custom()!.outerHTML).toBe(
+            '<div class="my-alert-dialog" data-variant="destructive"><h2>Delete Ann?</h2><p>Her posts go too.</p><button>Cancel</button><button>Confirm</button></div>',
+        )
+
+        await click(button('Confirm'))
+
+        expect(await answer).toBe(true)
+
+        let dismissed!: Promise<void>
+        await act(async () => void (dismissed = alert('Ann was deleted.')))
+        await settle()
+
+        expect(buttonsOf(custom()!)).toEqual(['OK'])
+
+        await click(button('OK'))
+
+        expect(await dismissed).toBeUndefined()
+
+        await click(link('Edit Ann'))
+        await settle()
+
+        expect(custom()!.querySelector('h2')!.textContent).toBe('Edit Ann?')
+
+        await click(button('Cancel'))
+        await settle()
+
+        expect(requests).toEqual([])
+
+        respondWith(modalPage('Draft', '/drafts/1'))
+        const draft = await open('/drafts/1')
+        await settle()
+        await pressEscape(dialogs()[0])
+        await settle()
+
+        expect(custom()!.querySelector('h2')!.textContent).toBe('Discard the draft?')
+
+        await click(button('Confirm'))
+        await settle()
+
+        expect(await draft.closed).toEqual({ reason: 'escape', result: undefined })
+        expect(custom()).toBeNull()
     })
 })

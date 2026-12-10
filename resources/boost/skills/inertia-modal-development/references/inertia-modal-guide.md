@@ -453,6 +453,7 @@ await alert({ title: 'Export started', description: "We'll email you once it's r
 - Both are built on `visitModal(Component)`: the dialog is a component modal with `role="alertdialog"`, the title and description as its `aria-labelledby` and `aria-describedby`, no close button, and the `lg` width. It never opens as a slideover or fullscreen, and Esc and outside clicks always close it, whatever the config.
 - Focus starts on the cancel button of a confirm, and on the only button of an alert.
 - They need the app set up with `withModal` or `ModalRoot`, and reject before that.
+- To ask with your own dialog, such as in a custom UI, set `putConfig('alertDialog', Component)` to a component whose root is a `Modal` or `HeadlessModal`. The `confirm` and `alert` functions, the `confirm` prop of `ModalLink`, and guards then open it with the props `title`, `description`, `actionText`, `cancelText` (`undefined` for an alert), and `variant`. Its action button calls `resolve(true)`, and any other close resolves `confirm` to `false`. In Vue, declare the props.
 - For anything beyond a title, a description, and buttons, open your own component with `visitModal(Component)` and await `modal.closed`.
 
 ## Local Modals
@@ -642,6 +643,7 @@ putConfig({
     portal: 'body',             // a selector or an element
     skeleton: null,             // a page component
     loading: null,              // the loading panel of instant modals: a component whose root is Modal or HeadlessModal
+    alertDialog: null,          // the dialog of confirm() and alert(): a component whose root is Modal or HeadlessModal
     confirm: (message, { modal, reason }) => confirm(message), // asks for guards, may return a promise; the styled confirm dialog by default
     stack: 'cascade',           // how modals beneath another look: cascade, dim, hide, blur, or your own name
     role: 'dialog',             // or 'alertdialog'

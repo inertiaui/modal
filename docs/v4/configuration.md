@@ -639,6 +639,7 @@ putConfig({
     portal: 'body',
     skeleton: null,
     loading: null,
+    alertDialog: null,
     confirm: (message) => confirm(message), // the confirm function of the package
     stack: 'cascade',
     role: 'dialog',
@@ -679,7 +680,7 @@ putConfig({
 
 The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option sets the [role](#role) of every dialog. The `confirmText`, `cancelText`, and `okText` options hold the default texts of the buttons of the `confirm` and `alert` functions, as described in [Button Texts](/confirm-dialogs#button-texts).
 
-The other options have their own sections: `closeLabel` in [Close Button Label](#close-button-label), `loading` in [Loading Panel](#loading-panel), and `confirm` in [Confirming Unsaved Changes](#confirming-unsaved-changes). The `navigate` option is covered in [Base Route / URL](/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/base-route-url#skeleton).
+The other options have their own sections: `closeLabel` in [Close Button Label](#close-button-label), `loading` in [Loading Panel](#loading-panel), and `confirm` in [Confirming Unsaved Changes](#confirming-unsaved-changes). The `alertDialog` option sets the component of the `confirm` and `alert` functions, as described in [Your Own Dialog](/confirm-dialogs#your-own-dialog). The `navigate` option is covered in [Base Route / URL](/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/base-route-url#skeleton).
 
 You don't need to pass the whole object. The keys you leave out get their default values, even when an earlier `putConfig` call set them:
 
@@ -788,7 +789,7 @@ Only the props of the link or the visit reach the loading panel, as the page's `
 
 ### Confirming Unsaved Changes
 
-A [guard](/close-modal#unsaved-changes) asks the user before unsaved changes get lost, with the [`confirm`](/confirm-dialogs) function of the package by default. To ask with a dialog of your own, set the `confirm` option to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
+A [guard](/close-modal#unsaved-changes) asks the user before unsaved changes get lost, with the [`confirm`](/confirm-dialogs) function of the package by default, which opens the component of the `alertDialog` option once you [set one](/confirm-dialogs#your-own-dialog). To ask with something else, set the `confirm` option to a function that returns `true` when the user discards the changes, or a promise that resolves to it:
 
 ```js
 putConfig('confirm', (message, { modal, reason }) => {
