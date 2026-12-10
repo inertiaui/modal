@@ -48,6 +48,7 @@ async function boot(initialPage: PageResponse) {
         push: vi.fn(),
         replace: vi.fn(),
         resolveComponent: vi.fn(async (name: string) => ({ name })),
+        decryptHistory: vi.fn(),
     }
 
     const http = {
@@ -335,6 +336,116 @@ describe('the modal engine', () => {
 
         expect(first.isOpen).toBe(true)
         expect(stack.modals).toEqual([first])
+    })
+
+    describe('with encrypted history', () => {
+        /**
+         * Go to the history entry at the URL, as Back and Forward do, with the page the router decrypts it to.
+         * Returns a listener in place of the router's own, which tells whether the router got to restore the entry.
+         */
+        function goTo({ router }: Awaited<ReturnType<typeof boot>>, url: string, entry?: PageResponse | Promise<PageResponse>) {
+            const restores = vi.fn()
+            window.addEventListener('popstate', restores)
+            cleanups.push(() => window.removeEventListener('popstate', restores))
+            ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${location.origin}${url}`)
+
+            if (entry) {
+                router.decryptHistory.mockImplementationOnce(async () => entry)
+            }
+
+            window.dispatchEvent(new PopStateEvent('popstate', { state: { page: new ArrayBuffer(8) } }))
+
+            return restores
+        }
+
+        /**
+         * The page the router decrypts the history entry of a navigate modal to, from what the engine pushed for it.
+         */
+        const entryOf = ({ router }: Awaited<ReturnType<typeof boot>>, push: number) =>
+            page('Users/Index', router.push.mock.calls[push][0].url, {}, { rememberedState: router.push.mock.calls[push][0].rememberedState })
+
+        it('opens the modal of an entry again on Forward, over the page beneath, which the router does not render again', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            const { engine, stack, router, respondWith } = app
+            respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+            const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+            await flush()
+
+            // Back to the page beneath closes the modal without reading the entry
+            expect(goTo(app, '/users')).not.toHaveBeenCalled()
+            await flush()
+            expect(stack.modals).toEqual([])
+
+            const restores = goTo(app, '/users/1/edit', entryOf(app, 0))
+            await flush()
+
+            expect(restores).not.toHaveBeenCalled()
+            expect(stack.modals.map((open) => [open.id, open.isOpen])).toEqual([[modal.id, true]])
+            expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ url: '/users/1/edit', preserveState: true }))
+        })
+
+        it('closes only the top modal on Back to the entry of the modal beneath it, and asks only its guard', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            const { engine, stack, router, respondWith } = app
+            respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+            respondWith(modalPage('Users/Roles', '/users/1/roles', '/users'))
+            const first = await engine.visitModal('/users/1/edit', { navigate: true })
+            await flush()
+            const second = await engine.visitModal('/users/1/roles', { navigate: true })
+            await flush()
+            const { putConfig } = await import('../config')
+            const confirm = vi.fn(() => true)
+            putConfig('confirm', confirm)
+            first.guard(() => true, 'Discard the user?')
+            second.guard(() => true, 'Discard the roles?')
+
+            const restores = goTo(app, '/users/1/edit', entryOf(app, 0))
+            await flush()
+
+            expect(restores).not.toHaveBeenCalled()
+            expect(confirm.mock.calls.map(([message]) => message)).toEqual(['Discard the roles?'])
+            expect(stack.modals).toEqual([first])
+            expect(first.isOpen).toBe(true)
+            expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ url: '/users/1/edit', preserveState: true }))
+        })
+
+        it('hands the entry of another page back to the router, also when it cannot be decrypted', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+
+            const restores = goTo(app, '/roles', page('Roles/Index', '/roles'))
+            expect(restores).not.toHaveBeenCalled()
+            await flush()
+            expect(restores).toHaveBeenCalledOnce()
+            expect(restores.mock.calls[0][0].state.page).toBeInstanceOf(ArrayBuffer)
+
+            const failing = goTo(app, '/roles', Promise.reject(new Error('Unable to decrypt history')))
+            await flush()
+            expect(failing).toHaveBeenCalledOnce()
+
+            expect(app.router.replace).not.toHaveBeenCalled()
+        })
+
+        it('drops an entry that the user went on from while the router decrypted it', async () => {
+            const app = await boot(page('Users/Index', '/users'))
+            const { engine, stack, router, respondWith } = app
+            respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+            respondWith(modalPage('Users/Roles', '/users/1/roles', '/users'))
+            await engine.visitModal('/users/1/edit', { navigate: true })
+            await flush()
+            await engine.visitModal('/users/1/roles', { navigate: true })
+            await flush()
+            let decrypted: (page: PageResponse) => void = () => {}
+
+            // Back twice in a row, where the second step reaches the page beneath before the first entry is decrypted
+            goTo(app, '/users/1/edit', new Promise<PageResponse>((resolve) => (decrypted = resolve)))
+            goTo(app, '/users')
+            decrypted(entryOf(app, 0))
+            await flush()
+
+            expect(stack.modals).toEqual([])
+            expect(router.replace).toHaveBeenCalledOnce()
+            expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ url: '/users' }))
+        })
     })
 
     it('leaves the elements of a modal config out of its history entry, which the browser cannot clone', async () => {

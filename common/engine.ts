@@ -80,6 +80,10 @@ const state = {
     restoringEntry: false,
     /** A popstate the user confirmed after an async confirm, dispatched again for the router. */
     replayingPopstate: false,
+    /** A popstate the engine stopped to decrypt its entry, dispatched again for the router to restore it. */
+    passingToRouter: false,
+    /** How many popstates the engine handled, so it drops a decrypted entry the user already went on from. */
+    popstates: 0,
 }
 
 interface Submission {
@@ -922,6 +926,12 @@ function reconcile(snapshot: HistorySnapshot): void {
  * the router rendering the props the entry holds from earlier.
  */
 function onPopstate(event: PopStateEvent): void {
+    if (state.passingToRouter) {
+        return
+    }
+
+    const popstate = ++state.popstates
+
     if (state.restoringEntry) {
         // The entry the user stayed on, which the router still shows
         state.restoringEntry = false
@@ -942,18 +952,57 @@ function onPopstate(event: PopStateEvent): void {
         return
     }
 
-    if (!state.expectingBack && !state.replayingPopstate && !allowsHistoryNavigation(event)) {
+    const target = event.state?.page as PageResponse | ArrayBuffer | undefined
+    const current = state.page
+
+    if (
+        target instanceof ArrayBuffer &&
+        !state.expectingBack &&
+        current &&
+        !isModalPage(current) &&
+        !(stack.hasOpenModals() && sameUrl(toPath(window.location.href), currentBaseUrl()))
+    ) {
+        // The engine can't read an encrypted entry, so the router decrypts it first. When the
+        // engine doesn't restore the entry itself, it hands the popstate back to the router.
         event.stopImmediatePropagation()
+        const replaying = state.replayingPopstate
+
+        inertia.router.decryptHistory().then(
+            (page) => {
+                // Unless the user already went on to another entry
+                if (popstate === state.popstates && !restoreEntry(event, page as unknown as PageResponse, replaying)) {
+                    passToRouter(event)
+                }
+            },
+            () => {
+                if (popstate === state.popstates) {
+                    passToRouter(event)
+                }
+            },
+        )
 
         return
     }
 
-    const target = event.state?.page as PageResponse | ArrayBuffer | undefined
+    restoreEntry(event, target, state.replayingPopstate)
+}
+
+/**
+ * Restore the history entry the browser went to when it holds the page
+ * beneath the modals. Returns false when the router restores it instead.
+ */
+function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer | undefined, replaying: boolean): boolean {
+    if (!state.expectingBack && !replaying && !allowsHistoryNavigation(event, target)) {
+        event.stopImmediatePropagation()
+
+        return true
+    }
+
     const current = state.page
     const expectingBack = state.expectingBack
 
     if (!target || !current || isModalPage(current)) {
-        return
+        return false
     }
 
     let url: string
@@ -961,19 +1010,13 @@ function onPopstate(event: PopStateEvent): void {
     let snapshot: HistorySnapshot | null = null
 
     if (target instanceof ArrayBuffer) {
-        // The engine can't read an encrypted entry, but its own step back and Back to the page
+        // Without reading the encrypted entry: the engine's own step back and Back to the page
         // beneath the modals lead to the page it holds, at the URL the browser shows now
         url = toPath(window.location.href)
-
-        if (!expectingBack && !(stack.hasOpenModals() && sameUrl(url, currentBaseUrl()))) {
-            // Another modal or another page: the router restores it and onNavigate follows
-            return
-        }
-
         rememberedState = rememberedStateWith(expectingBack ? state.history : [])
     } else {
         if (typeof target.component !== 'string') {
-            return
+            return false
         }
 
         snapshot = snapshotOf(target)
@@ -982,7 +1025,7 @@ function onPopstate(event: PopStateEvent): void {
 
         if (!samePage || (!expectingBack && !stack.hasOpenModals() && !snapshot)) {
             // Another page: the router restores it and onNavigate follows
-            return
+            return false
         }
 
         url = target.url
@@ -1002,7 +1045,7 @@ function onPopstate(event: PopStateEvent): void {
     if (expectingBack) {
         // The engine went back over the entries of modals that already closed, so the modals
         // still open stay, such as a modal without an entry that replaced a navigate modal
-        return
+        return true
     }
 
     if (snapshot) {
@@ -1010,6 +1053,21 @@ function onPopstate(event: PopStateEvent): void {
     } else {
         stack.closeAll('back', { force: true })
         state.history = []
+    }
+
+    return true
+}
+
+/**
+ * Hand a popstate the engine stopped back to the router, which restores its entry.
+ */
+function passToRouter(event: PopStateEvent): void {
+    state.passingToRouter = true
+
+    try {
+        window.dispatchEvent(new PopStateEvent('popstate', { state: event.state }))
+    } finally {
+        state.passingToRouter = false
     }
 }
 
@@ -1019,8 +1077,8 @@ function onPopstate(event: PopStateEvent): void {
  * user left again. After an async confirm, dispatch the popstate again once
  * the user confirmed.
  */
-function allowsHistoryNavigation(event: PopStateEvent): boolean {
-    const closing = modalsClosedBy(event.state?.page)
+function allowsHistoryNavigation(event: PopStateEvent, target: PageResponse | ArrayBuffer | undefined): boolean {
+    const closing = modalsClosedBy(target)
     const allowed = closing.length > 0 ? stack.allowClose(closing, 'back') : true
 
     if (allowed === true) {
