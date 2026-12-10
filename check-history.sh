@@ -2,13 +2,14 @@
 
 # Only Inertia's router writes and reads the browser history. Calling pushState or
 # replaceState corrupts the entries the router keeps, and history.state holds
-# encrypted page data when history encryption is enabled. The docs playground
-# plays the browser for the example app in its iframe, so it may touch it.
+# encrypted page data when history encryption is enabled. PHP files count too,
+# as the browser tests run scripts in the page. The docs playground plays the
+# browser for the example app in its iframe, so it may touch it.
 
 cd "$(dirname "$0")"
 
 if git grep --untracked -nE '\.(pushState|replaceState)|(^|[^[:alnum:]_$])history\.state([^[:alnum:]_$]|$)' -- \
-    '*.js' '*.jsx' '*.mjs' '*.ts' '*.tsx' '*.vue' \
+    '*.js' '*.jsx' '*.mjs' '*.ts' '*.tsx' '*.vue' '*.php' \
     ':!*/dist/*' \
     ':!docs/playground/src/history.js'; then
     echo

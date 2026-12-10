@@ -77,7 +77,7 @@ it('does not open a submitted navigate modal again with the Forward button', fun
 
     $page = visit('/users?navigate=1')
         ->waitForText($user->name)
-        ->assertScript('history.state.page instanceof ArrayBuffer', $encrypt)
+        ->assertScript("JSON.parse(document.querySelector('script[data-page]').textContent).encryptHistory === true", $encrypt)
         ->click("[data-testid='edit-user-{$user->id}']")
         ->assertSeeIn('.im-modal-content', 'Edit User')
         ->type('name', Str::random(10))
