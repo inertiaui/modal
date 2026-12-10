@@ -36,6 +36,10 @@ concurrency:
 
 permissions: {}
 
+env:
+    # Packagist flags every Laravel 12 and 13 release until composer/packagist#2042 is fixed
+    COMPOSER_NO_SECURITY_BLOCKING: 1
+
 jobs:
     # Keep release-artifact package checks outside the Browser and consumer matrices.
     # Matrix jobs consume these dist files instead of rebuilding per variation.
