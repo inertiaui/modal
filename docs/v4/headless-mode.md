@@ -176,7 +176,7 @@ export default function EditUser() {
 
 ### Loading State
 
-An [instant modal](/prefetching#instant-modals) opens before its page arrives, and renders the loading component until then. The built-in loading component renders the styled `Modal`. To show your own UI instead, pass a component whose root is a `HeadlessModal` to the `loading` option of the [configuration](/configuration#loading-panel). Its `loading` slot prop is `true`, so the component may render the same dialog as your other modals with a skeleton inside:
+An [instant modal](/prefetching#instant-modals) opens before its page arrives, and renders the loading component until then. The built-in loading component renders the styled `Modal`, and the [headless entry](#headless-entry) has none, so an instant modal opens there once its page arrives. To show your own UI instead, pass a component whose root is a `HeadlessModal` to the `loading` option of the [configuration](/configuration#loading-panel). Its `loading` slot prop is `true`, so the component may render the same dialog as your other modals with a skeleton inside:
 
 ::: code-group
 
@@ -214,7 +214,48 @@ export default function MyLoadingModal() {
 
 Once the page arrives, the page's own component takes over the same modal, with `loading` set to `false`. The modal keeps its `id`, so a dialog that only plays its entrance once per modal doesn't play it again.
 
+### Confirm and Alert Dialogs
+
+The [`confirm` and `alert`](/confirm-dialogs) functions, the `confirm` prop of `ModalLink`, and guards for unsaved changes open the styled alert dialog, or the browser's own dialog in the [headless entry](#headless-entry). To open your own UI instead, pass a component whose root is a `HeadlessModal` to the `alertDialog` option of the configuration, as described in [Your Own Dialog](/confirm-dialogs#your-own-dialog).
+
 ### Kept Local Modals
 
 A [local modal](/local-modals#keeping-a-local-modal-mounted) with the `keep-mounted` prop keeps rendering its slot while it's closed, with `isOpen` and `shouldRender` set to `false`. Your UI then hides its dialog, with the `hidden` attribute or `display: none`, so its content stays out of the tab order and away from screen readers until the modal opens again.
 
+## Headless Entry
+
+An app that renders every modal with its own UI, such as a renderer for another component library built on `HeadlessModal`, doesn't need the styled `Modal` component. To leave it out of your bundle, import from the headless entry of the package instead:
+
+::: code-group
+
+```js [Vue]
+import { createInertiaApp } from '@inertiajs/vue3'
+import { withModal } from '@inertiaui/modal-vue/headless'
+
+createInertiaApp({
+    withApp: withModal,
+    // ...
+})
+```
+
+```js [React]
+import { createInertiaApp } from '@inertiajs/react'
+import { withModal } from '@inertiaui/modal-react/headless'
+
+createInertiaApp({
+    withApp: withModal,
+    // ...
+})
+```
+
+:::
+
+The headless entry exports everything the main entry does, except the `Modal`, `ModalHeader`, `ModalTitle`, `ModalDescription`, and `ModalFooter` components. Your bundle then holds none of their markup, no built-in alert dialog or loading panel, and no tailwind-merge, and your CSS needs no [theme](/installation#tailwind-configuration). Both entries share one modal stack, but an import from the main entry brings the styled components back into your bundle, so import from the headless entry in your components as well. Without `ModalTitle` and `ModalDescription`, give the `titleId` and `descriptionId` slot props to your own elements, as described in [Title and Description](#title-and-description).
+
+The `withModal` function and the `ModalRoot` component of the headless entry render no UI of their own, so a few defaults differ from the main entry:
+
+- The `confirm` and `alert` functions, the `confirm` prop of `ModalLink`, and guards for unsaved changes ask with the browser's own dialog until you set the `alertDialog` option, as described in [Confirm and Alert Dialogs](#confirm-and-alert-dialogs).
+- An instant modal opens once its page arrives, like any other modal, until you set the `loading` option, as described in [Loading State](#loading-state).
+- In Vue, the `loading` slot of `ModalRoot` is the loading panel itself, so its content needs a `HeadlessModal` at its root.
+- The [skeleton](/base-route-url#skeleton) beneath a modal opened by a direct visit is an empty `div` with the `im-skeleton` class and no height. To render your layout instead, set the `skeleton` option.
+- The modals share no backdrop, as your UI renders its own.

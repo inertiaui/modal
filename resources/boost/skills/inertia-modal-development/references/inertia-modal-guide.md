@@ -237,6 +237,8 @@ return Inertia::render('Users/Index', [
 
 Import everything from `@inertiaui/modal-vue` or `@inertiaui/modal-react`: `ModalLink`, `Modal`, `HeadlessModal`, `ModalTitle`, `ModalDescription`, `ModalHeader`, `ModalFooter`, `Deferred`, `WhenVisible`, `InfiniteScroll`, `useModal`, `useModalStack`, `visitModal`, `prefetch`, `flushPrefetchedModals`, `putConfig`, `getConfig`, `resetConfig`, `withModal`, and `ModalRoot`. Types include `ModalInstance`, `ModalConfig`, `ModalTypeConfig`, `VisitOptions`, `ReloadOptions`, `BeforeCloseEvent`, and `CloseReason`, plus `HeadlessModalSlotProps` and `ModalContext` in Vue, or `HeadlessModalRenderProps`, `ModalContext`, and `StyledModalProps` in React. `ModalInstance` is a type only.
 
+An app that renders every modal with its own UI on `HeadlessModal` may import from `@inertiaui/modal-vue/headless` or `@inertiaui/modal-react/headless` instead, in its app setup and its components alike. It exports the same, minus `Modal`, `ModalHeader`, `ModalTitle`, `ModalDescription`, and `ModalFooter`, and bundles no styled markup, built-in alert dialog, loading panel, or tailwind-merge, so the app needs no `theme.css`. Both entries share one modal stack, but any import from the main entry brings the styled components back. Its `withModal` and `ModalRoot` differ from the main entry's: `confirm`, `alert`, the `confirm` prop of `ModalLink`, and guards ask with the browser's own dialog until `alertDialog` is set; an instant modal opens once its page arrives until `loading` is set; the Vue `loading` slot of `ModalRoot` is the loading panel itself, with a `HeadlessModal` at its root; the default skeleton is an unstyled `<div class="im-skeleton">`; and no backdrop renders.
+
 ### `ModalLink`
 
 Works like Inertia's `Link`, but opens the URL in a modal. It renders an `<a>` by default:
@@ -453,6 +455,7 @@ await alert({ title: 'Export started', description: "We'll email you once it's r
 - Both are built on `visitModal(Component)`: the dialog is a component modal with `role="alertdialog"`, the title and description as its `aria-labelledby` and `aria-describedby`, no close button, and the `lg` width. It never opens as a slideover or fullscreen, and Esc and outside clicks always close it, whatever the config.
 - Focus starts on the cancel button of a confirm, and on the only button of an alert.
 - They need the app set up with `withModal` or `ModalRoot`, and reject before that.
+- To ask with your own dialog, such as in a custom UI, set `putConfig('alertDialog', Component)` to a component whose root is a `Modal` or `HeadlessModal`. The `confirm` and `alert` functions, the `confirm` prop of `ModalLink`, and guards then open it with the props `title`, `description`, `actionText`, `cancelText` (`undefined` for an alert), and `variant`. Its action button calls `resolve(true)`, and any other close resolves `confirm` to `false`. In Vue, declare the props. The headless entry has no built-in dialog, so until `alertDialog` is set they ask with `window.confirm` and `window.alert`, the description beneath the title, without the button texts or variant.
 - For anything beyond a title, a description, and buttons, open your own component with `visitModal(Component)` and await `modal.closed`.
 
 ## Local Modals
@@ -642,6 +645,7 @@ putConfig({
     portal: 'body',             // a selector or an element
     skeleton: null,             // a page component
     loading: null,              // the loading panel of instant modals: a component whose root is Modal or HeadlessModal
+    alertDialog: null,          // the dialog of confirm() and alert(): a component whose root is Modal or HeadlessModal
     confirm: (message, { modal, reason }) => confirm(message), // asks for guards, may return a promise; the styled confirm dialog by default
     stack: 'cascade',           // how modals beneath another look: cascade, dim, hide, blur, or your own name
     role: 'dialog',             // or 'alertdialog'

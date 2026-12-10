@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { InstallOptions } from '../engine'
 import type { PageResponse } from '../types'
 
 type Listener = (event: { detail: Record<string, unknown> }) => void
@@ -30,7 +31,7 @@ const cleanups: Array<() => void> = []
 /**
  * A fake router and HTTP client, with a fresh copy of the engine for each test.
  */
-async function boot(initialPage: PageResponse) {
+async function boot(initialPage: PageResponse, options: Omit<InstallOptions, 'initialPage'> = {}) {
     vi.resetModules()
 
     const listeners = new Map<string, Set<Listener>>()
@@ -80,7 +81,7 @@ async function boot(initialPage: PageResponse) {
         addEventListener(...args)
     })
 
-    engine.install({ initialPage })
+    engine.install({ initialPage, ...options })
     spy.mockRestore()
     cleanups.push(() => added.forEach((args) => window.removeEventListener(...args)))
 
@@ -934,6 +935,32 @@ describe('the modal engine', () => {
         expect(stack.modals).toEqual([modal])
     })
 
+    it('opens an instant modal once its page arrives while the adapter has no loading panel to show', async () => {
+        let hasLoadingPanel = false
+        const { engine, stack, respondLater } = await boot(page('Users/Index', '/users'), { hasLoadingPanel: () => hasLoadingPanel })
+        const respond = respondLater()
+
+        const visit = engine.visitModal('/users/1/edit', { instant: true })
+        await flush()
+
+        expect(stack.modals).toEqual([])
+
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await visit
+
+        expect(modal.loading).toBe(false)
+        expect(modal.props.user).toBe('Ann')
+        expect(stack.modals).toEqual([modal])
+
+        // The adapter decides on each visit, such as once the app configured a loading component
+        hasLoadingPanel = true
+        respondLater()
+        engine.visitModal('/users/2/edit', { instant: true })
+        await flush()
+
+        expect(stack.modals.map((open) => open.loading)).toEqual([false, true])
+    })
+
     it('closes an instant modal when the response is not a modal, or fails', async () => {
         const { engine, stack, router, respondLater } = await boot(page('Users/Index', '/users'))
         const redirect = respondLater()
@@ -1195,6 +1222,46 @@ describe('confirm and alert', () => {
         expect(await leaving).toBe(true)
         expect(await modal.closed).toEqual({ reason: 'close-button', result: undefined })
         expect(windowConfirm).toHaveBeenCalledOnce()
+    })
+
+    it("asks with the browser's own dialog while there's no dialog component, and with the alertDialog config once it's set, guards included", async () => {
+        const { engine, stack, respondWith } = await boot(page('Users/Index', '/users'))
+        const { registerAlertDialog, confirm, alert } = await import('../dialogs')
+        const { putConfig } = await import('../config')
+        const windowConfirm = vi.fn(() => true)
+        const windowAlert = vi.fn()
+        vi.stubGlobal('confirm', windowConfirm)
+        vi.stubGlobal('alert', windowAlert)
+        // Such as the ModalRoot of the headless entry, which has no styled dialog
+        registerAlertDialog(null)
+
+        expect(await confirm({ title: 'Delete Ann?', description: 'Her posts go too.', confirmText: 'Delete' })).toBe(true)
+        expect(await alert('Ann was deleted.')).toBeUndefined()
+        expect(windowConfirm).toHaveBeenCalledWith('Delete Ann?\n\nHer posts go too.')
+        expect(windowAlert).toHaveBeenCalledWith('Ann was deleted.')
+        expect(stack.modals).toEqual([])
+
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit')
+        modal.guard(() => true, 'Discard the role?')
+        windowConfirm.mockReturnValue(false)
+
+        // The browser's own dialog answers at once
+        expect(modal.allowsClose('escape', true)).toBe(false)
+        expect(windowConfirm).toHaveBeenLastCalledWith('Discard the role?')
+
+        putConfig('alertDialog', AlertDialog)
+        const leaving = modal.close('close-button')
+        await flush()
+        const [, dialog] = stack.modals
+
+        expect(dialog.component).toBe(AlertDialog)
+        expect(dialog.props).toEqual({ title: 'Discard the role?', actionText: 'Confirm', cancelText: 'Cancel', variant: 'default' })
+
+        dialog.resolve(true)
+
+        expect(await leaving).toBe(true)
+        expect(windowConfirm).toHaveBeenCalledTimes(2)
     })
 
     it('keeps a guarded navigate modal open on Back while the alert dialog asks, goes forward when the user cancels, and back once they confirm', async () => {

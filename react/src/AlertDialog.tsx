@@ -1,4 +1,5 @@
-import { alertDialogClasses, type AlertDialogProps } from '../../common'
+import type { AlertDialogProps } from '../../common'
+import { alertDialogClasses } from '../../common/classes'
 import Modal from './Modal'
 
 /**

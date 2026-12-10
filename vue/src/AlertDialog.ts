@@ -1,6 +1,7 @@
 import { defineComponent, h, markRaw, type Component, type PropType } from 'vue'
 
-import { alertDialogClasses, type DialogVariant } from '../../common'
+import type { DialogVariant } from '../../common'
+import { alertDialogClasses } from '../../common/classes'
 import type { HeadlessModalSlotProps } from './context'
 import Modal from './Modal'
 
@@ -10,7 +11,7 @@ import Modal from './Modal'
  * The action resolves the modal with true. Cancel, Escape, and a click
  * outside close it without a result.
  */
-export default markRaw(
+export default /* @__PURE__ */ markRaw(
     defineComponent({
         name: 'AlertDialog',
         props: {

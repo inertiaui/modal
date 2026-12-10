@@ -21,13 +21,13 @@ import type { ModalContext as ModalContextValue, ResolvedModalConfig } from './t
 /**
  * The modal a component renders in, a page modal or a local modal, as the stack holds it.
  */
-export const ModalContext = createContext<Modal | null>(null)
+export const ModalContext = /* @__PURE__ */ createContext<Modal | null>(null)
 ModalContext.displayName = 'InertiaUIModalContext'
 
 /**
  * The resolved config of the modal a component renders in, so its parts know the type.
  */
-export const ModalConfigContext = createContext<ResolvedModalConfig | null>(null)
+export const ModalConfigContext = /* @__PURE__ */ createContext<ResolvedModalConfig | null>(null)
 ModalConfigContext.displayName = 'InertiaUIModalConfigContext'
 
 /*

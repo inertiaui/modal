@@ -51,7 +51,7 @@ export const router = {
     resolveComponent: vi.fn(async (name: string) => components[name]),
 }
 
-configureInertia({
+export const fakeInertia = {
     router,
     http: {
         onRequest: vi.fn(() => () => {}),
@@ -69,7 +69,9 @@ configureInertia({
         }),
     },
     progress: { start: vi.fn(), finish: vi.fn() },
-} as never)
+}
+
+configureInertia(fakeInertia as never)
 
 install({ initialPage: page('Users/Index', '/users') })
 

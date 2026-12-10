@@ -1,7 +1,8 @@
 import { animate, cancelAnimations, prefersReducedMotion, supportsWebAnimations } from '@inertiaui/vanilla'
 import { computed, h, reactive, Teleport, Transition, type VNode } from 'vue'
 
-import { backdropMotion, getConfig } from '../../common'
+import { getConfig } from '../../common'
+import { backdropMotion } from '../../common/motion'
 
 /**
  * The open blocking modals that show the backdrop. The whole stack shares

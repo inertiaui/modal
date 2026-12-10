@@ -66,17 +66,19 @@ const MERGE_INTENT_HEADER = 'X-Inertia-Infinite-Scroll-Merge-Intent'
  * Inertia's InfiniteScroll, loading the pages of a scroll prop of the modal it
  * renders in. Outside a modal, it is Inertia's own.
  */
-const InfiniteScroll = forwardRef<InfiniteScrollRef, InfiniteScrollProps>(function InfiniteScroll(props, ref) {
-    const modal = useContext(ModalContext)
+// With its display name in the same expression, so a bundler drops it from apps that don't render it
+const InfiniteScroll = /* @__PURE__ */ Object.assign(
+    /* @__PURE__ */ forwardRef<InfiniteScrollRef, InfiniteScrollProps>(function InfiniteScroll(props, ref) {
+        const modal = useContext(ModalContext)
 
-    return modal ? (
-        <ModalInfiniteScroll {...props} modal={modal} forwardedRef={ref} />
-    ) : (
-        <InertiaInfiniteScroll {...(props as unknown as ComponentProps<typeof InertiaInfiniteScroll>)} ref={ref} />
-    )
-})
-
-InfiniteScroll.displayName = 'InertiaModalInfiniteScroll'
+        return modal ? (
+            <ModalInfiniteScroll {...props} modal={modal} forwardedRef={ref} />
+        ) : (
+            <InertiaInfiniteScroll {...(props as unknown as ComponentProps<typeof InertiaInfiniteScroll>)} ref={ref} />
+        )
+    }),
+    { displayName: 'InertiaModalInfiniteScroll' },
+)
 
 export default InfiniteScroll
 

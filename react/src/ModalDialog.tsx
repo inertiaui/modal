@@ -2,24 +2,12 @@ import { animate, cancelAnimations, createDialogController, observeMediaQuery, p
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import {
-    cn,
-    createSwipe,
-    dismiss,
-    focusAfterLeave,
-    focusTarget,
-    getConfig,
-    motion,
-    panelClasses,
-    sheetClasses,
-    sheetQuery,
-    stack,
-    swipeEdge,
-    swipeExit,
-    trackPanel,
-    untilHidden,
-    type Modal,
-} from '../../common'
+import { dismiss, focusAfterLeave, focusTarget, getConfig, stack, type Modal } from '../../common'
+import { cn, panelClasses } from '../../common/classes'
+import { motion, untilHidden } from '../../common/motion'
+import { sheetClasses, sheetQuery } from '../../common/sheet'
+import { trackPanel } from '../../common/stackLayout'
+import { createSwipe, swipeEdge, swipeExit } from '../../common/swipe'
 import { toModal } from './context'
 import { ModalDescription, ModalFooter, ModalHeader, ModalTitle } from './ModalParts'
 import type { ModalContext, ResolvedModalConfig } from './types'

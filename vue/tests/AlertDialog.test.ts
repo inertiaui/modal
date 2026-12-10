@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import { alert, confirm, putConfig, stack } from '../../common'
-import { useModal } from '../src/context'
+import { useModal, type HeadlessModalSlotProps } from '../src/context'
+import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
 import ModalLink from '../src/ModalLink'
 import { clickOn, dialogs, matchScreen, open, renderApp, settle } from './app'
@@ -169,5 +170,70 @@ describe('confirm and alert', () => {
 
         expect(await draft.closed).toEqual({ reason: 'close-button', result: undefined })
         expect(dialogs()).toEqual([])
+    })
+
+    it('opens the component of the alertDialog config for confirm(), alert(), the confirm prop of ModalLink, and guards', async () => {
+        putConfig(
+            'alertDialog',
+            defineComponent({
+                props: ['title', 'description', 'actionText', 'cancelText', 'variant'],
+                setup: (props) => () =>
+                    h(HeadlessModal, null, {
+                        default: ({ close, resolve, afterLeave }: HeadlessModalSlotProps) =>
+                            h('div', { class: 'my-alert-dialog', 'data-variant': props.variant }, [
+                                h('h2', props.title),
+                                props.description && h('p', props.description),
+                                props.cancelText !== undefined && h('button', { onClick: () => (close(), afterLeave()) }, props.cancelText),
+                                h('button', { onClick: () => (resolve(true), afterLeave()) }, props.actionText),
+                            ]),
+                    }),
+            }),
+        )
+        renderApp(() => h(ModalLink, { href: '/users/1/edit', confirm: 'Edit Ann?' }, () => 'Edit Ann'))
+        const custom = () => document.querySelector('.my-alert-dialog')
+
+        const answer = confirm({ title: 'Delete Ann?', description: 'Her posts go too.', variant: 'destructive' })
+        await settle()
+
+        expect(dialogs()).toEqual([])
+        expect(custom()!.outerHTML).toBe(
+            '<div class="my-alert-dialog" data-variant="destructive"><h2>Delete Ann?</h2><p>Her posts go too.</p><button>Cancel</button><button>Confirm</button></div>',
+        )
+
+        button('Confirm').click()
+
+        expect(await answer).toBe(true)
+
+        const dismissed = alert('Ann was deleted.')
+        await settle()
+
+        expect(buttonsOf(custom()!)).toEqual(['OK'])
+
+        button('OK').click()
+
+        expect(await dismissed).toBeUndefined()
+
+        link('Edit Ann').click()
+        await settle()
+
+        expect(custom()!.querySelector('h2')!.textContent).toBe('Edit Ann?')
+
+        button('Cancel').click()
+        await settle()
+
+        expect(requests).toEqual([])
+
+        respondWith(modalPage('Draft', '/drafts/1'))
+        const draft = await open('/drafts/1')
+        await pressEscape(dialogs()[0])
+        await settle()
+
+        expect(custom()!.querySelector('h2')!.textContent).toBe('Discard the draft?')
+
+        button('Confirm').click()
+        await settle()
+
+        expect(await draft.closed).toEqual({ reason: 'escape', result: undefined })
+        expect(custom()).toBeNull()
     })
 })
