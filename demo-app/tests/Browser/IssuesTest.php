@@ -443,7 +443,7 @@ it('keeps the page beneath mounted on Back and Forward between navigate modals (
     config(['inertia.history.encrypt' => $encrypt]);
 
     $page = visit('/issues/313')
-        ->assertScript('history.state.page instanceof ArrayBuffer', $encrypt)
+        ->assertScript("JSON.parse(document.querySelector('script[data-page]').textContent).encryptHistory === true", $encrypt)
         ->click("[data-testid='page-button']")
         ->click("[data-testid='open-modal']")
         ->assertPresent(waitForModalSelector())
