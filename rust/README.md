@@ -13,7 +13,7 @@ The crate is in beta, so the command names its version:
 cargo add inertiaui-modal@0.1.0-beta.1
 ```
 
-It requires Rust 1.99 or later and works with every `laravel-rust` 0.1 and 0.2 release, with its `inertia` feature. Register the `ModalServiceProvider`, which adds the `HandleModalRequests` middleware to the `web` group, then return a modal from a handler:
+It requires Rust 1.99 or later and works with every `laravel-rust` 0.1, 0.2, and 0.3 release, with its `inertia` feature. Register the `ModalServiceProvider`, which adds the `HandleModalRequests` middleware to the `web` group, then return a modal from a handler:
 
 ```rust
 use inertiaui_modal::{Modal, modal};
