@@ -220,10 +220,12 @@ jobs:
               with:
                   persist-credentials: false
 
+            # The newest patch release of the Go version in go.mod, so the check also covers the standard library's fixes.
             - name: Setup Go
               uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version-file: go/go.mod
+                  check-latest: true
                   cache-dependency-path: go/**/go.sum
 
             - name: Check the module
