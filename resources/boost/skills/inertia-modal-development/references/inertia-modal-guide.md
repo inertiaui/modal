@@ -628,7 +628,7 @@ reload({ method: 'post', data: { search: 'admin' }, headers: {}, preserveUrl: tr
 reload({ onStart, onSuccess: (props) => {}, onError, onFinish })
 ```
 
-`poll(interval, reloadOptions, { autoStart })` reloads on an interval while the modal is open, and returns `{ start, stop }`. Polling stops once the modal closes. In React, call it in an effect that depends on `modal.id`: `useEffect(() => modal.poll(2000, { only: ['export'] }).stop, [modal.id])`.
+`poll(interval, reloadOptions, { autoStart, background })` reloads on an interval while the modal is open, and returns `{ start, stop }`. Polling stops once the modal closes. With `background: 'pause'`, it waits while the browser tab is in the background. In React, call it in an effect that depends on `modal.id`: `useEffect(() => modal.poll(2000, { only: ['export'] }).stop, [modal.id])`.
 
 ## Configuration
 
