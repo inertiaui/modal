@@ -11,8 +11,8 @@ Inertia Modal for Laravel Rust and Inertia Modal for Laravel Go are in beta, lik
 | | Laravel PHP | Laravel Rust | Laravel Go |
 | --- | --- | --- | --- |
 | Package | `inertiaui/modal` | `inertiaui-modal` | `github.com/inertiaui/modal/go` |
-| Status | 4.x | Beta, 0.1.0-beta.1 | Beta, v0.1.0-beta.1 |
-| Install | `composer require inertiaui/modal:^4.0.0` | `cargo add inertiaui-modal@0.1.0-beta.1` | `go get github.com/inertiaui/modal/go@v0.1.0-beta.1` |
+| Status | 4.x | Beta, 0.1.0-beta.2 | Beta, v0.1.0-beta.1 |
+| Install | `composer require inertiaui/modal:^4.0.0` | `cargo add inertiaui-modal@0.1.0-beta.2` | `go get github.com/inertiaui/modal/go@v0.1.0-beta.1` |
 | Register | Package discovery registers the `ModalServiceProvider` | Add the `ModalServiceProvider` to `with_providers` | Add `modal.New()` to the `Packages` of `laravel.Options` |
 | Frontend | `@inertiaui/modal-vue` or `@inertiaui/modal-react` | `@inertiaui/modal-vue` or `@inertiaui/modal-react` | `@inertiaui/modal-vue` or `@inertiaui/modal-react` |
 

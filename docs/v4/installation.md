@@ -47,7 +47,7 @@ pnpm needs the package name and the `file:` protocol, as in `pnpm add @inertiaui
 On Laravel Rust, add the `inertiaui-modal` crate to your application. The crate is in beta, so the command names its version:
 
 ```bash
-cargo add inertiaui-modal@0.1.0-beta.1
+cargo add inertiaui-modal@0.1.0-beta.2
 ```
 
 ::: warning Beta
