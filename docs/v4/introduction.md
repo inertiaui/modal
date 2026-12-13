@@ -1,6 +1,11 @@
+---
+title: Laravel Modals and Slideovers for Inertia.js
+description: Inertia Modal opens any Laravel route in a modal or slideover. Stack modals, keep browser history, and close them from your controller, in Vue or React.
+---
+
 # Introduction
 
-Inertia Modal is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS. With Inertia Modal, your controllers render modals and slideovers the way they render pages. A form in a modal submits with Inertia's `useForm`, shows its validation errors in the modal, and closes the modal once the controller redirects with `closeModal()`. Modals stack on top of each other, and a modal may get its own URL, so the Back button closes it and a direct visit opens it over the page beneath.
+[Inertia Modal](https://inertiaui.com/inertia-modal) is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS. With Inertia Modal, your controllers render modals and slideovers the way they render pages. A form in a modal submits with Inertia's `useForm`, shows its validation errors in the modal, and closes the modal once the controller redirects with `closeModal()`. Modals stack on top of each other, and a modal may get its own URL, so the Back button closes it and a direct visit opens it over the page beneath.
 
 <DemoMedia name="hero" alt="An Edit Member modal with a nested Change Role modal stacked on top of it, followed by an Invite slideover" />
 
