@@ -234,6 +234,9 @@ function descriptionForPage(relativePath, fallback) {
 
 const versionSidebars = { v0: v0Sidebar, v2: v2Sidebar, v3: v3Sidebar }
 
+// Older versions stay online for apps that still run them, but only the current docs belong in search results.
+const ARCHIVED_VERSION = /^v[0-9]+\//
+
 // The sidebar group of the page, such as 'The Basics', for the article section and breadcrumbs.
 function sectionFor(slug) {
     const version = slug.match(/^v[0-9]+(?=\/)/)?.[0]
@@ -243,7 +246,7 @@ function sectionFor(slug) {
     return group && { name: group.text, url: `${SITE_URL}${group.items[0].link}` }
 }
 
-const transformPageData = createInertiaUiSeoTransform({
+const transformSeo = createInertiaUiSeoTransform({
     siteName: SITE_NAME,
     siteTitleSuffix: SITE_TITLE_SUFFIX,
     siteUrl: SITE_URL,
@@ -375,6 +378,8 @@ export default defineConfig({
     lastUpdated: true,
     sitemap: {
         hostname: `${SITE_URL}/`,
+        // The docs root redirects to the introduction, so it doesn't belong in the sitemap either.
+        transformItems: (items) => items.filter(({ url }) => url && !ARCHIVED_VERSION.test(url)),
     },
     rewrites,
     themeConfig: {
@@ -389,6 +394,7 @@ export default defineConfig({
                     { text: 'Inertia Table', link: 'https://inertiaui.com/inertia-table/docs/introduction' },
                     { text: 'Inertia Forms', link: 'https://inertiaui.com/inertia-forms/docs/introduction' },
                     { text: 'Inertia Modal', link: 'https://inertiaui.com/inertia-modal/docs/introduction' },
+                    { text: 'Inertia Notifications', link: 'https://inertiaui.com/inertia-notifications/docs/introduction' },
                 ],
             },
             {
@@ -411,7 +417,13 @@ export default defineConfig({
             '/': v4Sidebar,
         },
     },
-    transformPageData,
+    transformPageData(pageData) {
+        transformSeo(pageData)
+
+        if (ARCHIVED_VERSION.test(pageData.relativePath)) {
+            pageData.frontmatter.head.push(['meta', { name: 'robots', content: 'noindex,follow' }])
+        }
+    },
     vite: {
         plugins: [setupLines, llmstxt()],
     },
