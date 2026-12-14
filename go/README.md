@@ -10,7 +10,7 @@ Open any route of a Laravel Go app in a modal or slideover, with the same Vue an
 The module is in beta, so the command names its version:
 
 ```sh
-go get github.com/inertiaui/modal/go@v0.1.0-beta.1
+go get github.com/inertiaui/modal/go@v0.1.0-beta.2
 ```
 
 It requires Go 1.27 or later and works with Laravel Go 0.1 and 0.2. Add `modal.New()` to the `Packages` of your application's options, which adds the `modal.Middleware` to the `web` group, then return a modal from a handler:
