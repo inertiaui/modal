@@ -589,6 +589,7 @@ it('reloads the modal beneath instead of the page once the user closes a modal o
     $count = $page->text("[data-testid='count']");
 
     $page->click("[data-testid='open-invoice']")->assertPresent(waitForModalSelector());
+
     $invoice = $page->text("[data-testid='count-invoice']");
 
     $page->click("[data-testid='open-line']")->assertPresent(waitForModalSelector(1));
