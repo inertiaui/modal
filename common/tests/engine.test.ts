@@ -590,8 +590,9 @@ describe('the modal engine', () => {
         window.dispatchEvent(new PopStateEvent('popstate', { state: { page: page('Users/Index', '/users') } }))
         await flush()
 
-        // Like router.reload() from the close event, which reloads the URL the browser went back to
-        const reload = { id: 'r', url: new URL('http://localhost/users'), method: 'get', async: true, replace: false, preserveUrl: false }
+        // Like router.reload({ data: { page: 2 } }) from the close event, which reloads the URL the browser went back to
+        // with the data in its query string
+        const reload = { id: 'r', url: new URL('http://localhost/users?page=2'), method: 'get', async: true, replace: false, preserveUrl: false }
 
         expect(fire('before', { visit: reload })).toEqual([false])
         expect(router.visit).not.toHaveBeenCalled()
@@ -599,8 +600,49 @@ describe('the modal engine', () => {
         showBeneath()
 
         expect(router.visit).toHaveBeenCalledOnce()
+        expect(router.visit.mock.calls[0][0].href).toBe('http://localhost/users?page=2')
+        expect(router.visit.mock.calls[0][1]).toMatchObject({ async: true, preserveUrl: false })
+    })
+
+    it('holds a reload from the close event of a navigate modal until the router shows the entry of the last of two Backs', async () => {
+        const { engine, router, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        respondWith(modalPage('Users/Roles', '/users/1/roles', '/users'))
+        const setUrl = (url: string) => (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${location.origin}${url}`)
+
+        await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+        const first = router.push.mock.calls[0][0]
+        const firstEntry = page('Users/Index', first.url, {}, { rememberedState: first.rememberedState })
+        fire('clientVisit', { page: firstEntry })
+
+        await engine.visitModal('/users/1/roles', { navigate: true })
+        await flush()
+        const second = router.push.mock.calls[1][0]
+        fire('clientVisit', { page: page('Users/Index', second.url, {}, { rememberedState: second.rememberedState }) })
+
+        const replaces: Array<{ url: string; onFinish: () => void }> = []
+        router.replace.mockImplementation((params: { url: string; onFinish: () => void }) => replaces.push(params))
+
+        // Back to the first modal, whose close event of the second modal reloads, then Back again
+        // before the router shows the first modal's entry
+        setUrl('/users/1/edit')
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page: firstEntry } }))
+        const reload = { id: 'r', url: new URL('http://localhost/users/1/edit'), method: 'get', async: true, replace: false, preserveUrl: false }
+        expect(fire('before', { visit: reload })).toEqual([false])
+
+        setUrl('/users')
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page: page('Users/Index', '/users') } }))
+        expect(replaces).toHaveLength(2)
+
+        fire('clientVisit', { page: page('Users/Index', replaces[0].url) })
+        replaces[0].onFinish()
+        expect(router.visit).not.toHaveBeenCalled()
+
+        fire('clientVisit', { page: page('Users/Index', replaces[1].url) })
+        replaces[1].onFinish()
+        expect(router.visit).toHaveBeenCalledOnce()
         expect(router.visit.mock.calls[0][0].pathname).toBe('/users')
-        expect(router.visit.mock.calls[0][1]).toMatchObject({ async: true, preserveUrl: true })
     })
 
     it('makes a held reload once the history is in step without going back, such as for a navigate modal that another one replaced', async () => {

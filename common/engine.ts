@@ -92,8 +92,8 @@ const state = {
     approvedVisit: false,
     /** Going forward again after the user chose to stay on Back, so the popstate it causes is skipped. */
     restoringEntry: false,
-    /** The router hasn't shown the history entry that restoreEntry() restores yet, so it still shows the modal's. */
-    restoring: false,
+    /** The popstate whose history entry restoreEntry() restores, until the router shows it. Until then, it shows the modal's. */
+    restoring: null as PopStateEvent | null,
     /** A popstate the user confirmed after an async confirm, dispatched again for the router. */
     replayingPopstate: false,
     /** The history entries the engine wrote for navigate modals, with the URL of the page beneath them. */
@@ -686,7 +686,7 @@ function replayVisit(visit: RouterVisit): void {
  */
 function holdUntilHistoryInStep(visit: RouterVisit): boolean {
     const baseUrl = currentBaseUrl()
-    const steppingBack = state.expectingBack !== null || state.restoring || state.history.some((link) => !stack.find(link.id)?.isOpen)
+    const steppingBack = state.expectingBack !== null || state.restoring !== null || state.history.some((link) => !stack.find(link.id)?.isOpen)
 
     if (!visit.async || visit.method !== 'get' || !baseUrl || !steppingBack || !state.page) {
         return false
@@ -696,7 +696,8 @@ function holdUntilHistoryInStep(visit: RouterVisit): boolean {
         return false
     }
 
-    state.heldVisits.push({ ...visit, url: toUrl(baseUrl), preserveUrl: true })
+    // A reload of the page beneath keeps its query string, which holds the data of a GET visit
+    state.heldVisits.push(samePath(visit.url, baseUrl) ? { ...visit } : { ...visit, url: toUrl(baseUrl), preserveUrl: true })
 
     return true
 }
@@ -1156,7 +1157,7 @@ function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer |
 
     event.stopImmediatePropagation()
     state.expectingBack = null
-    state.restoring = true
+    state.restoring = event
 
     inertia.router.replace({
         url,
@@ -1164,8 +1165,11 @@ function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer |
         preserveState: true,
         rememberedState,
         onFinish: () => {
-            state.restoring = false
-            replayHeldVisits()
+            // After Back twice in a row, the router shows the entry of the first Back before it shows the last one
+            if (state.restoring === event) {
+                state.restoring = null
+                replayHeldVisits()
+            }
         },
     } as Parameters<typeof inertia.router.replace>[0])
 
