@@ -2,7 +2,63 @@
 
 All notable changes to `inertiaui/modal` will be documented in this file.
 
-## [Unreleased](https://github.com/inertiaui/modal/compare/4.1.0...4.x)
+## [Unreleased](https://github.com/inertiaui/modal/compare/4.2.0...4.x)
+
+## [4.2.0](https://github.com/inertiaui/modal/compare/4.1.0...4.2.0) - 2026-12-14
+
+Version 4.2 adds a `reload-on-close` option that reloads the page beneath a modal once the user closes it, and a `background` option that pauses the poll of a modal while the browser tab is in the background. It also fixes reloads from the `close` event of a navigate modal, and modals that open after a deploy changed the asset version.
+
+### Reload on Close
+
+The new `reload-on-close` prop reloads the page beneath the modal once the user closes it, so the page shows what the user changed in the modal. A modal on top of another modal reloads that modal instead (#329, #336):
+
+```vue
+<ModalLink href="/invoices/1/edit" reload-on-close>
+    Edit Invoice
+</ModalLink>
+
+```
+To reload some props only, you may pass `only` or `except`, like a partial reload:
+
+```vue
+<ModalLink href="/invoices/1/edit" :reload-on-close="{ only: ['invoices', 'total'] }">
+    Edit Invoice
+</ModalLink>
+
+```
+The option works on the `Modal` and `HeadlessModal` components, in the config of `visitModal`, and as a default for every modal through `putConfig`. On the server, the `ModalConfig` class has a `reloadOnClose` method. The prop reloads for the close reasons of the user and your own code, and not when the server closes the modal with `closeModal`. Modals that close together reload what stays beneath them once.
+
+### Pausing a Poll in the Background
+
+The `poll` method of a modal now takes a `background` option. With `pause`, the poll skips its reloads while the browser tab is in the background, and makes the reload it skipped at once when the tab shows again (#328):
+
+```js
+modal.poll(2000, { only: ['export'] }, { background: 'pause' })
+
+```
+A poll still goes on in the background by default.
+
+### Fixes
+
+Calling `router.reload()` from the `close` event of a navigate modal now reloads the page beneath the modal instead of the modal URL, also when Back closed the modal (#335). After a deploy changed the asset version, a modal now opens over the page it was opened from instead of over its base route (#333, #334). Modal requests also fire Inertia's `location` event before that full page visit, so a listener that cancels it, such as one that shows a "new version available" message, covers modals too.
+
+The Laravel Rust crate 0.1.0-beta.3 and the Laravel Go module v0.1.0-beta.2 ship with this release, with the same `reloadOnClose` methods as the `ModalConfig` class.
+
+### What's Changed
+
+* Update golang.org/x/net for GO-2026-7051 and GO-2026-7052 by @pascalbaljet in https://github.com/inertiaui/modal/pull/331
+* Support laravel-rust 0.3 by @mattwigham in https://github.com/inertiaui/modal/pull/330
+* Keep old docs versions out of search results by @pascalbaljet in https://github.com/inertiaui/modal/pull/332
+* Open a modal over its page after a deploy changed the asset version by @pascalbaljet in https://github.com/inertiaui/modal/pull/334
+* Reload the page beneath from the close event of a navigate modal by @pascalbaljet in https://github.com/inertiaui/modal/pull/335
+* Add a background option to pause a modal's poll in a hidden tab by @onlime in https://github.com/inertiaui/modal/pull/328
+* Add a `reloadOnClose` option by @pascalbaljet in https://github.com/inertiaui/modal/pull/336
+
+### New Contributors
+
+* @mattwigham made their first contribution in https://github.com/inertiaui/modal/pull/330
+
+**Full Changelog**: https://github.com/inertiaui/modal/compare/4.1.0...4.2.0
 
 ## [4.1.0](https://github.com/inertiaui/modal/compare/4.0.4...4.1.0) - 2026-12-10
 
@@ -15,6 +71,7 @@ An app that renders every modal on the `HeadlessModal` component may now import 
 ```js
 import { putConfig, withModal } from '@inertiaui/modal-vue/headless'
 
+
 ```
 The entry exports everything the main entry does, apart from the styled components. Its `ModalRoot` has no alert dialog or loading panel, and its default skeleton is an empty element. In a Vite app, the package adds 14.1 kB gzip on Vue and 15.1 kB on React through this entry, down from 39.6 kB and 36.6 kB.
 
@@ -24,6 +81,7 @@ The `confirm` and `alert` functions, the `confirm` prop of `ModalLink`, and guar
 
 ```js
 putConfig('alertDialog', MyAlertDialog)
+
 
 ```
 The component receives the `title`, `description`, `actionText`, `cancelText`, and `variant` props, and its action button resolves the modal with `true`. The headless entry asks with the browser's own `window.confirm` and `window.alert` until you set the option.
@@ -125,11 +183,13 @@ cargo add inertiaui-modal@0.1.0-beta.1
 
 
 
+
 ```
 On Laravel Go, add the `github.com/inertiaui/modal/go` module:
 
 ```bash
 go get github.com/inertiaui/modal/go@v0.1.0-beta.1
+
 
 
 
@@ -156,6 +216,7 @@ pub async fn edit(user: User) -> Modal {
 
 
 
+
 ```
 The Go module takes the base route as an option of `modal.Render`:
 
@@ -170,6 +231,7 @@ func Edit(r *web.Request) *web.Response {
 		"user": user,
 	}, modal.BaseRoute("users.index"))
 }
+
 
 
 
@@ -197,6 +259,7 @@ createInertiaApp({
 
 
 
+
 ```
 The React package exports the same `withModal` function from `@inertiaui/modal-react`.
 
@@ -216,6 +279,7 @@ class UserController
             ->baseRoute('users.index');
     }
 }
+
 
 
 
@@ -248,6 +312,7 @@ class RoleController
 
 
 
+
 ```
 The form may also close the modal itself, which works for `useForm`, the router, and Inertia's `useHttp` alike. The `closeOnSuccess` method of the `useModal` function returns the options for the submit, and it accepts the other options of the submit as well. A validation error keeps the modal open:
 
@@ -255,6 +320,7 @@ The form may also close the modal itself, which works for `useForm`, the router,
 const { closeOnSuccess } = useModal()
 
 form.post('/roles', closeOnSuccess({ preserveScroll: true }))
+
 
 
 
@@ -278,11 +344,13 @@ The modals beneath the top one now cascade by default: they shrink a little and 
 
 
 
+
 ```
 To change the style of every modal, set the `stack` option:
 
 ```js
 putConfig('stack', 'blur')
+
 
 
 
@@ -306,6 +374,7 @@ The modals and slideovers now look like the Dialog and Sheet of the Laravel star
 
 
 
+
 ```
 The theme also tells Tailwind where to find the package's classes, so your CSS needs no `@source` line for Inertia Modal. To customize a token, override it after the imports. Redefining a width token changes what that width means for every modal:
 
@@ -314,6 +383,7 @@ The theme also tells Tailwind where to find the package's classes, so your CSS n
     --radius-iui-modal: 1rem;
     --container-iui-modal-xl: 40rem;
 }
+
 
 
 
@@ -335,6 +405,7 @@ To restyle one part of a modal, such as its panel or title, pass a map of classe
 
 
 
+
 ```
 ### Confirm and Alert Dialogs
 
@@ -349,6 +420,7 @@ async function deleteUser(user) {
         router.delete(`/users/${user.id}`)
     }
 }
+
 
 
 
@@ -377,6 +449,7 @@ if (result) {
 
 
 
+
 ```
 A server may close modals with a result as well, through the `result` argument of `closeModal`. See [Programmatic Usage](https://inertiaui.com/inertia-modal/docs/programmatic-usage) for the options of `visitModal`.
 
@@ -394,6 +467,7 @@ On touch screens, slideovers close with a swipe toward their edge. The `sheet-be
 
 
 
+
 ```
 A swipe goes through your before-close callbacks with the `swipe` reason, and `swipe-to-close` turns it off. Slideovers may now open from the top and the bottom as well.
 
@@ -405,6 +479,7 @@ The `prefetch` prop loads a modal before the user clicks its link, on hover, on 
 <ModalLink href="/users/create" instant>
     Create User
 </ModalLink>
+
 
 
 
@@ -441,6 +516,7 @@ The `title` and `description` props render a header in the look of the starter k
 
 
 
+
 ```
 Popovers and dropdowns inside a modal may render into its `portalContainer`, so they show above the panel. See [Modal Layout](https://inertiaui.com/inertia-modal/docs/modal-layout) for more.
 
@@ -453,6 +529,7 @@ The `assertModal` method checks that a route responds with a modal, and its seco
 
 $this->get(route('users.edit', $user))
     ->assertModal('Users/Edit', '/users');
+
 
 
 
