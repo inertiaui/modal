@@ -79,6 +79,8 @@ const state = {
     historySyncScheduled: false,
     /** The step back over the entries of closed modals that the browser hasn't taken yet, and the page it leaves. */
     expectingBack: null as { page: PageResponse | null; steps: number } | null,
+    /** Reloads of the page beneath that started before the history was in step with the modals that closed, see holdUntilHistoryInStep(). */
+    heldVisits: [] as RouterVisit[],
     /** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
     ownVisits: new Set<string>(),
     pushedVisits: new Set<string>(),
@@ -584,6 +586,10 @@ function onBeforeVisit(visit: RouterVisit): boolean | void {
         }
     }
 
+    if (holdUntilHistoryInStep(visit)) {
+        return false
+    }
+
     state.visitPages.set(visit.id, state.page)
 
     if (visit.async) {
@@ -667,6 +673,43 @@ function replayVisit(visit: RouterVisit): void {
     } finally {
         state.approvedVisit = false
     }
+}
+
+/**
+ * Hold a reload of the history entry of a navigate modal that closed, such as router.reload() from its close
+ * event, until the browser went back over that entry. The reload then goes to the page beneath the modals
+ * instead of the modal URL, and its response can't land on the entry of the modal.
+ */
+function holdUntilHistoryInStep(visit: RouterVisit): boolean {
+    const baseUrl = currentBaseUrl()
+    const steppingBack = state.expectingBack !== null || state.history.some((link) => !stack.find(link.id)?.isOpen)
+
+    if (!visit.async || visit.method !== 'get' || !baseUrl || !steppingBack || !state.page) {
+        return false
+    }
+
+    if (!samePath(visit.url, state.page.url) || !wroteModalEntry(state.page.url, baseUrl)) {
+        return false
+    }
+
+    state.heldVisits.push({ ...visit, url: toUrl(baseUrl), preserveUrl: true })
+
+    return true
+}
+
+/**
+ * Make the held reloads once the router shows the history entry the engine went back to or wrote. Inertia drops the
+ * response of a reload when the page's URL changed after the reload started.
+ */
+function replayHeldVisits(): void {
+    state.heldVisits.splice(0).forEach(replayVisit)
+}
+
+/**
+ * Drop the held reloads when the browser went to another page instead of the page beneath the modals.
+ */
+function dropHeldVisits(): void {
+    state.heldVisits = []
 }
 
 function openModals(): Modal[] {
@@ -909,6 +952,7 @@ function loadBasePage(baseUrl: string, url: string, visited: string[]): void {
  */
 function restoreFromHistory(page: PageResponse): void {
     state.expectingBack = null
+    dropHeldVisits()
 
     if (isModalPage(page)) {
         landOnModalPage(page, { pushed: false })
@@ -980,6 +1024,7 @@ function onPopstate(event: PopStateEvent): void {
         event.stopImmediatePropagation()
         state.expectingBack = null
         state.restoringEntry = true
+        dropHeldVisits()
         window.history.go(back.steps)
 
         return
@@ -1113,6 +1158,7 @@ function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer |
         preserveScroll: true,
         preserveState: true,
         rememberedState,
+        onFinish: expectingBack ? replayHeldVisits : undefined,
     } as Parameters<typeof inertia.router.replace>[0])
 
     if (expectingBack) {
@@ -1247,6 +1293,8 @@ function syncHistory(): void {
 
         if (!snapshotOf(state.page) && !sameUrl(state.page.url, currentBaseUrl())) {
             // A visit from the modal, such as its form, replaced the entry of the modal with another page, where the user stays
+            dropHeldVisits()
+
             return
         }
 
@@ -1257,27 +1305,33 @@ function syncHistory(): void {
     }
 
     let next = links.slice(0, matching)
+    const replaces = dropped.length > 0 || state.historyDirty
 
-    if (dropped.length > 0 || state.historyDirty) {
-        writeHistory(next, 'replace')
+    // The reloads held for the modals that closed go once the router shows the last entry it writes
+    if (replaces) {
+        writeHistory(next, 'replace', added.length === 0 ? replayHeldVisits : undefined)
     }
 
-    added.forEach((modal) => {
+    added.forEach((modal, index) => {
         next = [...next, { id: modal.id, pushed: true }]
-        writeHistory(next, 'push')
+        writeHistory(next, 'push', index === added.length - 1 ? replayHeldVisits : undefined)
     })
+
+    if (!replaces && added.length === 0) {
+        replayHeldVisits()
+    }
 
     state.history = next
     state.historyDirty = false
 }
 
-function writeHistory(links: HistoryLink[], method: 'push' | 'replace'): void {
+function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish?: () => void): void {
     const top = links.length ? stack.find(links[links.length - 1].id) : null
     const url = top?.url ?? currentBaseUrl() ?? state.page!.url
 
     if (!top && isModalPage(state.page!)) {
         // The last modal of a direct visit without a base URL closed
-        inertia.router.visit(url === state.page!.url ? '/' : url, { replace: true })
+        inertia.router.visit(url === state.page!.url ? '/' : url, { replace: true, onFinish })
 
         return
     }
@@ -1287,6 +1341,7 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace'): void {
         preserveScroll: true,
         preserveState: true,
         rememberedState: rememberedStateWith(links),
+        onFinish,
     } as Parameters<typeof inertia.router.push>[0])
 
     const baseUrl = currentBaseUrl()
