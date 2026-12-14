@@ -35,6 +35,8 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
     const propsRef = useRef(props)
     propsRef.current = props
     onConfig(modal, config)
+    // Read once the modal closes, which a child may do before the effects here run, and with the options of its latest opening
+    trackReloadOnClose(modal, () => resolveConfig(modal, propsRef.current).reloadOnClose)
 
     useLayoutEffect(() => storeConfig(modal, config), [modal, config])
 
@@ -66,7 +68,6 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
     }, [modal])
 
     useLayoutEffect(() => (config.blocking ? trackBlockingModal(modal) : undefined), [modal, config.blocking])
-    useLayoutEffect(() => trackReloadOnClose(modal, config.reloadOnClose), [modal, config.reloadOnClose])
 
     const listeners = listenerProps(props as Record<string, unknown>)
 

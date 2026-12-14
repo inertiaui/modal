@@ -45,6 +45,7 @@ export function respondLater(): (response: PageResponse) => void {
 export const router = {
     on: vi.fn(() => () => {}),
     visit: vi.fn(),
+    reload: vi.fn(),
     push: vi.fn(),
     replace: vi.fn(),
     resolveComponent: vi.fn(async (name: string) => components[name]),

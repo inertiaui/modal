@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { createRef, useEffect, useState } from 'react'
+import { createRef, useEffect, useLayoutEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { putConfig, stack, visitModal, type Modal as ModalInstance } from '../../common'
@@ -9,7 +9,7 @@ import Modal from '../src/Modal'
 import { ModalDescription, ModalTitle } from '../src/ModalParts'
 import type { HeadlessModalRenderProps, ModalRef } from '../src/types'
 import { open, renderApp } from './app'
-import { components, modalPage, page, respondWith } from './setup'
+import { components, modalPage, page, respondWith, router } from './setup'
 
 function CloseFromHook() {
     const { close, index, props } = useModal()!
@@ -349,5 +349,25 @@ describe('HeadlessModal', () => {
 
         expect(modal.isOpen).toBe(false)
         expect(unloadIsPrevented()).toBe(false)
+    })
+
+    it('reloads the page beneath with its reloadOnClose prop when a component inside closes the modal as it mounts (#329)', async () => {
+        function CloseOnMount() {
+            const modal = useModal()!
+
+            useLayoutEffect(() => void modal.close(), [modal.id])
+
+            return null
+        }
+
+        renderApp()
+        await open(() => (
+            <HeadlessModal reloadOnClose={{ only: ['users'] }}>
+                <CloseOnMount />
+            </HeadlessModal>
+        ))
+
+        expect(router.reload).toHaveBeenCalledOnce()
+        expect(router.reload).toHaveBeenCalledWith({ only: ['users'] })
     })
 })

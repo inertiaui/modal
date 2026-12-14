@@ -33,10 +33,12 @@ const MAX_NESTED_BASES = 5
  */
 const USER_CLOSES: CloseReason[] = ['escape', 'outside', 'close-button', 'swipe', 'back', 'programmatic']
 
+type ReloadOnCloseOption = boolean | ReloadOnCloseOptions | null | undefined
+
 /**
- * The reloadOnClose option of each rendered modal, see trackReloadOnClose().
+ * How the component that renders each modal resolves its reloadOnClose option, see trackReloadOnClose().
  */
-const reloadOptions = new WeakMap<Modal, true | ReloadOnCloseOptions>()
+const reloadOptions = new WeakMap<Modal, () => ReloadOnCloseOption>()
 
 interface HistoryModal {
     id: string
@@ -347,26 +349,22 @@ export function flushPrefetchedModals(cacheTags?: string | string[]): void {
 
 /**
  * Reload what's beneath the modal once the user closes it, as its reloadOnClose option asks. The component that
- * renders the modal resolves the option from the visit, its own props, and the config. Returns a function that stops.
+ * renders the modal resolves the option from the visit, its own props, and the config, at the moment the modal
+ * closes. Until a component renders it, the visit and the config decide.
  */
-export function trackReloadOnClose(modal: Modal, option: boolean | ReloadOnCloseOptions | null | undefined): () => void {
-    if (!option) {
-        return () => {}
-    }
-
-    reloadOptions.set(modal, option)
-
-    return () => {
-        if (reloadOptions.get(modal) === option) {
-            reloadOptions.delete(modal)
-        }
-    }
+export function trackReloadOnClose(modal: Modal, resolve: () => ReloadOnCloseOption): void {
+    reloadOptions.set(modal, resolve)
 }
 
 function scheduleReloadOnClose(modal: Modal, reason: CloseReason): void {
-    const option = reloadOptions.get(modal)
+    if (!USER_CLOSES.includes(reason)) {
+        return
+    }
 
-    if (!option || !USER_CLOSES.includes(reason)) {
+    const resolve = reloadOptions.get(modal)
+    const option = resolve ? resolve() : (modal.config.reloadOnClose ?? (getConfig('reloadOnClose') as ReloadOnCloseOption))
+
+    if (!option) {
         return
     }
 
@@ -386,6 +384,15 @@ function scheduleReloadOnClose(modal: Modal, reason: CloseReason): void {
  * page goes to the page beneath the modals once the history is in step, see holdUntilHistoryInStep().
  */
 function reloadBeneath(): void {
+    // A modal beneath may close as part of the same close, once its async beforeClose callback lets it
+    const deciding = state.reloadsOnClose.flatMap(({ beneath }) => beneath).find((modal) => modal.pendingClose)
+
+    if (deciding) {
+        deciding.pendingClose!.then(reloadBeneath, reloadBeneath)
+
+        return
+    }
+
     const reloads = new Map<Modal | null, ReloadOnCloseOptions>()
 
     state.reloadsOnClose.splice(0).forEach(({ beneath, options }) => {
@@ -403,7 +410,9 @@ function reloadBeneath(): void {
  */
 function mergeReloads(first: ReloadOnCloseOptions, second: ReloadOnCloseOptions): ReloadOnCloseOptions {
     if (first.only?.length && second.only?.length) {
-        return { only: [...new Set([...first.only, ...second.only])] }
+        const only = ({ only = [], except = [] }: ReloadOnCloseOptions) => only.filter((prop) => !except.includes(prop))
+
+        return { only: [...new Set([...only(first), ...only(second)])] }
     }
 
     if (first.except?.length && second.except?.length) {

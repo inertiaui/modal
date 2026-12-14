@@ -103,6 +103,12 @@ export class Modal {
     labelledBy: string | null = null
     /** Set by the adapter while a ModalDescription renders: the id the aria-describedby of the dialog points to. */
     describedBy: string | null = null
+    /**
+     * A close that waits for an async beforeClose callback of this modal, or of a modal stacked on it, to decide.
+     *
+     * @internal
+     */
+    pendingClose: Promise<boolean> | null = null
 
     protected listeners = new Map<string, Set<ModalEventListener>>()
     protected beforeCloseCallbacks = new Set<BeforeCloseCallback>()
@@ -291,12 +297,22 @@ export class Modal {
         }
 
         const child = this.getChildModal()
+        const closed = child
+            ? then(child.closeNow(reason, { ...options, result: undefined }), (childClosed) => childClosed && this.closeNow(reason, options))
+            : this.closeSelf(reason, options)
 
-        if (child) {
-            return then(child.closeNow(reason, { ...options, result: undefined }), (closed) => closed && this.closeNow(reason, options))
+        if (closed instanceof Promise) {
+            const settle = () => {
+                if (this.pendingClose === closed) {
+                    this.pendingClose = null
+                }
+            }
+
+            this.pendingClose = closed
+            closed.then(settle, settle)
         }
 
-        return this.closeSelf(reason, options)
+        return closed
     }
 
     /**

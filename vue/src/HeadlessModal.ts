@@ -106,6 +106,8 @@ export default defineComponent({
         let cleanups: Array<() => void> = []
 
         context.declared.value = () => modalOptions(props)
+        // Read once the modal closes, which a child may do as it mounts, and with the options of its latest opening
+        trackReloadOnClose(modal, () => context.config.value.reloadOnClose)
 
         onMounted(() => {
             // The component plays the leave transition, and calls afterLeave() once it's done
@@ -136,11 +138,6 @@ export default defineComponent({
                         trackBlocking()
                     }
                 }),
-                watch(
-                    () => context.config.value.reloadOnClose,
-                    (option, _, onCleanup) => onCleanup(trackReloadOnClose(modal, option)),
-                    { immediate: true },
-                ),
                 () => untrackBlocking(),
             ]
 

@@ -1,14 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref, watch, watchEffect } from 'vue'
+import { defineComponent, h, onMounted, ref, watch, watchEffect } from 'vue'
 
-import { putConfig, stack, visitModal } from '../../common'
+import { putConfig, stack, visitModal, type Modal as ModalInstance } from '../../common'
 import { useModal, useModalStack, type HeadlessModalSlotProps, type ModalContext, type ModalRef } from '../src/context'
 import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
 import { ModalDescription, ModalTitle } from '../src/ModalParts'
 import { open, renderApp } from './app'
-import { components, modalPage, respondWith } from './setup'
+import { components, modalPage, respondWith, router } from './setup'
 
 /**
  * Closes the modal it's in, and shows its state through a destructured useModal().
@@ -439,5 +439,42 @@ describe('HeadlessModal', () => {
         await reopen()
         expect(received.config).toMatchObject({ maxWidth: 'xl', closeButton: true })
         expect(context.config.value).toMatchObject({ maxWidth: 'xl', closeButton: true })
+    })
+
+    it('reloads the page beneath with its reloadOnClose prop when a component inside closes the modal as it mounts (#329)', async () => {
+        const CloseOnMount = defineComponent({
+            setup() {
+                const modal = useModal()!
+
+                onMounted(() => void modal.close())
+
+                return () => null
+            },
+        })
+
+        renderApp()
+        await open(defineComponent({ render: () => h(HeadlessModal, { reloadOnClose: { only: ['users'] } }, () => h(CloseOnMount)) }))
+
+        expect(router.reload).toHaveBeenCalledOnce()
+        expect(router.reload).toHaveBeenCalledWith({ only: ['users'] })
+    })
+
+    it('reloads with the reloadOnClose of the visit that opens a kept local modal again, also when it closes as it opens (#329)', async () => {
+        let closeOnOpen = false
+        let modal: ModalInstance | null = null
+
+        mount(HeadlessModal, { props: { name: 'filters', keepMounted: true, onSuccess: () => closeOnOpen && void modal?.close() } })
+
+        modal = await open('#filters', { config: { reloadOnClose: { only: ['users'] } } })
+        await modal.close()
+        modal.afterLeave()
+        await flushPromises()
+        router.reload.mockClear()
+
+        closeOnOpen = true
+        await open('#filters', { config: { reloadOnClose: { only: ['filters'] } } })
+
+        expect(router.reload).toHaveBeenCalledOnce()
+        expect(router.reload).toHaveBeenCalledWith({ only: ['filters'] })
     })
 })
