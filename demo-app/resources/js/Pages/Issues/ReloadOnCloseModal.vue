@@ -14,8 +14,6 @@ defineProps({
 
         <p :data-testid="`count-${name}`" class="mt-2 text-sm">{{ count }}</p>
 
-        <ModalLink v-if="line" :href="line" reload-on-close data-testid="open-line" class="mt-4 inline-block text-sm text-indigo-600">
-            Edit a line
-        </ModalLink>
+        <ModalLink v-if="line" :href="line" reload-on-close data-testid="open-line" class="mt-4 inline-block text-sm text-indigo-600"> Edit a line </ModalLink>
     </Modal>
 </template>
