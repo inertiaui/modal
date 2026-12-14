@@ -575,6 +575,34 @@ describe('the modal engine', () => {
         expect(options).toMatchObject({ async: true, preserveUrl: true, only: ['invoices'] })
     })
 
+    it('holds a reload from the close event of a navigate modal that Back closed until the router shows the page beneath', async () => {
+        const { engine, router, fire, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+
+        await engine.visitModal('/users/1/edit', { navigate: true })
+        await flush()
+        const pushed = router.push.mock.calls[0][0]
+        fire('clientVisit', { page: page('Users/Index', pushed.url, {}, { rememberedState: pushed.rememberedState }) })
+
+        let showBeneath = () => {}
+        router.replace.mockImplementation((params?: { onFinish?: () => void }) => (showBeneath = () => params?.onFinish?.()))
+        ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${location.origin}/users`)
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { page: page('Users/Index', '/users') } }))
+        await flush()
+
+        // Like router.reload() from the close event, which reloads the URL the browser went back to
+        const reload = { id: 'r', url: new URL('http://localhost/users'), method: 'get', async: true, replace: false, preserveUrl: false }
+
+        expect(fire('before', { visit: reload })).toEqual([false])
+        expect(router.visit).not.toHaveBeenCalled()
+
+        showBeneath()
+
+        expect(router.visit).toHaveBeenCalledOnce()
+        expect(router.visit.mock.calls[0][0].pathname).toBe('/users')
+        expect(router.visit.mock.calls[0][1]).toMatchObject({ async: true, preserveUrl: true })
+    })
+
     it('makes a held reload once the history is in step without going back, such as for a navigate modal that another one replaced', async () => {
         const { engine, router, fire, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))

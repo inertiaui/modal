@@ -92,6 +92,8 @@ const state = {
     approvedVisit: false,
     /** Going forward again after the user chose to stay on Back, so the popstate it causes is skipped. */
     restoringEntry: false,
+    /** The router hasn't shown the history entry that restoreEntry() restores yet, so it still shows the modal's. */
+    restoring: false,
     /** A popstate the user confirmed after an async confirm, dispatched again for the router. */
     replayingPopstate: false,
     /** The history entries the engine wrote for navigate modals, with the URL of the page beneath them. */
@@ -677,18 +679,20 @@ function replayVisit(visit: RouterVisit): void {
 
 /**
  * Hold a reload of the history entry of a navigate modal that closed, such as router.reload() from its close
- * event, until the browser went back over that entry. The reload then goes to the page beneath the modals
- * instead of the modal URL, and its response can't land on the entry of the modal.
+ * event, until the browser went back over that entry and the router shows the entry it went to. The reload
+ * then goes to the page beneath the modals instead of the modal URL, and its response can't land on the
+ * entry of the modal. After Back, the reload goes to the URL the browser went to, while the router still
+ * shows the modal's entry.
  */
 function holdUntilHistoryInStep(visit: RouterVisit): boolean {
     const baseUrl = currentBaseUrl()
-    const steppingBack = state.expectingBack !== null || state.history.some((link) => !stack.find(link.id)?.isOpen)
+    const steppingBack = state.expectingBack !== null || state.restoring || state.history.some((link) => !stack.find(link.id)?.isOpen)
 
     if (!visit.async || visit.method !== 'get' || !baseUrl || !steppingBack || !state.page) {
         return false
     }
 
-    if (!samePath(visit.url, state.page.url) || !wroteModalEntry(state.page.url, baseUrl)) {
+    if (!(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) || !wroteModalEntry(state.page.url, baseUrl)) {
         return false
     }
 
@@ -1152,13 +1156,17 @@ function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer |
 
     event.stopImmediatePropagation()
     state.expectingBack = null
+    state.restoring = true
 
     inertia.router.replace({
         url,
         preserveScroll: true,
         preserveState: true,
         rememberedState,
-        onFinish: expectingBack ? replayHeldVisits : undefined,
+        onFinish: () => {
+            state.restoring = false
+            replayHeldVisits()
+        },
     } as Parameters<typeof inertia.router.replace>[0])
 
     if (expectingBack) {
