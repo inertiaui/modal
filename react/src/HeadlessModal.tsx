@@ -1,6 +1,6 @@
 import { forwardRef, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode } from 'react'
 
-import { kebabCase, stack, trackBlockingModal, type Modal } from '../../common'
+import { kebabCase, stack, trackBlockingModal, trackReloadOnClose, type Modal } from '../../common'
 import { contextOf, ModalConfigContext, ModalContext, resolveConfig, sameConfig, storeConfig, useModalView, useStackModals } from './context'
 import type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig } from './types'
 
@@ -35,6 +35,8 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
     const propsRef = useRef(props)
     propsRef.current = props
     onConfig(modal, config)
+    // Read once the modal closes, which a child may do before the effects here run, and with the options of its latest opening
+    trackReloadOnClose(modal, () => resolveConfig(modal, propsRef.current).reloadOnClose)
 
     useLayoutEffect(() => storeConfig(modal, config), [modal, config])
 

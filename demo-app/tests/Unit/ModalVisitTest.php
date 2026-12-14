@@ -156,6 +156,7 @@ class ModalVisitTest extends TestCase
             'fullscreenBelow' => 'sm',
             'swipeToClose' => null,
             'sheetBelow' => null,
+            'reloadOnClose' => null,
         ], $visit->toArray()['config']);
     }
 

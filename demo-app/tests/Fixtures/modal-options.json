@@ -21,7 +21,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -46,7 +47,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -74,7 +76,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -99,7 +102,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -124,7 +128,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -149,7 +154,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -174,7 +180,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -199,7 +206,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -224,7 +232,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -249,7 +258,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -274,7 +284,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -299,7 +310,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -324,7 +336,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -349,7 +362,8 @@
             "fullscreen": true,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -374,7 +388,8 @@
             "fullscreen": null,
             "fullscreenBelow": "md",
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -399,7 +414,8 @@
             "fullscreen": null,
             "fullscreenBelow": false,
             "swipeToClose": null,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -424,7 +440,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": false,
-            "sheetBelow": null
+            "sheetBelow": null,
+            "reloadOnClose": null
         }
     },
     {
@@ -449,7 +466,8 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": "md"
+            "sheetBelow": "md",
+            "reloadOnClose": null
         }
     },
     {
@@ -474,7 +492,90 @@
             "fullscreen": null,
             "fullscreenBelow": null,
             "swipeToClose": null,
-            "sheetBelow": false
+            "sheetBelow": false,
+            "reloadOnClose": null
+        }
+    },
+    {
+        "name": "a modal that reloads what is beneath it once it closes",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "partClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null,
+            "reloadOnClose": true
+        }
+    },
+    {
+        "name": "a modal that reloads some props beneath it once it closes",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "partClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null,
+            "reloadOnClose": {
+                "only": ["invoices", "total"]
+            }
+        }
+    },
+    {
+        "name": "a modal that reloads the props beneath it but some once it closes",
+        "options": {
+            "type": null,
+            "modal": false,
+            "slideover": false,
+            "closeButton": null,
+            "closeExplicitly": null,
+            "closeOnClickOutside": null,
+            "closeOnEscape": null,
+            "initialFocus": null,
+            "finalFocus": null,
+            "blocking": null,
+            "maxWidth": null,
+            "partClasses": null,
+            "position": null,
+            "stack": null,
+            "role": null,
+            "scroll": null,
+            "fullscreen": null,
+            "fullscreenBelow": null,
+            "swipeToClose": null,
+            "sheetBelow": null,
+            "reloadOnClose": {
+                "except": ["activity"]
+            }
         }
     },
     {
@@ -524,7 +625,8 @@
                 "fullscreen": null,
                 "fullscreenBelow": null,
                 "swipeToClose": null,
-                "sheetBelow": null
+                "sheetBelow": null,
+                "reloadOnClose": null
             },
             "queryStringArrayFormat": "indices",
             "progress": {

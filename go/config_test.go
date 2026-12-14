@@ -48,16 +48,19 @@ var options = map[string]any{
 		CloseOnEscape(false).
 		InitialFocus("#email").
 		FinalFocus(`[data-row="5"] .edit`),
-	"a slideover at the bottom":                  modal.NewConfig().Slideover().Bottom(),
-	"a fullscreen modal at the full width":       modal.NewConfig().Modal().MaxWidth("full").Fullscreen(),
-	"a modal that fills the screen below md":     modal.NewConfig().FullscreenBelow("md"),
-	"a modal that never fills the screen":        modal.NewConfig().WithoutFullscreenBelow(),
-	"a slideover that does not close on a swipe": modal.NewConfig().Slideover().SwipeToClose(false),
-	"a modal that shows as a sheet below md":     modal.NewConfig().SheetBelow("md"),
-	"a modal that never shows as a sheet":        modal.NewConfig().WithoutSheetBelow(),
-	"a visit with every frontend default":        modal.NewVisit(),
-	"a visit without a progress bar":             modal.NewVisit().WithoutProgress(),
-	"a visit with empty data and headers":        modal.NewVisit().Data(map[string]any{}).Headers(map[string]string{}),
+	"a slideover at the bottom":                                         modal.NewConfig().Slideover().Bottom(),
+	"a fullscreen modal at the full width":                              modal.NewConfig().Modal().MaxWidth("full").Fullscreen(),
+	"a modal that fills the screen below md":                            modal.NewConfig().FullscreenBelow("md"),
+	"a modal that never fills the screen":                               modal.NewConfig().WithoutFullscreenBelow(),
+	"a slideover that does not close on a swipe":                        modal.NewConfig().Slideover().SwipeToClose(false),
+	"a modal that shows as a sheet below md":                            modal.NewConfig().SheetBelow("md"),
+	"a modal that never shows as a sheet":                               modal.NewConfig().WithoutSheetBelow(),
+	"a modal that reloads what is beneath it once it closes":            modal.NewConfig().ReloadOnClose(),
+	"a modal that reloads some props beneath it once it closes":         modal.NewConfig().ReloadOnCloseOnly("invoices", "total"),
+	"a modal that reloads the props beneath it but some once it closes": modal.NewConfig().ReloadOnCloseExcept("activity"),
+	"a visit with every frontend default":                               modal.NewVisit(),
+	"a visit without a progress bar":                                    modal.NewVisit().WithoutProgress(),
+	"a visit with empty data and headers":                               modal.NewVisit().Data(map[string]any{}).Headers(map[string]string{}),
 	"a visit with every option": modal.NewVisit().
 		Method("post").
 		Navigate().
@@ -128,7 +131,7 @@ func TestTheOptionsKeepTheOrderOfLaravelPHP(t *testing.T) {
 	}
 
 	config, _ := json.Marshal(modal.NewConfig())
-	if want := `{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"partClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null}`; string(config) != want {
+	if want := `{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"partClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null,"reloadOnClose":null}`; string(config) != want {
 		t.Errorf("got %s, want %s", config, want)
 	}
 }

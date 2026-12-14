@@ -14,7 +14,7 @@ import {
     watch,
 } from 'vue'
 
-import { stack, trackBlockingModal, type ClosePreventedEvent, type ModalCloseEvent } from '../../common'
+import { stack, trackBlockingModal, trackReloadOnClose, type ClosePreventedEvent, type ModalCloseEvent } from '../../common'
 import { contextFor, exposeFor, modalKey, modalListeners, useStackVersion, watchModal, type HeadlessModalSlotProps, type InternalModalContext } from './context'
 import ModalScope from './ModalScope'
 import { modalOptionProps, modalOptions } from './props'
@@ -106,6 +106,8 @@ export default defineComponent({
         let cleanups: Array<() => void> = []
 
         context.declared.value = () => modalOptions(props)
+        // Read once the modal closes, which a child may do as it mounts, and with the options of its latest opening
+        trackReloadOnClose(modal, () => context.config.value.reloadOnClose)
 
         onMounted(() => {
             // The component plays the leave transition, and calls afterLeave() once it's done

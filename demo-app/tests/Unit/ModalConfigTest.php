@@ -41,6 +41,7 @@ class ModalConfigTest extends TestCase
             'fullscreenBelow' => null,
             'swipeToClose' => null,
             'sheetBelow' => null,
+            'reloadOnClose' => null,
         ], $config->toArray());
     }
 
@@ -240,6 +241,19 @@ class ModalConfigTest extends TestCase
     }
 
     #[Test]
+    public function it_can_reload_what_is_beneath_the_modal_once_it_closes()
+    {
+        $this->assertTrue(ModalConfig::new()->reloadOnClose()->toArray()['reloadOnClose']);
+        $this->assertFalse(ModalConfig::new()->reloadOnClose(false)->toArray()['reloadOnClose']);
+        $this->assertFalse(ModalConfig::new()->reloadOnClose(false, only: ['invoices'])->toArray()['reloadOnClose']);
+        $this->assertNull(ModalConfig::new()->reloadOnClose()->reloadOnClose(null)->toArray()['reloadOnClose']);
+        $this->assertSame(
+            ['only' => ['invoices'], 'except' => ['activity']],
+            ModalConfig::new()->reloadOnClose(only: ['invoices'], except: ['activity'])->toArray()['reloadOnClose'],
+        );
+    }
+
+    #[Test]
     #[DataProvider('validBreakpointProvider')]
     public function it_can_show_as_a_sheet_below_a_breakpoint(string|false|null $breakpoint)
     {
@@ -357,6 +371,7 @@ class ModalConfigTest extends TestCase
             'fullscreenBelow' => 'md',
             'swipeToClose' => false,
             'sheetBelow' => 'sm',
+            'reloadOnClose' => null,
         ], $config->toArray());
     }
 }

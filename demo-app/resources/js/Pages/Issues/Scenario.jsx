@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import Container from '../Container'
 
-export default function Scenario({ issue, title, links, count, post }) {
+export default function Scenario({ issue, title, links, count, stamp, post }) {
     const [clicks, setClicks] = useState(0)
 
     return (
@@ -44,6 +44,12 @@ export default function Scenario({ issue, title, links, count, post }) {
             {count && (
                 <p data-testid="count" className="mt-4 text-sm">
                     {count}
+                </p>
+            )}
+
+            {stamp && (
+                <p data-testid="stamp" className="mt-1 text-sm">
+                    {stamp}
                 </p>
             )}
 

@@ -223,8 +223,21 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
     Route::get('329', fn () => $scenario(329, [
         $link('/issues/329/modal'),
         $link('/issues/329/modal', ['navigate' => true], 'Open navigate modal', 'open-navigate-modal'),
-    ], ['count' => 'Loaded '.Str::random()]));
+        $link('/issues/329/line', ['reloadOnClose' => true], 'Open modal that reloads the page', 'open-reload-on-close'),
+        $link('/issues/329/line?navigate', ['reloadOnClose' => true, 'navigate' => true], 'Open navigate modal that reloads the page', 'open-navigate-reload-on-close'),
+        $link('/issues/329/line?only', ['reloadOnClose' => ['only' => ['count']]], 'Open modal that reloads the count', 'open-reload-only'),
+        $link('/issues/329/invoice', [], 'Open invoice', 'open-invoice'),
+    ], ['count' => 'Loaded '.Str::random(), 'stamp' => 'Stamped '.Str::random()]));
     Route::get('329/modal', fn () => Inertia::modal('Issues/ReloadPageModal')->baseUrl('/issues/329'));
+    Route::get('329/invoice', fn () => Inertia::modal('Issues/ReloadOnCloseModal', [
+        'name' => 'invoice',
+        'count' => 'Loaded '.Str::random(),
+        'line' => '/issues/329/line',
+    ])->baseUrl('/issues/329'));
+    Route::get('329/line', fn () => Inertia::modal('Issues/ReloadOnCloseModal', [
+        'name' => 'line',
+        'count' => 'Loaded '.Str::random(),
+    ])->baseUrl('/issues/329'));
 
     // The asset version changes between loading the page and opening a modal, so the modal loads with a full page visit.
     // Its base URL leads elsewhere, like a base route that only fits a direct visit.

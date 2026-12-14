@@ -15,7 +15,7 @@ import {
 } from './request'
 import { mainPage } from './setup'
 import { Modal, stack, stackHooks, type ModalOptions } from './stack'
-import type { CloseReason, ModalPageMeta, ModalProps, PageResponse, PrefetchOptions, VisitOptions } from './types'
+import type { CloseReason, ModalPageMeta, ModalProps, PageResponse, PrefetchOptions, ReloadOnCloseOptions, VisitOptions } from './types'
 
 /**
  * The key under the main page's remembered state that holds the navigate
@@ -27,6 +27,18 @@ const HISTORY_KEY = '_inertiaui_modal'
  * How many modal routes may open beneath each other on a direct visit.
  */
 const MAX_NESTED_BASES = 5
+
+/**
+ * The ways the user closes a modal, after which its reloadOnClose option reloads what's beneath it.
+ */
+const USER_CLOSES: CloseReason[] = ['escape', 'outside', 'close-button', 'swipe', 'back', 'programmatic']
+
+type ReloadOnCloseOption = boolean | ReloadOnCloseOptions | null | undefined
+
+/**
+ * How the component that renders each modal resolves its reloadOnClose option, see trackReloadOnClose().
+ */
+const reloadOptions = new WeakMap<Modal, () => ReloadOnCloseOption>()
 
 interface HistoryModal {
     id: string
@@ -81,6 +93,8 @@ const state = {
     expectingBack: null as { page: PageResponse | null; steps: number } | null,
     /** Reloads of the page beneath that started before the history was in step with the modals that closed, see holdUntilHistoryInStep(). */
     heldVisits: [] as RouterVisit[],
+    /** The reloads of the modals the user just closed, with the modals that were open beneath each, see reloadBeneath(). */
+    reloadsOnClose: [] as { beneath: Modal[]; options: ReloadOnCloseOptions }[],
     /** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
     ownVisits: new Set<string>(),
     pushedVisits: new Set<string>(),
@@ -144,6 +158,8 @@ export function install({ initialPage, hasLoadingPanel }: InstallOptions): void 
         if (modal.navigate && reason !== 'back' && reason !== 'navigation') {
             scheduleHistorySync()
         }
+
+        scheduleReloadOnClose(modal, reason)
     }
 
     stackHooks.handOff = handOff
@@ -329,6 +345,81 @@ export function prefetch(href: string, options: PrefetchOptions = {}): Promise<v
  */
 export function flushPrefetchedModals(cacheTags?: string | string[]): void {
     prefetchCache.flush(cacheTags)
+}
+
+/**
+ * Reload what's beneath the modal once the user closes it, as its reloadOnClose option asks. The component that
+ * renders the modal resolves the option from the visit, its own props, and the config, at the moment the modal
+ * closes. Until a component renders it, the visit and the config decide.
+ */
+export function trackReloadOnClose(modal: Modal, resolve: () => ReloadOnCloseOption): void {
+    reloadOptions.set(modal, resolve)
+}
+
+function scheduleReloadOnClose(modal: Modal, reason: CloseReason): void {
+    if (!USER_CLOSES.includes(reason)) {
+        return
+    }
+
+    const resolve = reloadOptions.get(modal)
+    const option = resolve ? resolve() : (modal.config.reloadOnClose ?? (getConfig('reloadOnClose') as ReloadOnCloseOption))
+
+    if (!option) {
+        return
+    }
+
+    if (state.reloadsOnClose.length === 0) {
+        // The modals that close together, such as on Back, reload what stays beneath them once
+        queueMicrotask(reloadBeneath)
+    }
+
+    state.reloadsOnClose.push({
+        beneath: stack.modals.slice(0, Math.max(modal.index, 0)).filter((other) => other.isOpen),
+        options: option === true ? {} : option,
+    })
+}
+
+/**
+ * Reload the modal that stays open beneath the modals the user closed, or the page when none does. A reload of the
+ * page goes to the page beneath the modals once the history is in step, see holdUntilHistoryInStep().
+ */
+function reloadBeneath(): void {
+    // A modal beneath may close as part of the same close, once its async beforeClose callback lets it
+    const deciding = state.reloadsOnClose.flatMap(({ beneath }) => beneath).find((modal) => modal.pendingClose)
+
+    if (deciding) {
+        deciding.pendingClose!.then(reloadBeneath, reloadBeneath)
+
+        return
+    }
+
+    const reloads = new Map<Modal | null, ReloadOnCloseOptions>()
+
+    state.reloadsOnClose.splice(0).forEach(({ beneath, options }) => {
+        const target = beneath.filter((modal) => modal.isOpen).at(-1) ?? null
+        const other = reloads.get(target)
+
+        reloads.set(target, other ? mergeReloads(other, options) : options)
+    })
+
+    reloads.forEach((options, target) => (target ? target.reload({ ...options }) : inertia.router.reload({ ...options })))
+}
+
+/**
+ * The props that two closes reload together: the props each of them reloads, or all of them.
+ */
+function mergeReloads(first: ReloadOnCloseOptions, second: ReloadOnCloseOptions): ReloadOnCloseOptions {
+    if (first.only?.length && second.only?.length) {
+        const only = ({ only = [], except = [] }: ReloadOnCloseOptions) => only.filter((prop) => !except.includes(prop))
+
+        return { only: [...new Set([...only(first), ...only(second)])] }
+    }
+
+    if (first.except?.length && second.except?.length) {
+        return { except: first.except.filter((prop) => second.except!.includes(prop)) }
+    }
+
+    return {}
 }
 
 interface OpenOptions extends VisitOptions {

@@ -14,6 +14,7 @@ import type {
     ModalRole,
     ModalScroll,
     PollOptions,
+    ReloadOnCloseOptions,
     ReloadOptions,
     StackStyle,
 } from '../../common'
@@ -41,6 +42,7 @@ export interface ResolvedModalConfig {
     fullscreenBelow: ModalBreakpoint | false
     swipeToClose: boolean
     sheetBelow: ModalBreakpoint | false
+    reloadOnClose: boolean | ReloadOnCloseOptions
 }
 
 /**
@@ -218,6 +220,7 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
         fullscreenBelow: pick('fullscreenBelow'),
         swipeToClose: pick('swipeToClose'),
         sheetBelow: pick('sheetBelow'),
+        reloadOnClose: options.reloadOnClose ?? component.reloadOnClose ?? (getConfig('reloadOnClose') as boolean | ReloadOnCloseOptions),
     }
 }
 

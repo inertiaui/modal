@@ -14,6 +14,7 @@ import {
     type ModalProps,
     type ModalRole,
     type ModalTypeConfig,
+    type ReloadOnCloseOptions,
     type StackStyle,
 } from '../../common'
 import type { ModalContext as ModalContextValue, ResolvedModalConfig } from './types'
@@ -111,6 +112,7 @@ export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalCon
         fullscreenBelow: pick('fullscreenBelow'),
         swipeToClose: pick('swipeToClose'),
         sheetBelow: pick('sheetBelow'),
+        reloadOnClose: options.reloadOnClose ?? props.reloadOnClose ?? (getConfig('reloadOnClose') as boolean | ReloadOnCloseOptions),
     }
 }
 
@@ -124,7 +126,11 @@ function shallowEqual(a: object, b: object): boolean {
  * Whether two resolved configs hold the same options, so a modal keeps its config while they don't change.
  */
 export function sameConfig(a: ResolvedModalConfig, b: ResolvedModalConfig): boolean {
-    return shallowEqual({ ...a, partClasses: null }, { ...b, partClasses: null }) && shallowEqual(a.partClasses, b.partClasses)
+    return (
+        shallowEqual({ ...a, partClasses: null, reloadOnClose: null }, { ...b, partClasses: null, reloadOnClose: null }) &&
+        shallowEqual(a.partClasses, b.partClasses) &&
+        JSON.stringify(a.reloadOnClose) === JSON.stringify(b.reloadOnClose)
+    )
 }
 
 /*

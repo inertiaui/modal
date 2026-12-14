@@ -1,6 +1,6 @@
 import type { PropType } from 'vue'
 
-import type { ModalBreakpoint, ModalPartClasses, ModalProps, ModalRole, ModalScroll, StackStyle } from '../../common'
+import type { ModalBreakpoint, ModalPartClasses, ModalProps, ModalRole, ModalScroll, ReloadOnCloseOptions, StackStyle } from '../../common'
 
 /**
  * The modal options that Modal, HeadlessModal, and ModalLink accept as props.
@@ -27,6 +27,7 @@ export const modalOptionProps = {
     fullscreenBelow: { type: [String, Boolean] as PropType<ModalBreakpoint | false>, default: undefined },
     swipeToClose: { type: Boolean, default: undefined },
     sheetBelow: { type: [String, Boolean] as PropType<ModalBreakpoint | false>, default: undefined },
+    reloadOnClose: { type: [Boolean, Object] as PropType<boolean | ReloadOnCloseOptions>, default: undefined },
 } as const
 
 /**

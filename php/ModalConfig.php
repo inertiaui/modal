@@ -49,6 +49,7 @@ class ModalConfig implements Arrayable
         protected string|false|null $fullscreenBelow = null,
         protected ?bool $swipeToClose = null,
         protected string|false|null $sheetBelow = null,
+        protected bool|array|null $reloadOnClose = null,
     ) {
         //
     }
@@ -219,6 +220,22 @@ class ModalConfig implements Arrayable
     }
 
     /**
+     * Set whether the modal reloads the modal beneath it, or the page, once the user closes it.
+     * Only and except reload some of their props, like a partial reload.
+     *
+     * @param  list<string>|null  $only
+     * @param  list<string>|null  $except
+     */
+    public function reloadOnClose(?bool $reloadOnClose = true, ?array $only = null, ?array $except = null): self
+    {
+        $props = array_filter(['only' => $only, 'except' => $except], fn (?array $props): bool => ! is_null($props));
+
+        $this->reloadOnClose = $reloadOnClose && $props ? $props : $reloadOnClose;
+
+        return $this;
+    }
+
+    /**
      * Set the classes of a part of the modal, which win over its default classes. Null removes them.
      *
      * @param  list<string>|string|null  $class
@@ -373,6 +390,7 @@ class ModalConfig implements Arrayable
             'fullscreenBelow' => $this->fullscreenBelow,
             'swipeToClose' => $this->swipeToClose,
             'sheetBelow' => $this->sheetBelow,
+            'reloadOnClose' => $this->reloadOnClose,
         ];
     }
 }
