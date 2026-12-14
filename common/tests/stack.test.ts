@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { putConfig, resetConfig } from '../config'
 import { Modal, stack } from '../stack'
@@ -327,6 +327,47 @@ describe('the modal stack', () => {
 
         await second.close('server', { force: true })
         expect(unloadIsPrevented()).toBe(false)
+    })
+
+    it('polls while the browser tab is in the background, unless the poll pauses there until the tab shows again', () => {
+        vi.useFakeTimers()
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+        onTestFinished(() => {
+            vi.useRealTimers()
+            vi.restoreAllMocks()
+        })
+        const setHidden = (value: boolean) => {
+            hidden.mockReturnValue(value)
+            document.dispatchEvent(new Event('visibilitychange'))
+        }
+        const modal = open()
+        const reload = vi.spyOn(modal, 'reload').mockResolvedValue()
+
+        modal.poll(1000)
+        modal.poll(1000, {}, { background: 'pause' })
+        vi.advanceTimersByTime(3000)
+        expect(reload).toHaveBeenCalledTimes(3)
+
+        // The paused poll makes the reload it skipped at once, and goes on with its interval from there
+        setHidden(false)
+        expect(reload).toHaveBeenCalledTimes(4)
+        vi.advanceTimersByTime(3000)
+        expect(reload).toHaveBeenCalledTimes(10)
+
+        // Back before its next reload, it skipped none
+        vi.advanceTimersByTime(500)
+        setHidden(true)
+        vi.advanceTimersByTime(400)
+        setHidden(false)
+        expect(reload).toHaveBeenCalledTimes(10)
+
+        // Once the modal closes, the tab showing again reloads nothing
+        setHidden(true)
+        vi.advanceTimersByTime(2000)
+        expect(reload).toHaveBeenCalledTimes(12)
+        modal.close()
+        setHidden(false)
+        expect(reload).toHaveBeenCalledTimes(12)
     })
 
     it('opens a kept local modal again as the same modal, without the listeners of the previous visit', async () => {
