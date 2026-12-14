@@ -292,3 +292,27 @@ export default function EditUser({ roles }) {
 :::
 
 In this example, the child modal creates a new role. Once it closes, the parent modal reloads its `roles` prop, so the new role appears in the select.
+
+The [`reload-on-close`](/configuration#reload-on-close) prop does the same without a `close` handler. It reloads the parent modal only when the user closes the child modal, and not when the server closes it with `closeModal`:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/roles/create" :reload-on-close="{ only: ['roles'] }">
+        Add Role
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function EditUser() {
+    return (
+        <ModalLink href="/roles/create" reloadOnClose={{ only: ['roles'] }}>
+            Add Role
+        </ModalLink>
+    )
+}
+```
+
+:::

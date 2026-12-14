@@ -1,6 +1,6 @@
 import { forwardRef, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode } from 'react'
 
-import { kebabCase, stack, trackBlockingModal, type Modal } from '../../common'
+import { kebabCase, stack, trackBlockingModal, trackReloadOnClose, type Modal } from '../../common'
 import { contextOf, ModalConfigContext, ModalContext, resolveConfig, sameConfig, storeConfig, useModalView, useStackModals } from './context'
 import type { HeadlessModalProps, HeadlessModalRenderProps, ModalRef, ResolvedModalConfig } from './types'
 
@@ -66,6 +66,7 @@ function HeadlessModalEntry({ modal, props, children, onConfig }: EntryProps): R
     }, [modal])
 
     useLayoutEffect(() => (config.blocking ? trackBlockingModal(modal) : undefined), [modal, config.blocking])
+    useLayoutEffect(() => trackReloadOnClose(modal, config.reloadOnClose), [modal, config.reloadOnClose])
 
     const listeners = listenerProps(props as Record<string, unknown>)
 

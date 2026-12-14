@@ -92,6 +92,7 @@ type Config struct {
 	fullscreenBelow     any
 	swipeToClose        *bool
 	sheetBelow          any
+	reloadOnClose       any
 }
 
 // NewConfig returns options that keep every frontend default.
@@ -204,6 +205,46 @@ func (c *Config) WithoutSheetBelow() *Config {
 	return c
 }
 
+// ReloadOnClose sets whether the modal reloads the modal beneath it, or the page, once the user
+// closes it. Without an argument, it reloads.
+func (c *Config) ReloadOnClose(enabled ...bool) *Config {
+	c.reloadOnClose = *flag(enabled)
+	return c
+}
+
+// ReloadOnCloseOnly reloads only these props of the modal beneath, or of the page, once the user
+// closes the modal, like a partial reload.
+func (c *Config) ReloadOnCloseOnly(props ...string) *Config {
+	reload := c.reloadProps()
+	reload.Only = props
+	c.reloadOnClose = reload
+	return c
+}
+
+// ReloadOnCloseExcept reloads every prop of the modal beneath, or of the page, except these once
+// the user closes the modal.
+func (c *Config) ReloadOnCloseExcept(props ...string) *Config {
+	reload := c.reloadProps()
+	reload.Except = props
+	c.reloadOnClose = reload
+	return c
+}
+
+// reloadProps holds the props a modal reloads beneath it once the user closes it.
+type reloadProps struct {
+	Only   []string `json:"only,omitempty"`
+	Except []string `json:"except,omitempty"`
+}
+
+// reloadProps returns the props the modal reloads beneath it so far, to set more of them.
+func (c *Config) reloadProps() *reloadProps {
+	if reload, ok := c.reloadOnClose.(*reloadProps); ok {
+		return reload
+	}
+
+	return &reloadProps{}
+}
+
 // partClass holds the classes of one part of a modal.
 type partClass struct {
 	part    string
@@ -308,6 +349,7 @@ func (c *Config) MarshalJSON() ([]byte, error) {
 		FullscreenBelow     any       `json:"fullscreenBelow"`
 		SwipeToClose        *bool     `json:"swipeToClose"`
 		SheetBelow          any       `json:"sheetBelow"`
+		ReloadOnClose       any       `json:"reloadOnClose"`
 	}{
 		c.kind,
 		c.kind != nil && *c.kind == "modal",
@@ -329,6 +371,7 @@ func (c *Config) MarshalJSON() ([]byte, error) {
 		c.fullscreenBelow,
 		c.swipeToClose,
 		c.sheetBelow,
+		c.reloadOnClose,
 	})
 }
 

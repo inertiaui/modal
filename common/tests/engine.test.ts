@@ -46,6 +46,7 @@ async function boot(initialPage: PageResponse, options: Omit<InstallOptions, 'in
             return () => listeners.get(type)!.delete(listener)
         }),
         visit: vi.fn(),
+        reload: vi.fn(),
         // Like the router, which calls onFinish once it rendered the page
         push: vi.fn((params?: { onFinish?: () => void }) => queueMicrotask(() => params?.onFinish?.())),
         replace: vi.fn((params?: { onFinish?: () => void }) => queueMicrotask(() => params?.onFinish?.())),
@@ -666,6 +667,49 @@ describe('the modal engine', () => {
         expect(router.visit).toHaveBeenCalledOnce()
         expect(router.visit.mock.calls[0][0].pathname).toBe('/users')
         expect(router.visit.mock.calls[0][1]).toMatchObject({ async: true, preserveUrl: true })
+    })
+
+    it('reloads the page once the user closes a modal that reloads on close, but not once a visit to another page closed it', async () => {
+        const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/2/edit', '/users'))
+
+        const first = await engine.visitModal('/users/1/edit')
+        engine.trackReloadOnClose(first, { only: ['users'] })
+        first.close('escape')
+        await flush()
+
+        expect(router.reload).toHaveBeenCalledOnce()
+        expect(router.reload).toHaveBeenCalledWith({ only: ['users'] })
+
+        const second = await engine.visitModal('/users/2/edit')
+        engine.trackReloadOnClose(second, true)
+        second.close('navigation', { force: true })
+        await flush()
+
+        expect(router.reload).toHaveBeenCalledOnce()
+    })
+
+    it('reloads the modal that stays open beneath the modals the user closed, once, with the props each of them reloads', async () => {
+        const { engine, router, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        respondWith(modalPage('Users/Roles', '/users/1/roles', '/users'))
+        respondWith(modalPage('Users/Permissions', '/users/1/permissions', '/users'))
+
+        const user = await engine.visitModal('/users/1/edit')
+        const roles = await engine.visitModal('/users/1/roles')
+        const permissions = await engine.visitModal('/users/1/permissions')
+        const reload = vi.spyOn(user, 'reload').mockResolvedValue()
+        engine.trackReloadOnClose(roles, { only: ['roles'] })
+        engine.trackReloadOnClose(permissions, { only: ['permissions'] })
+
+        // Closing the roles modal closes the permissions modal on top of it first
+        roles.close()
+        await flush()
+
+        expect(router.reload).not.toHaveBeenCalled()
+        expect(reload).toHaveBeenCalledOnce()
+        expect(reload).toHaveBeenCalledWith({ only: ['permissions', 'roles'] })
     })
 
     it('sends the deferred props the router reloads from a modal URL to the base URL before it announces the URL', async () => {

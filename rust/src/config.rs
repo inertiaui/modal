@@ -54,6 +54,19 @@ const MAX_WIDTHS: [&str; 11] = [
 /// The Tailwind breakpoints that `fullscreen_below` and `sheet_below` accept.
 const BREAKPOINTS: [&str; 5] = ["sm", "md", "lg", "xl", "2xl"];
 
+/// What a modal reloads beneath it once the user closes it: everything or nothing, or some props.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+enum ReloadOnClose {
+    Toggle(bool),
+    Props {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        only: Option<Vec<String>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        except: Option<Vec<String>>,
+    },
+}
+
 /// The width below which a modal fills the screen or shows as a sheet: a breakpoint, or never.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Below {
@@ -120,6 +133,7 @@ pub struct ModalConfig {
     fullscreen_below: Option<Below>,
     swipe_to_close: Option<bool>,
     sheet_below: Option<Below>,
+    reload_on_close: Option<ReloadOnClose>,
 }
 
 impl ModalConfig {
@@ -254,6 +268,60 @@ impl ModalConfig {
         self
     }
 
+    /// Whether the modal reloads the modal beneath it, or the page, once the user closes it.
+    pub fn reload_on_close(mut self, reload: bool) -> Self {
+        self.reload_on_close = Some(ReloadOnClose::Toggle(reload));
+        self
+    }
+
+    /// Reload only these props of the modal beneath, or of the page, once the user closes the
+    /// modal, like a partial reload.
+    ///
+    /// ```
+    /// use inertiaui_modal::ModalConfig;
+    ///
+    /// let config = ModalConfig::new().reload_on_close_only(["invoices", "total"]);
+    /// ```
+    pub fn reload_on_close_only<S: Into<String>>(
+        mut self,
+        props: impl IntoIterator<Item = S>,
+    ) -> Self {
+        let props = Some(props.into_iter().map(Into::into).collect());
+
+        self.reload_on_close = Some(match self.reload_on_close {
+            Some(ReloadOnClose::Props { except, .. }) => ReloadOnClose::Props {
+                only: props,
+                except,
+            },
+            _ => ReloadOnClose::Props {
+                only: props,
+                except: None,
+            },
+        });
+        self
+    }
+
+    /// Reload every prop of the modal beneath, or of the page, except these once the user closes
+    /// the modal.
+    pub fn reload_on_close_except<S: Into<String>>(
+        mut self,
+        props: impl IntoIterator<Item = S>,
+    ) -> Self {
+        let props = Some(props.into_iter().map(Into::into).collect());
+
+        self.reload_on_close = Some(match self.reload_on_close {
+            Some(ReloadOnClose::Props { only, .. }) => ReloadOnClose::Props {
+                only,
+                except: props,
+            },
+            _ => ReloadOnClose::Props {
+                only: None,
+                except: props,
+            },
+        });
+        self
+    }
+
     /// Set the classes of a part of the modal, such as `panel`, `title`, or `footer`. They win
     /// over the default classes of the part. Empty classes remove the part's classes.
     pub fn part_class(mut self, part: impl Into<String>, classes: impl AsRef<str>) -> Self {
@@ -383,6 +451,7 @@ impl Serialize for ModalConfig {
             fullscreen_below: Option<&'a Below>,
             swipe_to_close: Option<bool>,
             sheet_below: Option<&'a Below>,
+            reload_on_close: Option<&'a ReloadOnClose>,
         }
 
         Config {
@@ -407,6 +476,7 @@ impl Serialize for ModalConfig {
             fullscreen_below: self.fullscreen_below.as_ref(),
             swipe_to_close: self.swipe_to_close,
             sheet_below: self.sheet_below.as_ref(),
+            reload_on_close: self.reload_on_close.as_ref(),
         }
         .serialize(serializer)
     }

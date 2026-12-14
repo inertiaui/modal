@@ -548,6 +548,60 @@ it('reloads the page beneath from the close event of a navigate modal that Back 
         ->assertNoJavaScriptErrors();
 });
 
+it('reloads the page beneath once the user closes a modal that reloads on close (#329)', function (string $link, bool $back) {
+    $page = visit('/issues/329')->assertPresent("[data-testid='count']");
+    $count = $page->text("[data-testid='count']");
+
+    $page->click("[data-testid='page-button']")
+        ->click("[data-testid='{$link}']")
+        ->assertPresent(waitForModalSelector());
+
+    $back ? $page->back() : clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)
+        ->assertPathIs('/issues/329')
+        ->assertDontSeeIn("[data-testid='count']", $count)
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'a modal' => ['open-reload-on-close', false],
+    'a navigate modal' => ['open-navigate-reload-on-close', false],
+    'a navigate modal that Back closes' => ['open-navigate-reload-on-close', true],
+]);
+
+it('reloads only the props of the page beneath that a modal asks for once the user closes it (#329)', function () {
+    $page = visit('/issues/329')->assertPresent("[data-testid='stamp']");
+    $count = $page->text("[data-testid='count']");
+    $stamp = $page->text("[data-testid='stamp']");
+
+    $page->click("[data-testid='open-reload-only']")->assertPresent(waitForModalSelector());
+
+    clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)
+        ->assertDontSeeIn("[data-testid='count']", $count)
+        ->assertSeeIn("[data-testid='stamp']", $stamp)
+        ->assertNoJavaScriptErrors();
+});
+
+it('reloads the modal beneath instead of the page once the user closes a modal on top of it (#329)', function () {
+    $page = visit('/issues/329')->assertPresent("[data-testid='count']");
+    $count = $page->text("[data-testid='count']");
+
+    $page->click("[data-testid='open-invoice']")->assertPresent(waitForModalSelector());
+    $invoice = $page->text("[data-testid='count-invoice']");
+
+    $page->click("[data-testid='open-line']")->assertPresent(waitForModalSelector(1));
+
+    clickModalCloseButton($page, 1);
+
+    waitUntilMissingModal($page, 1)
+        ->assertPresent(modalSelector())
+        ->assertDontSeeIn("[data-testid='count-invoice']", $invoice)
+        ->assertSeeIn("[data-testid='count']", $count)
+        ->assertNoJavaScriptErrors();
+});
+
 it('blocks the page or not as the visit that opens a kept local modal again asks', function () {
     $page = visit('/issues/320')
         ->click("[data-testid='open-modal']")

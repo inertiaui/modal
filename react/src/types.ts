@@ -11,6 +11,7 @@ import type {
     ModalProps,
     ModalRole,
     ModalScroll,
+    ReloadOnCloseOptions,
     ReloadOptions,
     StackStyle,
 } from '../../common'
@@ -39,6 +40,7 @@ export interface ResolvedModalConfig {
     fullscreenBelow: ModalBreakpoint | false
     swipeToClose: boolean
     sheetBelow: ModalBreakpoint | false
+    reloadOnClose: boolean | ReloadOnCloseOptions
 }
 
 /**

@@ -10,6 +10,7 @@ defineProps({
     title: String,
     links: Array,
     count: String,
+    stamp: String,
     post: String,
 })
 
@@ -44,6 +45,8 @@ const clicks = ref(0)
         </div>
 
         <p v-if="count" data-testid="count" class="mt-4 text-sm">{{ count }}</p>
+
+        <p v-if="stamp" data-testid="stamp" class="mt-1 text-sm">{{ stamp }}</p>
 
         <div id="scenario-portal" data-testid="scenario-portal" class="mt-4"></div>
     </Container>

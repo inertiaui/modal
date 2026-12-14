@@ -14,7 +14,7 @@ import {
     watch,
 } from 'vue'
 
-import { stack, trackBlockingModal, type ClosePreventedEvent, type ModalCloseEvent } from '../../common'
+import { stack, trackBlockingModal, trackReloadOnClose, type ClosePreventedEvent, type ModalCloseEvent } from '../../common'
 import { contextFor, exposeFor, modalKey, modalListeners, useStackVersion, watchModal, type HeadlessModalSlotProps, type InternalModalContext } from './context'
 import ModalScope from './ModalScope'
 import { modalOptionProps, modalOptions } from './props'
@@ -136,6 +136,11 @@ export default defineComponent({
                         trackBlocking()
                     }
                 }),
+                watch(
+                    () => context.config.value.reloadOnClose,
+                    (option, _, onCleanup) => onCleanup(trackReloadOnClose(modal, option)),
+                    { immediate: true },
+                ),
                 () => untrackBlocking(),
             ]
 

@@ -69,6 +69,15 @@ fn options(name: &str) -> Value {
         }
         "a modal that shows as a sheet below md" => json!(ModalConfig::new().sheet_below("md")),
         "a modal that never shows as a sheet" => json!(ModalConfig::new().without_sheet_below()),
+        "a modal that reloads what is beneath it once it closes" => {
+            json!(ModalConfig::new().reload_on_close(true))
+        }
+        "a modal that reloads some props beneath it once it closes" => {
+            json!(ModalConfig::new().reload_on_close_only(["invoices", "total"]))
+        }
+        "a modal that reloads the props beneath it but some once it closes" => {
+            json!(ModalConfig::new().reload_on_close_except(["activity"]))
+        }
         "a visit with every frontend default" => json!(ModalVisit::new()),
         "a visit with every option" => json!(
             ModalVisit::new()
@@ -110,7 +119,7 @@ fn options_match_the_shared_fixtures() {
         "../../demo-app/tests/Fixtures/modal-options.json"
     ))
     .unwrap();
-    assert_eq!(fixtures.len(), 24);
+    assert_eq!(fixtures.len(), 27);
 
     for fixture in fixtures {
         let name = fixture["name"].as_str().unwrap();
@@ -131,7 +140,7 @@ fn the_options_keep_the_order_of_laravel_php() {
 
     assert_eq!(
         config,
-        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"partClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null}"#
+        r#"{"type":null,"modal":false,"slideover":false,"closeButton":null,"closeExplicitly":null,"closeOnClickOutside":null,"closeOnEscape":null,"initialFocus":null,"finalFocus":null,"blocking":null,"maxWidth":null,"partClasses":null,"position":null,"stack":null,"role":null,"scroll":null,"fullscreen":null,"fullscreenBelow":null,"swipeToClose":null,"sheetBelow":null,"reloadOnClose":null}"#
     );
 }
 

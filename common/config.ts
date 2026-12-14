@@ -1,4 +1,4 @@
-import type { ConfirmCallback, ModalBreakpoint, ModalPartClasses, ModalRole, ModalScroll, ProgressOption, StackStyle } from './types'
+import type { ConfirmCallback, ModalBreakpoint, ModalPartClasses, ModalRole, ModalScroll, ProgressOption, ReloadOnCloseOptions, StackStyle } from './types'
 
 export interface ModalTypeConfig {
     closeButton: boolean
@@ -31,6 +31,8 @@ export interface ModalConfig {
     confirm: ConfirmCallback
     stack: StackStyle
     role: ModalRole
+    /** Reload the modal beneath or the page once the user closes a modal, or only some of their props. */
+    reloadOnClose: boolean | ReloadOnCloseOptions
     /** The text screen readers announce for the close button. */
     closeLabel: string
     /** The text of the confirm button of confirm(). */
@@ -63,6 +65,7 @@ const defaultConfig = (): ModalConfig => ({
     confirm: (message, context) => configHooks.confirm(message, context),
     stack: 'cascade',
     role: 'dialog',
+    reloadOnClose: false,
     closeLabel: 'Close',
     confirmText: 'Confirm',
     cancelText: 'Cancel',

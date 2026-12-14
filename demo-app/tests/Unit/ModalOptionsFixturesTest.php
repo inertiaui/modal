@@ -73,6 +73,9 @@ class ModalOptionsFixturesTest extends TestCase
                 ->swipeToClose(false),
             'a modal that shows as a sheet below md' => fn () => ModalConfig::new()->sheetBelow('md'),
             'a modal that never shows as a sheet' => fn () => ModalConfig::new()->sheetBelow(false),
+            'a modal that reloads what is beneath it once it closes' => fn () => ModalConfig::new()->reloadOnClose(),
+            'a modal that reloads some props beneath it once it closes' => fn () => ModalConfig::new()->reloadOnClose(only: ['invoices', 'total']),
+            'a modal that reloads the props beneath it but some once it closes' => fn () => ModalConfig::new()->reloadOnClose(except: ['activity']),
             'a visit with every frontend default' => fn () => ModalVisit::new(),
             'a visit with every option' => fn () => ModalVisit::new()
                 ->method('post')

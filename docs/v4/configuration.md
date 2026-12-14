@@ -406,6 +406,58 @@ export default function ProductIndex() {
 
 :::
 
+### `reload-on-close`
+
+The `reload-on-close` prop reloads the page beneath the modal once the user closes the modal, so the page shows what the user changed in it. A modal on top of another modal reloads that modal instead, with its [`reload`](/reload-props) method. It's `false` by default:
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/invoices/1/edit" reload-on-close>
+        Edit Invoice
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function InvoicesIndex() {
+    return (
+        <ModalLink href="/invoices/1/edit" reloadOnClose>
+            Edit Invoice
+        </ModalLink>
+    )
+}
+```
+
+:::
+
+To reload some props only, you may pass an object with `only` or `except`, like a [partial reload](https://inertiajs.com/docs/v3/data-props/partial-reloads):
+
+::: code-group
+
+```vue [Vue]
+<template>
+    <ModalLink href="/invoices/1/edit" :reload-on-close="{ only: ['invoices', 'total'] }">
+        Edit Invoice
+    </ModalLink>
+</template>
+```
+
+```jsx [React]
+export default function InvoicesIndex() {
+    return (
+        <ModalLink href="/invoices/1/edit" reloadOnClose={{ only: ['invoices', 'total'] }}>
+            Edit Invoice
+        </ModalLink>
+    )
+}
+```
+
+:::
+
+The prop reloads for the [close reasons](/close-modal#close-reasons) of the user and your own code: `escape`, `outside`, `close-button`, `swipe`, `back`, and `programmatic`. A modal that closes for the `navigation`, `server`, `replace`, or `error` reason doesn't reload what's beneath it, as the page beneath either changes or already got fresh props from the server. Modals that close together, such as a modal and the modals stacked on it, reload what stays beneath them once.
+
 ### `role`
 
 The `role` prop sets the role of the dialog element, which tells screen readers what kind of dialog it is. The default is `dialog`. For an urgent message that needs a response, such as a confirmation before deleting something, you may set it to `alertdialog`:
@@ -643,6 +695,7 @@ putConfig({
     confirm: (message) => confirm(message), // the confirm function of the package
     stack: 'cascade',
     role: 'dialog',
+    reloadOnClose: false,
     closeLabel: 'Close',
     confirmText: 'Confirm',
     cancelText: 'Cancel',
@@ -678,7 +731,7 @@ putConfig({
 })
 ```
 
-The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option sets the [role](#role) of every dialog. The `confirmText`, `cancelText`, and `okText` options hold the default texts of the buttons of the `confirm` and `alert` functions, as described in [Button Texts](/confirm-dialogs#button-texts).
+The `type` option opens every modal as a slideover once you set it to `slideover`. The `stack` option sets the [stack style](#stack) of every modal, and the `role` option sets the [role](#role) of every dialog. The `reloadOnClose` option makes every modal [reload what's beneath it](#reload-on-close) once the user closes it. The `confirmText`, `cancelText`, and `okText` options hold the default texts of the buttons of the `confirm` and `alert` functions, as described in [Button Texts](/confirm-dialogs#button-texts).
 
 The other options have their own sections: `closeLabel` in [Close Button Label](#close-button-label), `loading` in [Loading Panel](#loading-panel), and `confirm` in [Confirming Unsaved Changes](#confirming-unsaved-changes). The `alertDialog` option sets the component of the `confirm` and `alert` functions, as described in [Your Own Dialog](/confirm-dialogs#your-own-dialog). The `navigate` option is covered in [Base Route / URL](/base-route-url#configure-globally), and the `skeleton` option in [Skeleton](/base-route-url#skeleton).
 
@@ -1012,6 +1065,7 @@ The `ModalConfig` class has a method for each of the [available props](#availabl
 | `role` | `ModalRole::Dialog` or `ModalRole::AlertDialog` |
 | `scroll` | `ModalScroll::Outside` or `ModalScroll::Inside` |
 | `stack` | The name of a [stack style](#stack) |
+| `reloadOnClose` | A boolean, or the props to reload as the `only` or `except` argument, such as `reloadOnClose(only: ['invoices'])` |
 | `partClass` | A part and its classes, as a string or a list, or `null` |
 | `partClasses` | An array of classes by part |
 
@@ -1033,6 +1087,8 @@ The Laravel Rust crate and the Laravel Go module have the same methods, in snake
 | `progress(false)` | `without_progress()` | `WithoutProgress()` |
 | `partClasses(['panel' => 'p-8'])` | `part_classes([("panel", "p-8")])` | `PartClasses(map[string]string{"panel": "p-8"})` |
 | `partClass('panel', null)` | `without_part_class("panel")` | `WithoutPartClass("panel")` |
+| `reloadOnClose(only: ['invoices'])` | `reload_on_close_only(["invoices"])` | `ReloadOnCloseOnly("invoices")` |
+| `reloadOnClose(except: ['activity'])` | `reload_on_close_except(["activity"])` | `ReloadOnCloseExcept("activity")` |
 
 On Laravel Rust, each boolean method takes its value. The `ModalRole` and `ModalScroll` enums work like `ModalPosition`, such as `modal.ScrollInside` on Laravel Go. Instead of throwing an `InvalidArgumentException`, Laravel Rust and Laravel Go panic for an invalid width or breakpoint.
 
