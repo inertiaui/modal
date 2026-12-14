@@ -50,7 +50,11 @@ export type PageResult =
     page: PageResponse;
     modal: boolean;
 }
-/** The server answered with an error page, a redirect, or something else the router took over. */
+/**
+ * The server answered with an error page, a redirect, or something else the router took over.
+ * Without an error, the browser leaves the page for a full page visit, such as after the asset version changed,
+ * unless a listener of Inertia's location event canceled it.
+ */
  | {
     type: 'handled';
     error?: unknown;
@@ -73,6 +77,10 @@ export declare function startProgress(option: ProgressOption | undefined): () =>
  * page, are handled the way the router handles them.
  */
 export declare function requestPage(request: PageRequest): Promise<PageResult>;
+/**
+ * The URL of the page that was beneath the modals before the full page visit to this URL. It's read once.
+ */
+export declare function takeLocationVisitBaseUrl(url: string): string | null;
 export declare function isPageResponse(data: unknown): data is PageResponse;
 export declare function isModalPage(page: unknown): boolean;
 /**

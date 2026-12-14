@@ -154,6 +154,15 @@ export interface ModalProps {
     swipeToClose?: boolean;
     /** Show the modal as a bottom sheet below this breakpoint, unless it fills the screen there. False never does. */
     sheetBelow?: ModalBreakpoint | false | null;
+    /** Reload the modal beneath or the page once the user closes the modal, or only some of their props. */
+    reloadOnClose?: boolean | ReloadOnCloseOptions | null;
+}
+/**
+ * The props that reloadOnClose reloads beneath a modal: only some of them, or all of them except some.
+ */
+export interface ReloadOnCloseOptions {
+    only?: string[];
+    except?: string[];
 }
 /**
  * The parts of the styled Modal and Slideover components that take classes of their own.
@@ -195,6 +204,8 @@ export interface ReloadOptions {
 }
 export interface PollOptions {
     autoStart?: boolean;
+    /** Whether the poll goes on while the browser tab is in the background, or waits until it shows again. Defaults to 'continue'. */
+    background?: 'continue' | 'pause';
 }
 export type ProgressOption = false | {
     delay?: number;

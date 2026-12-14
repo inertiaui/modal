@@ -1,5 +1,6 @@
 import { Modal } from './stack';
-import { PageResponse, PrefetchOptions, VisitOptions } from './types';
+import { PageResponse, PrefetchOptions, ReloadOnCloseOptions, VisitOptions } from './types';
+type ReloadOnCloseOption = boolean | ReloadOnCloseOptions | null | undefined;
 export interface InstallOptions {
     initialPage: PageResponse;
     /** Whether an instant modal has a loading panel to show while its page loads. Without one, it opens once its page arrives. */
@@ -26,3 +27,10 @@ export declare function prefetch(href: string, options?: PrefetchOptions): Promi
  * Remove prefetched modals cached with any of the given tags, or all of them.
  */
 export declare function flushPrefetchedModals(cacheTags?: string | string[]): void;
+/**
+ * Reload what's beneath the modal once the user closes it, as its reloadOnClose option asks. The component that
+ * renders the modal resolves the option from the visit, its own props, and the config, at the moment the modal
+ * closes. Until a component renders it, the visit and the config decide.
+ */
+export declare function trackReloadOnClose(modal: Modal, resolve: () => ReloadOnCloseOption): void;
+export {};

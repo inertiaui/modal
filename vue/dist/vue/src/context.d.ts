@@ -1,5 +1,5 @@
 import { ComputedRef, InjectionKey, ShallowRef } from 'vue';
-import { flushPrefetchedModals, prefetch, visitModal, Modal, CloseOptions, BeforeCloseCallback, CloseReason, ModalCloseEvent, ModalBreakpoint, ModalEventListener, ModalPartClasses, ModalProps, ModalRole, ModalScroll, PollOptions, ReloadOptions, StackStyle } from '../../common';
+import { flushPrefetchedModals, prefetch, visitModal, Modal, CloseOptions, BeforeCloseCallback, CloseReason, ModalCloseEvent, ModalBreakpoint, ModalEventListener, ModalPartClasses, ModalProps, ModalRole, ModalScroll, PollOptions, ReloadOnCloseOptions, ReloadOptions, StackStyle } from '../../common';
 /**
  * The options of a modal once the component, the link or visit, and the config are combined.
  */
@@ -23,6 +23,7 @@ export interface ResolvedModalConfig {
     fullscreenBelow: ModalBreakpoint | false;
     swipeToClose: boolean;
     sheetBelow: ModalBreakpoint | false;
+    reloadOnClose: boolean | ReloadOnCloseOptions;
 }
 /**
  * A modal as its components see it, from useModal(), the slot props of

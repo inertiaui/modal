@@ -1,5 +1,5 @@
 import { PropType } from 'vue';
-import { ModalBreakpoint, ModalPartClasses, ModalProps, ModalRole, ModalScroll, StackStyle } from '../../common';
+import { ModalBreakpoint, ModalPartClasses, ModalProps, ModalRole, ModalScroll, ReloadOnCloseOptions, StackStyle } from '../../common';
 /**
  * The modal options that Modal, HeadlessModal, and ModalLink accept as props.
  * Each defaults to undefined, so an option that isn't passed falls back to
@@ -80,6 +80,10 @@ export declare const modalOptionProps: {
     };
     readonly sheetBelow: {
         readonly type: PropType<ModalBreakpoint | false>;
+        readonly default: undefined;
+    };
+    readonly reloadOnClose: {
+        readonly type: PropType<boolean | ReloadOnCloseOptions>;
         readonly default: undefined;
     };
 };

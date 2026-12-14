@@ -78,12 +78,19 @@ export declare class Modal {
     labelledBy: string | null;
     /** Set by the adapter while a ModalDescription renders: the id the aria-describedby of the dialog points to. */
     describedBy: string | null;
+    /**
+     * A close that waits for an async beforeClose callback of this modal, or of a modal stacked on it, to decide.
+     *
+     * @internal
+     */
+    pendingClose: Promise<boolean> | null;
     protected listeners: Map<string, Set<ModalEventListener>>;
     protected beforeCloseCallbacks: Set<BeforeCloseCallback>;
     protected closeCallbacks: Array<(event: ModalCloseEvent) => void>;
     protected afterEnterCallbacks: Array<() => void>;
     protected afterLeaveCallbacks: Array<() => void>;
-    protected polls: Set<number>;
+    /** A function for each running poll that stops it. */
+    protected polls: Set<() => void>;
     protected guards: Set<() => boolean>;
     protected guardRemovals: Set<() => void>;
     /** Removes the callbacks and listeners of the visit that opened the modal. */
@@ -175,9 +182,11 @@ export declare class Modal {
      */
     reload(options?: ReloadOptions): Promise<void>;
     /**
-     * Reload the modal's props on an interval while it is open.
+     * Reload the modal's props on an interval while it is open. With the pause
+     * option, it skips its reloads while the browser tab is in the background,
+     * and once the tab shows again, makes the reload it skipped at once.
      */
-    poll(interval: number, options?: ReloadOptions, { autoStart }?: PollOptions): {
+    poll(interval: number, options?: ReloadOptions, { autoStart, background }?: PollOptions): {
         start: () => void;
         stop: () => void;
     };

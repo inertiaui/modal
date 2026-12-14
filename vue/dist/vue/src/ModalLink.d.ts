@@ -81,6 +81,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: PropType<import('./inertiauiModal').ModalBreakpoint | false>;
         readonly default: undefined;
     };
+    reloadOnClose: {
+        readonly type: PropType<boolean | import('./inertiauiModal').ReloadOnCloseOptions>;
+        readonly default: undefined;
+    };
     href: {
         type: StringConstructor;
         required: true;
@@ -224,6 +228,10 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly type: PropType<import('./inertiauiModal').ModalBreakpoint | false>;
         readonly default: undefined;
     };
+    reloadOnClose: {
+        readonly type: PropType<boolean | import('./inertiauiModal').ReloadOnCloseOptions>;
+        readonly default: undefined;
+    };
     href: {
         type: StringConstructor;
         required: true;
@@ -320,6 +328,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
     role: (string & {}) | ModalRole;
+    reloadOnClose: boolean | import('./inertiauiModal').ReloadOnCloseOptions;
     maxWidth: string;
     partClasses: Partial<Record<import('./inertiauiModal').ModalPart, string | null>> | null;
     position: string;

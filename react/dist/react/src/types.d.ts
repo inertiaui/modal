@@ -1,5 +1,5 @@
 import { ReactNode, SyntheticEvent } from 'react';
-import { ClosePreventedEvent, CloseOptions, CloseReason, Modal, ModalBreakpoint, ModalCloseEvent, ModalPartClasses, ModalProps, ModalRole, ModalScroll, ReloadOptions, StackStyle } from '../../common';
+import { ClosePreventedEvent, CloseOptions, CloseReason, Modal, ModalBreakpoint, ModalCloseEvent, ModalPartClasses, ModalProps, ModalRole, ModalScroll, ReloadOnCloseOptions, ReloadOptions, StackStyle } from '../../common';
 /**
  * The options of a modal after combining the visit's config, the component's
  * props, and the config defaults for its type.
@@ -24,6 +24,7 @@ export interface ResolvedModalConfig {
     fullscreenBelow: ModalBreakpoint | false;
     swipeToClose: boolean;
     sheetBelow: ModalBreakpoint | false;
+    reloadOnClose: boolean | ReloadOnCloseOptions;
 }
 /**
  * A modal as its components see it, from useModal(), the modalContext render
