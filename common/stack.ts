@@ -109,7 +109,8 @@ export class Modal {
     protected closeCallbacks: Array<(event: ModalCloseEvent) => void> = []
     protected afterEnterCallbacks: Array<() => void> = []
     protected afterLeaveCallbacks: Array<() => void> = []
-    protected polls = new Set<ReturnType<typeof setInterval>>()
+    /** A function for each running poll that stops it. */
+    protected polls = new Set<() => void>()
     protected guards = new Set<() => boolean>()
     protected guardRemovals = new Set<() => void>()
     /** Removes the callbacks and listeners of the visit that opened the modal. */
@@ -521,35 +522,61 @@ export class Modal {
     }
 
     /**
-     * Reload the modal's props on an interval while it is open, and with the
-     * pause option, only while the browser tab shows.
+     * Reload the modal's props on an interval while it is open. With the pause
+     * option, it skips its reloads while the browser tab is in the background,
+     * and once the tab shows again, makes the reload it skipped at once.
      */
     poll(
         interval: number,
         options: ReloadOptions = {},
         { autoStart = true, background = 'continue' }: PollOptions = {},
     ): { start: () => void; stop: () => void } {
-        let timer: ReturnType<typeof setInterval> | null = null
+        const reload = () => this.reload({ preserveErrors: true, ...options })
+        let cleanup: (() => void) | null = null
 
         const stop = () => {
-            if (timer !== null) {
-                clearInterval(timer)
-                this.polls.delete(timer)
-                timer = null
+            if (cleanup) {
+                cleanup()
+                this.polls.delete(cleanup)
+                cleanup = null
             }
         }
 
         const start = () => {
             stop()
 
-            if (this.state === 'open') {
-                timer = setInterval(() => {
-                    if (background === 'continue' || !document.hidden) {
-                        this.reload({ preserveErrors: true, ...options })
-                    }
-                }, interval)
-                this.polls.add(timer)
+            if (this.state !== 'open' || !isBrowser) {
+                return
             }
+
+            let skipped = false
+
+            const timer = setInterval(() => {
+                if (background === 'pause' && document.hidden) {
+                    skipped = true
+                } else {
+                    reload()
+                }
+            }, interval)
+
+            // Like Inertia's polling, it goes on with its interval from the reload it makes
+            const onVisibilityChange = () => {
+                if (skipped && !document.hidden) {
+                    start()
+                    reload()
+                }
+            }
+
+            if (background === 'pause') {
+                document.addEventListener('visibilitychange', onVisibilityChange)
+            }
+
+            cleanup = () => {
+                clearInterval(timer)
+                document.removeEventListener('visibilitychange', onVisibilityChange)
+            }
+
+            this.polls.add(cleanup)
         }
 
         if (autoStart) {
@@ -629,7 +656,7 @@ export class Modal {
     }
 
     protected stopPolls(): void {
-        this.polls.forEach((timer) => clearInterval(timer))
+        this.polls.forEach((stop) => stop())
         this.polls.clear()
     }
 }

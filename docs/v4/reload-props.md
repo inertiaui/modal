@@ -239,11 +239,13 @@ Polling stops once the modal closes. To start polling later, such as from a butt
 const { start, stop } = modal.poll(2000, { only: ['export'] }, { autoStart: false })
 ```
 
-A poll goes on while the browser tab is in the background. To let it wait until the tab shows again, pass `background: 'pause'`, as with [Inertia's polling](https://inertiajs.com/docs/v3/data-props/polling):
+A poll goes on while the browser tab is in the background. To pause it there, pass `background: 'pause'`:
 
 ```js
 modal.poll(2000, { only: ['export'] }, { background: 'pause' })
 ```
+
+A paused poll skips its reloads while the tab is hidden. Once the tab shows again after it skipped a reload, it reloads at once and goes on with its interval from there. The `background` option takes the `continue` and `pause` values of [Inertia's polling](https://inertiajs.com/docs/v3/data-props/polling), but not `throttle`, which is Inertia's default.
 
 ## Example With Nested / Stacked Modal
 
