@@ -501,6 +501,53 @@ it('opens a kept local modal again with the options of the new visit (#320)', fu
         ->assertNoJavaScriptErrors();
 });
 
+it('reloads the page beneath from the close event of a modal (#329)', function (string $link, bool $navigate) {
+    $page = visit('/issues/329')->assertPresent("[data-testid='count']");
+    $count = $page->text("[data-testid='count']");
+
+    $page->click("[data-testid='page-button']")
+        ->click("[data-testid='{$link}']")
+        ->assertPresent(waitForModalSelector());
+
+    clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)
+        ->assertPathIs('/issues/329')
+        ->assertDontSeeIn("[data-testid='count']", $count)
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times');
+
+    if ($navigate) {
+        // The reload left the history entry of the modal alone, so Forward opens it again over the reloaded page
+        $page->forward()
+            ->assertPresent(waitForModalSelector())
+            ->assertSeeIn(modalSelector(), 'Sync the invoice')
+            ->assertPathIs('/issues/329/modal')
+            ->assertDontSeeIn("[data-testid='count']", $count)
+            ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times');
+    }
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'a modal' => ['open-modal', false],
+    'a navigate modal' => ['open-navigate-modal', true],
+]);
+
+it('reloads the page beneath from the close event of a navigate modal that Back closed (#329)', function () {
+    $page = visit('/issues/329')->assertPresent("[data-testid='count']");
+    $count = $page->text("[data-testid='count']");
+
+    $page->click("[data-testid='page-button']")
+        ->click("[data-testid='open-navigate-modal']")
+        ->assertPresent(waitForModalSelector())
+        ->back();
+
+    waitUntilMissingModal($page)
+        ->assertPathIs('/issues/329')
+        ->assertDontSeeIn("[data-testid='count']", $count)
+        ->assertSeeIn("[data-testid='page-button']", 'clicked 1 times')
+        ->assertNoJavaScriptErrors();
+});
+
 it('blocks the page or not as the visit that opens a kept local modal again asks', function () {
     $page = visit('/issues/320')
         ->click("[data-testid='open-modal']")
