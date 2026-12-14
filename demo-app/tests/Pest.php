@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use InertiaUI\Modal\Testing\PestModalHelpers;
 use Pest\Browser\Api\AwaitableWebpage;
@@ -139,6 +141,20 @@ function pressEscape(Webpage|AwaitableWebpage $page): Webpage|AwaitableWebpage
     $page->page()->keyUp('Escape');
 
     return $page;
+}
+
+/**
+ * Change the asset version, like a deploy does, so the next Inertia request gets a full page visit.
+ */
+function deployNewAssets(): void
+{
+    app()->instance(HandleInertiaRequests::class, new class extends HandleInertiaRequests
+    {
+        public function version(Request $request): ?string
+        {
+            return 'deployed';
+        }
+    });
 }
 
 /**

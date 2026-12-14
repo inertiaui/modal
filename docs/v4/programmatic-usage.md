@@ -110,6 +110,44 @@ Its `closed` property is a promise that resolves once the modal closes, with the
 
 A modal route may return `Inertia::render` instead of `Inertia::modal`. Its page still opens as a modal, without a [base route](/base-route-url) for direct visits. A modal request that the server redirects to another page, such as the login page after the session expired, renders that page as a regular page instead, and the promise that `visitModal` returns rejects. Error responses go through Inertia's own error handling, like a regular visit.
 
+### Asset Version Changes
+
+Inertia answers a modal request with a full page visit to the modal URL once your [assets changed](https://inertiajs.com/docs/v3/advanced/asset-versioning), such as after a deploy, like it does for a regular visit. Inertia Modal remembers the page beneath the modals for that visit, so the modal opens over that page again instead of over its [base route](/base-route-url). The promise that `visitModal` returns resolves to a closed modal with the `navigation` reason, and the `onError` callback doesn't run.
+
+Before it leaves the page, Inertia Modal fires Inertia's [`location` event](https://inertiajs.com/docs/v3/advanced/events#location), like the router does. Its `versionChange` detail is `true` for an asset version change, and `false` for an [external redirect](https://inertiajs.com/docs/v3/the-basics/redirects#external-redirects) from a modal route. To show a "new version available" banner instead of reloading the page, you may cancel the event:
+
+::: code-group
+
+```js [Vue]
+import { router } from '@inertiajs/vue3'
+
+router.on('location', (event) => {
+    if (event.detail.versionChange) {
+        event.preventDefault()
+        showBanner('A new version is available.')
+    }
+})
+```
+
+```js [React]
+import { router } from '@inertiajs/react'
+
+router.on('location', (event) => {
+    if (event.detail.versionChange) {
+        event.preventDefault()
+        showBanner('A new version is available.')
+    }
+})
+```
+
+:::
+
+A canceled event keeps the page and its old assets as they are. The modal doesn't open, and `visitModal` still resolves to a closed modal with the `navigation` reason. The page keeps its old asset version, so the next `GET` request, such as another modal or a link to another page, fires the event again.
+
+::: warning Reloading From the Banner
+To load the new assets, reload the page, such as with `window.location.reload()`. A reload works like a refresh, so the modal the user tried to open doesn't open by itself. Inertia Modal only remembers the page beneath the modals for the full page visit it makes itself, so a visit to the URL from the event opens the modal over its base route instead of the current page.
+:::
+
 ## The Modal Stack
 
 The `useModalStack` function gives any component access to the open modals. It needs no provider, and returns the modals from bottom to top as `stack` and the URL of the page beneath them as `baseUrl`, together with the `visitModal`, `prefetch`, `flushPrefetchedModals`, and `closeAll` functions:
