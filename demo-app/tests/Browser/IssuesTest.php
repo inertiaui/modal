@@ -525,6 +525,55 @@ it('blocks the page or not as the visit that opens a kept local modal again asks
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps the page beneath a modal that loads with a full page visit after a deploy changed the asset version (#333)', function (array $before, string $link, string $modal) {
+    $page = visit('/issues/333')->assertPresent("[data-testid='page-button']");
+
+    foreach ($before as $click) {
+        $page->click("[data-testid='{$click}']")->assertPresent(waitForModalSelector());
+    }
+
+    deployNewAssets();
+
+    // An error the page logs before it unloads stays in session storage
+    $page->script("window.beforeDeploy = true; console.error = (error) => error instanceof Error && sessionStorage.setItem('error', String(error))");
+
+    $page->click("[data-testid='{$link}']")
+        ->assertPresent(waitForModalSelector())
+        ->assertSeeIn(modalSelector(), "Modal {$modal}")
+        ->assertScript('typeof window.beforeDeploy', 'undefined')
+        ->assertScript("sessionStorage.getItem('error') === null")
+        ->assertPathIs('/issues/333/'.substr($modal, -1))
+        ->assertPresent("[data-testid='page-button']")
+        ->assertDontSee('Reported issues');
+
+    clickModalCloseButton($page);
+
+    waitUntilMissingModal($page)
+        ->assertPathIs('/issues/333')
+        ->assertPresent("[data-testid='page-button']")
+        ->assertNoJavaScriptErrors();
+})->with([
+    'a modal' => [[], 'open-modal', 'step-1'],
+    'a navigate modal' => [[], 'open-navigate-modal', 'step-1'],
+    'a modal on top of another' => [['open-modal'], 'next-step-1', 'step-2'],
+]);
+
+it('keeps the page when a listener cancels the full page visit after a deploy changed the asset version (#333)', function () {
+    $page = visit('/issues/333')->assertPresent("[data-testid='page-button']");
+
+    deployNewAssets();
+
+    // Like router.on('location', () => false), which cancels the event, such as to show a toast instead
+    $page->script("window.beforeDeploy = true; document.addEventListener('inertia:location', (event) => { event.preventDefault(); window.versionChange = event.detail.versionChange })");
+
+    $page->click("[data-testid='open-modal']")
+        ->assertScript('window.versionChange', true)
+        ->assertScript('window.beforeDeploy', true)
+        ->assertPathIs('/issues/333')
+        ->assertNotPresent(modalSelector())
+        ->assertNoJavaScriptErrors();
+});
+
 it('opens a modal that loads longer than the progress delay while Inertia\'s progress bar is off (#317)', function () {
     visit('/issues/317')
         ->click("[data-testid='open-modal']")

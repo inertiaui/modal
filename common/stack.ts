@@ -480,7 +480,10 @@ export class Modal {
             }
 
             if (result.type === 'handled') {
-                options.onError?.(result.error)
+                // Unless the browser leaves the page for a full page visit
+                if (result.error !== undefined) {
+                    options.onError?.(result.error)
+                }
 
                 return
             }

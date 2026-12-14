@@ -121,6 +121,8 @@ describe('the modal engine', () => {
         vi.restoreAllMocks()
         // So the engines of earlier tests leave the popstate events of later ones alone
         cleanups.splice(0).forEach((cleanup) => cleanup())
+        // So a full page visit that a test stubbed leaves nothing behind for the page that later tests land on
+        sessionStorage.clear()
     })
 
     it('opens a modal page from the server on top of the current page', async () => {
@@ -653,6 +655,96 @@ describe('the modal engine', () => {
             ['Roles/Edit', '/users/1/roles/2'],
         ])
         expect(router.visit).toHaveBeenLastCalledWith('/users', expect.objectContaining({ preserveUrl: true }))
+    })
+
+    it.each([
+        ['an absolute URL', `${location.origin}/users/1/edit`, '/users'],
+        ['a URL relative to the page', 'users/1/edit', '/users'],
+        ['another site', 'https://elsewhere.test/users/1/edit', '/dashboard'],
+    ])('opens a modal that loads with a full page visit, such as after a deploy, over the page it was opened from (%s)', async (_, target, beneath) => {
+        const { engine, respondLater } = await boot(page('Users/Index', '/users'))
+        const onError = vi.fn()
+        const respond = respondLater()
+        const visit = engine.visitModal('/users/1/edit', { onError })
+        await flush()
+        respond(page('Users/Index', '/users'), 409, { 'x-inertia-location': target })
+
+        // The visit settles, in case the page stays
+        const modal = await visit
+        expect(modal.isOpen).toBe(false)
+        expect(modal.closeEvent?.reason).toBe('navigation')
+        expect(onError).not.toHaveBeenCalled()
+
+        // The full page visit lands on the modal URL, which the server renders over the base route of a direct visit
+        ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${location.origin}/users/1/edit`)
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/dashboard')
+        const { router, fire } = await boot(direct)
+        fire('navigate', { page: direct, type: 'initial' })
+        await flush()
+
+        expect(router.visit).toHaveBeenCalledWith(beneath, expect.objectContaining({ preserveUrl: true }))
+    })
+
+    it('reloads the page for a full page visit to the URL it shows, which assigning it would only scroll to its hash', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        const modal = await engine.visitModal('/users/1/edit', { navigate: true })
+        ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${location.origin}/users/1/edit#roles`)
+        const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+
+        const respond = respondLater()
+        const reloading = modal.reload()
+        await flush()
+        respond(page('Users/Index', '/users'), 409, { 'x-inertia-location': `${location.origin}/users/1/edit` })
+        await reloading
+
+        expect(reload).toHaveBeenCalledOnce()
+        expect(location.hash).toBe('#roles')
+    })
+
+    it('keeps the page when a listener of the location event cancels the full page visit, such as to ask for a reload after a deploy', async () => {
+        const { engine, respondLater } = await boot(page('Users/Index', '/users'))
+        const events: Array<{ url: string; versionChange: boolean }> = []
+        const listener = (event: Event) => {
+            const { url, versionChange } = (event as CustomEvent<{ url: URL; versionChange: boolean }>).detail
+            events.push({ url: url.href, versionChange })
+            event.preventDefault()
+        }
+        document.addEventListener('inertia:location', listener)
+        cleanups.push(() => document.removeEventListener('inertia:location', listener))
+        const onError = vi.fn()
+
+        const deployed = respondLater()
+        const visit = engine.visitModal('/users/1/edit', { onError })
+        await flush()
+        deployed(page('Users/Index', '/users'), 409, { 'x-inertia-location': `${location.origin}/users/1/edit`, 'x-inertia-version': 'v2' })
+
+        const modal = await visit
+        expect(modal.closeEvent?.reason).toBe('navigation')
+        expect(onError).not.toHaveBeenCalled()
+        expect(location.href).toBe(`${location.origin}/users`)
+
+        // A canceled visit leaves nothing behind for a later visit to the modal URL, which opens over its base route
+        ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`${location.origin}/users/1/edit`)
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/dashboard')
+        const landed = await boot(direct)
+        landed.fire('navigate', { page: direct, type: 'initial' })
+        await flush()
+
+        expect(landed.router.visit).toHaveBeenCalledWith('/dashboard', expect.objectContaining({ preserveUrl: true }))
+
+        // The server asks for a full page visit to another site, without a new asset version
+        const elsewhere = landed.respondLater()
+        const second = landed.engine.visitModal('/users/2/edit', { onError })
+        await flush()
+        elsewhere(page('Users/Index', '/users'), 409, { 'x-inertia-location': 'https://elsewhere.test/login' })
+        await second
+
+        expect(onError).not.toHaveBeenCalled()
+        expect(events).toEqual([
+            { url: `${location.origin}/users/1/edit`, versionChange: true },
+            { url: 'https://elsewhere.test/login', versionChange: false },
+        ])
     })
 
     it('reloads the props of a modal from its own URL and merges them', async () => {

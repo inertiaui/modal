@@ -38,6 +38,7 @@ $scenarios = [
     ['issue' => 313, 'title' => 'Back and Forward between navigate modals, also with encrypted history', 'href' => '/issues/313'],
     ['issue' => 317, 'title' => 'A slow modal request while Inertia\'s progress bar is off', 'href' => '/issues/317'],
     ['issue' => 320, 'title' => 'A kept local modal opened again with other options', 'href' => '/issues/320'],
+    ['issue' => 333, 'title' => 'Opening a modal after a deploy changed the asset version', 'href' => '/issues/333'],
 ];
 
 /**
@@ -216,6 +217,17 @@ Route::prefix('issues')->group(function () use ($scenarios, $scenario, $link) {
 
         return Inertia::modal('Issues/StepModal', ['name' => 'slow'])->baseUrl('/issues/317');
     });
+
+    // The asset version changes between loading the page and opening a modal, so the modal loads with a full page visit.
+    // Its base URL leads elsewhere, like a base route that only fits a direct visit.
+    Route::get('333', fn () => $scenario(333, [
+        $link('/issues/333/1'),
+        $link('/issues/333/1', ['navigate' => true], 'Open navigate modal', 'open-navigate-modal'),
+    ]));
+    Route::get('333/{step}', fn (int $step) => Inertia::modal('Issues/StepModal', [
+        'name' => "step-{$step}",
+        'next' => $step < 2 ? '/issues/333/'.($step + 1) : null,
+    ])->baseUrl('/issues'))->whereNumber('step');
 
     Route::get('298', fn () => $scenario(298, [$link('/issues/298/parent')]));
     Route::get('298/{name}', fn (string $name) => Inertia::modal('Issues/StepModal', [

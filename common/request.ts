@@ -1,7 +1,7 @@
 import { mergeDataIntoQueryString, type RequestPayload } from '@inertiajs/core'
 
 import { ResponseCache } from './cache'
-import { getHeader, getPath, isBrowser, parsePage, sameUrl } from './helpers'
+import { getHeader, getPath, isBrowser, isSameOrigin, parsePage, sameUrl, toUrl } from './helpers'
 import { inertia } from './inertia'
 import type { HttpMethod, PageResponse, ProgressOption, QueryStringArrayFormat } from './types'
 
@@ -24,6 +24,11 @@ export const MODAL_PROP = '_inertiaui_modal'
  * The flash key that tells the frontend to close the top modal, or all of them.
  */
 export const CLOSE_FLASH = '_inertiaui_modal_close'
+
+/**
+ * The session storage key for the page beneath the modals during a full page visit to a modal URL.
+ */
+const LOCATION_VISIT_KEY = 'inertiauiModalLocationVisit'
 
 export interface PageRequest {
     url: string
@@ -50,7 +55,11 @@ export type PageResult =
      * led to, such as the login page after the session expired, isn't one.
      */
     | { type: 'page'; page: PageResponse; modal: boolean }
-    /** The server answered with an error page, a redirect, or something else the router took over. */
+    /**
+     * The server answered with an error page, a redirect, or something else the router took over.
+     * Without an error, the browser leaves the page for a full page visit, such as after the asset version changed,
+     * unless a listener of Inertia's location event canceled it.
+     */
     | { type: 'handled'; error?: unknown }
 
 /**
@@ -165,7 +174,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             headers: { ...request.headers, ...inertiaHeaders(request.page, request.partial) },
         })
 
-        return handleResponse(url, response, undefined, request.silent || request.cancelled?.())
+        return handleResponse(request, url, response)
     } catch (error) {
         const response = (error as { response?: HttpResponse }).response
 
@@ -173,7 +182,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             throw error
         }
 
-        return handleResponse(url, response, error, request.silent || request.cancelled?.())
+        return handleResponse(request, url, response, error)
     } finally {
         finishProgress()
     }
@@ -185,8 +194,8 @@ interface HttpResponse {
     headers: Record<string, string>
 }
 
-function handleResponse(url: string, response: HttpResponse, error?: unknown, silent = false): PageResult {
-    if (silent) {
+function handleResponse(request: PageRequest, url: string, response: HttpResponse, error?: unknown): PageResult {
+    if (request.silent || request.cancelled?.()) {
         const data = tryParsePage(response.data)
 
         return response.status < 400 && getHeader(response.headers, 'x-inertia') !== undefined && isPageResponse(data)
@@ -199,9 +208,10 @@ function handleResponse(url: string, response: HttpResponse, error?: unknown, si
 
     if (response.status === 409 && location) {
         // The asset version changed or the server asked for a full page visit
-        window.location.href = location
+        const version = getHeader(response.headers, 'x-inertia-version')
+        locationVisit(toUrl(location), Boolean(version) && version !== request.page?.version, getHeader(request.headers, HEADER_BASE_URL))
 
-        return { type: 'handled', error }
+        return { type: 'handled' }
     }
 
     if (response.status === 409 && redirect) {
@@ -229,6 +239,49 @@ function handleResponse(url: string, response: HttpResponse, error?: unknown, si
     showErrorDialog(data)
 
     return { type: 'handled', error: error ?? new Error('The response is not a valid Inertia response.') }
+}
+
+/**
+ * Load the URL with a full page visit, like the router does. A modal URL on this site remembers the
+ * page beneath the modals, so that page loads beneath the modal again instead of the base URL the
+ * server gives a direct visit.
+ */
+function locationVisit(url: URL, versionChange: boolean, baseUrl: string | undefined): void {
+    // Like the router, it fires Inertia's location event first, which a listener may cancel to keep the page, such as to ask the user to reload it
+    if (!document.dispatchEvent(new CustomEvent('inertia:location', { cancelable: true, detail: { url, versionChange } }))) {
+        return
+    }
+
+    try {
+        if (baseUrl && isSameOrigin(url)) {
+            sessionStorage.setItem(LOCATION_VISIT_KEY, JSON.stringify({ url: url.href, baseUrl }))
+        } else {
+            sessionStorage.removeItem(LOCATION_VISIT_KEY)
+        }
+    } catch {
+        // Without session storage, the modal loads over the base URL the server gives it
+    }
+
+    // Assigning a URL that only differs from the current one in its hash scrolls instead of loading the page, so reload it like the router does
+    if (url.href.split('#')[0] === window.location.href.split('#')[0]) {
+        window.location.reload()
+    } else {
+        window.location.href = url.href
+    }
+}
+
+/**
+ * The URL of the page that was beneath the modals before the full page visit to this URL. It's read once.
+ */
+export function takeLocationVisitBaseUrl(url: string): string | null {
+    try {
+        const visit = JSON.parse(sessionStorage.getItem(LOCATION_VISIT_KEY) ?? 'null') as { url?: unknown; baseUrl?: unknown } | null
+        sessionStorage.removeItem(LOCATION_VISIT_KEY)
+
+        return typeof visit?.url === 'string' && typeof visit.baseUrl === 'string' && isSameOrigin(visit.url) && sameUrl(visit.url, url) ? visit.baseUrl : null
+    } catch {
+        return null
+    }
 }
 
 function tryParsePage(data: unknown): unknown {

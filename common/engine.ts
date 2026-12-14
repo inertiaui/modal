@@ -2,7 +2,17 @@ import { ResponseCache } from './cache'
 import { getConfig } from './config'
 import { generateId, getHeader, isBrowser, samePath, sameUrl, toPath, toUrl } from './helpers'
 import { inertia } from './inertia'
-import { CLOSE_FLASH, HEADER_BASE_URL, HEADER_MODAL, MODAL_PROP, isModalPage, prefetchCache, prepareRequest, requestPage } from './request'
+import {
+    CLOSE_FLASH,
+    HEADER_BASE_URL,
+    HEADER_MODAL,
+    MODAL_PROP,
+    isModalPage,
+    prefetchCache,
+    prepareRequest,
+    requestPage,
+    takeLocationVisitBaseUrl,
+} from './request'
 import { mainPage } from './setup'
 import { Modal, stack, stackHooks, type ModalOptions } from './stack'
 import type { CloseReason, ModalPageMeta, ModalProps, PageResponse, PrefetchOptions, VisitOptions } from './types'
@@ -211,6 +221,16 @@ export async function visitModal(href: string | object, options: VisitOptions = 
         if (!result) {
             // The user closed the instant modal before its page arrived
             return loading!
+        }
+
+        if (result.type === 'handled' && result.error === undefined) {
+            // The browser leaves the page for a full page visit, so the visit neither opens a modal nor fails. It still
+            // settles, with a closed modal like an instant modal the user closed, in case the page stays, such as when
+            // a listener of Inertia's location event cancels the visit, or the user cancels leaving the page.
+            const modal = loading ?? new Modal({ id, config: options.config })
+            modal.closeSelf('navigation', { force: true })
+
+            return modal
         }
 
         if (result.type === 'handled') {
@@ -713,8 +733,16 @@ function onFinishVisit(visit: { id: string; async: boolean; completed: boolean; 
 function onNavigate(page: PageResponse, type: 'initial' | 'visit' | 'history'): void {
     trackPage(page)
 
-    if (type === 'initial' && isModalPage(page)) {
-        landOnModalPage(page, { pushed: false })
+    if (type === 'initial') {
+        // A modal that loaded with a full page visit, such as after the asset version changed,
+        // opens over the page that was beneath the modals instead of its base URL
+        const baseUrl = takeLocationVisitBaseUrl(page.url)
+
+        if (isModalPage(page)) {
+            const meta = page.props[MODAL_PROP] as ModalPageMeta
+
+            landOnModalPage(baseUrl ? { ...page, props: { ...page.props, [MODAL_PROP]: { ...meta, baseUrl } } } : page, { pushed: false })
+        }
     } else if (type === 'history') {
         restoreFromHistory(page)
     }
