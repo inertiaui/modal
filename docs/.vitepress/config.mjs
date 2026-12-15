@@ -425,6 +425,17 @@ export default defineConfig({
         }
     },
     vite: {
-        plugins: [setupLines, llmstxt()],
+        plugins: [
+            setupLines,
+            // Agents read llms.txt and llms-full.txt from the top, so both cover the current version only.
+            // The archived versions keep the Markdown file of each page.
+            llmstxt({
+                sidebar: v4Sidebar,
+                ignoreFilesPerOutput: {
+                    llmsTxt: ['v[0-9]*/**'],
+                    llmsFullTxt: ['v[0-9]*/**'],
+                },
+            }),
+        ],
     },
 })
