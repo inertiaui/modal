@@ -108,6 +108,8 @@ const state = {
     restoringEntry: false,
     /** The popstate whose history entry restoreEntry() restores, until the router shows it. Until then, it shows the modal's. */
     restoring: null as PopStateEvent | null,
+    /** The base URL of modals that closed while the engine replaces their history entry, which clears it, until the history is in step. */
+    replacing: null as string | null,
     /** A popstate the user confirmed after an async confirm, dispatched again for the router. */
     replayingPopstate: false,
     /** The history entries the engine wrote for navigate modals, with the URL of the page beneath them. */
@@ -773,17 +775,19 @@ function replayVisit(visit: RouterVisit): void {
  * event, until the browser went back over that entry and the router shows the entry it went to. The reload
  * then goes to the page beneath the modals instead of the modal URL, and its response can't land on the
  * entry of the modal. After Back, the reload goes to the URL the browser went to, while the router still
- * shows the modal's entry.
+ * shows the modal's entry. When the engine can't go back over the entry, such as the entry of a modal that a
+ * direct visit or a form submission landed on, it replaces the entry, and the reload waits for that.
  */
 function holdUntilHistoryInStep(visit: RouterVisit): boolean {
-    const baseUrl = currentBaseUrl()
-    const steppingBack = state.expectingBack !== null || state.restoring !== null || state.history.some((link) => !stack.find(link.id)?.isOpen)
+    const replacing = state.replacing !== null
+    const baseUrl = state.replacing ?? currentBaseUrl()
+    const steppingBack = replacing || state.expectingBack !== null || state.restoring !== null || state.history.some((link) => !stack.find(link.id)?.isOpen)
 
     if (!visit.async || visit.method !== 'get' || !baseUrl || !steppingBack || !state.page) {
         return false
     }
 
-    if (!(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) || !wroteModalEntry(state.page.url, baseUrl)) {
+    if (!(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) || !(replacing || wroteModalEntry(state.page.url, baseUrl))) {
         return false
     }
 
@@ -798,6 +802,7 @@ function holdUntilHistoryInStep(visit: RouterVisit): boolean {
  * response of a reload when the page's URL changed after the reload started.
  */
 function replayHeldVisits(): void {
+    state.replacing = null
     state.heldVisits.splice(0).forEach(replayVisit)
 }
 
@@ -1412,6 +1417,10 @@ function syncHistory(): void {
 
     // The reloads held for the modals that closed go once the router shows the last entry it writes
     if (replaces) {
+        if (dropped.length > 0 && added.length === 0) {
+            state.replacing = currentBaseUrl()
+        }
+
         writeHistory(next, 'replace', added.length === 0 ? replayHeldVisits : undefined)
     }
 

@@ -28,6 +28,7 @@ const cleanups: Array<() => void> = []
 /**
  * Inertia's router, with a fake server that answers by path, and a fresh copy of the engine for each test.
  * A string answers with a redirect the server sends as a 409 response, such as one to a URL with a fragment.
+ * A path may start with a method, such as 'POST /login', to answer that method only.
  */
 async function boot(initialPage: PageResponse, server: Record<string, PageResponse | Promise<PageResponse> | string>, onSwap: (swap: Swap) => void = () => {}) {
     vi.resetModules()
@@ -57,7 +58,7 @@ async function boot(initialPage: PageResponse, server: Record<string, PageRespon
         request: async (config: { url: string; method: string }) => {
             const path = new URL(config.url, 'http://localhost').pathname
             requests.push(`${config.method.toUpperCase()} ${path}`)
-            const response = await server[path]
+            const response = await (server[`${config.method.toUpperCase()} ${path}`] ?? server[path])
 
             return typeof response === 'string'
                 ? { status: 409, data: '', headers: { 'x-inertia-redirect': response } }
@@ -123,6 +124,44 @@ describe('the modal engine with the router', () => {
         // The callbacks of the visit get the page that renders, with the props of the response that every page shares
         expect(landed).toMatchObject({ component: 'Auth/Login', url: '/two-factor', props: { errors: {}, auth: { pending: true } } })
         expect(landed!.props).not.toHaveProperty('method')
+    })
+
+    it('reloads the page beneath a modal page a form landed on once the user closes it, instead of the modal URL', async () => {
+        const { stack, swaps, requests, submit } = await boot(page('Auth/Login', '/login'), {
+            'POST /login': modalPage('Auth/TwoFactor', '/two-factor', '/login'),
+            '/login': page('Auth/Login', '/login'),
+            '/two-factor': modalPage('Auth/TwoFactor', '/two-factor', '/login'),
+        })
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+
+        await submit('/login')
+        const requested = requests.length
+        stack.modals[0].close()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /login'])
+        expect(swaps.at(-1)).toMatchObject({ component: 'Auth/Login', url: '/login' })
+        expect(window.location.pathname).toBe('/login')
+    })
+
+    it('reloads the page beneath the modal of a direct visit once the user closes it, instead of the modal URL', async () => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users')
+        const { stack, swaps, requests } = await boot(direct, {
+            '/users': page('Users/Index', '/users'),
+            '/users/1/edit': direct,
+        })
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+        await flush()
+
+        const requested = requests.length
+        stack.modals[0].close()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /users'])
+        expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: '/users' })
+        expect(window.location.pathname).toBe('/users')
     })
 
     it('keeps the page beneath a modal mounted when a form in the modal redirects back to it with errors', async () => {
