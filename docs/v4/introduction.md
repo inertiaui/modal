@@ -12,7 +12,7 @@ description: Inertia Modal opens any Laravel route in a modal or slideover. Stac
 Inertia Modal works with Laravel PHP, Laravel Rust, and Laravel Go, and all three use the same Vue and React components. The Laravel Rust crate and the Laravel Go module are in beta. See [Laravel PHP, Rust, and Go](/laravel-php-rust-and-go) for how the backends compare.
 
 ::: tip Version Compatibility
-You are reading the docs for **Inertia Modal 4.x**, which requires **Inertia.js 3.11** or later. It's the only supported version, as older versions no longer receive bug fixes or security fixes. See [Requirements](/requirements) for details. To move an app from Inertia Modal 3.x, follow the [Upgrade Guide](/upgrade-guide).
+You are reading the docs for **Inertia Modal 4.x**, which requires **Inertia.js 3**. It's the only supported version, as older versions no longer receive bug fixes or security fixes. See [Requirements](/requirements) for the minimum adapter versions. To move an app from Inertia Modal 3.x, follow the [Upgrade Guide](/upgrade-guide).
 :::
 
 Inertia Modal includes:

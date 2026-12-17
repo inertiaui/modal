@@ -1,8 +1,8 @@
-import { App, usePage } from '@inertiajs/react'
+import { App, resetLayoutProps, setLayoutProps, usePage } from '@inertiajs/react'
 import { act, render, screen } from '@testing-library/react'
 import { StrictMode, createContext, useContext, type ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { Modal as ModalInstance, putConfig, stack } from '../../common'
 import Modal from '../src/Modal'
@@ -77,7 +77,7 @@ describe('ModalRoot', () => {
         expect(screen.queryByTestId('default-layout')).toBeNull()
     })
 
-    it('passes the props of a layout callback to the layout, as setLayoutProps() values stay with Inertia', () => {
+    it('passes the props of a layout callback to the layout', () => {
         function TitledLayout({ title, children }: { title: string; children?: ReactNode }) {
             return (
                 <main data-testid="layout">
@@ -96,6 +96,36 @@ describe('ModalRoot', () => {
         render(withModal(app(page('Profile', '/profile', { name: 'Ann' }), Profile)))
 
         expect(screen.getByTestId('layout').textContent).toBe('Profile: AnnAnn')
+    })
+
+    it.each(['page', 'default', 'named'])('passes dynamic props to a %s layout (#305)', async (layout) => {
+        onTestFinished(resetLayoutProps)
+
+        function TitledLayout({ title = 'Static title', children }: { title?: string; children?: ReactNode }) {
+            return (
+                <main>
+                    <h2>{title}</h2>
+                    {children}
+                </main>
+            )
+        }
+
+        function Profile() {
+            if (layout === 'named') {
+                setLayoutProps('content', { title: 'Profile: Ann' })
+            } else {
+                setLayoutProps({ title: 'Profile: Ann' })
+            }
+
+            return <p>Ann</p>
+        }
+
+        Profile.layout = layout === 'default' ? undefined : layout === 'named' ? { content: TitledLayout } : TitledLayout
+
+        render(withModal(<App initialPage={page('Profile', '/profile') as never} initialComponent={Profile} defaultLayout={() => TitledLayout} />))
+
+        expect(await screen.findByRole('heading', { name: 'Profile: Ann' })).toBeDefined()
+        expect(screen.getByText('Ann')).toBeDefined()
     })
 
     it('renders the skeleton for a modal page that renders as the main page', () => {

@@ -1,4 +1,4 @@
-import { getScrollableParent, type InfiniteScrollActionSlotProps, type ReloadOptions as InertiaReloadOptions, type RequestPayload } from '@inertiajs/core'
+import { getScrollableParent, type ReloadOptions as InertiaReloadOptions, type RequestPayload } from '@inertiajs/core'
 import { InfiniteScroll as InertiaInfiniteScroll } from '@inertiajs/vue3'
 import { observeVisibility } from '@inertiaui/vanilla'
 import { computed, defineComponent, Fragment, h, nextTick, onMounted, ref, watch, watchEffect, type Component, type PropType, type Slots } from 'vue'
@@ -103,6 +103,7 @@ function useModalInfiniteScroll(
 
     const pages = ref({ previous: scrollProp.value.previousPage, next: scrollProp.value.nextPage })
     const loadingSide = ref<Side | null>(null)
+    const failed = ref({ previous: false, next: false })
     const requestCount = ref(0)
     const startRef = ref<HTMLElement | null>(null)
     const endRef = ref<HTMLElement | null>(null)
@@ -121,6 +122,7 @@ function useModalInfiniteScroll(
     watch(scrollProp, (loaded) => {
         if (loaded?.reset) {
             pages.value = { previous: loaded.previousPage, next: loaded.nextPage }
+            failed.value = { previous: false, next: false }
             requestCount.value = 0
         }
     })
@@ -138,6 +140,7 @@ function useModalInfiniteScroll(
         const preserved = parent && (side === 'previous') !== props.reverse ? { parent, height: parent.scrollHeight } : null
 
         loadingSide.value = side
+        failed.value[side] = false
 
         modal.reload({
             preserveErrors: true,
@@ -155,6 +158,10 @@ function useModalInfiniteScroll(
 
                 requestCount.value++
                 options.onSuccess?.(loadedProps)
+            },
+            onError: (error) => {
+                failed.value[side] = true
+                options.onError?.(error)
             },
             onFinish: () => {
                 loadingSide.value = null
@@ -182,11 +189,11 @@ function useModalInfiniteScroll(
 
         const triggers = new Map<Element, Side>()
 
-        if (hasPrevious.value && !props.onlyNext && startElement.value) {
+        if (hasPrevious.value && !failed.value.previous && !props.onlyNext && startElement.value) {
             triggers.set(startElement.value, 'previous')
         }
 
-        if (hasNext.value && !props.onlyPrevious && endElement.value) {
+        if (hasNext.value && !failed.value.next && !props.onlyPrevious && endElement.value) {
             triggers.set(endElement.value, 'next')
         }
 
@@ -212,15 +219,18 @@ function useModalInfiniteScroll(
     return () => {
         const loadingPrevious = loadingSide.value === 'previous'
         const loadingNext = loadingSide.value === 'next'
-        const shared = { loadingPrevious, loadingNext, hasPrevious: hasPrevious.value, hasNext: hasNext.value }
+        const failedPrevious = failed.value.previous
+        const failedNext = failed.value.next
+        const shared = { loadingPrevious, loadingNext, failedPrevious, failedNext, hasPrevious: hasPrevious.value, hasNext: hasNext.value }
         const headerAutoMode = autoLoad.value && !props.onlyNext
         const footerAutoMode = autoLoad.value && !props.onlyPrevious
         const rendered = []
 
         if (!props.startElement) {
-            const previous: InfiniteScrollActionSlotProps = {
+            const previous = {
                 ...shared,
                 loading: loadingPrevious,
+                failed: failedPrevious,
                 fetch: () => fetchPage('previous'),
                 autoMode: headerAutoMode,
                 manualMode: !headerAutoMode,
@@ -230,12 +240,19 @@ function useModalInfiniteScroll(
             rendered.push(h('div', { ref: startRef }, slots.previous ? slots.previous(previous) : loadingPrevious ? slots.loading?.(previous) : undefined))
         }
 
-        rendered.push(h(props.as, { ...attrs, ref: itemsRef }, slots.default?.({ loading: loadingPrevious || loadingNext, loadingPrevious, loadingNext })))
+        rendered.push(
+            h(
+                props.as,
+                { ...attrs, ref: itemsRef },
+                slots.default?.({ ...shared, loading: loadingPrevious || loadingNext, failed: failedPrevious || failedNext }),
+            ),
+        )
 
         if (!props.endElement) {
-            const next: InfiniteScrollActionSlotProps = {
+            const next = {
                 ...shared,
                 loading: loadingNext,
+                failed: failedNext,
                 fetch: () => fetchPage('next'),
                 autoMode: footerAutoMode,
                 manualMode: !footerAutoMode,

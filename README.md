@@ -41,7 +41,7 @@ You may find the documentation at [https://inertiaui.com/inertia-modal/docs/intr
 
 ## Requirements
 
-Inertia Modal 4.x requires Inertia.js 3.11 or later. On Laravel PHP, it requires:
+Inertia Modal 4.x requires Inertia.js 3.11 or later with Vue, or 3.12 or later with React. On Laravel PHP, it requires:
 
 - PHP 8.3+
 - Laravel 12 or Laravel 13
@@ -50,7 +50,7 @@ Inertia Modal 4.x requires Inertia.js 3.11 or later. On Laravel PHP, it requires
 On Laravel Rust, it requires:
 
 - Rust 1.99+
-- Laravel Rust 0.1 or 0.2, with its `inertia` feature
+- Laravel Rust 0.1, 0.2, 0.3, or 0.4, with its `inertia` feature
 
 On Laravel Go, it requires:
 
@@ -59,7 +59,7 @@ On Laravel Go, it requires:
 
 The Vue and React packages require Tailwind CSS 4.3 or later, and the Inertia adapter of their framework:
 
-- **React**: React 19+ with `@inertiajs/react` 3.11+
+- **React**: React 19+ with `@inertiajs/react` 3.12+
 - **Vue**: Vue 3.5+ with `@inertiajs/vue3` 3.11+
 
 ## Upgrading

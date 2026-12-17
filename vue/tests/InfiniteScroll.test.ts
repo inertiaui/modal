@@ -22,7 +22,7 @@ function rolesPage(number: number, roles: string[], previousPage: number | null,
     }
 }
 
-type Action = { fetch: () => void; hasMore: boolean; loading: boolean }
+type Action = { fetch: () => void; hasMore: boolean; loading: boolean; failed: boolean }
 
 components.Roles = defineComponent({
     props: { roles: Array, manual: Boolean },
@@ -32,10 +32,14 @@ components.Roles = defineComponent({
                 InfiniteScroll,
                 { data: 'roles', manual: props.manual, as: 'ul', class: 'roles' },
                 {
-                    previous: ({ fetch, hasMore }: Action) => (hasMore ? h('button', { onClick: fetch }, 'Load previous') : null),
-                    next: ({ fetch, hasMore, loading }: Action) =>
-                        loading ? h('p', 'Loading') : hasMore ? h('button', { onClick: fetch }, 'Load more') : null,
-                    default: () => (props.roles as string[]).map((role) => h('li', { key: role }, role)),
+                    previous: ({ fetch, hasMore, failed }: Action) =>
+                        hasMore ? h('button', { onClick: fetch }, failed ? 'Retry previous' : 'Load previous') : null,
+                    next: ({ fetch, hasMore, loading, failed }: Action) =>
+                        loading ? h('p', 'Loading') : hasMore ? h('button', { onClick: fetch }, failed ? 'Retry next' : 'Load more') : null,
+                    default: ({ failed }: Action) => [
+                        ...(props.roles as string[]).map((role) => h('li', { key: role }, role)),
+                        failed ? h('li', { role: 'status' }, 'Load failed') : null,
+                    ],
                 },
             ),
         ),
@@ -112,6 +116,28 @@ describe('InfiniteScroll in a modal', () => {
         expect(button('Load more')).toBeUndefined()
         expect(button('Load previous')).toBeUndefined()
         expect(modal.url).toBe('/users/1/roles?page=2')
+    })
+
+    it.each(['previous', 'next'])('exposes a failed %s load and clears it after retrying', async (side) => {
+        renderApp()
+        respondWith({ ...modalPage('Roles', '/users/1/roles?page=2', { roles: ['editor'], manual: true }), scrollProps: scrollProps(2, 1, 3) })
+        await open('/users/1/roles?page=2')
+        await settle()
+
+        // With no response queued, the request fails.
+        button(side === 'next' ? 'Load more' : 'Load previous')!.click()
+        await settle()
+
+        expect(document.querySelector('[role="status"]')?.textContent).toBe('Load failed')
+        expect(button(side === 'next' ? 'Load previous' : 'Load more')).toBeDefined()
+
+        respondWith(side === 'next' ? rolesPage(3, ['viewer'], 2, null) : rolesPage(1, ['admin'], null, 2, true))
+        button(`Retry ${side}`)!.click()
+        await settle()
+
+        expect(document.querySelector('[role="status"]')).toBeNull()
+        expect(roles()).toEqual(side === 'next' ? ['editor', 'viewer'] : ['admin', 'editor'])
+        expect(requests.slice(1).map((request) => request.url)).toEqual(Array(2).fill(`/users/1/roles?page=${side === 'next' ? 3 : 1}`))
     })
 
     it("doesn't load pages while the end of the list is out of view", async () => {

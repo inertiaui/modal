@@ -31,12 +31,19 @@ components.Roles = ({ roles, manual }: { roles: string[]; manual?: boolean }) =>
             manual={manual}
             as="ul"
             className="roles"
-            previous={({ fetch, hasMore }) => hasMore && <button onClick={fetch}>Load previous</button>}
-            next={({ fetch, hasMore, loading }) => (loading ? <p>Loading</p> : hasMore && <button onClick={fetch}>Load more</button>)}
+            previous={({ fetch, hasMore, failed }) => hasMore && <button onClick={fetch}>{failed ? 'Retry previous' : 'Load previous'}</button>}
+            next={({ fetch, hasMore, loading, failed }) =>
+                loading ? <p>Loading</p> : hasMore && <button onClick={fetch}>{failed ? 'Retry next' : 'Load more'}</button>
+            }
         >
-            {roles.map((role) => (
-                <li key={role}>{role}</li>
-            ))}
+            {({ failed }) => (
+                <>
+                    {roles.map((role) => (
+                        <li key={role}>{role}</li>
+                    ))}
+                    {failed && <li role="status">Load failed</li>}
+                </>
+            )}
         </InfiniteScroll>
     </Modal>
 )
@@ -110,6 +117,28 @@ describe('InfiniteScroll in a modal', () => {
         expect(screen.queryByText('Load more')).toBeNull()
         expect(screen.queryByText('Load previous')).toBeNull()
         expect(modal.url).toBe('/users/1/roles?page=2')
+    })
+
+    it.each(['previous', 'next'])('exposes a failed %s load and clears it after retrying', async (side) => {
+        renderApp()
+        respondWith({ ...modalPage('Roles', '/users/1/roles?page=2', { roles: ['editor'], manual: true }), scrollProps: scrollProps(2, 1, 3) })
+        await open('/users/1/roles?page=2')
+        await settle()
+
+        // With no response queued, the request fails.
+        fireEvent.click(screen.getByText(side === 'next' ? 'Load more' : 'Load previous'))
+        await settle()
+
+        expect(screen.getByRole('status').textContent).toBe('Load failed')
+        expect(screen.getByText(side === 'next' ? 'Load previous' : 'Load more')).toBeDefined()
+
+        respondWith(side === 'next' ? rolesPage(3, ['viewer'], 2, null) : rolesPage(1, ['admin'], null, 2, true))
+        fireEvent.click(screen.getByText(`Retry ${side}`))
+        await settle()
+
+        expect(screen.queryByRole('status')).toBeNull()
+        expect(roles()).toEqual(side === 'next' ? ['editor', 'viewer'] : ['admin', 'editor'])
+        expect(requests.slice(1).map((request) => request.url)).toEqual(Array(2).fill(`/users/1/roles?page=${side === 'next' ? 3 : 1}`))
     })
 
     it("doesn't load pages while the end of the list is out of view", async () => {

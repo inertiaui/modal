@@ -15,14 +15,14 @@ importers:
         specifier: ^2.1.4
         version: 2.2.0(react@19.0.0)
       '@inertiajs/core':
-        specifier: ^3.11.0
-        version: 3.11.0
+        specifier: ^3.12.0
+        version: 3.12.0
       '@inertiajs/react':
-        specifier: ^3.11.0
-        version: 3.11.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+        specifier: ^3.12.0
+        version: 3.12.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@inertiajs/vue3':
-        specifier: ^3.11.0
-        version: 3.11.0(vue@3.5.34(typescript@5.9.3))
+        specifier: ^3.12.0
+        version: 3.12.0(vue@3.5.34(typescript@5.9.3))
       '@inertiaui/vanilla':
         specifier: ^1.15.0
         version: 1.15.0
@@ -31,7 +31,7 @@ importers:
         version: 1.61.1
       '@rolldown/plugin-babel':
         specifier: ^0.2.4
-        version: 0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
+        version: 0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.20)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@testing-library/react':
         specifier: ^16.0.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
@@ -43,7 +43,7 @@ importers:
         version: 19.2.3(@types/react@19.2.14)
       '@vitejs/plugin-react':
         specifier: ^6.0.0
-        version: 6.0.2(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
+        version: 6.0.2(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.20)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@vitejs/plugin-vue':
         specifier: ^6.0.4
         version: 6.0.7(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))(vue@3.5.34(typescript@5.9.3))
@@ -105,8 +105,8 @@ importers:
   demo-app:
     dependencies:
       '@inertiajs/vite':
-        specifier: ^3.11.0
-        version: 3.11.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
+        specifier: ^3.12.0
+        version: 3.12.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@inertiaui/modal-react':
         specifier: workspace:*
         version: link:../react
@@ -124,17 +124,17 @@ importers:
         specifier: ^2.1.5
         version: 2.2.0(vue@3.5.34(typescript@5.9.3))
       '@inertiajs/react':
-        specifier: ^3.11.0
-        version: 3.11.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+        specifier: ^3.12.0
+        version: 3.12.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@inertiajs/vue3':
-        specifier: ^3.11.0
-        version: 3.11.0(vue@3.5.34(typescript@5.9.3))
+        specifier: ^3.12.0
+        version: 3.12.0(vue@3.5.34(typescript@5.9.3))
       '@playwright/test':
         specifier: latest
         version: 1.61.1
       '@rolldown/plugin-babel':
         specifier: ^0.2.4
-        version: 0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
+        version: 0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.20)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@tailwindcss/forms':
         specifier: ^0.5.10
         version: 0.5.11(tailwindcss@4.3.0)
@@ -143,7 +143,7 @@ importers:
         version: 4.3.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@vitejs/plugin-react':
         specifier: ^6.0.0
-        version: 6.0.2(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
+        version: 6.0.2(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.20)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       '@vitejs/plugin-vue':
         specifier: ^6.0.4
         version: 6.0.7(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))(vue@3.5.34(typescript@5.9.3))
@@ -188,11 +188,11 @@ importers:
         version: 3.5.34(typescript@5.9.3)
     devDependencies:
       '@inertiajs/core':
-        specifier: ^3.11.0
-        version: 3.11.0
+        specifier: ^3.12.0
+        version: 3.12.0
       '@inertiajs/vue3':
-        specifier: ^3.11.0
-        version: 3.11.0(vue@3.5.34(typescript@5.9.3))
+        specifier: ^3.12.0
+        version: 3.12.0(vue@3.5.34(typescript@5.9.3))
       '@inertiaui/modal-vue':
         specifier: workspace:*
         version: link:../vue
@@ -215,8 +215,8 @@ importers:
   react:
     dependencies:
       '@inertiajs/react':
-        specifier: ^3.11.0
-        version: 3.11.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+        specifier: ^3.12.0
+        version: 3.12.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@inertiaui/vanilla':
         specifier: ^1.15.0
         version: 1.15.0
@@ -234,10 +234,10 @@ importers:
     dependencies:
       '@inertiajs/core':
         specifier: ^3.11.0
-        version: 3.11.0
+        version: 3.12.0
       '@inertiajs/vue3':
         specifier: ^3.11.0
-        version: 3.11.0(vue@3.5.34(typescript@5.9.3))
+        version: 3.12.0(vue@3.5.34(typescript@5.9.3))
       '@inertiaui/vanilla':
         specifier: ^1.15.0
         version: 1.15.0
@@ -334,6 +334,10 @@ packages:
     resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
     engines: {node: '>=6.9.0'}
 
+  '@babel/code-frame@7.29.20':
+    resolution: {integrity: sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA==}
+    engines: {node: '>=6.9.0'}
+
   '@babel/compat-data@7.29.17':
     resolution: {integrity: sha512-pC/HCNB1loXYCLB9S7FDieWKJiXH8LJTUGFvVAm+7hWUKBjL07EcvVITNH9KlXdS/TTSbChZHZCYx/yag6LbRw==}
     engines: {node: '>=6.9.0'}
@@ -376,6 +380,10 @@ packages:
     resolution: {integrity: sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==}
     engines: {node: '>=6.9.0'}
 
+  '@babel/helper-validator-identifier@7.29.20':
+    resolution: {integrity: sha512-k1kpe/n+l8pQW3pgxjRZQbnesfk1DSQpVV7pQ98VEe0EtK4LD79cFg576z6epzA/5WsKv5Gm866TD2tkH2+kvA==}
+    engines: {node: '>=6.9.0'}
+
   '@babel/helper-validator-identifier@7.29.7':
     resolution: {integrity: sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==}
     engines: {node: '>=6.9.0'}
@@ -397,8 +405,8 @@ packages:
     resolution: {integrity: sha512-JiDShH45zKHWyGe4ZNVRrCjBz8Nh9TMmZG1kh4QTK8hCBTWBi8Da+i7s1fJw7/lYpM4ccepSNfqzZ/QvABBi5g==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/runtime@7.29.7':
-    resolution: {integrity: sha512-Nq8OhGWiZIZGV6hLHoyAKLLcJihP/xFeBMGJoUrxTX2psI8dCifzLhZISFb+VWS3wFMRDmCGw5R+dOySCqPLhw==}
+  '@babel/runtime@7.29.20':
+    resolution: {integrity: sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ==}
     engines: {node: '>=6.9.0'}
 
   '@babel/template@7.29.17':
@@ -615,8 +623,16 @@ packages:
       axios:
         optional: true
 
-  '@inertiajs/react@3.11.0':
-    resolution: {integrity: sha512-G5JZ5B27hPuwPEJ/vw3aW4eFJ4KmGvmcFkA+28IXXgOFQcse0GPCmv0/lLAw2vbbLMNqcsNzWNJH9XJmOZkejA==}
+  '@inertiajs/core@3.12.0':
+    resolution: {integrity: sha512-lYJ/6LBHZaLfkUfClIlu01uYtBvaJcwopypMTiqTndlO29nK2WhCW4CaFPlpA2CsXz7xm0ZqwSAVdQC2v7fJYw==}
+    peerDependencies:
+      axios: ^1.15.2
+    peerDependenciesMeta:
+      axios:
+        optional: true
+
+  '@inertiajs/react@3.12.0':
+    resolution: {integrity: sha512-FE6u90mODiz8/J9KM6NppOqKA1wY0orgOWsRBZ1ABbZ3q2KStQxLb8dvxuHE0niLYTBqyFBWziSw6mg+pIG/pw==}
     peerDependencies:
       '@laravel/echo-react': ^2.0.0
       '@types/react': ^19.0.0
@@ -631,13 +647,22 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@inertiajs/vite@3.11.0':
-    resolution: {integrity: sha512-BQDD++BbQ/Q7U2E3yPGYki/vkwC+pT2DNUXUItrGeMefLy8aBaJXftF979+hupU/V3rfXf1RpGZZRi+BcQ5jRQ==}
+  '@inertiajs/vite@3.12.0':
+    resolution: {integrity: sha512-G2AAJ0m1gXtoNbLijG58NUTWq3Jr2+LkafZZU/mpw7YyVLfVOcWmXLl1xq9D21ca6fRlsKA7yDEANWIu3jsC8w==}
     peerDependencies:
       vite: ^7.0.0 || ^8.0.0
 
   '@inertiajs/vue3@3.11.0':
     resolution: {integrity: sha512-O1NnujzskjOWOI4OlGmZfNbpkzzO/PvHGQyMv2de6ntwc2UZvFHUa0UoGOgqV3bjJINMdjJdaU+mOkNPATVERQ==}
+    peerDependencies:
+      '@laravel/echo-vue': ^2.0.0
+      vue: ^3.0.0
+    peerDependenciesMeta:
+      '@laravel/echo-vue':
+        optional: true
+
+  '@inertiajs/vue3@3.12.0':
+    resolution: {integrity: sha512-N1m5rHA8dm3wLM9t14AfmFS2zPQwk7Fx4DhveW0O1Do63FTB1b7ibHnM3UpM4erGnFB9nehN6O/2RvbdBMWmnQ==}
     peerDependencies:
       '@laravel/echo-vue': ^2.0.0
       vue: ^3.0.0
@@ -3033,6 +3058,12 @@ snapshots:
       js-tokens: 4.0.0
       picocolors: 1.1.1
 
+  '@babel/code-frame@7.29.20':
+    dependencies:
+      '@babel/helper-validator-identifier': 7.29.20
+      js-tokens: 4.0.0
+      picocolors: 1.1.1
+
   '@babel/compat-data@7.29.17': {}
 
   '@babel/core@7.29.17':
@@ -3095,6 +3126,8 @@ snapshots:
 
   '@babel/helper-validator-identifier@7.29.17': {}
 
+  '@babel/helper-validator-identifier@7.29.20': {}
+
   '@babel/helper-validator-identifier@7.29.7': {}
 
   '@babel/helper-validator-option@7.29.17': {}
@@ -3110,7 +3143,7 @@ snapshots:
 
   '@babel/runtime@7.29.2': {}
 
-  '@babel/runtime@7.29.7': {}
+  '@babel/runtime@7.29.20': {}
 
   '@babel/template@7.29.17':
     dependencies:
@@ -3275,9 +3308,15 @@ snapshots:
       es-toolkit: 1.46.1
       laravel-precognition: 2.1.1
 
-  '@inertiajs/react@3.11.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
+  '@inertiajs/core@3.12.0':
     dependencies:
-      '@inertiajs/core': 3.11.0
+      '@jridgewell/trace-mapping': 0.3.31
+      es-toolkit: 1.46.1
+      laravel-precognition: 2.1.1
+
+  '@inertiajs/react@3.12.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
+    dependencies:
+      '@inertiajs/core': 3.12.0
       es-toolkit: 1.46.1
       laravel-precognition: 2.1.1
       react: 19.0.0
@@ -3288,9 +3327,9 @@ snapshots:
     transitivePeerDependencies:
       - axios
 
-  '@inertiajs/vite@3.11.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))':
+  '@inertiajs/vite@3.12.0(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))':
     dependencies:
-      '@inertiajs/core': 3.11.0
+      '@inertiajs/core': 3.12.0
       '@jridgewell/remapping': 2.3.5
       magic-string: 0.30.21
       tinyglobby: 0.2.16
@@ -3301,6 +3340,15 @@ snapshots:
   '@inertiajs/vue3@3.11.0(vue@3.5.34(typescript@5.9.3))':
     dependencies:
       '@inertiajs/core': 3.11.0
+      es-toolkit: 1.46.1
+      laravel-precognition: 2.1.1
+      vue: 3.5.34(typescript@5.9.3)
+    transitivePeerDependencies:
+      - axios
+
+  '@inertiajs/vue3@3.12.0(vue@3.5.34(typescript@5.9.3))':
+    dependencies:
+      '@inertiajs/core': 3.12.0
       es-toolkit: 1.46.1
       laravel-precognition: 2.1.1
       vue: 3.5.34(typescript@5.9.3)
@@ -3527,13 +3575,13 @@ snapshots:
   '@rolldown/binding-win32-x64-msvc@1.0.1':
     optional: true
 
-  '@rolldown/plugin-babel@0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))':
+  '@rolldown/plugin-babel@0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.20)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))':
     dependencies:
       '@babel/core': 7.29.17
       picomatch: 4.0.7
       rolldown: 1.0.1
     optionalDependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.20
       vite: 8.0.13(@types/node@25.8.0)(jiti@2.7.0)
 
   '@rolldown/pluginutils@1.0.1': {}
@@ -3738,8 +3786,8 @@ snapshots:
 
   '@testing-library/dom@10.4.1':
     dependencies:
-      '@babel/code-frame': 7.29.17
-      '@babel/runtime': 7.29.7
+      '@babel/code-frame': 7.29.20
+      '@babel/runtime': 7.29.20
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0
       dom-accessibility-api: 0.5.16
@@ -3822,12 +3870,12 @@ snapshots:
 
   '@ungap/structured-clone@1.3.3': {}
 
-  '@vitejs/plugin-react@6.0.2(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))':
+  '@vitejs/plugin-react@6.0.2(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.20)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0)))(babel-plugin-react-compiler@1.0.0)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
       vite: 8.0.13(@types/node@25.8.0)(jiti@2.7.0)
     optionalDependencies:
-      '@rolldown/plugin-babel': 0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.7)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
+      '@rolldown/plugin-babel': 0.2.4(@babel/core@7.29.17)(@babel/runtime@7.29.20)(rolldown@1.0.1)(vite@8.0.13(@types/node@25.8.0)(jiti@2.7.0))
       babel-plugin-react-compiler: 1.0.0
 
   '@vitejs/plugin-vue@5.2.4(vite@5.4.21(@types/node@25.8.0)(lightningcss@1.32.0))(vue@3.5.34(typescript@5.9.3))':

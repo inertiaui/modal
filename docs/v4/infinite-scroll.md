@@ -132,4 +132,6 @@ export default function Members({ team, members }) {
 
 Inside a modal, the list loads its pages as the modal content scrolls. Unlike on a regular page, loading a page never changes the URL, and the loaded pages aren't remembered in the browser history, so the `preserveUrl` prop has no effect there.
 
+The slots expose `failed`, `failedPrevious`, and `failedNext` for requests that fail. Automatic loading pauses in the failed direction until you retry it with the slot's `fetch` function or the component's `fetchNext` or `fetchPrevious` method.
+
 See Inertia's [Infinite Scroll](https://inertiajs.com/docs/v3/data-props/infinite-scroll) documentation for the other props and slots, such as `manual`, `reverse`, and the `next` and `previous` slots.
