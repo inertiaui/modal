@@ -2917,6 +2917,10 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 		next: scrollProp.nextPage
 	});
 	const [loadingSide, setLoadingSide] = useState(null);
+	const [failed, setFailed] = useState({
+		previous: false,
+		next: false
+	});
 	const [requestCount, setRequestCount] = useState(0);
 	const [elements, setElements] = useState({
 		start: null,
@@ -2945,6 +2949,10 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 				previous: scrollProp.previousPage,
 				next: scrollProp.nextPage
 			});
+			setFailed({
+				previous: false,
+				next: false
+			});
 			setRequestCount(0);
 		}
 	}, [scrollProp]);
@@ -2958,6 +2966,10 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 		const parent = scrollableParent();
 		loadingRef.current = true;
 		setLoadingSide(side);
+		setFailed((current) => ({
+			...current,
+			[side]: false
+		}));
 		if (parent && side === "previous" !== reverse) preserveScroll.current = {
 			parent,
 			height: parent.scrollHeight
@@ -2983,6 +2995,13 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 				}));
 				setRequestCount((count) => count + 1);
 				options.onSuccess?.(props);
+			},
+			onError: (error) => {
+				setFailed((current) => ({
+					...current,
+					[side]: true
+				}));
+				options.onError?.(error);
 			},
 			onFinish: () => {
 				loadingRef.current = false;
@@ -3015,8 +3034,8 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 	useEffect(() => {
 		if (!autoLoad || loadingSide) return;
 		const triggers = /* @__PURE__ */ new Map();
-		if (hasPrevious && !onlyNext && elements.start) triggers.set(elements.start, "previous");
-		if (hasNext && !onlyPrevious && elements.end) triggers.set(elements.end, "next");
+		if (hasPrevious && !failed.previous && !onlyNext && elements.start) triggers.set(elements.start, "previous");
+		if (hasNext && !failed.next && !onlyPrevious && elements.end) triggers.set(elements.end, "next");
 		if (triggers.size === 0) return;
 		const root = getScrollableParent(elements.items);
 		const observers = [...triggers].map(([element, side]) => observeVisibility(element, (visible) => visible && latestFetch.current(side), {
@@ -3027,6 +3046,7 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 	}, [
 		autoLoad,
 		loadingSide,
+		failed,
 		hasPrevious,
 		hasNext,
 		onlyNext,
@@ -3042,9 +3062,13 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 	}), [hasPrevious, hasNext]);
 	const loadingPrevious = loadingSide === "previous";
 	const loadingNext = loadingSide === "next";
+	const failedPrevious = failed.previous;
+	const failedNext = failed.next;
 	const shared = {
 		loadingPrevious,
 		loadingNext,
+		failedPrevious,
+		failedNext,
 		hasPrevious,
 		hasNext
 	};
@@ -3053,6 +3077,7 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 	const previousProps = {
 		...shared,
 		loading: loadingPrevious,
+		failed: failedPrevious,
 		fetch: () => fetchPage("previous"),
 		autoMode: headerAutoMode,
 		manualMode: !headerAutoMode,
@@ -3061,6 +3086,7 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 	const nextProps = {
 		...shared,
 		loading: loadingNext,
+		failed: failedNext,
 		fetch: () => fetchPage("next"),
 		autoMode: footerAutoMode,
 		manualMode: !footerAutoMode,
@@ -3076,9 +3102,9 @@ function ModalInfiniteScroll({ modal, forwardedRef, data, buffer = 0, as = "div"
 		key: "items",
 		ref: itemsRef
 	}, typeof children === "function" ? children({
+		...shared,
 		loading: loadingPrevious || loadingNext,
-		loadingPrevious,
-		loadingNext
+		failed: failedPrevious || failedNext
 	}) : children));
 	if (!endElement) rendered.push(/* @__PURE__ */ jsx("div", {
 		ref: endRef,

@@ -3145,6 +3145,10 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 		next: scrollProp.value.nextPage
 	});
 	const loadingSide = ref(null);
+	const failed = ref({
+		previous: false,
+		next: false
+	});
 	const requestCount = ref(0);
 	const startRef = ref(null);
 	const endRef = ref(null);
@@ -3162,6 +3166,10 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 				previous: loaded.previousPage,
 				next: loaded.nextPage
 			};
+			failed.value = {
+				previous: false,
+				next: false
+			};
 			requestCount.value = 0;
 		}
 	});
@@ -3178,6 +3186,7 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 			height: parent.scrollHeight
 		} : null;
 		loadingSide.value = side;
+		failed.value[side] = false;
 		modal.reload({
 			preserveErrors: true,
 			...options,
@@ -3200,6 +3209,10 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 				requestCount.value++;
 				options.onSuccess?.(loadedProps);
 			},
+			onError: (error) => {
+				failed.value[side] = true;
+				options.onError?.(error);
+			},
 			onFinish: () => {
 				loadingSide.value = null;
 				options.onFinish?.();
@@ -3219,8 +3232,8 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 	watchEffect((onCleanup) => {
 		if (!autoLoad.value || loadingSide.value) return;
 		const triggers = /* @__PURE__ */ new Map();
-		if (hasPrevious.value && !props.onlyNext && startElement.value) triggers.set(startElement.value, "previous");
-		if (hasNext.value && !props.onlyPrevious && endElement.value) triggers.set(endElement.value, "next");
+		if (hasPrevious.value && !failed.value.previous && !props.onlyNext && startElement.value) triggers.set(startElement.value, "previous");
+		if (hasNext.value && !failed.value.next && !props.onlyPrevious && endElement.value) triggers.set(endElement.value, "next");
 		if (triggers.size === 0) return;
 		const root = getScrollableParent(itemsElement.value);
 		const observers = [...triggers].map(([element, side]) => observeVisibility(element, (visible) => visible && fetchPage(side), {
@@ -3238,9 +3251,13 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 	return () => {
 		const loadingPrevious = loadingSide.value === "previous";
 		const loadingNext = loadingSide.value === "next";
+		const failedPrevious = failed.value.previous;
+		const failedNext = failed.value.next;
 		const shared = {
 			loadingPrevious,
 			loadingNext,
+			failedPrevious,
+			failedNext,
 			hasPrevious: hasPrevious.value,
 			hasNext: hasNext.value
 		};
@@ -3251,6 +3268,7 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 			const previous = {
 				...shared,
 				loading: loadingPrevious,
+				failed: failedPrevious,
 				fetch: () => fetchPage("previous"),
 				autoMode: headerAutoMode,
 				manualMode: !headerAutoMode,
@@ -3262,14 +3280,15 @@ function useModalInfiniteScroll(modal, props, { slots, attrs, expose }) {
 			...attrs,
 			ref: itemsRef
 		}, slots.default?.({
+			...shared,
 			loading: loadingPrevious || loadingNext,
-			loadingPrevious,
-			loadingNext
+			failed: failedPrevious || failedNext
 		})));
 		if (!props.endElement) {
 			const next = {
 				...shared,
 				loading: loadingNext,
+				failed: failedNext,
 				fetch: () => fetchPage("next"),
 				autoMode: footerAutoMode,
 				manualMode: !footerAutoMode,
