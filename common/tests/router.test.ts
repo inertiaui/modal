@@ -56,8 +56,9 @@ async function boot(initialPage: PageResponse, server: Record<string, PageRespon
 
     http.setClient({
         request: async (config: { url: string; method: string }) => {
-            const path = new URL(config.url, 'http://localhost').pathname
-            requests.push(`${config.method.toUpperCase()} ${path}`)
+            const url = new URL(config.url, 'http://localhost')
+            const path = url.pathname
+            requests.push(`${config.method.toUpperCase()} ${path}${url.search}`)
             const response = await (server[`${config.method.toUpperCase()} ${path}`] ?? server[path])
 
             return typeof response === 'string'
@@ -162,6 +163,122 @@ describe('the modal engine with the router', () => {
         expect(requests.slice(requested)).toEqual(['GET /users'])
         expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: '/users' })
         expect(window.location.pathname).toBe('/users')
+    })
+
+    it.each(['callback', 'promise'])('reloads the base URL with its query string from the close %s of a modal a form landed on', async (trigger) => {
+        const base = page('Users/Index', '/users?status=active')
+        const direct = modalPage('Users/Edit', '/users/1/edit?tab=profile', base.url)
+        const { router, stack, swaps, requests, submit } = await boot(base, {
+            'POST /users': direct,
+            '/users': base,
+            '/users/1/edit': direct,
+        })
+
+        await submit(base.url)
+        const modal = stack.top()!
+
+        if (trigger === 'callback') {
+            const { watchModal } = await import('../../vue/src/context')
+            cleanups.push(watchModal(modal, { close: () => router.reload({ only: ['users'] }) }))
+        } else {
+            modal.closed.then(() => router.reload({ only: ['users'] }))
+        }
+
+        const requested = requests.length
+        await modal.close()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /users?status=active'])
+        expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: base.url })
+        expect(window.location.pathname + window.location.search).toBe(base.url)
+    })
+
+    it('reloads the base page after closing a direct-visit modal before that page loaded', async () => {
+        const base = page('Users/Index', '/users?status=active')
+        const direct = modalPage('Users/Edit', '/users/1/edit?tab=profile', base.url)
+        let baseResponse: PageResponse | Promise<PageResponse> = new Promise(() => {})
+        const { stack, swaps, requests } = await boot(direct, {
+            get '/users'() {
+                return baseResponse
+            },
+            '/users/1/edit': direct,
+        })
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+        baseResponse = base
+
+        const requested = requests.length
+        await stack.top()!.close()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /users?status=active', 'GET /users?status=active'])
+        expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: base.url })
+        expect(window.location.pathname + window.location.search).toBe(base.url)
+    })
+
+    it('does not replay held reloads when another navigation interrupts the replacement of a direct-visit modal', async () => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users')
+        let baseResponse = new Promise<PageResponse>(() => {})
+        const { stack, swaps, requests, visit } = await boot(direct, {
+            get '/users'() {
+                return baseResponse
+            },
+            '/users/1/edit': direct,
+            '/dashboard': page('Dashboard', '/dashboard'),
+        })
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+
+        await stack.top()!.close()
+        await flush()
+        const requested = requests.length
+        let respond: (page: PageResponse) => void = () => {}
+        baseResponse = new Promise((resolve) => (respond = resolve))
+
+        await visit('/dashboard')
+        respond(page('Users/Index', '/users', { refreshed: true }))
+        await flush()
+
+        expect(swaps.at(-1)).toMatchObject({ component: 'Dashboard', url: '/dashboard' })
+        expect(requests.slice(requested)).toEqual(['GET /dashboard'])
+        expect(window.location.pathname).toBe('/dashboard')
+    })
+
+    it.each(['before starting', 'in flight'])('lets the next page reload after canceling a modal replacement %s', async (when) => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users')
+        const { router, stack, swaps, requests, visit } = await boot(direct, {
+            '/users': new Promise<PageResponse>(() => {}),
+            '/users/1/edit': direct,
+            '/dashboard': page('Dashboard', '/dashboard'),
+        })
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+        const remove = router.on('before', (event) => {
+            if (when === 'before starting' && !event.detail.visit.async && event.detail.visit.url.pathname === '/users') {
+                return false
+            }
+        })
+
+        await stack.top()!.close()
+        await flush()
+
+        if (when === 'in flight') {
+            const requested = requests.length
+            router.cancelAll({ async: false })
+            await flush()
+
+            expect(requests.slice(requested)).toEqual([])
+        }
+
+        remove()
+        await visit('/dashboard')
+        const requested = requests.length
+        router.reload()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /dashboard'])
+        expect(swaps.at(-1)).toMatchObject({ component: 'Dashboard', url: '/dashboard' })
+        expect(window.location.pathname).toBe('/dashboard')
     })
 
     it('keeps the page beneath a modal mounted when a form in the modal redirects back to it with errors', async () => {
