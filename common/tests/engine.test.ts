@@ -573,7 +573,7 @@ describe('the modal engine', () => {
         expect(router.visit).toHaveBeenCalledOnce()
         const [url, options] = router.visit.mock.calls[0]
         expect(url.pathname).toBe('/users')
-        expect(options).toMatchObject({ async: true, preserveUrl: true, only: ['invoices'] })
+        expect(options).toMatchObject({ async: true, preserveUrl: false, only: ['invoices'] })
     })
 
     it('holds a reload from the close event of a navigate modal that Back closed until the router shows the page beneath', async () => {

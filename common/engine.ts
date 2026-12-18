@@ -96,7 +96,7 @@ const state = {
     /** The reloads of the modals the user just closed, with the modals that were open beneath each, see reloadBeneath(). */
     reloadsOnClose: [] as { beneath: Modal[]; options: ReloadOnCloseOptions }[],
     /** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
-    ownVisits: new Set<string>(),
+    ownVisits: new WeakSet<URL>(),
     pushedVisits: new Set<string>(),
     /** The main page when each visit started, to tell whether the visit rendered a page. */
     visitPages: new Map<string, PageResponse | null>(),
@@ -108,6 +108,8 @@ const state = {
     restoringEntry: false,
     /** The popstate whose history entry restoreEntry() restores, until the router shows it. Until then, it shows the modal's. */
     restoring: null as PopStateEvent | null,
+    /** The replacement of the entry of modals that closed, with the base URL their held reloads use. */
+    replacing: null as { baseUrl: string | null } | null,
     /** A popstate the user confirmed after an async confirm, dispatched again for the router. */
     replayingPopstate: false,
     /** The history entries the engine wrote for navigate modals, with the URL of the page beneath them. */
@@ -655,7 +657,7 @@ function handOff(page: PageResponse): void {
 }
 
 function onBeforeVisit(visit: RouterVisit): boolean | void {
-    if (state.ownVisits.has(visit.id)) {
+    if (state.ownVisits.has(visit.url)) {
         return
     }
 
@@ -721,7 +723,7 @@ function onBeforeVisit(visit: RouterVisit): boolean | void {
  * response may come from the prefetch cache, which must stay as it is.
  */
 function onStartVisit(visit: RouterVisit): void {
-    if (visit.async || visit.prefetch || visit.preserveState !== true || ['get', 'query'].includes(visit.method) || state.ownVisits.has(visit.id)) {
+    if (visit.async || visit.prefetch || visit.preserveState !== true || ['get', 'query'].includes(visit.method) || state.ownVisits.has(visit.url)) {
         return
     }
 
@@ -773,22 +775,69 @@ function replayVisit(visit: RouterVisit): void {
  * event, until the browser went back over that entry and the router shows the entry it went to. The reload
  * then goes to the page beneath the modals instead of the modal URL, and its response can't land on the
  * entry of the modal. After Back, the reload goes to the URL the browser went to, while the router still
- * shows the modal's entry.
+ * shows the modal's entry. When the engine can't go back over the entry, such as the entry of a modal that a
+ * direct visit or a form submission landed on, it replaces the entry, and the reload waits for that.
  */
 function holdUntilHistoryInStep(visit: RouterVisit): boolean {
-    const baseUrl = currentBaseUrl()
-    const steppingBack = state.expectingBack !== null || state.restoring !== null || state.history.some((link) => !stack.find(link.id)?.isOpen)
+    const replacing = state.replacing !== null
+    const baseUrl = state.replacing?.baseUrl ?? currentBaseUrl()
+    const closed = state.history.filter((link) => !stack.find(link.id)?.isOpen)
+    const steppingBack = replacing || state.expectingBack !== null || state.restoring !== null || closed.length > 0
 
-    if (!visit.async || visit.method !== 'get' || !baseUrl || !steppingBack || !state.page) {
+    if (!visit.async || !['get', 'query'].includes(visit.method) || !baseUrl || !steppingBack || !state.page) {
         return false
     }
 
-    if (!(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) || !wroteModalEntry(state.page.url, baseUrl)) {
+    if (
+        !(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) ||
+        !(replacing || closed.some((link) => !link.pushed) || wroteModalEntry(state.page.url, baseUrl))
+    ) {
         return false
     }
 
-    // A reload of the page beneath keeps its query string, which holds the data of a GET visit
-    state.heldVisits.push(samePath(visit.url, baseUrl) ? { ...visit } : { ...visit, url: toUrl(baseUrl), preserveUrl: true })
+    const location = toUrl(window.location.href)
+    const source = samePath(visit.url, location) ? location : toUrl(state.page.url)
+    const url = sameUrl(source, baseUrl) ? toUrl(visit.url) : toUrl(baseUrl)
+
+    if (visit.method === 'get' && !sameUrl(source, baseUrl)) {
+        // Inertia already merged GET data into the URL. Carry its changed fields onto the base query,
+        // leaving the modal's own query behind. A nested object or array replaces the whole field.
+        const fields = new Set([...source.searchParams.keys(), ...visit.url.searchParams.keys()].map((key) => key.split('[')[0]))
+
+        fields.forEach((field) => {
+            const entries = (params: URLSearchParams) => {
+                const values = new Map<string, string>()
+                const indices = new Map<string, number>()
+
+                ;[...params]
+                    .filter(([key]) => key.split('[')[0] === field)
+                    .forEach(([key, value]) => {
+                        // Inertia may index bracketed arrays and collapse repeated scalar keys while merging GET data.
+                        const indexed = key.replace(/\[\]/g, (_match, offset: number) => {
+                            const prefix = key.slice(0, offset)
+                            const index = indices.get(prefix) ?? 0
+                            indices.set(prefix, index + 1)
+
+                            return `[${index}]`
+                        })
+
+                        values.set(indexed, value)
+                    })
+
+                return [...values].sort(([a], [b]) => a.localeCompare(b))
+            }
+
+            if (JSON.stringify(entries(source.searchParams)) === JSON.stringify(entries(visit.url.searchParams))) {
+                return
+            }
+
+            ;[...url.searchParams.keys()].filter((key) => key.split('[')[0] === field).forEach((key) => url.searchParams.delete(key))
+            ;[...visit.url.searchParams].filter(([key]) => key.split('[')[0] === field).forEach(([key, value]) => url.searchParams.append(key, value))
+        })
+    }
+
+    // The visit's onBefore callback already approved this reload before the router's before event.
+    state.heldVisits.push({ ...visit, url, onBefore: undefined })
 
     return true
 }
@@ -798,14 +847,33 @@ function holdUntilHistoryInStep(visit: RouterVisit): boolean {
  * response of a reload when the page's URL changed after the reload started.
  */
 function replayHeldVisits(): void {
-    state.heldVisits.splice(0).forEach(replayVisit)
+    const replacing = state.replacing
+    state.replacing = null
+
+    if (replacing) {
+        // A modal may have opened while the base page loaded. Write its entry before replaying the reloads.
+        syncHistory()
+
+        return
+    }
+
+    const preserveUrl = openModals().some((modal) => modal.navigate)
+    state.heldVisits.splice(0).forEach((visit) => {
+        if (!visit.url.hash && state.page && sameUrl(visit.url, state.page.url)) {
+            visit.url.hash = toUrl(state.page.url).hash
+        }
+
+        replayVisit({ ...visit, preserveUrl: visit.preserveUrl || preserveUrl })
+    })
 }
 
 /**
  * Drop the held reloads when the browser went to another page instead of the page beneath the modals.
  */
 function dropHeldVisits(): void {
+    state.replacing = null
     state.heldVisits = []
+    state.reloadsOnClose = []
 }
 
 function openModals(): Modal[] {
@@ -816,8 +884,8 @@ function openModals(): Modal[] {
  * After a visit by the router: open the modal it landed on, keep the modals
  * when it landed back on the page beneath them, or close them when it left.
  */
-function onFinishVisit(visit: { id: string; async: boolean; completed: boolean; invalidateCacheTags?: string | string[] }): void {
-    const own = state.ownVisits.delete(visit.id)
+function onFinishVisit(visit: { id: string; url: URL; async: boolean; completed: boolean; invalidateCacheTags?: string | string[] }): void {
+    const own = state.ownVisits.delete(visit.url)
     const pushed = state.pushedVisits.delete(visit.id)
     const pageAtStart = state.visitPages.get(visit.id)
     const submission = state.submission?.id === visit.id ? state.submission : null
@@ -1012,7 +1080,7 @@ function loadBasePage(baseUrl: string, url: string, visited: string[]): void {
         preserveUrl: true,
         preserveScroll: true,
         onBefore: (visit) => {
-            state.ownVisits.add(visit.id)
+            state.ownVisits.add(visit.url)
         },
         onSuccess: (response) => {
             const page = { ...(response as unknown as PageResponse), url: toPath(baseUrl) }
@@ -1375,7 +1443,7 @@ function scheduleHistorySync(): void {
 function syncHistory(): void {
     state.historySyncScheduled = false
 
-    if (!state.page) {
+    if (!state.page || state.replacing) {
         return
     }
 
@@ -1412,6 +1480,10 @@ function syncHistory(): void {
 
     // The reloads held for the modals that closed go once the router shows the last entry it writes
     if (replaces) {
+        if (dropped.length > 0 && added.length === 0) {
+            state.replacing = { baseUrl: currentBaseUrl() }
+        }
+
         writeHistory(next, 'replace', added.length === 0 ? replayHeldVisits : undefined)
     }
 
@@ -1431,10 +1503,93 @@ function syncHistory(): void {
 function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish?: () => void): void {
     const top = links.length ? stack.find(links[links.length - 1].id) : null
     const url = top?.url ?? currentBaseUrl() ?? state.page!.url
+    const replacing = state.replacing
 
     if (!top && isModalPage(state.page!)) {
-        // The last modal of a direct visit without a base URL closed
-        inertia.router.visit(url === state.page!.url ? '/' : url, { replace: true, onFinish })
+        // The last modal closed before its base page loaded, or without a base URL
+        const target = url === state.page!.url ? '/' : url
+        let current = { url: toUrl(target), started: false }
+        const drop = () => {
+            if (state.replacing === replacing) {
+                dropHeldVisits()
+            }
+        }
+        const finish = () => {
+            if (state.replacing !== replacing) {
+                return
+            }
+
+            if (sameUrl(state.page?.url, target)) {
+                onFinish?.()
+            } else {
+                dropHeldVisits()
+            }
+        }
+
+        inertia.router.visit(target, {
+            replace: true,
+            onBefore: (visit) => {
+                state.ownVisits.add(visit.url)
+                // A 409 redirect reuses its visit ID, but starts with a new URL object before canceling the original request.
+                const leg = (current = { url: visit.url, started: false })
+                let before: Event | null = null
+                const remove = inertia.router.on('before', (event) => {
+                    if (event.detail.visit.url === leg.url) {
+                        before = event
+                    }
+                })
+
+                queueMicrotask(() => {
+                    remove()
+
+                    if (current === leg && before?.defaultPrevented) {
+                        drop()
+                    }
+                })
+            },
+            onStart: (visit) => {
+                const leg = current
+                leg.started = true
+
+                if (visit.url === leg.url) {
+                    return
+                }
+
+                // Cached responses replay their prefetch callbacks, then announce terminal responses synchronously.
+                // Observe only that replay, since a location event carries no visit identity.
+                let location = false
+                let exception: Event | null = null
+                const removeLocation = inertia.router.on('location', () => {
+                    location = true
+                })
+                const removeException = inertia.router.on('httpException', (event) => {
+                    exception = event
+                    location = getHeader(event.detail.response.headers, 'X-Inertia') === undefined
+                })
+
+                queueMicrotask(() => {
+                    removeLocation()
+                    removeException()
+
+                    if (current === leg && (location || exception?.defaultPrevented)) {
+                        drop()
+                    }
+                })
+            },
+            onCancel: () => {
+                if (current.started) {
+                    drop()
+                }
+            },
+            onSuccess: finish,
+            onError: finish,
+            onFinish: (visit) => {
+                // Ignore the prefetch's replayed finish and the finish of an earlier redirect request.
+                if (visit.url === current.url) {
+                    drop()
+                }
+            },
+        })
 
         return
     }
@@ -1444,7 +1599,7 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish
         preserveScroll: true,
         preserveState: true,
         rememberedState: rememberedStateWith(links),
-        onFinish,
+        onFinish: () => state.replacing === replacing && onFinish?.(),
     } as Parameters<typeof inertia.router.push>[0])
 
     const baseUrl = currentBaseUrl()
