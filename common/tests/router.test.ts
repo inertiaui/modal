@@ -1,3 +1,4 @@
+import type { HttpRequestConfig, HttpResponse } from '@inertiajs/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { PageResponse } from '../types'
@@ -20,6 +21,8 @@ interface Swap {
     preserveState: boolean
 }
 
+type ServerResponse = PageResponse | HttpResponse | string
+
 /**
  * Removes the window and document listeners of the routers and engines that earlier tests installed.
  */
@@ -30,7 +33,12 @@ const cleanups: Array<() => void> = []
  * A string answers with a redirect the server sends as a 409 response, such as one to a URL with a fragment.
  * A path may start with a method, such as 'POST /login', to answer that method only.
  */
-async function boot(initialPage: PageResponse, server: Record<string, PageResponse | Promise<PageResponse> | string>, onSwap: (swap: Swap) => void = () => {}) {
+async function boot(
+    initialPage: PageResponse,
+    server: Record<string, ServerResponse | Promise<ServerResponse> | ((config: HttpRequestConfig) => ServerResponse | Promise<ServerResponse>)>,
+    onSwap: (swap: Swap) => void = () => {},
+    resolveComponent = async (name: string): Promise<{ name: string }> => ({ name }),
+) {
     vi.resetModules()
     // The address bar of the browser the router starts in
     ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`http://localhost${initialPage.url}`)
@@ -57,12 +65,17 @@ async function boot(initialPage: PageResponse, server: Record<string, PageRespon
     const payloads: unknown[] = []
 
     http.setClient({
-        request: async (config: { url: string; method: string; data?: unknown }) => {
+        request: async (config: HttpRequestConfig) => {
             const url = new URL(config.url, 'http://localhost')
             const path = url.pathname
             requests.push(`${config.method.toUpperCase()} ${path}${url.search}`)
             payloads.push(config.data)
-            const response = await (server[`${config.method.toUpperCase()} ${path}`] ?? server[path])
+            const entry = server[`${config.method.toUpperCase()} ${path}`] ?? server[path]
+            const response = await (typeof entry === 'function' ? entry(config) : entry)
+
+            if (typeof response === 'object' && 'status' in response) {
+                return response
+            }
 
             return typeof response === 'string'
                 ? { status: 409, data: '', headers: { 'x-inertia-redirect': response } }
@@ -75,7 +88,7 @@ async function boot(initialPage: PageResponse, server: Record<string, PageRespon
     install({ initialPage })
     router.init({
         initialPage: initialPage as never,
-        resolveComponent: async (name: string) => ({ name }),
+        resolveComponent,
         swapComponent: async ({ page, preserveState }: { page: PageResponse; preserveState: boolean }) => {
             const swap = { component: page.component, url: page.url, preserveState }
             swaps.push(swap)
@@ -180,7 +193,7 @@ describe('the modal engine with the router', () => {
         const { router, stack, swaps, requests, submit } = await boot(base, {
             [new URL(modalUrl, 'http://localhost').pathname]: direct,
             'POST /users': direct,
-            '/users': base,
+            '/users': ({ url }) => page('Users/Index', new URL(url).pathname + new URL(url).search),
         })
 
         await submit(base.url)
@@ -201,8 +214,37 @@ describe('the modal engine with the router', () => {
 
         expect(requests.slice(requested)).toEqual([`GET ${expected}`])
         expect(onBefore).toHaveBeenCalledOnce()
-        expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: base.url })
-        expect(window.location.pathname + window.location.search).toBe(base.url)
+        expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: expected })
+        expect(window.location.pathname + window.location.search).toBe(expected)
+    })
+
+    it.each([
+        { query: 'sort[0]=name&tags[]=modal', format: 'brackets' },
+        { query: 'tags[]=modal&tags[]=private', format: 'indices' },
+        { query: 'tag=first&tag=last', format: 'brackets' },
+    ] as const)('leaves unchanged modal query fields out of the close reload after reserializing $query', async ({ query, format }) => {
+        const base = page('Users/Index', '/users?status=active&tags[]=public')
+        const direct = modalPage('Users/Edit', `/users/1/edit?${query}`, base.url)
+        const { router, stack, requests, submit } = await boot(base, {
+            'POST /users': direct,
+            '/users': ({ url }) => page('Users/Index', new URL(url).pathname + new URL(url).search),
+        })
+
+        await submit(base.url)
+        stack.top()!.closed.then(() => router.reload({ data: { page: 2 }, queryStringArrayFormat: format }))
+        const requested = requests.length
+        await stack.top()!.close()
+        await flush()
+
+        expect(requests.slice(requested)).toHaveLength(1)
+        const url = new URL(requests.at(-1)!.slice('GET '.length), 'http://localhost')
+        expect(url.pathname).toBe('/users')
+        expect([...url.searchParams]).toEqual([
+            ['status', 'active'],
+            ['tags[]', 'public'],
+            ['page', '2'],
+        ])
+        expect(window.location.search).toBe(url.search)
     })
 
     it('keeps nested query changes when a close reload targets the base instead of the modal URL', async () => {
@@ -250,6 +292,12 @@ describe('the modal engine with the router', () => {
         expect(requests.slice(requested)).toEqual(['QUERY /users'])
         expect(payloads.at(-1)).toEqual({ term: 'invoice', statuses: ['overdue', 'draft'], page: 2 })
         expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: '/users' })
+
+        router.reload()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['QUERY /users', 'QUERY /users'])
+        expect(payloads.at(-1)).toEqual({ term: 'invoice', statuses: ['overdue', 'draft'], page: 2 })
     })
 
     it('reloads the base page after closing a direct-visit modal before that page loaded', async () => {
@@ -362,6 +410,181 @@ describe('the modal engine with the router', () => {
         expect(swaps.at(-1)).toMatchObject({ component: 'Dashboard', url: '/dashboard' })
         expect(requests.slice(requested)).toEqual(['GET /dashboard'])
         expect(window.location.pathname).toBe('/dashboard')
+    })
+
+    it.each(['another visit', 'cancelAll'])('lets the next page reload after %s cancels a cached replacement during component resolution', async (action) => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users')
+        let baseResponse: PageResponse | Promise<PageResponse> = new Promise(() => {})
+        let resolveComponent: (() => void) | undefined
+        let loadingComponent = false
+        const { router, stack, swaps, requests, visit } = await boot(
+            direct,
+            {
+                get '/users'() {
+                    return baseResponse
+                },
+                '/dashboard': page('Dashboard', '/dashboard', { refreshed: true }),
+            },
+            () => {},
+            (name) =>
+                loadingComponent && name === 'Users/Index' ? new Promise((resolve) => (resolveComponent = () => resolve({ name }))) : Promise.resolve({ name }),
+        )
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+        baseResponse = page('Users/Index', '/users')
+        router.prefetch('/users')
+        await flush()
+        expect(router.getCached('/users')).toBeTruthy()
+
+        loadingComponent = true
+        await stack.top()!.close()
+        await flush()
+        expect(resolveComponent).toBeTypeOf('function')
+
+        if (action === 'cancelAll') {
+            router.cancelAll({ async: false })
+            resolveComponent!()
+            await flush()
+            await visit('/dashboard')
+        } else {
+            const navigation = visit('/dashboard')
+            resolveComponent!()
+            await navigation
+        }
+
+        let reloaded: PageResponse | undefined
+        const requested = requests.length
+        router.reload({
+            onSuccess: (page) => {
+                reloaded = page as PageResponse
+            },
+        })
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /dashboard'])
+        expect(reloaded).toMatchObject({ component: 'Dashboard', props: { refreshed: true } })
+        expect(swaps.at(-1)).toMatchObject({ component: 'Dashboard', url: '/dashboard' })
+        expect(window.location.pathname).toBe('/dashboard')
+    })
+
+    it.each(['location', 'httpException'] as const)('lets the next page reload after a cached replacement is stopped by %s', async (event) => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users')
+        let baseResponse: ServerResponse | Promise<ServerResponse> = new Promise(() => {})
+        const { router, stack, swaps, requests, visit } = await boot(direct, {
+            get '/users'() {
+                return baseResponse
+            },
+            '/dashboard': page('Dashboard', '/dashboard'),
+        })
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+        cleanups.push(router.on(event, () => false))
+        baseResponse =
+            event === 'location'
+                ? { status: 409, data: '', headers: { 'x-inertia-location': 'https://example.com/login' } }
+                : { status: 403, data: JSON.stringify(page('Errors/Forbidden', '/users')), headers: { 'x-inertia': 'true' } }
+        router.prefetch('/users')
+        await flush()
+        expect(router.getCached('/users')).toBeTruthy()
+
+        await stack.top()!.close()
+        await flush()
+        await visit('/dashboard')
+        const requested = requests.length
+        router.reload()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /dashboard'])
+        expect(swaps.at(-1)).toMatchObject({ component: 'Dashboard', url: '/dashboard' })
+        expect(window.location.pathname).toBe('/dashboard')
+    })
+
+    it.each(['network', 'cached'])('reloads the base page after its %s replacement redirects to that page with a fragment', async (source) => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users')
+        let finishRedirect: (page: PageResponse) => void = () => {}
+        const responses: Array<ServerResponse | Promise<ServerResponse>> = [
+            new Promise(() => {}),
+            '/users#top',
+            new Promise((resolve) => (finishRedirect = resolve)),
+            page('Users/Index', '/users', { refreshed: true }),
+        ]
+        const { router, stack, requests, swaps } = await boot(direct, {
+            get '/users'() {
+                return responses.shift()!
+            },
+        })
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+        let refreshed = false
+        cleanups.push(
+            router.on('success', (event) => {
+                refreshed = event.detail.page.props.refreshed === true
+            }),
+        )
+
+        if (source === 'cached') {
+            router.prefetch('/users')
+            await flush()
+            expect(router.getCached('/users')).toBeTruthy()
+        }
+
+        const requested = requests.length
+        await stack.top()!.close()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(source === 'cached' ? ['GET /users'] : ['GET /users', 'GET /users'])
+        expect(refreshed).toBe(false)
+        finishRedirect(page('Users/Index', '/users'))
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(source === 'cached' ? ['GET /users', 'GET /users'] : ['GET /users', 'GET /users', 'GET /users'])
+        expect(refreshed).toBe(true)
+        expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: '/users#top' })
+        expect(window.location.pathname + window.location.hash).toBe('/users#top')
+        expect(stack.hasOpenModals()).toBe(false)
+    })
+
+    it('waits for the base replacement before reloading beneath a new navigate modal', async () => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users')
+        let finishReplacement: (page: PageResponse) => void = () => {}
+        const responses = [
+            new Promise<PageResponse>(() => {}),
+            new Promise<PageResponse>((resolve) => (finishReplacement = resolve)),
+            page('Users/Index', '/users', { refreshed: true }),
+        ]
+        const { router, stack, requests, swaps, visitModal } = await boot(direct, {
+            get '/users'() {
+                return responses.shift()!
+            },
+            '/roles/create': modalPage('Roles/Create', '/roles/create', '/users'),
+        })
+        const { putConfig } = await import('../config')
+        putConfig({ reloadOnClose: true })
+        let refreshed = false
+        cleanups.push(
+            router.on('success', (event) => {
+                refreshed = event.detail.page.props.refreshed === true
+            }),
+        )
+
+        await stack.top()!.close()
+        await flush()
+        const requested = requests.length
+        const modal = await visitModal('/roles/create', { navigate: true })
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /roles/create'])
+        expect(refreshed).toBe(false)
+        finishReplacement(page('Users/Index', '/users'))
+        await flush()
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /roles/create', 'GET /users'])
+        expect(refreshed).toBe(true)
+        expect(stack.top()).toBe(modal)
+        expect(modal.isOpen).toBe(true)
+        expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: '/roles/create' })
+        expect(window.location.pathname).toBe('/roles/create')
     })
 
     it.each(['before starting', 'before starting from prefetch', 'in flight'])(
