@@ -784,7 +784,7 @@ function holdUntilHistoryInStep(visit: RouterVisit): boolean {
     const closed = state.history.filter((link) => !stack.find(link.id)?.isOpen)
     const steppingBack = replacing || state.expectingBack !== null || state.restoring !== null || closed.length > 0
 
-    if (!visit.async || visit.method !== 'get' || !baseUrl || !steppingBack || !state.page) {
+    if (!visit.async || !['get', 'query'].includes(visit.method) || !baseUrl || !steppingBack || !state.page) {
         return false
     }
 
@@ -795,8 +795,30 @@ function holdUntilHistoryInStep(visit: RouterVisit): boolean {
         return false
     }
 
-    // A reload of the page beneath keeps its query string, which holds the data of a GET visit
-    state.heldVisits.push(samePath(visit.url, baseUrl) ? { ...visit } : { ...visit, url: toUrl(baseUrl), preserveUrl: true })
+    const location = toUrl(window.location.href)
+    const source = samePath(visit.url, location) ? location : toUrl(state.page.url)
+    const url = sameUrl(source, baseUrl) ? toUrl(visit.url) : toUrl(baseUrl)
+
+    if (visit.method === 'get' && !sameUrl(source, baseUrl)) {
+        // Inertia already merged GET data into the URL. Carry its changed fields onto the base query,
+        // leaving the modal's own query behind. A nested object or array replaces the whole field.
+        const fields = new Set([...source.searchParams.keys(), ...visit.url.searchParams.keys()].map((key) => key.split('[')[0]))
+
+        fields.forEach((field) => {
+            const entries = (params: URLSearchParams) => [...params].filter(([key]) => key.split('[')[0] === field).sort(([a], [b]) => a.localeCompare(b))
+            const values = entries(visit.url.searchParams)
+
+            if (JSON.stringify(entries(source.searchParams)) === JSON.stringify(values)) {
+                return
+            }
+
+            ;[...url.searchParams.keys()].filter((key) => key.split('[')[0] === field).forEach((key) => url.searchParams.delete(key))
+            values.forEach(([key, value]) => url.searchParams.append(key, value))
+        })
+    }
+
+    // The visit's onBefore callback already approved this reload before the router's before event.
+    state.heldVisits.push({ ...visit, url, preserveUrl: visit.preserveUrl || !sameUrl(visit.url, url), onBefore: undefined })
 
     return true
 }
@@ -816,6 +838,7 @@ function replayHeldVisits(): void {
 function dropHeldVisits(): void {
     state.replacing = null
     state.heldVisits = []
+    state.reloadsOnClose = []
 }
 
 function openModals(): Modal[] {
@@ -1449,28 +1472,46 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish
 
     if (!top && isModalPage(state.page!)) {
         // The last modal closed before its base page loaded, or without a base URL
-        let started = false
+        const target = url === state.page!.url ? '/' : url
+        const before = { id: '', event: null as Event | null }
+        const finish = () => {
+            if (state.replacing !== replacing) {
+                return
+            }
 
-        inertia.router.visit(url === state.page!.url ? '/' : url, {
-            replace: true,
-            onStart: () => {
-                started = true
-            },
-            onFinish: (visit) => {
-                if (state.replacing !== replacing) {
-                    return
-                }
-
-                if (visit.completed) {
-                    onFinish?.()
-                } else {
-                    dropHeldVisits()
-                }
-            },
+            if (sameUrl(state.page?.url, target)) {
+                onFinish?.()
+            } else {
+                dropHeldVisits()
+            }
+        }
+        const remove = inertia.router.on('before', (event) => {
+            if (event.detail.visit.id === before.id) {
+                before.event = event
+            }
         })
 
-        // A before listener can cancel the visit without calling onFinish
-        if (!started && state.replacing === replacing) {
+        try {
+            inertia.router.visit(target, {
+                replace: true,
+                onBefore: (visit) => {
+                    before.id = visit.id
+                },
+                onSuccess: finish,
+                onError: finish,
+                onFinish: (visit) => {
+                    // A prefetch replays its original finish callback before applying its page.
+                    if (visit.id === before.id && state.replacing === replacing) {
+                        dropHeldVisits()
+                    }
+                },
+            })
+        } finally {
+            remove()
+        }
+
+        // A before veto has no onFinish; consuming a prefetch has no onStart. Read the actual veto.
+        if (before.event?.defaultPrevented && state.replacing === replacing) {
             dropHeldVisits()
         }
 
