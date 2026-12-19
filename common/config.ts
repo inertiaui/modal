@@ -31,8 +31,8 @@ export interface ModalConfig {
     confirm: ConfirmCallback
     stack: StackStyle
     role: ModalRole
-    /** Reload the modal beneath or the page once the user closes a modal, or only some of their props. */
-    reloadOnClose: boolean | ReloadOnCloseOptions
+    /** Reload beneath a modal once it closes, or every open modal and the page with 'all'. */
+    reloadOnClose: boolean | 'all' | ReloadOnCloseOptions
     /** The text screen readers announce for the close button. */
     closeLabel: string
     /** The text of the confirm button of confirm(). */

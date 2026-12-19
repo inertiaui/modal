@@ -11,7 +11,7 @@ export type QueryStringArrayFormat = 'brackets' | 'indices'
  * dialog, back from a history navigation, navigation from a visit to another
  * page, server from a closeModal() redirect, replace from a modal that replaces
  * it, programmatic from a close() call, and error from the failed request of an
- * instant modal.
+ * instant modal or a reload with closeOnError.
  */
 export type CloseReason = 'escape' | 'outside' | 'close-button' | 'swipe' | 'back' | 'navigation' | 'server' | 'replace' | 'programmatic' | 'error'
 
@@ -162,16 +162,15 @@ export interface ModalProps {
     swipeToClose?: boolean
     /** Show the modal as a bottom sheet below this breakpoint, unless it fills the screen there. False never does. */
     sheetBelow?: ModalBreakpoint | false | null
-    /** Reload the modal beneath or the page once the user closes the modal, or only some of their props. */
-    reloadOnClose?: boolean | ReloadOnCloseOptions | null
+    /** Reload beneath the modal once it closes, or every open modal and the page with 'all'. */
+    reloadOnClose?: boolean | 'all' | ReloadOnCloseOptions | null
 }
 
 /**
- * The props that reloadOnClose reloads beneath a modal: only some of them, or all of them except some.
+ * The props that reloadOnClose reloads, and whether it reloads the whole stack.
  */
-export interface ReloadOnCloseOptions {
-    only?: string[]
-    except?: string[]
+export interface ReloadOnCloseOptions extends ReloadAllOptions {
+    all?: boolean
 }
 
 /**
@@ -213,11 +212,18 @@ export interface ReloadOptions {
     preserveUrl?: boolean
     /** Keep the current validation errors when a partial reload returns none, as deferred props, polls, WhenVisible, and InfiniteScroll do. */
     preserveErrors?: boolean
+    /** Close only this modal, regardless of its guards, on these HTTP error statuses. Other errors keep their usual handling. */
+    closeOnError?: number[]
     onStart?: () => void
     onSuccess?: (props: Record<string, unknown>) => void
     onError?: (error: unknown) => void
     onFinish?: () => void
 }
+
+/**
+ * Reload the page beneath and every open URL-backed modal. Error statuses close modals only, never the page.
+ */
+export type ReloadAllOptions = Pick<ReloadOptions, 'only' | 'except' | 'closeOnError'>
 
 export interface PollOptions {
     autoStart?: boolean

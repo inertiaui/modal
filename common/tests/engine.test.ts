@@ -1023,6 +1023,69 @@ describe('the modal engine', () => {
         expect(onSuccess).not.toHaveBeenCalled()
     })
 
+    it.each([
+        { partial: false, newerPartial: false },
+        { partial: true, newerPartial: false },
+        { partial: false, newerPartial: true },
+        { partial: true, newerPartial: true },
+    ])('does not close a modal for an older error after a newer reload succeeded ($partial, $newerPartial)', async ({ partial, newerPartial }) => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        const modal = await engine.visitModal('/users/1/edit')
+
+        const respond = respondLater()
+        const earlier = modal.reload({ closeOnError: [404], only: partial ? ['user'] : undefined })
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Cid' }))
+        await modal.reload({ only: newerPartial ? ['user'] : undefined })
+        respond(page('Error', '/users/1/edit'), 404)
+        await earlier
+
+        expect(modal.isOpen).toBe(true)
+        expect(modal.props.user).toBe('Cid')
+    })
+
+    it.each([false, true])('keeps a recovered modal open after an error waited for beforeClose (partial: %s)', async (partial) => {
+        const { engine, respondWith } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        let finish = () => {}
+        const beforeClose = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+        const modal = await engine.visitModal('/users/1/edit', { beforeClose })
+
+        respondWith(page('Error', '/users/1/edit'), 404)
+        const earlier = modal.reload({ closeOnError: [404] })
+        await flush()
+        expect(beforeClose).toHaveBeenCalledOnce()
+
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Cid' }))
+        await modal.reload({ only: partial ? ['user'] : undefined })
+        finish()
+        await earlier
+
+        expect(modal.isOpen).toBe(true)
+        expect(modal.props.user).toBe('Cid')
+    })
+
+    it('closes for a newer error even when an older partial reload succeeded while beforeClose waited', async () => {
+        const { engine, respondWith, respondLater } = await boot(page('Users/Index', '/users'))
+        respondWith(modalPage('Users/Edit', '/users/1/edit', '/users', { user: 'Ann' }))
+        let finish = () => {}
+        const modal = await engine.visitModal('/users/1/edit', { beforeClose: () => new Promise<void>((resolve) => (finish = resolve)) })
+
+        const respondEarlier = respondLater()
+        const earlier = modal.reload({ only: ['user'] })
+        respondWith(page('Error', '/users/1/edit'), 404)
+        const later = modal.reload({ only: ['user'], closeOnError: [404] })
+        await flush()
+        respondEarlier(page('Users/Edit', '/users/1/edit', { user: 'Cid' }))
+        await earlier
+        expect(modal.props.user).toBe('Cid')
+        finish()
+        await later
+
+        expect(modal.isOpen).toBe(false)
+        expect(await modal.closed).toEqual({ reason: 'error', result: undefined })
+    })
+
     it('keeps the validation errors when the deferred props load, but not on a reload of some props', async () => {
         const { engine, respondWith } = await boot(page('Users/Index', '/users'))
         respondWith({ ...modalPage('Users/Edit', '/users/1/edit', '/users', { errors: { name: 'Required' } }), deferredProps: { default: ['roles'] } })

@@ -4,6 +4,8 @@ All notable changes to `inertiaui/modal` will be documented in this file.
 
 ## [Unreleased](https://github.com/inertiaui/modal/compare/4.2.1...4.x)
 
+- Add `useModalStack().reloadAll()`, stack-wide `reloadOnClose`, and opt-in `closeOnError` statuses that close only the unavailable modal.
+
 ## [4.2.1](https://github.com/inertiaui/modal/compare/4.2.0...4.2.1) - 2026-12-17
 
 Version 4.2.1 fixes dynamic layout props in React and adds support for Laravel Rust 0.4.

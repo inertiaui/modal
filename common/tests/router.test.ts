@@ -828,6 +828,402 @@ describe('the modal engine with the router', () => {
         expect(router.restore('users-form')).toEqual({ name: 'Ann' })
     })
 
+    it.each([false, true])('reloads the page and every open URL-backed modal without leaving the stack (navigate: %s)', async (navigate) => {
+        let revision = 1
+        const { router, stack, visitModal, requests } = await boot(page('Users/Index', '/users?page=2', { revision }), {
+            '/users': () => page('Users/Index', '/users?page=2', { revision }),
+            '/users/1/edit': () => modalPage('Users/Edit', '/users/1/edit', '/users?page=2', { revision }),
+            '/roles/create': () => modalPage('Roles/Create', '/roles/create', '/users?page=2', { revision }),
+        })
+        const first = await visitModal('/users/1/edit', { navigate })
+        const second = await visitModal('/roles/create', { navigate })
+        const local = await visitModal({ name: 'Local' }, { props: { draft: 'Unsaved' } })
+        await flush()
+        const url = window.location.href
+        const requested = requests.length
+        const updated: PageResponse[] = []
+        router.on('success', (event) => updated.push(event.detail.page as unknown as PageResponse))
+        revision = 2
+
+        const { reloadAll } = await import('../engine')
+        reloadAll()
+        await flush()
+
+        expect(requests.slice(requested).sort()).toEqual(['GET /roles/create', 'GET /users/1/edit', 'GET /users?page=2'])
+        expect(first.props.revision).toBe(2)
+        expect(second.props.revision).toBe(2)
+        expect(updated.at(-1)?.props.revision).toBe(2)
+        expect(stack.modals).toEqual([first, second, local])
+        expect(local.props.draft).toBe('Unsaved')
+        expect(window.location.href).toBe(url)
+    })
+
+    it('reloads the modal without duplicating a base request that still shows the skeleton', async () => {
+        const direct = modalPage('Users/Edit', '/users/1/edit', '/users')
+        let respond: (response: PageResponse) => void = () => {}
+        const { stack, requests } = await boot(direct, {
+            '/users': () => new Promise<PageResponse>((resolve) => (respond = resolve)),
+            '/users/1/edit': direct,
+        })
+        const modal = stack.top()!
+        const requested = requests.length
+
+        const { reloadAll } = await import('../engine')
+        reloadAll()
+        await flush()
+        const additional = requests.slice(requested)
+        respond(page('Users/Index', '/users'))
+        await flush()
+
+        expect(additional).toEqual(['GET /users/1/edit'])
+        expect(modal.isOpen).toBe(true)
+        expect(window.location.pathname).toBe('/users/1/edit')
+    })
+
+    it.each(['only', 'except'] as const)('partially reloads every component with its own partial headers (%s)', async (option) => {
+        let revision = 1
+        const headers: Record<string, string>[] = []
+        const response =
+            (component: string, url: string, modal = false) =>
+            (request: HttpRequestConfig) => {
+                headers.push(request.headers as Record<string, string>)
+                const props = revision === 1 ? { count: 1, title: 'Original' } : { count: 2 }
+
+                return modal ? modalPage(component, url, '/users', props) : page(component, url, props)
+            }
+        const { router, visitModal } = await boot(page('Users/Index', '/users', { count: 1, title: 'Original' }), {
+            '/users': response('Users/Index', '/users'),
+            '/users/1/edit': response('Users/Edit', '/users/1/edit', true),
+            '/roles/create': response('Roles/Create', '/roles/create', true),
+        })
+        const first = await visitModal('/users/1/edit')
+        const second = await visitModal('/roles/create')
+        const updated: PageResponse[] = []
+        router.on('success', (event) => updated.push(event.detail.page as unknown as PageResponse))
+        headers.length = 0
+        revision = 2
+
+        const { reloadAll } = await import('../engine')
+        reloadAll(option === 'only' ? { only: ['count'] } : { except: ['title'] })
+        await flush()
+
+        expect(headers.map((header) => header['X-Inertia-Partial-Component']).sort()).toEqual(['Roles/Create', 'Users/Edit', 'Users/Index'])
+        expect(
+            headers.every(
+                (header) => header[option === 'only' ? 'X-Inertia-Partial-Data' : 'X-Inertia-Partial-Except'] === (option === 'only' ? 'count' : 'title'),
+            ),
+        ).toBe(true)
+        expect(first.props).toMatchObject({ count: 2, title: 'Original' })
+        expect(second.props).toMatchObject({ count: 2, title: 'Original' })
+        expect(updated.at(-1)?.props).toMatchObject({ count: 2, title: 'Original' })
+    })
+
+    it.each(['inertia', 'html', 'rejected'] as const)('closes only the unavailable modal on an opted-in status, bypassing its guard (%s)', async (format) => {
+        let gone = false
+        let count = 1
+        const { stack, visitModal, requests } = await boot(page('Users/Index', '/users'), {
+            '/users': page('Users/Index', '/users'),
+            '/users/1/edit': () => {
+                if (!gone) {
+                    return modalPage('Users/Edit', '/users/1/edit', '/users')
+                }
+
+                const response = {
+                    status: 404,
+                    data: format === 'html' ? '<h1>Not found</h1>' : page('Error', '/users/1/edit'),
+                    headers: format === 'html' ? {} : { 'x-inertia': 'true' },
+                }
+
+                if (format === 'rejected') {
+                    throw Object.assign(new Error('Not found'), { response })
+                }
+
+                return response
+            },
+            '/roles/create': () => modalPage('Roles/Create', '/roles/create', '/users', { count: count++ }),
+        })
+        const beforeClose = vi.fn(async () => false)
+        const first = await visitModal('/users/1/edit', { navigate: true, beforeClose, config: { reloadOnClose: 'all' } })
+        const child = await visitModal('/roles/create', { navigate: true, beforeClose: () => false })
+        await flush()
+        const exception = vi.fn()
+        document.addEventListener('inertia:httpException', exception)
+        cleanups.push(() => document.removeEventListener('inertia:httpException', exception))
+        const requested = requests.length
+        gone = true
+
+        const { reloadAll } = await import('../engine')
+        reloadAll({ closeOnError: [404] })
+        await flush()
+
+        expect(first.isOpen).toBe(false)
+        expect(await first.closed).toEqual({ reason: 'error', result: undefined })
+        expect(beforeClose).toHaveBeenCalledWith(expect.objectContaining({ reason: 'error', cancelable: false }))
+        expect(stack.modals).toEqual([child])
+        expect(child.props.count).toBe(2)
+        expect(exception).not.toHaveBeenCalled()
+        expect(document.querySelector('#inertia-error-dialog')).toBeNull()
+        expect(requests.slice(requested).sort()).toEqual(['GET /roles/create', 'GET /users', 'GET /users/1/edit'])
+        expect(window.location.pathname).toBe('/roles/create')
+    })
+
+    it.each([false, true])('closes only the unavailable modal when its deferred reload returns an opted-in error (navigate: %s)', async (navigate) => {
+        let reloading = false
+        const { stack, visitModal, swaps } = await boot(page('Users/Index', '/users'), {
+            '/users': page('Users/Index', '/users'),
+            '/users/1': modalPage('Users/Details', '/users/1', '/users'),
+            '/users/1/edit': (request) =>
+                !reloading
+                    ? modalPage('Users/Edit', '/users/1/edit', '/users')
+                    : request.headers?.['X-Inertia-Partial-Data'] === 'roles'
+                      ? { status: 404, data: page('Error', '/users/1/edit'), headers: { 'x-inertia': 'true' } }
+                      : modalPage('Users/Edit', '/users/1/edit', '/users', {}, { deferredProps: { default: ['roles'] } }),
+        })
+        const parent = await visitModal('/users/1', { navigate })
+        const child = await visitModal('/users/1/edit', { navigate })
+        await flush()
+        reloading = true
+
+        const { reloadAll } = await import('../engine')
+        reloadAll({ closeOnError: [404] })
+        await flush()
+
+        expect(stack.modals).toEqual([parent])
+        expect(await child.closed).toEqual({ reason: 'error', result: undefined })
+        expect(swaps.at(-1)?.component).toBe('Users/Index')
+        expect(window.location.pathname).toBe(navigate ? '/users/1' : '/users')
+    })
+
+    it('waits for an opted-in deferred error to close the last navigate modal before refreshing the base', async () => {
+        let reloading = false
+        let respond: (response: HttpResponse) => void = () => {}
+        const { router, stack, visitModal, requests } = await boot(page('Users/Index', '/users', { revision: 1 }), {
+            '/users': page('Users/Index', '/users', { revision: 2 }),
+            '/users/1/edit': (request) =>
+                !reloading
+                    ? modalPage('Users/Edit', '/users/1/edit', '/users')
+                    : request.headers?.['X-Inertia-Partial-Data'] === 'roles'
+                      ? new Promise<HttpResponse>((resolve) => (respond = resolve))
+                      : modalPage('Users/Edit', '/users/1/edit', '/users', {}, { deferredProps: { default: ['roles'] } }),
+        })
+        const modal = await visitModal('/users/1/edit', { navigate: true })
+        await flush()
+        const updated: PageResponse[] = []
+        router.on('success', (event) => updated.push(event.detail.page as unknown as PageResponse))
+        const requested = requests.length
+        reloading = true
+
+        const { reloadAll } = await import('../engine')
+        reloadAll({ closeOnError: [404] })
+        await flush()
+        expect(requests.slice(requested)).toEqual(['GET /users/1/edit', 'GET /users/1/edit'])
+
+        respond({ status: 404, data: page('Error', '/users/1/edit'), headers: { 'x-inertia': 'true' } })
+        await flush()
+
+        expect(await modal.closed).toEqual({ reason: 'error', result: undefined })
+        expect(stack.modals).toEqual([])
+        expect(updated.at(-1)?.props.revision).toBe(2)
+        expect(window.location.pathname).toBe('/users')
+        expect(requests.slice(requested)).toEqual(['GET /users/1/edit', 'GET /users/1/edit', 'GET /users'])
+    })
+
+    it.each(['manual', 'close'] as const)('refreshes the base page after an unavailable last navigate modal closes (%s)', async (trigger) => {
+        let gone = false
+        let respond: (response: PageResponse) => void = () => {}
+        const { router, stack, visitModal } = await boot(page('Users/Index', '/users', { revision: 1 }), {
+            '/users': () => new Promise<PageResponse>((resolve) => (respond = resolve)),
+            '/users/1/edit': () =>
+                gone
+                    ? { status: 404, data: page('Error', '/users/1/edit'), headers: { 'x-inertia': 'true' } }
+                    : modalPage('Users/Edit', '/users/1/edit', '/users'),
+        })
+        const modal = await visitModal('/users/1/edit', { navigate: true })
+        const confirmation =
+            trigger === 'close' ? await visitModal({ name: 'Confirm' }, { config: { reloadOnClose: { all: true, closeOnError: [404] } } }) : null
+        await flush()
+        const updated: PageResponse[] = []
+        router.on('success', (event) => updated.push(event.detail.page as unknown as PageResponse))
+        gone = true
+
+        const { reloadAll } = await import('../engine')
+
+        if (confirmation) {
+            await confirmation.close()
+        } else {
+            reloadAll({ closeOnError: [404] })
+        }
+
+        await flush()
+        expect(modal.isOpen).toBe(false)
+        respond(page('Users/Index', '/users', { revision: 2 }))
+        await flush()
+
+        expect(stack.modals).toEqual([])
+        expect(updated.at(-1)?.props.revision).toBe(2)
+        expect(window.location.pathname).toBe('/users')
+    })
+
+    it('does not reload a different page the user visits while the modals reload', async () => {
+        let reloading = false
+        let respond: (response: PageResponse) => void = () => {}
+        const { stack, visitModal, visit, requests } = await boot(page('Users/Index', '/users'), {
+            '/users': page('Users/Index', '/users'),
+            '/users/1/edit': () =>
+                reloading ? new Promise<PageResponse>((resolve) => (respond = resolve)) : modalPage('Users/Edit', '/users/1/edit', '/users'),
+            '/dashboard': page('Dashboard', '/dashboard'),
+        })
+        await visitModal('/users/1/edit')
+        reloading = true
+        const requested = requests.length
+
+        const { reloadAll } = await import('../engine')
+        reloadAll()
+        await visit('/dashboard')
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /users/1/edit', 'GET /dashboard'])
+        expect(stack.modals).toEqual([])
+        expect(window.location.pathname).toBe('/dashboard')
+    })
+
+    it.each(['Dashboard', 'Users/Index'])('drops a pending base reload after leaving for %s and returning to the same URL', async (component) => {
+        let reloading = false
+        let respond: (response: PageResponse) => void = () => {}
+        const { visitModal, visit, requests } = await boot(page('Users/Index', '/users'), {
+            '/users': page('Users/Index', '/users'),
+            '/users/1/edit': () =>
+                reloading ? new Promise<PageResponse>((resolve) => (respond = resolve)) : modalPage('Users/Edit', '/users/1/edit', '/users'),
+            '/archived-users': page(component, '/archived-users'),
+        })
+        await visitModal('/users/1/edit')
+        reloading = true
+
+        const { reloadAll } = await import('../engine')
+        reloadAll()
+        await visit('/archived-users')
+        await visit('/users')
+        const requested = requests.length
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await flush()
+
+        expect(requests.slice(requested)).toEqual([])
+        expect(window.location.pathname).toBe('/users')
+    })
+
+    it('drops a pending base reload while a modal on another base page loads', async () => {
+        let reloading = false
+        let respond: (response: PageResponse) => void = () => {}
+        let respondBase: (response: PageResponse) => void = () => {}
+        const { visitModal, visit, requests } = await boot(page('Users/Index', '/users'), {
+            '/users': page('Users/Index', '/users'),
+            '/users/1/edit': () =>
+                reloading ? new Promise<PageResponse>((resolve) => (respond = resolve)) : modalPage('Users/Edit', '/users/1/edit', '/users'),
+            '/projects/1/edit': modalPage('Projects/Edit', '/projects/1/edit', '/projects'),
+            '/projects': () => new Promise<PageResponse>((resolve) => (respondBase = resolve)),
+        })
+        await visitModal('/users/1/edit')
+        reloading = true
+
+        const { reloadAll } = await import('../engine')
+        reloadAll()
+        await visit('/projects/1/edit')
+        const requested = requests.length
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await flush()
+        const additional = requests.slice(requested)
+        respondBase(page('Projects/Index', '/projects'))
+        await flush()
+
+        expect(additional).toEqual([])
+        expect(window.location.pathname).toBe('/projects/1/edit')
+    })
+
+    it('still refreshes the base after its props changed while the modals reloaded', async () => {
+        let reloading = false
+        let respond: (response: PageResponse) => void = () => {}
+        let revision = 1
+        const { router, visitModal, requests } = await boot(page('Users/Index', '/users', { revision: 0 }), {
+            '/users': () => page('Users/Index', '/users', { revision: revision++ }),
+            '/users/1/edit': () =>
+                reloading ? new Promise<PageResponse>((resolve) => (respond = resolve)) : modalPage('Users/Edit', '/users/1/edit', '/users'),
+        })
+        const modal = await visitModal('/users/1/edit', { navigate: true })
+        await flush()
+        const updated: PageResponse[] = []
+        router.on('success', (event) => updated.push(event.detail.page as unknown as PageResponse))
+        reloading = true
+        const requested = requests.length
+
+        const { reloadAll } = await import('../engine')
+        reloadAll()
+        router.reload({ only: ['revision'] })
+        await flush()
+        expect(updated.at(-1)?.props.revision).toBe(1)
+        respond(modalPage('Users/Edit', '/users/1/edit', '/users'))
+        await flush()
+
+        expect(requests.slice(requested)).toEqual(['GET /users/1/edit', 'GET /users', 'GET /users'])
+        expect(updated.at(-1)?.props.revision).toBe(2)
+        expect(modal.isOpen).toBe(true)
+        expect(window.location.pathname).toBe('/users/1/edit')
+    })
+
+    it.each([
+        { status: 404, closeOnError: undefined },
+        { status: 403, closeOnError: [404] },
+        { status: 500, closeOnError: [404] },
+    ])('keeps the usual error handling unless the status was opted in ($status, $closeOnError)', async ({ status, closeOnError }) => {
+        let failed = false
+        const { stack, visitModal, swaps } = await boot(page('Users/Index', '/users'), {
+            '/users': page('Users/Index', '/users'),
+            '/users/1/edit': () =>
+                failed
+                    ? { status, data: page('Error', '/users/1/edit'), headers: { 'x-inertia': 'true' } }
+                    : modalPage('Users/Edit', '/users/1/edit', '/users'),
+        })
+        const modal = await visitModal('/users/1/edit')
+        failed = true
+
+        const { reloadAll } = await import('../engine')
+        reloadAll({ closeOnError })
+        await flush()
+
+        expect(await modal.closed).toEqual({ reason: 'navigation', result: undefined })
+        expect(stack.modals).toEqual([])
+        expect(swaps.at(-1)?.component).toBe('Error')
+    })
+
+    it('merges close-on-error options and reloads each target only once when several modals reload the whole stack on close', async () => {
+        let revision = 1
+        const { stack, visitModal, requests, router } = await boot(page('Users/Index', '/users', { revision }), {
+            '/users': () => page('Users/Index', '/users', { revision }),
+            '/users/1/edit': () =>
+                revision === 1
+                    ? modalPage('Users/Edit', '/users/1/edit', '/users', { revision })
+                    : { status: 404, data: page('Error', '/users/1/edit'), headers: { 'x-inertia': 'true' } },
+            '/roles/create': () => modalPage('Roles/Create', '/roles/create', '/users', { revision }),
+        })
+        const first = await visitModal('/users/1/edit')
+        const second = await visitModal('/roles/create')
+        const third = await visitModal({ name: 'Review' }, { config: { reloadOnClose: 'all' } })
+        await visitModal({ name: 'Confirm' }, { config: { reloadOnClose: { all: true, only: ['revision'], closeOnError: [404] } } })
+        const updated: PageResponse[] = []
+        router.on('success', (event) => updated.push(event.detail.page as unknown as PageResponse))
+        const requested = requests.length
+        revision = 2
+
+        await third.close()
+        await flush()
+
+        expect(requests.slice(requested).sort()).toEqual(['GET /roles/create', 'GET /users', 'GET /users/1/edit'])
+        expect(stack.modals).toEqual([second])
+        expect(await first.closed).toEqual({ reason: 'error', result: undefined })
+        expect(second.props.revision).toBe(2)
+        expect(updated.at(-1)?.props.revision).toBe(2)
+    })
+
     it('opens a modal that loads longer than the progress delay when the progress bar is off', async () => {
         // Without setupProgress(), as createInertiaApp() leaves the progress bar with progress: false
         const slow = (response: PageResponse) => new Promise<PageResponse>((resolve) => setTimeout(() => resolve(response), 600))

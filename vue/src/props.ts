@@ -27,7 +27,7 @@ export const modalOptionProps = {
     fullscreenBelow: { type: [String, Boolean] as PropType<ModalBreakpoint | false>, default: undefined },
     swipeToClose: { type: Boolean, default: undefined },
     sheetBelow: { type: [String, Boolean] as PropType<ModalBreakpoint | false>, default: undefined },
-    reloadOnClose: { type: [Boolean, Object] as PropType<boolean | ReloadOnCloseOptions>, default: undefined },
+    reloadOnClose: { type: [Boolean, String, Object] as PropType<boolean | 'all' | ReloadOnCloseOptions>, default: undefined },
 } as const
 
 /**

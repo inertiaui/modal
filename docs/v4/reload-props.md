@@ -198,6 +198,56 @@ export default function EditRole({ permissions, roles }) {
 
 A child component of the modal may call the `reload` method of the [`useModal`](/modal-props#accessing-props-using-usemodal) function as well.
 
+## Reloading the Stack
+
+To refresh the page beneath and every open modal or slideover after a save, you may call `reloadAll` from `useModalStack`:
+
+::: code-group
+
+```js [Vue]
+import { useModalStack } from '@inertiaui/modal-vue'
+
+const { reloadAll } = useModalStack()
+
+reloadAll()
+```
+
+```jsx [React]
+import { useModalStack } from '@inertiaui/modal-react'
+
+export default function EditAppointment() {
+    const { reloadAll } = useModalStack()
+
+    return <button onClick={() => reloadAll()}>Refresh appointments</button>
+}
+```
+
+:::
+
+Each modal reloads its own URL. The base page reloads once after the modal requests finish, provided you haven't left the page. Local and component modals have no URL to reload, so they stay as they are. Like Inertia's `router.reload`, the method returns without waiting for the requests to finish.
+
+The `only` and `except` options apply to each page and modal:
+
+```js
+reloadAll({ only: ['appointments'] })
+```
+
+### Closing Unavailable Modals
+
+Errors keep their usual Inertia handling by default. To close a modal whose record no longer exists, you may opt in to specific HTTP error statuses:
+
+```js
+reloadAll({ closeOnError: [404] })
+```
+
+A matching error closes only that modal with the `error` close reason. Its children stay open, and no error dialog or error page appears for that response. The base page keeps its usual error handling. The same `closeOnError` option is available on a modal's `reload` method.
+
+::: warning Unsaved Changes
+A matching status forces the modal to close, even with unsaved changes. Before-close callbacks receive a non-cancelable event. Opt in only to statuses that make the modal unusable. A 401 or 403 means authentication or authorization failed, not necessarily that the record was deleted.
+:::
+
+To refresh the stack automatically after closing a modal, see [`reload-on-close`](/configuration#reload-on-close).
+
 ## Polling
 
 To reload a modal's props on an interval, such as the status of an export, you may use the `poll` method of the `useModal` function. It takes the interval in milliseconds and the same options as `reload`, and returns an object with `start` and `stop` functions:
