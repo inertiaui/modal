@@ -6,6 +6,7 @@ import {
     getConfigByType,
     prefetch,
     rejectNullValues,
+    reloadAll,
     stack,
     visitModal,
     type CloseReason,
@@ -112,7 +113,7 @@ export function resolveConfig(modal: Modal, props: ModalProps): ResolvedModalCon
         fullscreenBelow: pick('fullscreenBelow'),
         swipeToClose: pick('swipeToClose'),
         sheetBelow: pick('sheetBelow'),
-        reloadOnClose: options.reloadOnClose ?? props.reloadOnClose ?? (getConfig('reloadOnClose') as boolean | ReloadOnCloseOptions),
+        reloadOnClose: options.reloadOnClose ?? props.reloadOnClose ?? (getConfig('reloadOnClose') as boolean | 'all' | ReloadOnCloseOptions),
     }
 }
 
@@ -220,6 +221,7 @@ export interface ModalStack {
     visitModal: typeof visitModal
     prefetch: typeof prefetch
     flushPrefetchedModals: typeof flushPrefetchedModals
+    reloadAll: typeof reloadAll
     /** Close every modal, top first. Forced, it skips beforeClose callbacks and leave transitions. */
     closeAll: (force?: boolean) => Promise<boolean>
 }
@@ -252,5 +254,5 @@ export function useModalStack(): ModalStack {
     const modals = useSyncExternalStore(stack.subscribe, stackViews, stackViews)
     const baseUrl = useSyncExternalStore(stack.subscribe, stackBaseUrl, stackBaseUrl)
 
-    return { stack: modals, baseUrl, visitModal, prefetch, flushPrefetchedModals, closeAll: (force) => closeAll(force) }
+    return { stack: modals, baseUrl, visitModal, prefetch, flushPrefetchedModals, reloadAll, closeAll: (force) => closeAll(force) }
 }

@@ -458,6 +458,36 @@ export default function InvoicesIndex() {
 
 The prop reloads for the [close reasons](/close-modal#close-reasons) of the user and your own code: `escape`, `outside`, `close-button`, `swipe`, `back`, and `programmatic`. A modal that closes for the `navigation`, `server`, `replace`, or `error` reason doesn't reload what's beneath it, as the page beneath either changes or already got fresh props from the server. Modals that close together, such as a modal and the modals stacked on it, reload what stays beneath them once.
 
+To reload every open URL-backed modal and the base page, you may pass `all`:
+
+::: code-group
+
+```vue [Vue]
+<ModalLink href="/appointments/1/edit" reload-on-close="all">
+    Edit Appointment
+</ModalLink>
+```
+
+```jsx [React]
+<ModalLink href="/appointments/1/edit" reloadOnClose="all">
+    Edit Appointment
+</ModalLink>
+```
+
+:::
+
+To combine a stack-wide refresh with partial props or [automatic closing on selected error statuses](/reload-props#closing-unavailable-modals), use an object with `all: true`:
+
+```js
+visitModal('/appointments/1/edit', {
+    config: {
+        reloadOnClose: { all: true, only: ['appointments'], closeOnError: [404] },
+    },
+})
+```
+
+Each surviving modal and the base page reloads at most once for modals that close together. Local and component modals stay as they are.
+
 ### `role`
 
 The `role` prop sets the role of the dialog element, which tells screen readers what kind of dialog it is. The default is `dialog`. For an urgent message that needs a response, such as a confirmation before deleting something, you may set it to `alertdialog`:

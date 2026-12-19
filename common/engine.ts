@@ -15,7 +15,7 @@ import {
 } from './request'
 import { mainPage } from './setup'
 import { Modal, stack, stackHooks, type ModalOptions } from './stack'
-import type { CloseReason, ModalPageMeta, ModalProps, PageResponse, PrefetchOptions, ReloadOnCloseOptions, VisitOptions } from './types'
+import type { CloseReason, ModalPageMeta, ModalProps, PageResponse, PrefetchOptions, ReloadAllOptions, ReloadOnCloseOptions, VisitOptions } from './types'
 
 /**
  * The key under the main page's remembered state that holds the navigate
@@ -33,7 +33,7 @@ const MAX_NESTED_BASES = 5
  */
 const USER_CLOSES: CloseReason[] = ['escape', 'outside', 'close-button', 'swipe', 'back', 'programmatic']
 
-type ReloadOnCloseOption = boolean | ReloadOnCloseOptions | null | undefined
+type ReloadOnCloseOption = ModalProps['reloadOnClose']
 
 /**
  * How the component that renders each modal resolves its reloadOnClose option, see trackReloadOnClose().
@@ -83,6 +83,8 @@ const state = {
     page: null as PageResponse | null,
     /** The last main page that wasn't a modal page. */
     previousPage: null as PageResponse | null,
+    /** The base page's identity, kept across prop reloads and modal history updates, until the user leaves it. */
+    basePage: null as Pick<PageResponse, 'component' | 'url'> | null,
     /** The URL of the page beneath the modals, kept until the history is in step after they close. */
     baseUrl: null as string | null,
     /** The navigate modals the current history entry holds. */
@@ -350,6 +352,16 @@ export function flushPrefetchedModals(cacheTags?: string | string[]): void {
 }
 
 /**
+ * Reload the page beneath and every open URL-backed modal, without leaving the stack.
+ */
+export function reloadAll(options: ReloadAllOptions = {}): void {
+    reloadBase(
+        options,
+        openModals().map((modal) => modal.reload(options)),
+    )
+}
+
+/**
  * Reload what's beneath the modal once the user closes it, as its reloadOnClose option asks. The component that
  * renders the modal resolves the option from the visit, its own props, and the config, at the moment the modal
  * closes. Until a component renders it, the visit and the config decide.
@@ -377,7 +389,7 @@ function scheduleReloadOnClose(modal: Modal, reason: CloseReason): void {
 
     state.reloadsOnClose.push({
         beneath: stack.modals.slice(0, Math.max(modal.index, 0)).filter((other) => other.isOpen),
-        options: option === true ? {} : option,
+        options: option === true ? {} : option === 'all' ? { all: true } : option,
     })
 }
 
@@ -395,33 +407,65 @@ function reloadBeneath(): void {
         return
     }
 
-    const reloads = new Map<Modal | null, ReloadOnCloseOptions>()
+    const reloads = new Map<Modal | null, ReloadAllOptions>()
 
     state.reloadsOnClose.splice(0).forEach(({ beneath, options }) => {
-        const target = beneath.filter((modal) => modal.isOpen).at(-1) ?? null
-        const other = reloads.get(target)
+        const { all, ...props } = options
+        const targets = all ? [...openModals().filter((modal) => modal.page), null] : [beneath.filter((modal) => modal.isOpen).at(-1) ?? null]
 
-        reloads.set(target, other ? mergeReloads(other, options) : options)
+        targets.forEach((target) => {
+            const other = reloads.get(target)
+
+            reloads.set(target, other ? mergeReloads(other, props) : props)
+        })
     })
 
-    reloads.forEach((options, target) => (target ? target.reload({ ...options }) : inertia.router.reload({ ...options })))
+    const pending = [...reloads].flatMap(([target, options]) => (target ? [target.reload(options)] : []))
+    const base = reloads.get(null)
+
+    if (base) {
+        reloadBase(base, pending)
+    }
+}
+
+/**
+ * Wait for modals that may close on an error to settle the URL, without reloading another page the user visited meanwhile.
+ */
+function reloadBase(options: ReloadAllOptions, pending: Promise<void>[]): void {
+    const { closeOnError: _closeOnError, ...props } = options
+    const page = state.basePage
+
+    if (!pending.length) {
+        inertia.router.reload(props)
+
+        return
+    }
+
+    Promise.all(pending).then(() => {
+        if (page && page === state.basePage) {
+            inertia.router.reload(props)
+        }
+    })
 }
 
 /**
  * The props that two closes reload together: the props each of them reloads, or all of them.
  */
-function mergeReloads(first: ReloadOnCloseOptions, second: ReloadOnCloseOptions): ReloadOnCloseOptions {
-    if (first.only?.length && second.only?.length) {
-        const only = ({ only = [], except = [] }: ReloadOnCloseOptions) => only.filter((prop) => !except.includes(prop))
+function mergeReloads(first: ReloadAllOptions, second: ReloadAllOptions): ReloadAllOptions {
+    const errors =
+        first.closeOnError || second.closeOnError ? { closeOnError: [...new Set([...(first.closeOnError ?? []), ...(second.closeOnError ?? [])])] } : {}
 
-        return { only: [...new Set([...only(first), ...only(second)])] }
+    if (first.only?.length && second.only?.length) {
+        const only = ({ only = [], except = [] }: ReloadAllOptions) => only.filter((prop) => !except.includes(prop))
+
+        return { ...errors, only: [...new Set([...only(first), ...only(second)])] }
     }
 
     if (first.except?.length && second.except?.length) {
-        return { except: first.except.filter((prop) => second.except!.includes(prop)) }
+        return { ...errors, except: first.except.filter((prop) => second.except!.includes(prop)) }
     }
 
-    return {}
+    return errors
 }
 
 interface OpenOptions extends VisitOptions {
@@ -615,11 +659,20 @@ function trackPage(page: PageResponse): void {
         submission.landed = null
     }
 
-    if (!isModalPage(page)) {
+    if (isModalPage(page)) {
+        if (!samePath((page.props[MODAL_PROP] as ModalPageMeta).baseUrl, state.basePage?.url)) {
+            state.basePage = null
+        }
+    } else {
         // While a modal URL shows in the address bar, the page beneath it lives at the base URL,
         // also while a form submission waits to open the modal page it landed on over that page
         const landed = submission?.landed
         const baseUrl = landed ? (landed.props[MODAL_PROP] as ModalPageMeta).baseUrl : stack.hasOpenModals() ? currentBaseUrl() : null
+        const url = landed ? baseUrl : (snapshotOf(page)?.baseUrl ?? page.url)
+
+        if (page.component !== state.basePage?.component || !sameUrl(url, state.basePage?.url)) {
+            state.basePage = { component: page.component, url: url ?? page.url }
+        }
 
         state.previousPage = baseUrl ? { ...page, url: baseUrl } : page
     }

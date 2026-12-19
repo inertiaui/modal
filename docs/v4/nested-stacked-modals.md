@@ -28,7 +28,7 @@ export default function EditUser() {
 
 :::
 
-Only the top modal handles the `Esc` key, outside clicks, and focus. Closing a modal also closes the modals stacked on top of it, starting with the top one.
+Only the top modal handles the `Esc` key, outside clicks, and focus. Closing a modal also closes the modals stacked on top of it, starting with the top one. A modal closed by an opted-in [reload error](/reload-props#closing-unavailable-modals) closes on its own and leaves its children open.
 
 The modals beneath the top one cascade: they shrink and move up, so their top edge shows above the modal in front, even when that modal is as large as they are. To dim, hide, or blur them instead, see the [`stack`](/configuration#stack) option.
 
