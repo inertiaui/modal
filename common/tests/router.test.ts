@@ -848,4 +848,36 @@ describe('the modal engine with the router', () => {
         expect(stack.modals).toEqual([modal, nested])
         expect(document.getElementById('nprogress')).toBeNull()
     })
+
+    it('goes back over the entry of a navigate modal that closes before the router pushed it, not over the entry beneath', async () => {
+        // The router pushes the entry of a modal once it resolved the component of the page beneath again, and encrypted
+        // the page with history encryption, which may take longer than the second click of a double click needs
+        let slow = false
+        const resolveComponent = async (name: string) => {
+            if (slow) {
+                await new Promise((resolve) => setTimeout(resolve, 50))
+            }
+
+            return { name }
+        }
+        const { router, visitModal } = await boot(
+            page('Users/Index', '/users'),
+            { '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users') },
+            () => {},
+            resolveComponent,
+        )
+        const push = vi.spyOn(router, 'push')
+        const steps: string[] = []
+        vi.spyOn(window.history, 'go').mockImplementation(() => steps.push(window.location.pathname))
+        slow = true
+
+        const modal = await visitModal('/users/1/edit', { navigate: true })
+        await Promise.resolve()
+        expect(push).toHaveBeenCalledOnce()
+        modal.close()
+        await new Promise((resolve) => setTimeout(resolve, 100))
+
+        // From the entry of the modal back to the page beneath, not from the page beneath back to the page before it
+        expect(steps).toEqual(['/users/1/edit'])
+    })
 })

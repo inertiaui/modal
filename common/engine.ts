@@ -89,6 +89,10 @@ const state = {
     history: [] as HistoryLink[],
     historyDirty: false,
     historySyncScheduled: false,
+    /** The pushes and replaces that writeHistory() asked the router for, until they finished. */
+    pendingWrites: 0,
+    /** A step back over the entries of closed modals that waits for those, see syncHistory(). */
+    historySyncHeld: false,
     /** The step back over the entries of closed modals that the browser hasn't taken yet, and the page it leaves. */
     expectingBack: null as { page: PageResponse | null; steps: number } | null,
     /** Reloads of the page beneath that started before the history was in step with the modals that closed, see holdUntilHistoryInStep(). */
@@ -1459,6 +1463,16 @@ function syncHistory(): void {
     const added = desired.slice(matching)
 
     if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
+        if (state.pendingWrites > 0) {
+            // The router writes an entry only once it resolved the page component again and, with history encryption,
+            // encrypted the page, while the browser steps back at once. Stepping back over the entry of a modal that
+            // closes before it's there, such as with the second click of a double click, would leave the entry beneath
+            // instead, so the step waits for the router.
+            state.historySyncHeld = true
+
+            return
+        }
+
         state.history = links.slice(0, matching)
         state.historyDirty = false
 
@@ -1594,12 +1608,25 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish
         return
     }
 
+    state.pendingWrites++
+
     inertia.router[method]({
         url,
         preserveScroll: true,
         preserveState: true,
         rememberedState: rememberedStateWith(links),
-        onFinish: () => state.replacing === replacing && onFinish?.(),
+        onFinish: () => {
+            state.pendingWrites--
+
+            if (state.replacing === replacing) {
+                onFinish?.()
+            }
+
+            if (state.pendingWrites === 0 && state.historySyncHeld) {
+                state.historySyncHeld = false
+                scheduleHistorySync()
+            }
+        },
     } as Parameters<typeof inertia.router.push>[0])
 
     const baseUrl = currentBaseUrl()
