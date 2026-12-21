@@ -40,6 +40,7 @@ async function boot(
     resolveComponent = async (name: string): Promise<{ name: string }> => ({ name }),
 ) {
     vi.resetModules()
+    sessionStorage.clear()
     // The address bar of the browser the router starts in
     ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`http://localhost${initialPage.url}`)
     window.scrollTo = vi.fn()
@@ -60,6 +61,7 @@ async function boot(
     router.flushAll()
     const { install, visitModal } = await import('../engine')
     const { stack } = await import('../stack')
+    const { resolveWithSkeleton } = await import('../setup')
 
     const requests: string[] = []
     const payloads: unknown[] = []
@@ -88,7 +90,7 @@ async function boot(
     install({ initialPage })
     router.init({
         initialPage: initialPage as never,
-        resolveComponent,
+        resolveComponent: resolveWithSkeleton(resolveComponent, () => ({ name: 'Skeleton' })),
         swapComponent: async ({ page, preserveState }: { page: PageResponse; preserveState: boolean }) => {
             const swap = { component: page.component, url: page.url, preserveState }
             swaps.push(swap)
@@ -929,45 +931,65 @@ describe('the modal engine with the router', () => {
         expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: '/users' })
     })
 
-    it('allows later modal closes after a synchronous component resolver error', async () => {
-        let fail = false
-        const { visitModal, visit } = await boot(
-            page('Users/Index', '/users'),
+    it.each([false, true])('allows later modal closes after a synchronous component resolver error (queued=%s)', async (queued) => {
+        let mode: 'ready' | 'delay' | 'fail' = 'ready'
+        let finishPush: (component: { name: string }) => void = () => {}
+        const pending = new Promise<{ name: string }>((resolve) => (finishPush = resolve))
+        const failure = new Error('Unable to resolve component')
+        // Validation errors still write an entry, through the router's onError rather than onSuccess.
+        const base = page('Users/Index', '/users', { errors: queued ? { name: 'Please enter a name.' } : {} })
+        const { visitModal, visit, swaps } = await boot(
+            page('Dashboard', '/dashboard'),
             {
+                '/users': base,
                 '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users'),
-                '/users/1/roles': modalPage('Users/Roles', '/users/1/roles', '/dashboard'),
-                '/dashboard': page('Dashboard', '/dashboard'),
+                '/users/1/roles': modalPage('Users/Roles', '/users/1/roles', '/users'),
+                '/users/2/edit': modalPage('Users/Edit', '/users/2/edit', '/users'),
             },
             () => {},
             (name) => {
-                if (name === 'Users/Index' && fail) {
-                    fail = false
-                    throw new Error('Unable to resolve component')
+                if (name === 'Users/Index' && mode === 'delay') {
+                    mode = 'fail'
+
+                    return pending
+                }
+
+                if (name === 'Users/Index' && mode === 'fail') {
+                    mode = 'ready'
+                    throw failure
                 }
 
                 return Promise.resolve({ name })
             },
         )
-        const enqueue = queueMicrotask
+        await visit('/users')
         const errors: unknown[] = []
-        vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((callback) =>
-            enqueue(() => {
-                try {
-                    callback()
-                } catch (error) {
-                    errors.push(error)
-                }
-            }),
-        )
-        fail = true
-        await visitModal('/users/1/edit', { navigate: true })
-        expect(errors).toEqual([new Error('Unable to resolve component')])
-        await visit('/dashboard')
+        const onRejection = (error: unknown) => errors.push(error)
+        // Inertia propagates client-visit failures as unhandled rejections. Only the intentional failure is expected.
+        process.on('unhandledRejection', onRejection)
 
-        const modal = await visitModal('/users/1/roles', { navigate: true })
-        await vi.waitFor(() => expect(window.location.pathname).toBe('/users/1/roles'))
-        await modal.close()
-        await vi.waitFor(() => expect(window.location.pathname).toBe('/dashboard'))
+        try {
+            mode = queued ? 'delay' : 'fail'
+            const first = await visitModal('/users/1/edit', { navigate: true })
+            const second = queued ? await visitModal('/users/1/roles', { navigate: true }) : null
+            finishPush({ name: 'Users/Index' })
+            await vi.waitFor(() => expect(errors).toEqual([failure]))
+
+            await second?.close()
+            await first.close()
+            await vi.waitFor(() => expect(window.location.pathname).toBe('/users'))
+            const next = await visitModal('/users/2/edit', { navigate: true })
+            await vi.waitFor(() => expect(window.location.pathname).toBe('/users/2/edit'))
+            await next.close()
+            await vi.waitFor(() => expect(window.location.pathname).toBe('/users'))
+            await vi.waitFor(() => expect(swaps.at(-1)?.url).toBe('/users'))
+
+            window.history.back()
+            await vi.waitFor(() => expect(window.location.pathname).toBe('/dashboard'))
+            expect(errors).toEqual([failure])
+        } finally {
+            process.off('unhandledRejection', onRejection)
+        }
     })
 
     it.each([false, true])('keeps one modal entry when another modal opens during a held close (encrypted=%s)', async (encryptHistory) => {
@@ -1003,6 +1025,38 @@ describe('the modal engine with the router', () => {
 
         expect(window.history.length - length).toBe(1)
         expect(stack.top()).toBe(second)
+        window.history.back()
+        await vi.waitFor(() => expect(window.location.pathname).toBe('/users'))
+        expect(stack.hasOpenModals()).toBe(false)
+        window.history.forward()
+        await vi.waitFor(() => expect(stack.top()?.url).toBe('/users/1/roles'))
+        expect(stack.modals.filter((modal) => modal.isOpen)).toHaveLength(1)
+    })
+
+    it.each([false, true])('keeps a modal that opens while the browser steps back over a closed modal (encrypted=%s)', async (encryptHistory) => {
+        const { visitModal, stack } = await boot(page('Users/Index', '/users', {}, { encryptHistory }), {
+            '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users'),
+            '/users/1/roles': modalPage('Users/Roles', '/users/1/roles', '/users'),
+        })
+        const length = window.history.length
+        const first = await visitModal('/users/1/edit', { navigate: true })
+        await vi.waitFor(() => expect(window.location.pathname).toBe('/users/1/edit'))
+        await flush()
+        const go = window.history.go.bind(window.history)
+        let stepBack: (() => void) | undefined
+        vi.spyOn(window.history, 'go').mockImplementation((delta) => {
+            stepBack = () => go(delta!)
+        })
+
+        await first.close()
+        await vi.waitFor(() => expect(stepBack).toBeDefined())
+        const second = await visitModal('/users/1/roles', { navigate: true })
+        stepBack!()
+        await vi.waitFor(() => expect(window.location.pathname).toBe('/users/1/roles'))
+
+        expect(stack.baseUrl).toBe('/users')
+        expect(stack.top()).toBe(second)
+        expect(window.history.length - length).toBe(1)
         window.history.back()
         await vi.waitFor(() => expect(window.location.pathname).toBe('/users'))
         expect(stack.hasOpenModals()).toBe(false)

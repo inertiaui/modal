@@ -592,7 +592,7 @@ function rememberBaseUrl(fromServer: string | null): void {
         return
     }
 
-    const pageUrl = state.page && !isModalPage(state.page) ? state.page.url : null
+    const pageUrl = state.expectingBack ? state.baseUrl : state.page && !isModalPage(state.page) ? state.page.url : null
 
     stack.baseUrl = pageUrl ?? fromServer
     state.baseUrl = stack.baseUrl
@@ -1615,6 +1615,10 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish
     }
 
     state.pendingWrites++
+    let written = false
+    const markWritten = () => {
+        written = true
+    }
 
     try {
         inertia.router[method]({
@@ -1622,8 +1626,15 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish
             preserveScroll: true,
             preserveState: true,
             rememberedState: rememberedStateWith(links),
+            onSuccess: markWritten,
+            onError: markWritten,
             onFinish: () => {
                 state.pendingWrites--
+
+                if (!written && method === 'push') {
+                    // A failed resolution wrote no entry for this modal, so closing it must not step over one.
+                    state.history = state.history.filter((link) => link.id !== top?.id)
+                }
 
                 if (state.replacing === replacing) {
                     onFinish?.()
