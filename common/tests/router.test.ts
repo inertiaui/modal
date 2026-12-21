@@ -849,35 +849,165 @@ describe('the modal engine with the router', () => {
         expect(document.getElementById('nprogress')).toBeNull()
     })
 
-    it('goes back over the entry of a navigate modal that closes before the router pushed it, not over the entry beneath', async () => {
-        // The router pushes the entry of a modal once it resolved the component of the page beneath again, and encrypted
-        // the page with history encryption, which may take longer than the second click of a double click needs
-        let slow = false
-        const resolveComponent = async (name: string) => {
-            if (slow) {
-                await new Promise((resolve) => setTimeout(resolve, 50))
-            }
+    it.each([false, true])(
+        'goes back over the pending entry of a navigate modal that closes, not over the entry beneath (encrypted=%s)',
+        async (encryptHistory) => {
+            let finishPush: (component: { name: string }) => void = () => {}
+            const pending = new Promise<{ name: string }>((resolve) => (finishPush = resolve))
+            let slow = false
+            let blocked = false
+            const { visitModal } = await boot(
+                page('Users/Index', '/users', {}, { encryptHistory }),
+                { '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users') },
+                () => {},
+                async (name) => {
+                    if (slow && name === 'Users/Index') {
+                        blocked = true
 
-            return { name }
-        }
-        const { router, visitModal } = await boot(
-            page('Users/Index', '/users'),
-            { '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users') },
+                        return pending
+                    }
+
+                    return { name }
+                },
+            )
+            const steps: Array<[number | undefined, string]> = []
+            vi.spyOn(window.history, 'go').mockImplementation((delta) => steps.push([delta, window.location.pathname]))
+            slow = true
+
+            const modal = await visitModal('/users/1/edit', { navigate: true })
+            await vi.waitFor(() => expect(blocked).toBe(true))
+            await modal.close()
+            await flush()
+            const earlySteps = [...steps]
+            finishPush({ name: 'Users/Index' })
+            await vi.waitFor(() => expect(steps).toEqual([[-1, '/users/1/edit']]))
+
+            expect(earlySteps).toEqual([])
+        },
+    )
+
+    it.each([false, true])('holds a close reload until the pending modal entry is written (encrypted=%s)', async (encryptHistory) => {
+        const base = page('Users/Index', '/users', {}, { encryptHistory })
+        let finishPush: (component: { name: string }) => void = () => {}
+        const pending = new Promise<{ name: string }>((resolve) => (finishPush = resolve))
+        let slow = false
+        let blocked = false
+        const { router, visitModal, requests, swaps } = await boot(
+            base,
+            { '/users': base, '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users') },
             () => {},
-            resolveComponent,
+            async (name) => {
+                if (slow && name === 'Users/Index' && !blocked) {
+                    blocked = true
+
+                    return pending
+                }
+
+                return { name }
+            },
         )
-        const push = vi.spyOn(router, 'push')
-        const steps: string[] = []
-        vi.spyOn(window.history, 'go').mockImplementation(() => steps.push(window.location.pathname))
+        const go = window.history.go.bind(window.history)
+        const steps: Array<[number | undefined, string]> = []
+        vi.spyOn(window.history, 'go').mockImplementation((delta) => {
+            steps.push([delta, window.location.pathname])
+            go(delta!)
+        })
         slow = true
 
-        const modal = await visitModal('/users/1/edit', { navigate: true })
-        await Promise.resolve()
-        expect(push).toHaveBeenCalledOnce()
-        modal.close()
-        await new Promise((resolve) => setTimeout(resolve, 100))
+        const modal = await visitModal('/users/1/edit', { navigate: true, onClose: () => router.reload() })
+        await vi.waitFor(() => expect(blocked).toBe(true))
+        await modal.close()
+        await flush()
+        const earlyRequests = [...requests]
+        finishPush({ name: 'Users/Index' })
+        await vi.waitFor(() => expect(window.location.pathname).toBe('/users'))
+        await flush()
 
-        // From the entry of the modal back to the page beneath, not from the page beneath back to the page before it
-        expect(steps).toEqual(['/users/1/edit'])
+        expect(earlyRequests).toEqual(['GET /users/1/edit'])
+        expect(steps).toEqual([[-1, '/users/1/edit']])
+        expect(requests).toEqual(['GET /users/1/edit', 'GET /users'])
+        expect(swaps.at(-1)).toMatchObject({ component: 'Users/Index', url: '/users' })
+    })
+
+    it('allows later modal closes after a synchronous component resolver error', async () => {
+        let fail = false
+        const { visitModal, visit } = await boot(
+            page('Users/Index', '/users'),
+            {
+                '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users'),
+                '/users/1/roles': modalPage('Users/Roles', '/users/1/roles', '/dashboard'),
+                '/dashboard': page('Dashboard', '/dashboard'),
+            },
+            () => {},
+            (name) => {
+                if (name === 'Users/Index' && fail) {
+                    fail = false
+                    throw new Error('Unable to resolve component')
+                }
+
+                return Promise.resolve({ name })
+            },
+        )
+        const enqueue = queueMicrotask
+        const errors: unknown[] = []
+        vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((callback) =>
+            enqueue(() => {
+                try {
+                    callback()
+                } catch (error) {
+                    errors.push(error)
+                }
+            }),
+        )
+        fail = true
+        await visitModal('/users/1/edit', { navigate: true })
+        expect(errors).toEqual([new Error('Unable to resolve component')])
+        await visit('/dashboard')
+
+        const modal = await visitModal('/users/1/roles', { navigate: true })
+        await vi.waitFor(() => expect(window.location.pathname).toBe('/users/1/roles'))
+        await modal.close()
+        await vi.waitFor(() => expect(window.location.pathname).toBe('/dashboard'))
+    })
+
+    it.each([false, true])('keeps one modal entry when another modal opens during a held close (encrypted=%s)', async (encryptHistory) => {
+        let finishPush: (component: { name: string }) => void = () => {}
+        const pending = new Promise<{ name: string }>((resolve) => (finishPush = resolve))
+        let slow = false
+        let blocked = false
+        const { visitModal, stack } = await boot(
+            page('Users/Index', '/users', {}, { encryptHistory }),
+            {
+                '/users/1/edit': modalPage('Users/Edit', '/users/1/edit', '/users'),
+                '/users/1/roles': modalPage('Users/Roles', '/users/1/roles', '/users'),
+            },
+            () => {},
+            async (name) => {
+                if (slow && name === 'Users/Index' && !blocked) {
+                    blocked = true
+
+                    return pending
+                }
+
+                return { name }
+            },
+        )
+        const length = window.history.length
+        slow = true
+        const first = await visitModal('/users/1/edit', { navigate: true })
+        await vi.waitFor(() => expect(blocked).toBe(true))
+        await first.close()
+        const second = await visitModal('/users/1/roles', { navigate: true })
+        finishPush({ name: 'Users/Index' })
+        await vi.waitFor(() => expect(window.location.pathname).toBe('/users/1/roles'))
+
+        expect(window.history.length - length).toBe(1)
+        expect(stack.top()).toBe(second)
+        window.history.back()
+        await vi.waitFor(() => expect(window.location.pathname).toBe('/users'))
+        expect(stack.hasOpenModals()).toBe(false)
+        window.history.forward()
+        await vi.waitFor(() => expect(stack.top()?.url).toBe('/users/1/roles'))
+        expect(stack.modals.filter((modal) => modal.isOpen)).toHaveLength(1)
     })
 })

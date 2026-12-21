@@ -794,7 +794,7 @@ function holdUntilHistoryInStep(visit: RouterVisit): boolean {
 
     if (
         !(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) ||
-        !(replacing || closed.some((link) => !link.pushed) || wroteModalEntry(state.page.url, baseUrl))
+        !(replacing || state.pendingWrites > 0 || closed.some((link) => !link.pushed) || wroteModalEntry(state.page.url, baseUrl))
     ) {
         return false
     }
@@ -1331,7 +1331,13 @@ function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer |
             // After Back twice in a row, the router shows the entry of the first Back before it shows the last one
             if (state.restoring === event) {
                 state.restoring = null
-                replayHeldVisits()
+
+                if (expectingBack) {
+                    // A modal may have opened while the closed modals' entries were still being written or stepped over.
+                    scheduleHistorySync()
+                } else {
+                    replayHeldVisits()
+                }
             }
         },
     } as Parameters<typeof inertia.router.replace>[0])
@@ -1447,7 +1453,7 @@ function scheduleHistorySync(): void {
 function syncHistory(): void {
     state.historySyncScheduled = false
 
-    if (!state.page || state.replacing) {
+    if (!state.page || state.replacing || state.expectingBack) {
         return
     }
 
@@ -1462,7 +1468,7 @@ function syncHistory(): void {
     const dropped = links.slice(matching)
     const added = desired.slice(matching)
 
-    if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
+    if (dropped.length > 0 && dropped.every((link) => link.pushed)) {
         if (state.pendingWrites > 0) {
             // The router writes an entry only once it resolved the page component again and, with history encryption,
             // encrypted the page, while the browser steps back at once. Stepping back over the entry of a modal that
@@ -1610,24 +1616,30 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish
 
     state.pendingWrites++
 
-    inertia.router[method]({
-        url,
-        preserveScroll: true,
-        preserveState: true,
-        rememberedState: rememberedStateWith(links),
-        onFinish: () => {
-            state.pendingWrites--
+    try {
+        inertia.router[method]({
+            url,
+            preserveScroll: true,
+            preserveState: true,
+            rememberedState: rememberedStateWith(links),
+            onFinish: () => {
+                state.pendingWrites--
 
-            if (state.replacing === replacing) {
-                onFinish?.()
-            }
+                if (state.replacing === replacing) {
+                    onFinish?.()
+                }
 
-            if (state.pendingWrites === 0 && state.historySyncHeld) {
-                state.historySyncHeld = false
-                scheduleHistorySync()
-            }
-        },
-    } as Parameters<typeof inertia.router.push>[0])
+                if (state.pendingWrites === 0 && state.historySyncHeld) {
+                    state.historySyncHeld = false
+                    scheduleHistorySync()
+                }
+            },
+        } as Parameters<typeof inertia.router.push>[0])
+    } catch (error) {
+        // A synchronous resolver failure happens before the router attaches its onFinish callback.
+        state.pendingWrites--
+        throw error
+    }
 
     const baseUrl = currentBaseUrl()
 
