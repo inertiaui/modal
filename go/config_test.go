@@ -136,6 +136,44 @@ func TestTheOptionsKeepTheOrderOfLaravelPHP(t *testing.T) {
 	}
 }
 
+func TestReloadOptionsCombineInEitherOrderAndABooleanResetsThem(t *testing.T) {
+	for _, config := range []*modal.Config{
+		modal.NewConfig().ReloadOnCloseAll().ReloadOnCloseOnly("invoices", "total").ReloadOnCloseExcept("activity").CloseOnReloadError(404, 410),
+		modal.NewConfig().CloseOnReloadError(404, 410).ReloadOnCloseExcept("activity").ReloadOnCloseOnly("invoices", "total").ReloadOnCloseAll(),
+	} {
+		assertReloadOptions(t, config, `{"all":true,"only":["invoices","total"],"except":["activity"],"closeOnError":[404,410]}`)
+		assertReloadOptions(t, config.ReloadOnClose(false), `false`)
+		assertReloadOptions(t, config.ReloadOnClose(), `true`)
+	}
+
+	assertReloadOptions(t, modal.NewConfig().ReloadOnClose(false).ReloadOnCloseAll(), `{"all":true}`)
+	assertReloadOptions(t, modal.NewConfig().CloseOnReloadError(404), `{"closeOnError":[404]}`)
+	assertReloadOptions(t, modal.NewConfig().ReloadOnCloseAll().CloseOnReloadError(404).CloseOnReloadError(), `{"all":true}`)
+}
+
+func assertReloadOptions(t *testing.T, config *modal.Config, want string) {
+	t.Helper()
+
+	encoded, err := json.Marshal(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]jsontext.Value
+	if err := json.Unmarshal(encoded, &got); err != nil {
+		t.Fatal(err)
+	}
+	var actual, expected any
+	if err := json.Unmarshal(got["reloadOnClose"], &actual); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(want), &expected); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(expected, actual); diff != "" {
+		t.Errorf("reloadOnClose differs (-want +got):\n%s", diff)
+	}
+}
+
 func TestAMaxWidthOutsideTailwindsNamesPanics(t *testing.T) {
 	assertPanics(t, "Invalid max width provided. Please use a value between sm and 7xl, or full.", func() {
 		modal.NewConfig().MaxWidth("8xl")

@@ -6,6 +6,7 @@ defineProps({
     random: String,
     token: String,
     next: String,
+    nextOptions: Object,
     navigate: Boolean,
 })
 </script>
@@ -25,7 +26,7 @@ defineProps({
         <div class="mt-4 flex gap-2">
             <button v-if="random" type="button" :data-testid="`reload-${name}`" @click="reload()">Reload {{ name }}</button>
 
-            <ModalLink v-if="next" :href="next" :navigate="navigate" :data-testid="`next-${name}`"> Next </ModalLink>
+            <ModalLink v-if="next" v-bind="nextOptions?.config" :href="next" :navigate="navigate" :data-testid="`next-${name}`"> Next </ModalLink>
         </div>
     </Modal>
 </template>

@@ -1122,4 +1122,43 @@ The Laravel Rust crate and the Laravel Go module have the same methods, in snake
 
 On Laravel Rust, each boolean method takes its value. The `ModalRole` and `ModalScroll` enums work like `ModalPosition`, such as `modal.ScrollInside` on Laravel Go. Instead of throwing an `InvalidArgumentException`, Laravel Rust and Laravel Go panic for an invalid width or breakpoint.
 
+To configure a [stack-wide reload](#reload-on-close) on the server, you may combine `reload_on_close_all` with the partial reload methods on Laravel Rust, or `ReloadOnCloseAll` on Laravel Go. The `close_on_reload_error` and `CloseOnReloadError` methods opt in to closing reloaded modals for selected HTTP statuses. On Laravel PHP, pass the options to the `ModalConfig` constructor:
+
+::: code-group
+
+```php [Laravel PHP]
+use InertiaUI\Modal\ModalConfig;
+
+$config = new ModalConfig(reloadOnClose: [
+    'all' => true,
+    'only' => ['appointments'],
+    'closeOnError' => [404],
+]);
+```
+
+```rust [Laravel Rust]
+use inertiaui_modal::ModalConfig;
+
+let config = ModalConfig::new()
+    .reload_on_close_all()
+    .reload_on_close_only(["appointments"])
+    .close_on_reload_error([404]);
+```
+
+```go [Laravel Go]
+# import modal "github.com/inertiaui/modal/go"
+#
+# func _() {
+config := modal.NewConfig().
+	ReloadOnCloseAll().
+	ReloadOnCloseOnly("appointments").
+	CloseOnReloadError(404)
+# 	_ = config
+# }
+```
+
+:::
+
+Automatic closing is off by default. The error status applies to the reloaded modals, and the base page keeps its usual error handling. Calling `reload_on_close(false)` or `ReloadOnClose(false)` clears the reload options.
+
 On Laravel PHP, the `ModalVisit` and `ModalConfig` classes also have a `new` method, which works like `make`.

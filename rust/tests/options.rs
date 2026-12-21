@@ -129,6 +129,59 @@ fn options_match_the_shared_fixtures() {
 }
 
 #[test]
+fn reload_options_combine_in_either_order_and_a_boolean_resets_them() {
+    for config in [
+        ModalConfig::new()
+            .reload_on_close_all()
+            .reload_on_close_only(["invoices", "total"])
+            .reload_on_close_except(["activity"])
+            .close_on_reload_error([404, 410]),
+        ModalConfig::new()
+            .close_on_reload_error([404, 410])
+            .reload_on_close_except(["activity"])
+            .reload_on_close_only(["invoices", "total"])
+            .reload_on_close_all(),
+    ] {
+        assert_eq!(
+            json!(config)["reloadOnClose"],
+            json!({
+                "all": true,
+                "only": ["invoices", "total"],
+                "except": ["activity"],
+                "closeOnError": [404, 410],
+            })
+        );
+        assert_eq!(
+            json!(config.clone().reload_on_close(false))["reloadOnClose"],
+            false
+        );
+        assert_eq!(json!(config.reload_on_close(true))["reloadOnClose"], true);
+    }
+
+    assert_eq!(
+        json!(
+            ModalConfig::new()
+                .reload_on_close(false)
+                .reload_on_close_all()
+        )["reloadOnClose"],
+        json!({ "all": true })
+    );
+    assert_eq!(
+        json!(ModalConfig::new().close_on_reload_error([404]))["reloadOnClose"],
+        json!({ "closeOnError": [404] })
+    );
+    assert_eq!(
+        json!(
+            ModalConfig::new()
+                .reload_on_close_all()
+                .close_on_reload_error([404])
+                .close_on_reload_error([])
+        )["reloadOnClose"],
+        json!({ "all": true, "closeOnError": [] })
+    );
+}
+
+#[test]
 fn the_options_keep_the_order_of_laravel_php() {
     let visit = serde_json::to_string(&ModalVisit::new()).unwrap();
 

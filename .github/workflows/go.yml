@@ -11,14 +11,15 @@ on:
             - 'demo-app/tests/Fixtures/base-urls.json'
             - 'demo-app/tests/Fixtures/modal-options.json'
             - 'LICENSE.md'
-            # The example app's browser tests render these pages of the PHP demo with the committed Vue bundle.
+            # The example app's browser tests render these pages with a fresh Vue build.
             - 'demo-app/resources/js/Pages/Issues/**'
             - 'demo-app/resources/js/Pages/Container.vue'
             - 'demo-app/resources/css/app.css'
-            - 'vue/dist/**'
-            - 'vue/theme.css'
+            - 'common/**'
+            - 'vue/**'
             - 'package.json'
             - 'pnpm-lock.yaml'
+            - 'pnpm-workspace.yaml'
             - '.github/workflows/go.yml'
     # Commits of pull requests run on pull_request, so pushes run only for 4.x.
     push:
@@ -32,10 +33,11 @@ on:
             - 'demo-app/resources/js/Pages/Issues/**'
             - 'demo-app/resources/js/Pages/Container.vue'
             - 'demo-app/resources/css/app.css'
-            - 'vue/dist/**'
-            - 'vue/theme.css'
+            - 'common/**'
+            - 'vue/**'
             - 'package.json'
             - 'pnpm-lock.yaml'
+            - 'pnpm-workspace.yaml'
             - '.github/workflows/go.yml'
 
 concurrency:
@@ -184,6 +186,7 @@ jobs:
             - name: Build the example app
               run: |
                   pnpm install --frozen-lockfile
+                  pnpm --filter @inertiaui/modal-vue build
                   node go/examples/laravel/frontend/build.mjs
                   (cd go/examples/laravel && go build -o /dev/null .)
 

@@ -212,6 +212,23 @@ func (c *Config) ReloadOnClose(enabled ...bool) *Config {
 	return c
 }
 
+// ReloadOnCloseAll reloads every open URL-backed modal and the base page once this modal closes.
+func (c *Config) ReloadOnCloseAll() *Config {
+	reload := c.reloadProps()
+	reload.All = true
+	c.reloadOnClose = reload
+	return c
+}
+
+// CloseOnReloadError closes a reloaded modal when its request returns one of these HTTP statuses.
+// It applies to reloads triggered by this modal closing. The base page keeps its usual error handling.
+func (c *Config) CloseOnReloadError(statuses ...int) *Config {
+	reload := c.reloadProps()
+	reload.CloseOnError = statuses
+	c.reloadOnClose = reload
+	return c
+}
+
 // ReloadOnCloseOnly reloads only these props of the modal beneath, or of the page, once the user
 // closes the modal, like a partial reload.
 func (c *Config) ReloadOnCloseOnly(props ...string) *Config {
@@ -230,10 +247,12 @@ func (c *Config) ReloadOnCloseExcept(props ...string) *Config {
 	return c
 }
 
-// reloadProps holds the props a modal reloads beneath it once the user closes it.
+// reloadProps holds the options of a reload triggered by a modal closing.
 type reloadProps struct {
-	Only   []string `json:"only,omitempty"`
-	Except []string `json:"except,omitempty"`
+	All          bool     `json:"all,omitzero"`
+	Only         []string `json:"only,omitempty"`
+	Except       []string `json:"except,omitempty"`
+	CloseOnError []int    `json:"closeOnError,omitempty"`
 }
 
 // reloadProps returns the props the modal reloads beneath it so far, to set more of them.
