@@ -40,7 +40,7 @@ export interface ResolvedModalConfig {
     fullscreenBelow: ModalBreakpoint | false
     swipeToClose: boolean
     sheetBelow: ModalBreakpoint | false
-    reloadOnClose: boolean | ReloadOnCloseOptions
+    reloadOnClose: boolean | 'all' | ReloadOnCloseOptions
 }
 
 /**

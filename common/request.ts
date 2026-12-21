@@ -45,6 +45,8 @@ export interface PageRequest {
     silent?: boolean
     /** Tells that the response is no longer wanted, such as for a modal that closed meanwhile, which makes it silent. */
     cancelled?: () => boolean
+    /** Return true to handle an HTTP error before Inertia's error event or error page. */
+    onHttpException?: (status: number) => boolean | Promise<boolean>
 }
 
 export type PageResult =
@@ -174,7 +176,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             headers: { ...request.headers, ...inertiaHeaders(request.page, request.partial) },
         })
 
-        return handleResponse(request, url, response)
+        return await handleResponse(request, url, response)
     } catch (error) {
         const response = (error as { response?: HttpResponse }).response
 
@@ -182,7 +184,7 @@ export async function requestPage(request: PageRequest): Promise<PageResult> {
             throw error
         }
 
-        return handleResponse(request, url, response, error)
+        return await handleResponse(request, url, response, error)
     } finally {
         finishProgress()
     }
@@ -194,7 +196,7 @@ interface HttpResponse {
     headers: Record<string, string>
 }
 
-function handleResponse(request: PageRequest, url: string, response: HttpResponse, error?: unknown): PageResult {
+async function handleResponse(request: PageRequest, url: string, response: HttpResponse, error?: unknown): Promise<PageResult> {
     if (request.silent || request.cancelled?.()) {
         const data = tryParsePage(response.data)
 
@@ -225,6 +227,10 @@ function handleResponse(request: PageRequest, url: string, response: HttpRespons
 
     if (isPage && response.status < 400) {
         return { type: 'page', page: data as PageResponse, modal: isModalPage(data) || sameUrl((data as PageResponse).url, url) }
+    }
+
+    if (response.status >= 400 && (await request.onHttpException?.(response.status))) {
+        return { type: 'handled' }
     }
 
     if (!fireHttpException({ ...response, data })) {

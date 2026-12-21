@@ -123,9 +123,10 @@ export class Modal {
     protected visitCleanups: Array<() => void> = []
     /** Counts the pages that replaced the modal's outside its reloads, such as a form that redirected to the modal's URL. */
     protected pageRevision = 0
-    /** Numbers the full reloads in the order they started, so one that finishes late doesn't undo a later one. */
-    protected fullReloads = 0
+    /** Numbers reloads in the order they started, so a late response doesn't undo a newer one. */
+    protected reloads = 0
     protected shownFullReload = 0
+    protected shownReload = 0
     protected resolveClosed: (event: ModalCloseEvent) => void = () => {}
 
     constructor(options: ModalOptions) {
@@ -322,8 +323,12 @@ export class Modal {
      *
      * @internal
      */
-    closeSelf(reason: CloseReason, options: CloseOptions = {}): boolean | Promise<boolean> {
+    closeSelf(reason: CloseReason, options: CloseOptions = {}, cancelled?: () => boolean): boolean | Promise<boolean> {
         return then(this.allowsClose(reason, !options.force), (allowed) => {
+            if (cancelled?.()) {
+                return false
+            }
+
             if (!allowed || this.state !== 'open') {
                 return allowed
             }
@@ -468,7 +473,8 @@ export class Modal {
 
         const partial = Boolean(options.only?.length || options.except?.length || options.reset?.length)
         const revision = this.pageRevision
-        const sequence = partial ? 0 : ++this.fullReloads
+        const sequence = ++this.reloads
+        const outdated = () => this.pageRevision !== revision || sequence < this.shownFullReload
 
         // Like Inertia drops the requests of a page you leave, the response is dropped, redirects and errors
         // included, once the modal closed or shows another page, such as after a reload that redirected
@@ -490,6 +496,19 @@ export class Modal {
                 partial: partial ? { component: page.component, only: options.only, except: options.except, reset: options.reset } : undefined,
                 progress: false,
                 cancelled: left,
+                onHttpException: async (status) => {
+                    if (!options.closeOnError?.includes(status)) {
+                        return false
+                    }
+
+                    const cancelled = () => left() || outdated() || sequence < this.shownReload
+
+                    if (!cancelled()) {
+                        await this.closeSelf('error', { force: true }, cancelled)
+                    }
+
+                    return true
+                },
             })
 
             if (!this.page || left()) {
@@ -516,23 +535,27 @@ export class Modal {
 
             // A partial reload merges into the current props, which another reload may have changed meanwhile. A full
             // reload is outdated once another page replaced the modal's, or a full reload that started later is shown
-            if (!partial && (this.pageRevision !== revision || sequence < this.shownFullReload)) {
+            if (!partial && outdated()) {
                 return
             }
 
             const merged = mergePage(this.page, result.page, { partial, only: options.only, except: options.except, preserveErrors: options.preserveErrors })
             const reloadedPage = options.preserveUrl ? { ...merged, url: this.page.url } : merged
 
-            if (partial) {
-                this.setPage(reloadedPage)
-            } else {
+            if (!partial) {
                 this.shownFullReload = sequence
-                this.setPage(reloadedPage)
-                // Like Inertia's own reload, the server leaves the deferred props out again
-                this.loadDeferredProps()
             }
 
+            this.shownReload = Math.max(this.shownReload, sequence)
+            this.setPage(reloadedPage)
+            // Like Inertia's own reload, the server leaves the deferred props out again
+            const deferred = partial ? undefined : this.loadDeferredProps(options.closeOnError)
+
             options.onSuccess?.(this.props)
+
+            if (options.closeOnError?.length) {
+                await deferred
+            }
         } catch (error) {
             options.onError?.(error)
         } finally {
@@ -608,8 +631,8 @@ export class Modal {
     /**
      * Load the props the server deferred, one request per group.
      */
-    loadDeferredProps(): void {
-        Object.values(this.page?.deferredProps ?? {}).forEach((group) => this.reload({ only: group, preserveErrors: true }))
+    async loadDeferredProps(closeOnError?: number[]): Promise<void> {
+        await Promise.all(Object.values(this.page?.deferredProps ?? {}).map((group) => this.reload({ only: group, preserveErrors: true, closeOnError })))
     }
 
     updatePage(page: PageResponse): void {

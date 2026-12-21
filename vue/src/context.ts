@@ -1,7 +1,7 @@
 import { isStandardDomEvent } from '@inertiaui/vanilla'
 import { computed, getCurrentInstance, inject, markRaw, onBeforeUnmount, shallowRef, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
 
-import { flushPrefetchedModals, getConfig, getConfigByType, prefetch, stack, visitModal, type Modal } from '../../common'
+import { flushPrefetchedModals, getConfig, getConfigByType, prefetch, reloadAll, stack, visitModal, type Modal } from '../../common'
 import type { CloseOptions, ModalTypeConfig } from '../../common'
 import type {
     BeforeCloseCallback,
@@ -42,7 +42,7 @@ export interface ResolvedModalConfig {
     fullscreenBelow: ModalBreakpoint | false
     swipeToClose: boolean
     sheetBelow: ModalBreakpoint | false
-    reloadOnClose: boolean | ReloadOnCloseOptions
+    reloadOnClose: boolean | 'all' | ReloadOnCloseOptions
 }
 
 /**
@@ -220,7 +220,7 @@ export function resolveConfig(declared: ModalProps, visit: ModalProps & { type?:
         fullscreenBelow: pick('fullscreenBelow'),
         swipeToClose: pick('swipeToClose'),
         sheetBelow: pick('sheetBelow'),
-        reloadOnClose: options.reloadOnClose ?? component.reloadOnClose ?? (getConfig('reloadOnClose') as boolean | ReloadOnCloseOptions),
+        reloadOnClose: options.reloadOnClose ?? component.reloadOnClose ?? (getConfig('reloadOnClose') as boolean | 'all' | ReloadOnCloseOptions),
     }
 }
 
@@ -311,6 +311,7 @@ export interface ModalStack {
     visitModal: typeof visitModal
     prefetch: typeof prefetch
     flushPrefetchedModals: typeof flushPrefetchedModals
+    reloadAll: typeof reloadAll
     /** Close every modal, top first. Forced, it skips beforeClose callbacks and leave transitions. */
     closeAll: (force?: boolean) => Promise<boolean>
 }
@@ -328,6 +329,7 @@ export function useModalStack(): ModalStack {
         visitModal,
         prefetch,
         flushPrefetchedModals,
+        reloadAll,
         closeAll: (force = false) => stack.closeAll('programmatic', { force, immediate: force }),
     }
 }
