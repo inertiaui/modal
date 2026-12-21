@@ -47,7 +47,7 @@ pnpm needs the package name and the `file:` protocol, as in `pnpm add @inertiaui
 On Laravel Rust, add the `inertiaui-modal` crate to your application. The crate is in beta, so the command names its version:
 
 ```bash
-cargo add inertiaui-modal@0.1.0-beta.4
+cargo add inertiaui-modal@0.1.0-beta.5
 ```
 
 ::: warning Beta
@@ -75,7 +75,7 @@ New Laravel Rust applications start with React. To use Vue instead, set up Inert
 On Laravel Go, add the `github.com/inertiaui/modal/go` module to your application. The module is in beta, so the command names its version:
 
 ```bash
-go get github.com/inertiaui/modal/go@v0.1.0-beta.2
+go get github.com/inertiaui/modal/go@v0.1.0-beta.3
 ```
 
 ::: warning Beta

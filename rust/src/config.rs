@@ -54,17 +54,25 @@ const MAX_WIDTHS: [&str; 11] = [
 /// The Tailwind breakpoints that `fullscreen_below` and `sheet_below` accept.
 const BREAKPOINTS: [&str; 5] = ["sm", "md", "lg", "xl", "2xl"];
 
-/// What a modal reloads beneath it once the user closes it: everything or nothing, or some props.
+/// Whether a modal reloads beneath it once it closes, and the options of that reload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 enum ReloadOnClose {
     Toggle(bool),
-    Props {
-        #[serde(skip_serializing_if = "Option::is_none")]
-        only: Option<Vec<String>>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        except: Option<Vec<String>>,
-    },
+    Options(ReloadOptions),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ReloadOptions {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    all: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    only: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    except: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    close_on_error: Option<Vec<u16>>,
 }
 
 /// The width below which a modal fills the screen or shows as a sheet: a breakpoint, or never.
@@ -274,6 +282,19 @@ impl ModalConfig {
         self
     }
 
+    /// Reload every open URL-backed modal and the base page once this modal closes.
+    pub fn reload_on_close_all(self) -> Self {
+        self.with_reload_options(|options| options.all = Some(true))
+    }
+
+    /// Close a reloaded modal when its request returns one of these HTTP statuses. Applies to
+    /// reloads triggered by this modal closing. The base page keeps its usual error handling.
+    pub fn close_on_reload_error(self, statuses: impl IntoIterator<Item = u16>) -> Self {
+        self.with_reload_options(|options| {
+            options.close_on_error = Some(statuses.into_iter().collect());
+        })
+    }
+
     /// Reload only these props of the modal beneath, or of the page, once the user closes the
     /// modal, like a partial reload.
     ///
@@ -282,43 +303,31 @@ impl ModalConfig {
     ///
     /// let config = ModalConfig::new().reload_on_close_only(["invoices", "total"]);
     /// ```
-    pub fn reload_on_close_only<S: Into<String>>(
-        mut self,
-        props: impl IntoIterator<Item = S>,
-    ) -> Self {
-        let props = Some(props.into_iter().map(Into::into).collect());
-
-        self.reload_on_close = Some(match self.reload_on_close {
-            Some(ReloadOnClose::Props { except, .. }) => ReloadOnClose::Props {
-                only: props,
-                except,
-            },
-            _ => ReloadOnClose::Props {
-                only: props,
-                except: None,
-            },
-        });
-        self
+    pub fn reload_on_close_only<S: Into<String>>(self, props: impl IntoIterator<Item = S>) -> Self {
+        self.with_reload_options(|options| {
+            options.only = Some(props.into_iter().map(Into::into).collect());
+        })
     }
 
     /// Reload every prop of the modal beneath, or of the page, except these once the user closes
     /// the modal.
     pub fn reload_on_close_except<S: Into<String>>(
-        mut self,
+        self,
         props: impl IntoIterator<Item = S>,
     ) -> Self {
-        let props = Some(props.into_iter().map(Into::into).collect());
+        self.with_reload_options(|options| {
+            options.except = Some(props.into_iter().map(Into::into).collect());
+        })
+    }
 
-        self.reload_on_close = Some(match self.reload_on_close {
-            Some(ReloadOnClose::Props { only, .. }) => ReloadOnClose::Props {
-                only,
-                except: props,
-            },
-            _ => ReloadOnClose::Props {
-                only: None,
-                except: props,
-            },
-        });
+    fn with_reload_options(mut self, configure: impl FnOnce(&mut ReloadOptions)) -> Self {
+        let mut options = match self.reload_on_close {
+            Some(ReloadOnClose::Options(options)) => options,
+            _ => ReloadOptions::default(),
+        };
+
+        configure(&mut options);
+        self.reload_on_close = Some(ReloadOnClose::Options(options));
         self
     }
 

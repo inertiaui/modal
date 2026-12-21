@@ -5,6 +5,8 @@ All notable changes to `inertiaui/modal` will be documented in this file.
 ## [Unreleased](https://github.com/inertiaui/modal/compare/4.2.1...4.x)
 
 - Add `useModalStack().reloadAll()`, stack-wide `reloadOnClose`, and opt-in `closeOnError` statuses that close only the unavailable modal.
+- Add stack-wide reload and error-closing configuration methods for Laravel Rust and Laravel Go.
+- Wait for pending history writes before closing a navigate modal, including close-triggered reloads and modals opened during Back navigation.
 
 ## [4.2.1](https://github.com/inertiaui/modal/compare/4.2.0...4.2.1) - 2026-12-17
 

@@ -147,3 +147,37 @@ test('reloads only the top modal of nested modals (#298)', async ({ page }) => {
     await expect(modal(page, 0)).toContainText('Modal parent')
     await expect(modal(page, 1)).toContainText('Modal child')
 })
+
+test('reloads the parent and base page with server-built stack-wide options (#343)', async ({ page }) => {
+    await openModal(page, '/issues/343')
+    const parent = await page.getByTestId('random-parent').textContent()
+    const count = await page.getByTestId('count').textContent()
+
+    await page.getByTestId('next-parent').click()
+    await expect(entered(page, 1)).toBeVisible()
+    await modal(page, 1).locator('.im-close-button').click()
+
+    await expect(modal(page, 1)).toHaveCount(0)
+    await expect(page.getByTestId('random-parent')).not.toHaveText(parent!)
+    await expect(page.getByTestId('count')).not.toHaveText(count!)
+    await expect(page.getByTestId('next-parent')).toBeAttached()
+    await expect(page).toHaveURL('/issues/343')
+})
+
+for (const status of [404, 403]) {
+    test(`handles a ${status} reload with only 404 configured for closing (#343)`, async ({ page }) => {
+        await openModal(page, '/issues/343')
+        const count = await page.getByTestId('count').textContent()
+        await page.getByTestId('next-parent').click()
+        await expect(entered(page, 1)).toBeVisible()
+        await page.route('**/issues/343/parent', (route) => route.fulfill({ status, contentType: 'text/plain', body: 'Unavailable' }))
+
+        await modal(page, 1).locator('.im-close-button').click()
+
+        await expect(modal(page, 1)).toHaveCount(0)
+        await expect(modal(page)).toHaveCount(status === 404 ? 0 : 1)
+        await expect(page.getByTestId('count')).not.toHaveText(count!)
+        await expect(page.locator('#inertia-error-dialog')).toHaveCount(status === 404 ? 0 : 1)
+        await expect(page).toHaveURL('/issues/343')
+    })
+}

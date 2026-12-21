@@ -68,6 +68,7 @@ var scenarios = []scenario{
 	{285, "A failed modal request shows the error dialog", "/issues/285"},
 	{294, "Once props aren't sent again when a modal reloads", "/issues/294"},
 	{298, "Reloading the top of nested modals", "/issues/298"},
+	{343, "Reloading the whole stack on close", "/issues/343"},
 }
 
 // scenarioPage returns a page with a link that opens the modal of a scenario.
@@ -228,4 +229,27 @@ func routes(route *routing.Router, _ *config.Config) {
 	route.Get("/issues/298", scenarioPage(298, "/issues/298/parent", map[string]any{}))
 	route.Get("/issues/298/parent", nested("parent"))
 	route.Get("/issues/298/child", nested("child"))
+
+	route.Get("/issues/343", func(r *web.Request) *web.Response {
+		return inertia.Render("Issues/Scenario", inertia.Props{
+			"issue": 343,
+			"title": "Reloading the whole stack on close",
+			"count": str.Random(16),
+			"links": []map[string]any{{"label": "Open modal", "href": "/issues/343/parent", "testid": "open-modal"}},
+		})
+	})
+	route.Get("/issues/343/parent", func(r *web.Request) *web.Response {
+		return modal.Render("Issues/StepModal", inertia.Props{
+			"name":   "parent",
+			"random": str.Random(16),
+			"next":   "/issues/343/child",
+			"nextOptions": modal.NewVisit().Config(modal.NewConfig().
+				ReloadOnCloseAll().
+				ReloadOnCloseOnly("random", "count").
+				CloseOnReloadError(404)),
+		}, modal.BaseURL("/issues/343"))
+	})
+	route.Get("/issues/343/child", func(r *web.Request) *web.Response {
+		return modal.Render("Issues/StepModal", inertia.Props{"name": "child"}, modal.BaseURL("/issues/343"))
+	})
 }

@@ -3,7 +3,7 @@
 
 use std::process::ExitCode;
 
-use inertiaui_modal::{CloseModal, Modal, ModalServiceProvider, modal};
+use inertiaui_modal::{CloseModal, Modal, ModalConfig, ModalServiceProvider, ModalVisit, modal};
 use laravel::foundation::ApplicationBuilder;
 use laravel::inertia::{self, Page, Props, RootPage, props};
 use laravel::pagination::{Paginator, current_page};
@@ -34,7 +34,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 }
 
 /// The scenarios this app serves, as the `/issues` page of the demo app lists them.
-const SCENARIOS: [(u32, &str, &str); 9] = [
+const SCENARIOS: [(u32, &str, &str); 10] = [
     (156, "InfiniteScroll in a modal", "/issues/156"),
     (
         184,
@@ -68,6 +68,7 @@ const SCENARIOS: [(u32, &str, &str); 9] = [
         "/issues/294",
     ),
     (298, "Reloading the top of nested modals", "/issues/298"),
+    (343, "Reloading the whole stack on close", "/issues/343"),
 ];
 
 /// A page with a link that opens the modal of a scenario.
@@ -247,6 +248,31 @@ fn configure() -> ApplicationBuilder {
                 });
                 routes.get("/issues/298/parent", async || nested("parent"));
                 routes.get("/issues/298/child", async || nested("child"));
+
+                routes.get("/issues/343", async || {
+                    inertia::render("Issues/Scenario", props! {
+                        issue => 343,
+                        title => "Reloading the whole stack on close",
+                        count => laravel::str::random(16),
+                        links => [json!({ "label": "Open modal", "href": "/issues/343/parent", "testid": "open-modal" })],
+                    })
+                });
+                routes.get("/issues/343/parent", async || {
+                    modal("Issues/StepModal", props! {
+                        name => "parent",
+                        random => laravel::str::random(16),
+                        next => "/issues/343/child",
+                        nextOptions => ModalVisit::new().config(
+                            ModalConfig::new()
+                                .reload_on_close_all()
+                                .reload_on_close_only(["random", "count"])
+                                .close_on_reload_error([404]),
+                        ),
+                    }).base_url("/issues/343")
+                });
+                routes.get("/issues/343/child", async || {
+                    modal("Issues/StepModal", props! { name => "child" }).base_url("/issues/343")
+                });
             });
         })
 }

@@ -11,14 +11,15 @@ on:
             - 'demo-app/tests/Fixtures/base-urls.json'
             - 'demo-app/tests/Fixtures/modal-options.json'
             - 'LICENSE.md'
-            # The example app's browser tests render these pages of the PHP demo with the committed Vue bundle.
+            # The example app's browser tests render these pages with a fresh Vue build.
             - 'demo-app/resources/js/Pages/Issues/**'
             - 'demo-app/resources/js/Pages/Container.vue'
             - 'demo-app/resources/css/app.css'
-            - 'vue/dist/**'
-            - 'vue/theme.css'
+            - 'common/**'
+            - 'vue/**'
             - 'package.json'
             - 'pnpm-lock.yaml'
+            - 'pnpm-workspace.yaml'
             - '.github/workflows/rust.yml'
     # Commits of pull requests run on pull_request, so pushes run only for 4.x.
     push:
@@ -32,10 +33,11 @@ on:
             - 'demo-app/resources/js/Pages/Issues/**'
             - 'demo-app/resources/js/Pages/Container.vue'
             - 'demo-app/resources/css/app.css'
-            - 'vue/dist/**'
-            - 'vue/theme.css'
+            - 'common/**'
+            - 'vue/**'
             - 'package.json'
             - 'pnpm-lock.yaml'
+            - 'pnpm-workspace.yaml'
             - '.github/workflows/rust.yml'
 
 concurrency:
@@ -178,7 +180,7 @@ jobs:
                       rust/examples/laravel -> target
                   cache-on-failure: true
 
-            # The example's frontend imports the committed Vue bundle and the Tailwind plugin of the PHP demo.
+            # The example's frontend imports the Vue bundle and the Tailwind plugin of the PHP demo.
             - name: Install pnpm
               uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -191,6 +193,7 @@ jobs:
             - name: Build the example's frontend
               run: |
                   pnpm install --frozen-lockfile
+                  pnpm --filter @inertiaui/modal-vue build
                   node rust/examples/laravel/frontend/build.mjs
 
             - name: Test the crate
@@ -245,6 +248,7 @@ jobs:
             - name: Build the example app
               run: |
                   pnpm install --frozen-lockfile
+                  pnpm --filter @inertiaui/modal-vue build
                   node rust/examples/laravel/frontend/build.mjs
                   cargo build --manifest-path rust/examples/laravel/Cargo.toml --locked
 
