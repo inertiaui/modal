@@ -16,7 +16,8 @@ export const mainPage = { isModal: false }
  * without a page, as the modal stack does, still returns the component.
  */
 export function resolveWithSkeleton<T>(resolve: Resolver<T>, skeleton: () => T): Resolver<T> {
-    return (name, page) => {
+    // Reject resolver errors so the router runs onFinish, including for queued client visits.
+    return async (name, page) => {
         if (!page) {
             return resolve(name, page)
         }

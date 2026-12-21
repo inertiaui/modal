@@ -47,9 +47,19 @@ async function boot(initialPage: PageResponse, options: Omit<InstallOptions, 'in
         }),
         visit: vi.fn(),
         reload: vi.fn(),
-        // Like the router, which calls onFinish once it rendered the page
-        push: vi.fn((params?: { onFinish?: () => void }) => queueMicrotask(() => params?.onFinish?.())),
-        replace: vi.fn((params?: { onFinish?: () => void }) => queueMicrotask(() => params?.onFinish?.())),
+        // Like the router, which calls onSuccess and onFinish once it rendered the page
+        push: vi.fn((params?: { onSuccess?: () => void; onFinish?: () => void }) =>
+            queueMicrotask(() => {
+                params?.onSuccess?.()
+                params?.onFinish?.()
+            }),
+        ),
+        replace: vi.fn((params?: { onSuccess?: () => void; onFinish?: () => void }) =>
+            queueMicrotask(() => {
+                params?.onSuccess?.()
+                params?.onFinish?.()
+            }),
+        ),
         resolveComponent: vi.fn(async (name: string) => ({ name })),
         decryptHistory: vi.fn(),
     }

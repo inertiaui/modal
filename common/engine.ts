@@ -91,6 +91,10 @@ const state = {
     history: [] as HistoryLink[],
     historyDirty: false,
     historySyncScheduled: false,
+    /** The pushes and replaces that writeHistory() asked the router for, until they finished. */
+    pendingWrites: 0,
+    /** A step back over the entries of closed modals that waits for those, see syncHistory(). */
+    historySyncHeld: false,
     /** The step back over the entries of closed modals that the browser hasn't taken yet, and the page it leaves. */
     expectingBack: null as { page: PageResponse | null; steps: number } | null,
     /** Reloads of the page beneath that started before the history was in step with the modals that closed, see holdUntilHistoryInStep(). */
@@ -632,7 +636,7 @@ function rememberBaseUrl(fromServer: string | null): void {
         return
     }
 
-    const pageUrl = state.page && !isModalPage(state.page) ? state.page.url : null
+    const pageUrl = state.expectingBack ? state.baseUrl : state.page && !isModalPage(state.page) ? state.page.url : null
 
     stack.baseUrl = pageUrl ?? fromServer
     state.baseUrl = stack.baseUrl
@@ -843,7 +847,7 @@ function holdUntilHistoryInStep(visit: RouterVisit): boolean {
 
     if (
         !(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) ||
-        !(replacing || closed.some((link) => !link.pushed) || wroteModalEntry(state.page.url, baseUrl))
+        !(replacing || state.pendingWrites > 0 || closed.some((link) => !link.pushed) || wroteModalEntry(state.page.url, baseUrl))
     ) {
         return false
     }
@@ -1380,7 +1384,13 @@ function restoreEntry(event: PopStateEvent, target: PageResponse | ArrayBuffer |
             // After Back twice in a row, the router shows the entry of the first Back before it shows the last one
             if (state.restoring === event) {
                 state.restoring = null
-                replayHeldVisits()
+
+                if (expectingBack) {
+                    // A modal may have opened while the closed modals' entries were still being written or stepped over.
+                    scheduleHistorySync()
+                } else {
+                    replayHeldVisits()
+                }
             }
         },
     } as Parameters<typeof inertia.router.replace>[0])
@@ -1496,7 +1506,7 @@ function scheduleHistorySync(): void {
 function syncHistory(): void {
     state.historySyncScheduled = false
 
-    if (!state.page || state.replacing) {
+    if (!state.page || state.replacing || state.expectingBack) {
         return
     }
 
@@ -1511,7 +1521,17 @@ function syncHistory(): void {
     const dropped = links.slice(matching)
     const added = desired.slice(matching)
 
-    if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
+    if (dropped.length > 0 && dropped.every((link) => link.pushed)) {
+        if (state.pendingWrites > 0) {
+            // The router writes an entry only once it resolved the page component again and, with history encryption,
+            // encrypted the page, while the browser steps back at once. Stepping back over the entry of a modal that
+            // closes before it's there, such as with the second click of a double click, would leave the entry beneath
+            // instead, so the step waits for the router.
+            state.historySyncHeld = true
+
+            return
+        }
+
         state.history = links.slice(0, matching)
         state.historyDirty = false
 
@@ -1647,13 +1667,43 @@ function writeHistory(links: HistoryLink[], method: 'push' | 'replace', onFinish
         return
     }
 
-    inertia.router[method]({
-        url,
-        preserveScroll: true,
-        preserveState: true,
-        rememberedState: rememberedStateWith(links),
-        onFinish: () => state.replacing === replacing && onFinish?.(),
-    } as Parameters<typeof inertia.router.push>[0])
+    state.pendingWrites++
+    let written = false
+    const markWritten = () => {
+        written = true
+    }
+
+    try {
+        inertia.router[method]({
+            url,
+            preserveScroll: true,
+            preserveState: true,
+            rememberedState: rememberedStateWith(links),
+            onSuccess: markWritten,
+            onError: markWritten,
+            onFinish: () => {
+                state.pendingWrites--
+
+                if (!written && method === 'push') {
+                    // A failed resolution wrote no entry for this modal, so closing it must not step over one.
+                    state.history = state.history.filter((link) => link.id !== top?.id)
+                }
+
+                if (state.replacing === replacing) {
+                    onFinish?.()
+                }
+
+                if (state.pendingWrites === 0 && state.historySyncHeld) {
+                    state.historySyncHeld = false
+                    scheduleHistorySync()
+                }
+            },
+        } as Parameters<typeof inertia.router.push>[0])
+    } catch (error) {
+        // A synchronous resolver failure happens before the router attaches its onFinish callback.
+        state.pendingWrites--
+        throw error
+    }
 
     const baseUrl = currentBaseUrl()
 
