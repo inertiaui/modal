@@ -2,11 +2,49 @@
 
 All notable changes to `inertiaui/modal` will be documented in this file.
 
-## [Unreleased](https://github.com/inertiaui/modal/compare/4.2.1...4.x)
+## [Unreleased](https://github.com/inertiaui/modal/compare/4.3.0...4.x)
 
 - Add `useModalStack().reloadAll()`, stack-wide `reloadOnClose`, and opt-in `closeOnError` statuses that close only the unavailable modal.
 - Add stack-wide reload and error-closing configuration methods for Laravel Rust and Laravel Go.
 - Wait for pending history writes before closing a navigate modal, including close-triggered reloads and modals opened during Back navigation.
+
+## [4.3.0](https://github.com/inertiaui/modal/compare/4.2.1...4.3.0) - 2026-12-21
+
+Version 4.3 adds stack-wide reloads and fixes closing navigate modals before their history entries finish writing.
+
+### Stack-Wide Reloads
+
+The new `useModalStack().reloadAll()` method refreshes every open URL-backed modal and the base page without leaving the stack. Local and component modals stay as they are:
+
+```js
+const { reloadAll } = useModalStack()
+
+reloadAll({ only: ['appointments'] })
+```
+To close a reloaded modal whose request returns a selected HTTP error status, you may pass `closeOnError`. Automatic closing is off by default. A matching error closes only that modal and leaves its children open. The base page keeps its usual error handling:
+
+```js
+reloadAll({ closeOnError: [404] })
+```
+The `reloadOnClose` option also accepts `'all'`, or an object such as `{ all: true, only: ['appointments'], closeOnError: [404] }` (#343, #344).
+
+### Navigate Modal History
+
+A navigate modal now waits for its pending history write before stepping back when it closes. Closing a modal immediately after opening it no longer steps back past the page beneath it. Close-triggered reloads wait for the same write, and another modal opened during the close keeps the correct base URL. Failed component resolution also leaves later opens and closes usable (#345).
+
+### Laravel Rust and Laravel Go
+
+The Laravel Rust crate 0.1.0-beta.5 and Laravel Go module v0.1.0-beta.3 add server-side configuration for stack-wide reloads. Use `reload_on_close_all` on Laravel Rust or `ReloadOnCloseAll` on Laravel Go, alongside their existing partial reload methods. The `close_on_reload_error` and `CloseOnReloadError` methods opt in to closing reloaded modals for selected error statuses.
+
+### What's Changed
+
+* Bump the github-actions group with 3 updates by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/341
+* Reload the page beneath a modal that a direct visit or a form submission landed on once it closes by @onlime in https://github.com/inertiaui/modal/pull/340
+* Add stack-wide reloads with opt-in error closing by @pascalbaljet in https://github.com/inertiaui/modal/pull/344
+* Wait for the history entry of a navigate modal before stepping back over it by @onlime in https://github.com/inertiaui/modal/pull/345
+* Add stack-wide reload configuration for Laravel Rust and Go by @pascalbaljet in https://github.com/inertiaui/modal/pull/346
+
+**Full Changelog**: https://github.com/inertiaui/modal/compare/4.2.1...4.3.0
 
 ## [4.2.1](https://github.com/inertiaui/modal/compare/4.2.0...4.2.1) - 2026-12-17
 
@@ -131,7 +169,7 @@ With encrypted history, Back and Forward between navigate modals now keep the pa
 ### What's Changed
 
 * Return the base URL of the modal stack from useModalStack() by @onlime in https://github.com/inertiaui/modal/pull/314
-* Bump the github-actions group with 3 updates by @dependabot[bot] in https://github.com/inertiaui/modal/pull/319
+* Bump the github-actions group with 3 updates by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/319
 * Check the browser tests for direct access to the browser history by @pascalbaljet in https://github.com/inertiaui/modal/pull/316
 * Keep the page mounted on Back and Forward between navigate modals with encrypted history by @pascalbaljet in https://github.com/inertiaui/modal/pull/315
 * Follow the visit options when a kept Vue modal opens again by @pascalbaljet in https://github.com/inertiaui/modal/pull/323
@@ -177,7 +215,7 @@ The page beneath a modal now loads its deferred props from its own URL. Before, 
 
 ### What's Changed
 
-* Bump the github-actions group with 8 updates by @dependabot[bot] in https://github.com/inertiaui/modal/pull/303
+* Bump the github-actions group with 8 updates by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/303
 * Load the deferred props of the page beneath a modal from its own URL by @pascalbaljet in https://github.com/inertiaui/modal/pull/306
 
 **Full Changelog**: https://github.com/inertiaui/modal/compare/4.0.1...4.0.2
@@ -657,9 +695,9 @@ Read the [upgrade guide](https://inertiaui.com/inertia-modal/docs/upgrade-guide)
 
 * VitePress theme by @pascalbaljet in https://github.com/inertiaui/modal/pull/264
 * Improved CI + Boost docs by @pascalbaljet in https://github.com/inertiaui/modal/pull/268
-* [3.x] CI improvements by @pascalbaljet in https://github.com/inertiaui/modal/pull/270
-* Bump the github-actions group across 1 directory with 9 updates by @dependabot[bot] in https://github.com/inertiaui/modal/pull/269
-* [3.x] Add PHP 8.6 support by @pascalbaljet in https://github.com/inertiaui/modal/pull/296
+* \[3.x\] CI improvements by @pascalbaljet in https://github.com/inertiaui/modal/pull/270
+* Bump the github-actions group across 1 directory with 9 updates by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/269
+* \[3.x\] Add PHP 8.6 support by @pascalbaljet in https://github.com/inertiaui/modal/pull/296
 
 **Full Changelog**: https://github.com/inertiaui/modal/compare/3.1.2...3.2.0
 
@@ -668,9 +706,9 @@ Read the [upgrade guide](https://inertiaui.com/inertia-modal/docs/upgrade-guide)
 ### What's Changed
 
 * Configure dependabot to also target 2.x branch by @pascalbaljet in https://github.com/inertiaui/modal/pull/225
-* [3.x] Remove build devDependencies from shipped packages by @pascalbaljet in https://github.com/inertiaui/modal/pull/236
-* [3.x] Workflow hardening, dependabot cooldown, migrate to oxlint/oxfmt by @pascalbaljet in https://github.com/inertiaui/modal/pull/241
-* Bump pnpm/action-setup from 4.3.0 to 6.0.8 in the github-actions group across 1 directory by @dependabot[bot] in https://github.com/inertiaui/modal/pull/242
+* \[3.x\] Remove build devDependencies from shipped packages by @pascalbaljet in https://github.com/inertiaui/modal/pull/236
+* \[3.x\] Workflow hardening, dependabot cooldown, migrate to oxlint/oxfmt by @pascalbaljet in https://github.com/inertiaui/modal/pull/241
+* Bump pnpm/action-setup from 4.3.0 to 6.0.8 in the github-actions group across 1 directory by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/242
 
 **Full Changelog**: https://github.com/inertiaui/modal/compare/3.1.1...3.1.2
 
@@ -694,8 +732,8 @@ Read the [upgrade guide](https://inertiaui.com/inertia-modal/docs/upgrade-guide)
 
 ### What's Changed
 
-* [3.x] Fix re-render on closing non-navigate modals by @pascalbaljet in https://github.com/inertiaui/modal/pull/205
-* [3.x] Fix `HeadlessModal` crash when modal URL is visited directly by @pascalbaljet in https://github.com/inertiaui/modal/pull/206
+* \[3.x\] Fix re-render on closing non-navigate modals by @pascalbaljet in https://github.com/inertiaui/modal/pull/205
+* \[3.x\] Fix `HeadlessModal` crash when modal URL is visited directly by @pascalbaljet in https://github.com/inertiaui/modal/pull/206
 
 **Full Changelog**: https://github.com/inertiaui/modal/compare/3.0.0...3.0.1
 
@@ -707,7 +745,7 @@ Read the [upgrade guide](https://inertiaui.com/inertia-modal/docs/upgrade-guide)
 
 ### What's Changed
 
-* Bump actions/upload-artifact from 6 to 7 by @dependabot[bot] in https://github.com/inertiaui/modal/pull/190
+* Bump actions/upload-artifact from 6 to 7 by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/190
 
 **Full Changelog**: https://github.com/inertiaui/modal/compare/2.0.0...2.0.1
 
@@ -718,9 +756,9 @@ Read the [upgrade guide](https://inertiaui.com/inertia-modal/docs/upgrade-guide)
 * Fix umd path in package.json by @pascalbaljet in https://github.com/inertiaui/modal/pull/174
 * Bump dependencies by @pascalbaljet in https://github.com/inertiaui/modal/pull/175
 * Fix request loop caused by resolved Base URL by @pascalbaljet in https://github.com/inertiaui/modal/pull/176
-* Bump dependabot/fetch-metadata from 2.4.0 to 2.5.0 by @dependabot[bot] in https://github.com/inertiaui/modal/pull/185
-* Bump actions/cache from 4 to 5 by @dependabot[bot] in https://github.com/inertiaui/modal/pull/181
-* Bump actions/upload-artifact from 5 to 6 by @dependabot[bot] in https://github.com/inertiaui/modal/pull/182
+* Bump dependabot/fetch-metadata from 2.4.0 to 2.5.0 by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/185
+* Bump actions/cache from 4 to 5 by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/181
+* Bump actions/upload-artifact from 5 to 6 by @dependabot\[bot\] in https://github.com/inertiaui/modal/pull/182
 * Laravel 13.x Compatibility by @laravel-shift in https://github.com/inertiaui/modal/pull/192
 * v2 by @pascalbaljet in https://github.com/inertiaui/modal/pull/188
 
