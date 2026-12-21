@@ -452,7 +452,7 @@ async function requestPage(request) {
 	const [url, data] = prepareRequest(request.url, method, request.data ?? {}, request.queryStringArrayFormat);
 	const finishProgress = startProgress(request.progress);
 	try {
-		return handleResponse(request, url, await inertia.http.getClient().request({
+		return await handleResponse(request, url, await inertia.http.getClient().request({
 			url,
 			method,
 			data,
@@ -464,12 +464,12 @@ async function requestPage(request) {
 	} catch (error) {
 		const response = error.response;
 		if (!response) throw error;
-		return handleResponse(request, url, response, error);
+		return await handleResponse(request, url, response, error);
 	} finally {
 		finishProgress();
 	}
 }
-function handleResponse(request, url, response, error) {
+async function handleResponse(request, url, response, error) {
 	if (request.silent || request.cancelled?.()) {
 		const data = tryParsePage(response.data);
 		return response.status < 400 && getHeader(response.headers, "x-inertia") !== void 0 && isPageResponse(data) ? {
@@ -502,6 +502,7 @@ function handleResponse(request, url, response, error) {
 		page: data,
 		modal: isModalPage(data) || sameUrl(data.url, url)
 	};
+	if (response.status >= 400 && await request.onHttpException?.(response.status)) return { type: "handled" };
 	if (!fireHttpException({
 		...response,
 		data
@@ -681,9 +682,10 @@ var Modal = class {
 	visitCleanups = [];
 	/** Counts the pages that replaced the modal's outside its reloads, such as a form that redirected to the modal's URL. */
 	pageRevision = 0;
-	/** Numbers the full reloads in the order they started, so one that finishes late doesn't undo a later one. */
-	fullReloads = 0;
+	/** Numbers reloads in the order they started, so a late response doesn't undo a newer one. */
+	reloads = 0;
 	shownFullReload = 0;
+	shownReload = 0;
 	resolveClosed = () => {};
 	constructor(options) {
 		this.id = options.id ?? generateId$1();
@@ -844,8 +846,9 @@ var Modal = class {
 	*
 	* @internal
 	*/
-	closeSelf(reason, options = {}) {
+	closeSelf(reason, options = {}, cancelled) {
 		return then(this.allowsClose(reason, !options.force), (allowed) => {
+			if (cancelled?.()) return false;
 			if (!allowed || this.state !== "open") return allowed;
 			const event = {
 				reason,
@@ -935,7 +938,8 @@ var Modal = class {
 		if (!page) return;
 		const partial = Boolean(options.only?.length || options.except?.length || options.reset?.length);
 		const revision = this.pageRevision;
-		const sequence = partial ? 0 : ++this.fullReloads;
+		const sequence = ++this.reloads;
+		const outdated = () => this.pageRevision !== revision || sequence < this.shownFullReload;
 		const left = () => this.state !== "open" || this.page?.component !== page.component || !samePath(this.page.url, page.url);
 		options.onStart?.();
 		try {
@@ -956,7 +960,13 @@ var Modal = class {
 					reset: options.reset
 				} : void 0,
 				progress: false,
-				cancelled: left
+				cancelled: left,
+				onHttpException: async (status) => {
+					if (!options.closeOnError?.includes(status)) return false;
+					const cancelled = () => left() || outdated() || sequence < this.shownReload;
+					if (!cancelled()) await this.closeSelf("error", { force: true }, cancelled);
+					return true;
+				}
 			});
 			if (!this.page || left()) return;
 			if (result.type === "handled") {
@@ -967,7 +977,7 @@ var Modal = class {
 				stackHooks.handOff(result.page);
 				return;
 			}
-			if (!partial && (this.pageRevision !== revision || sequence < this.shownFullReload)) return;
+			if (!partial && outdated()) return;
 			const merged = mergePage(this.page, result.page, {
 				partial,
 				only: options.only,
@@ -978,13 +988,12 @@ var Modal = class {
 				...merged,
 				url: this.page.url
 			} : merged;
-			if (partial) this.setPage(reloadedPage);
-			else {
-				this.shownFullReload = sequence;
-				this.setPage(reloadedPage);
-				this.loadDeferredProps();
-			}
+			if (!partial) this.shownFullReload = sequence;
+			this.shownReload = Math.max(this.shownReload, sequence);
+			this.setPage(reloadedPage);
+			const deferred = partial ? void 0 : this.loadDeferredProps(options.closeOnError);
 			options.onSuccess?.(this.props);
+			if (options.closeOnError?.length) await deferred;
 		} catch (error) {
 			options.onError?.(error);
 		} finally {
@@ -1039,11 +1048,12 @@ var Modal = class {
 	/**
 	* Load the props the server deferred, one request per group.
 	*/
-	loadDeferredProps() {
-		Object.values(this.page?.deferredProps ?? {}).forEach((group) => this.reload({
+	async loadDeferredProps(closeOnError) {
+		await Promise.all(Object.values(this.page?.deferredProps ?? {}).map((group) => this.reload({
 			only: group,
-			preserveErrors: true
-		}));
+			preserveErrors: true,
+			closeOnError
+		})));
 	}
 	updatePage(page) {
 		this.pageRevision++;
@@ -1369,7 +1379,7 @@ var mainPage = { isModal: false };
 * without a page, as the modal stack does, still returns the component.
 */
 function resolveWithSkeleton(resolve, skeleton) {
-	return (name, page) => {
+	return async (name, page) => {
 		if (!page) return resolve(name, page);
 		mainPage.isModal = isModalPage(page);
 		return mainPage.isModal ? skeleton() : resolve(name, page);
@@ -1416,12 +1426,18 @@ var state = {
 	page: null,
 	/** The last main page that wasn't a modal page. */
 	previousPage: null,
+	/** The base page's identity, kept across prop reloads and modal history updates, until the user leaves it. */
+	basePage: null,
 	/** The URL of the page beneath the modals, kept until the history is in step after they close. */
 	baseUrl: null,
 	/** The navigate modals the current history entry holds. */
 	history: [],
 	historyDirty: false,
 	historySyncScheduled: false,
+	/** The pushes and replaces that writeHistory() asked the router for, until they finished. */
+	pendingWrites: 0,
+	/** A step back over the entries of closed modals that waits for those, see syncHistory(). */
+	historySyncHeld: false,
 	/** The step back over the entries of closed modals that the browser hasn't taken yet, and the page it leaves. */
 	expectingBack: null,
 	/** Reloads of the page beneath that started before the history was in step with the modals that closed, see holdUntilHistoryInStep(). */
@@ -1429,7 +1445,7 @@ var state = {
 	/** The reloads of the modals the user just closed, with the modals that were open beneath each, see reloadBeneath(). */
 	reloadsOnClose: [],
 	/** Router visits made by the engine itself, such as loading the page beneath a direct visit. */
-	ownVisits: /* @__PURE__ */ new Set(),
+	ownVisits: /* @__PURE__ */ new WeakSet(),
 	pushedVisits: /* @__PURE__ */ new Set(),
 	/** The main page when each visit started, to tell whether the visit rendered a page. */
 	visitPages: /* @__PURE__ */ new Map(),
@@ -1441,6 +1457,8 @@ var state = {
 	restoringEntry: false,
 	/** The popstate whose history entry restoreEntry() restores, until the router shows it. Until then, it shows the modal's. */
 	restoring: null,
+	/** The replacement of the entry of modals that closed, with the base URL their held reloads use. */
+	replacing: null,
 	/** A popstate the user confirmed after an async confirm, dispatched again for the router. */
 	replayingPopstate: false,
 	/** The history entries the engine wrote for navigate modals, with the URL of the page beneath them. */
@@ -1590,6 +1608,12 @@ function flushPrefetchedModals(cacheTags) {
 	prefetchCache.flush(cacheTags);
 }
 /**
+* Reload the page beneath and every open URL-backed modal, without leaving the stack.
+*/
+function reloadAll(options = {}) {
+	reloadBase(options, openModals().map((modal) => modal.reload(options)));
+}
+/**
 * Reload what's beneath the modal once the user closes it, as its reloadOnClose option asks. The component that
 * renders the modal resolves the option from the visit, its own props, and the config, at the moment the modal
 * closes. Until a component renders it, the visit and the config decide.
@@ -1605,7 +1629,7 @@ function scheduleReloadOnClose(modal, reason) {
 	if (state.reloadsOnClose.length === 0) queueMicrotask(reloadBeneath);
 	state.reloadsOnClose.push({
 		beneath: stack.modals.slice(0, Math.max(modal.index, 0)).filter((other) => other.isOpen),
-		options: option === true ? {} : option
+		options: option === true ? {} : option === "all" ? { all: true } : option
 	});
 }
 /**
@@ -1620,22 +1644,47 @@ function reloadBeneath() {
 	}
 	const reloads = /* @__PURE__ */ new Map();
 	state.reloadsOnClose.splice(0).forEach(({ beneath, options }) => {
-		const target = beneath.filter((modal) => modal.isOpen).at(-1) ?? null;
-		const other = reloads.get(target);
-		reloads.set(target, other ? mergeReloads(other, options) : options);
+		const { all, ...props } = options;
+		(all ? [...openModals().filter((modal) => modal.page), null] : [beneath.filter((modal) => modal.isOpen).at(-1) ?? null]).forEach((target) => {
+			const other = reloads.get(target);
+			reloads.set(target, other ? mergeReloads(other, props) : props);
+		});
 	});
-	reloads.forEach((options, target) => target ? target.reload({ ...options }) : inertia.router.reload({ ...options }));
+	const pending = [...reloads].flatMap(([target, options]) => target ? [target.reload(options)] : []);
+	const base = reloads.get(null);
+	if (base) reloadBase(base, pending);
+}
+/**
+* Wait for modals that may close on an error to settle the URL, without reloading another page the user visited meanwhile.
+*/
+function reloadBase(options, pending) {
+	const { closeOnError: _closeOnError, ...props } = options;
+	const page = state.basePage;
+	if (!pending.length) {
+		inertia.router.reload(props);
+		return;
+	}
+	Promise.all(pending).then(() => {
+		if (page && page === state.basePage) inertia.router.reload(props);
+	});
 }
 /**
 * The props that two closes reload together: the props each of them reloads, or all of them.
 */
 function mergeReloads(first, second) {
+	const errors = first.closeOnError || second.closeOnError ? { closeOnError: [...new Set([...first.closeOnError ?? [], ...second.closeOnError ?? []])] } : {};
 	if (first.only?.length && second.only?.length) {
 		const only = ({ only = [], except = [] }) => only.filter((prop) => !except.includes(prop));
-		return { only: [...new Set([...only(first), ...only(second)])] };
+		return {
+			...errors,
+			only: [...new Set([...only(first), ...only(second)])]
+		};
 	}
-	if (first.except?.length && second.except?.length) return { except: first.except.filter((prop) => second.except.includes(prop)) };
-	return {};
+	if (first.except?.length && second.except?.length) return {
+		...errors,
+		except: first.except.filter((prop) => second.except.includes(prop))
+	};
+	return errors;
 }
 /**
 * Put a modal page on the stack.
@@ -1768,7 +1817,7 @@ function openComponentModal(component, options) {
 */
 function rememberBaseUrl(fromServer) {
 	if (stack.baseUrl) return;
-	stack.baseUrl = (state.page && !isModalPage(state.page) ? state.page.url : null) ?? fromServer;
+	stack.baseUrl = (state.expectingBack ? state.baseUrl : state.page && !isModalPage(state.page) ? state.page.url : null) ?? fromServer;
 	state.baseUrl = stack.baseUrl;
 }
 function currentBaseUrl() {
@@ -1782,9 +1831,16 @@ function trackPage(page) {
 	state.page = page;
 	const submission = state.submission;
 	if (submission?.landed && (isModalPage(page) || page.component !== submission.component || !sameUrl(page.url, submission.landed.url))) submission.landed = null;
-	if (!isModalPage(page)) {
+	if (isModalPage(page)) {
+		if (!samePath(page.props["_inertiaui_modal"].baseUrl, state.basePage?.url)) state.basePage = null;
+	} else {
 		const landed = submission?.landed;
 		const baseUrl = landed ? landed.props[MODAL_PROP].baseUrl : stack.hasOpenModals() ? currentBaseUrl() : null;
+		const url = landed ? baseUrl : snapshotOf(page)?.baseUrl ?? page.url;
+		if (page.component !== state.basePage?.component || !sameUrl(url, state.basePage?.url)) state.basePage = {
+			component: page.component,
+			url: url ?? page.url
+		};
 		state.previousPage = baseUrl ? {
 			...page,
 			url: baseUrl
@@ -1825,7 +1881,7 @@ function handOff(page) {
 	});
 }
 function onBeforeVisit(visit) {
-	if (state.ownVisits.has(visit.id)) return;
+	if (state.ownVisits.has(visit.url)) return;
 	if (visit.deferredProps && mainPage.isModal) return false;
 	if (leavesModals(visit)) {
 		const allowed = stack.allowClose(openModals(), "navigation");
@@ -1857,7 +1913,7 @@ function onBeforeVisit(visit) {
 * response may come from the prefetch cache, which must stay as it is.
 */
 function onStartVisit(visit) {
-	if (visit.async || visit.prefetch || visit.preserveState !== true || ["get", "query"].includes(visit.method) || state.ownVisits.has(visit.id)) return;
+	if (visit.async || visit.prefetch || visit.preserveState !== true || ["get", "query"].includes(visit.method) || state.ownVisits.has(visit.url)) return;
 	const submission = {
 		id: visit.id,
 		landed: null,
@@ -1896,17 +1952,42 @@ function replayVisit(visit) {
 * event, until the browser went back over that entry and the router shows the entry it went to. The reload
 * then goes to the page beneath the modals instead of the modal URL, and its response can't land on the
 * entry of the modal. After Back, the reload goes to the URL the browser went to, while the router still
-* shows the modal's entry.
+* shows the modal's entry. When the engine can't go back over the entry, such as the entry of a modal that a
+* direct visit or a form submission landed on, it replaces the entry, and the reload waits for that.
 */
 function holdUntilHistoryInStep(visit) {
-	const baseUrl = currentBaseUrl();
-	const steppingBack = state.expectingBack !== null || state.restoring !== null || state.history.some((link) => !stack.find(link.id)?.isOpen);
-	if (!visit.async || visit.method !== "get" || !baseUrl || !steppingBack || !state.page) return false;
-	if (!(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) || !wroteModalEntry(state.page.url, baseUrl)) return false;
-	state.heldVisits.push(samePath(visit.url, baseUrl) ? { ...visit } : {
+	const replacing = state.replacing !== null;
+	const baseUrl = state.replacing?.baseUrl ?? currentBaseUrl();
+	const closed = state.history.filter((link) => !stack.find(link.id)?.isOpen);
+	const steppingBack = replacing || state.expectingBack !== null || state.restoring !== null || closed.length > 0;
+	if (!visit.async || !["get", "query"].includes(visit.method) || !baseUrl || !steppingBack || !state.page) return false;
+	if (!(samePath(visit.url, state.page.url) || samePath(visit.url, window.location.href)) || !(replacing || state.pendingWrites > 0 || closed.some((link) => !link.pushed) || wroteModalEntry(state.page.url, baseUrl))) return false;
+	const location = toUrl(window.location.href);
+	const source = samePath(visit.url, location) ? location : toUrl(state.page.url);
+	const url = sameUrl(source, baseUrl) ? toUrl(visit.url) : toUrl(baseUrl);
+	if (visit.method === "get" && !sameUrl(source, baseUrl)) new Set([...source.searchParams.keys(), ...visit.url.searchParams.keys()].map((key) => key.split("[")[0])).forEach((field) => {
+		const entries = (params) => {
+			const values = /* @__PURE__ */ new Map();
+			const indices = /* @__PURE__ */ new Map();
+			[...params].filter(([key]) => key.split("[")[0] === field).forEach(([key, value]) => {
+				const indexed = key.replace(/\[\]/g, (_match, offset) => {
+					const prefix = key.slice(0, offset);
+					const index = indices.get(prefix) ?? 0;
+					indices.set(prefix, index + 1);
+					return `[${index}]`;
+				});
+				values.set(indexed, value);
+			});
+			return [...values].sort(([a], [b]) => a.localeCompare(b));
+		};
+		if (JSON.stringify(entries(source.searchParams)) === JSON.stringify(entries(visit.url.searchParams))) return;
+		[...url.searchParams.keys()].filter((key) => key.split("[")[0] === field).forEach((key) => url.searchParams.delete(key));
+		[...visit.url.searchParams].filter(([key]) => key.split("[")[0] === field).forEach(([key, value]) => url.searchParams.append(key, value));
+	});
+	state.heldVisits.push({
 		...visit,
-		url: toUrl(baseUrl),
-		preserveUrl: true
+		url,
+		onBefore: void 0
 	});
 	return true;
 }
@@ -1915,13 +1996,28 @@ function holdUntilHistoryInStep(visit) {
 * response of a reload when the page's URL changed after the reload started.
 */
 function replayHeldVisits() {
-	state.heldVisits.splice(0).forEach(replayVisit);
+	const replacing = state.replacing;
+	state.replacing = null;
+	if (replacing) {
+		syncHistory();
+		return;
+	}
+	const preserveUrl = openModals().some((modal) => modal.navigate);
+	state.heldVisits.splice(0).forEach((visit) => {
+		if (!visit.url.hash && state.page && sameUrl(visit.url, state.page.url)) visit.url.hash = toUrl(state.page.url).hash;
+		replayVisit({
+			...visit,
+			preserveUrl: visit.preserveUrl || preserveUrl
+		});
+	});
 }
 /**
 * Drop the held reloads when the browser went to another page instead of the page beneath the modals.
 */
 function dropHeldVisits() {
+	state.replacing = null;
 	state.heldVisits = [];
+	state.reloadsOnClose = [];
 }
 function openModals() {
 	return stack.modals.filter((modal) => modal.isOpen);
@@ -1931,7 +2027,7 @@ function openModals() {
 * when it landed back on the page beneath them, or close them when it left.
 */
 function onFinishVisit(visit) {
-	const own = state.ownVisits.delete(visit.id);
+	const own = state.ownVisits.delete(visit.url);
 	const pushed = state.pushedVisits.delete(visit.id);
 	const pageAtStart = state.visitPages.get(visit.id);
 	const submission = state.submission?.id === visit.id ? state.submission : null;
@@ -2090,7 +2186,7 @@ function loadBasePage(baseUrl, url, visited) {
 		preserveUrl: true,
 		preserveScroll: true,
 		onBefore: (visit) => {
-			state.ownVisits.add(visit.id);
+			state.ownVisits.add(visit.url);
 		},
 		onSuccess: (response) => {
 			const page = {
@@ -2269,7 +2365,8 @@ function restoreEntry(event, target) {
 		onFinish: () => {
 			if (state.restoring === event) {
 				state.restoring = null;
-				replayHeldVisits();
+				if (expectingBack) scheduleHistorySync();
+				else replayHeldVisits();
 			}
 		}
 	});
@@ -2340,14 +2437,18 @@ function scheduleHistorySync() {
 */
 function syncHistory() {
 	state.historySyncScheduled = false;
-	if (!state.page) return;
+	if (!state.page || state.replacing || state.expectingBack) return;
 	const desired = stack.modals.filter((modal) => modal.isOpen && modal.navigate && modal.page);
 	const links = state.history;
 	let matching = 0;
 	while (matching < desired.length && matching < links.length && desired[matching].id === links[matching].id) matching++;
 	const dropped = links.slice(matching);
 	const added = desired.slice(matching);
-	if (dropped.length > 0 && added.length === 0 && dropped.every((link) => link.pushed)) {
+	if (dropped.length > 0 && dropped.every((link) => link.pushed)) {
+		if (state.pendingWrites > 0) {
+			state.historySyncHeld = true;
+			return;
+		}
 		state.history = links.slice(0, matching);
 		state.historyDirty = false;
 		if (!snapshotOf(state.page) && !sameUrl(state.page.url, currentBaseUrl())) {
@@ -2363,7 +2464,10 @@ function syncHistory() {
 	}
 	let next = links.slice(0, matching);
 	const replaces = dropped.length > 0 || state.historyDirty;
-	if (replaces) writeHistory(next, "replace", added.length === 0 ? replayHeldVisits : void 0);
+	if (replaces) {
+		if (dropped.length > 0 && added.length === 0) state.replacing = { baseUrl: currentBaseUrl() };
+		writeHistory(next, "replace", added.length === 0 ? replayHeldVisits : void 0);
+	}
 	added.forEach((modal, index) => {
 		next = [...next, {
 			id: modal.id,
@@ -2378,20 +2482,95 @@ function syncHistory() {
 function writeHistory(links, method, onFinish) {
 	const top = links.length ? stack.find(links[links.length - 1].id) : null;
 	const url = top?.url ?? currentBaseUrl() ?? state.page.url;
+	const replacing = state.replacing;
 	if (!top && isModalPage(state.page)) {
-		inertia.router.visit(url === state.page.url ? "/" : url, {
+		const target = url === state.page.url ? "/" : url;
+		let current = {
+			url: toUrl(target),
+			started: false
+		};
+		const drop = () => {
+			if (state.replacing === replacing) dropHeldVisits();
+		};
+		const finish = () => {
+			if (state.replacing !== replacing) return;
+			if (sameUrl(state.page?.url, target)) onFinish?.();
+			else dropHeldVisits();
+		};
+		inertia.router.visit(target, {
 			replace: true,
-			onFinish
+			onBefore: (visit) => {
+				state.ownVisits.add(visit.url);
+				const leg = current = {
+					url: visit.url,
+					started: false
+				};
+				let before = null;
+				const remove = inertia.router.on("before", (event) => {
+					if (event.detail.visit.url === leg.url) before = event;
+				});
+				queueMicrotask(() => {
+					remove();
+					if (current === leg && before?.defaultPrevented) drop();
+				});
+			},
+			onStart: (visit) => {
+				const leg = current;
+				leg.started = true;
+				if (visit.url === leg.url) return;
+				let location = false;
+				let exception = null;
+				const removeLocation = inertia.router.on("location", () => {
+					location = true;
+				});
+				const removeException = inertia.router.on("httpException", (event) => {
+					exception = event;
+					location = getHeader(event.detail.response.headers, "X-Inertia") === void 0;
+				});
+				queueMicrotask(() => {
+					removeLocation();
+					removeException();
+					if (current === leg && (location || exception?.defaultPrevented)) drop();
+				});
+			},
+			onCancel: () => {
+				if (current.started) drop();
+			},
+			onSuccess: finish,
+			onError: finish,
+			onFinish: (visit) => {
+				if (visit.url === current.url) drop();
+			}
 		});
 		return;
 	}
-	inertia.router[method]({
-		url,
-		preserveScroll: true,
-		preserveState: true,
-		rememberedState: rememberedStateWith(links),
-		onFinish
-	});
+	state.pendingWrites++;
+	let written = false;
+	const markWritten = () => {
+		written = true;
+	};
+	try {
+		inertia.router[method]({
+			url,
+			preserveScroll: true,
+			preserveState: true,
+			rememberedState: rememberedStateWith(links),
+			onSuccess: markWritten,
+			onError: markWritten,
+			onFinish: () => {
+				state.pendingWrites--;
+				if (!written && method === "push") state.history = state.history.filter((link) => link.id !== top?.id);
+				if (state.replacing === replacing) onFinish?.();
+				if (state.pendingWrites === 0 && state.historySyncHeld) {
+					state.historySyncHeld = false;
+					scheduleHistorySync();
+				}
+			}
+		});
+	} catch (error) {
+		state.pendingWrites--;
+		throw error;
+	}
 	const baseUrl = currentBaseUrl();
 	if (!top) state.baseUrl = stack.baseUrl;
 	else if (baseUrl && !wroteModalEntry(url, baseUrl)) state.modalEntries.push({
@@ -2692,6 +2871,7 @@ function useModalStack() {
 		visitModal,
 		prefetch,
 		flushPrefetchedModals,
+		reloadAll,
 		closeAll: (force) => closeAll(force)
 	};
 }

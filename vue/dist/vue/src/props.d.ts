@@ -83,7 +83,7 @@ export declare const modalOptionProps: {
         readonly default: undefined;
     };
     readonly reloadOnClose: {
-        readonly type: PropType<boolean | ReloadOnCloseOptions>;
+        readonly type: PropType<boolean | "all" | ReloadOnCloseOptions>;
         readonly default: undefined;
     };
 };

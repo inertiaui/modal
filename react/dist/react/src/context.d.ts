@@ -1,4 +1,4 @@
-import { flushPrefetchedModals, prefetch, visitModal, Modal, ModalProps } from '../../common';
+import { flushPrefetchedModals, prefetch, reloadAll, visitModal, Modal, ModalProps } from '../../common';
 import { ModalContext as ModalContextValue, ResolvedModalConfig } from './types';
 /**
  * The modal a component renders in, a page modal or a local modal, as the stack holds it.
@@ -55,6 +55,7 @@ export interface ModalStack {
     visitModal: typeof visitModal;
     prefetch: typeof prefetch;
     flushPrefetchedModals: typeof flushPrefetchedModals;
+    reloadAll: typeof reloadAll;
     /** Close every modal, top first. Forced, it skips beforeClose callbacks and leave transitions. */
     closeAll: (force?: boolean) => Promise<boolean>;
 }

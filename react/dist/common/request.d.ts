@@ -37,6 +37,8 @@ export interface PageRequest {
     silent?: boolean;
     /** Tells that the response is no longer wanted, such as for a modal that closed meanwhile, which makes it silent. */
     cancelled?: () => boolean;
+    /** Return true to handle an HTTP error before Inertia's error event or error page. */
+    onHttpException?: (status: number) => boolean | Promise<boolean>;
 }
 export type PageResult = 
 /**

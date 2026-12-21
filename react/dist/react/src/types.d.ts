@@ -24,7 +24,7 @@ export interface ResolvedModalConfig {
     fullscreenBelow: ModalBreakpoint | false;
     swipeToClose: boolean;
     sheetBelow: ModalBreakpoint | false;
-    reloadOnClose: boolean | ReloadOnCloseOptions;
+    reloadOnClose: boolean | 'all' | ReloadOnCloseOptions;
 }
 /**
  * A modal as its components see it, from useModal(), the modalContext render

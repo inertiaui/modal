@@ -83,7 +83,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly default: undefined;
     };
     reloadOnClose: {
-        readonly type: import('vue').PropType<boolean | import('./inertiauiModal').ReloadOnCloseOptions>;
+        readonly type: import('vue').PropType<boolean | "all" | import('./inertiauiModal').ReloadOnCloseOptions>;
         readonly default: undefined;
     };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
@@ -177,7 +177,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         readonly default: undefined;
     };
     reloadOnClose: {
-        readonly type: import('vue').PropType<boolean | import('./inertiauiModal').ReloadOnCloseOptions>;
+        readonly type: import('vue').PropType<boolean | "all" | import('./inertiauiModal').ReloadOnCloseOptions>;
         readonly default: undefined;
     };
     /** Declares a local modal, opened with visitModal('#name') or a ModalLink to #name. */
@@ -202,7 +202,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     portal: string | HTMLElement | null;
     stack: import('./inertiauiModal').StackStyle;
     role: import('./inertiauiModal').ModalRole;
-    reloadOnClose: boolean | import('./inertiauiModal').ReloadOnCloseOptions;
+    reloadOnClose: boolean | "all" | import('./inertiauiModal').ReloadOnCloseOptions;
     maxWidth: string;
     partClasses: Partial<Record<import('./inertiauiModal').ModalPart, string | null>> | null;
     position: string;

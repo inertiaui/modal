@@ -3,7 +3,7 @@ export { getConfig, getConfigByType, putConfig, resetConfig } from './config';
 export type { ModalConfig, ModalTypeConfig } from './config';
 export { dismiss, focusAfterLeave, focusTarget, trackBlockingModal } from './dialog';
 export { alert, confirm, registerAlertDialog } from './dialogs';
-export { flushPrefetchedModals, install, prefetch, trackReloadOnClose, visitModal } from './engine';
+export { flushPrefetchedModals, install, prefetch, reloadAll, trackReloadOnClose, visitModal } from './engine';
 export { except, generateIdUsing, kebabCase, only, rejectNullValues } from './helpers';
 export { configureInertia } from './inertia';
 export { fillOnceProps, mergePage } from './merge';

@@ -97,9 +97,10 @@ export declare class Modal {
     protected visitCleanups: Array<() => void>;
     /** Counts the pages that replaced the modal's outside its reloads, such as a form that redirected to the modal's URL. */
     protected pageRevision: number;
-    /** Numbers the full reloads in the order they started, so one that finishes late doesn't undo a later one. */
-    protected fullReloads: number;
+    /** Numbers reloads in the order they started, so a late response doesn't undo a newer one. */
+    protected reloads: number;
     protected shownFullReload: number;
+    protected shownReload: number;
     protected resolveClosed: (event: ModalCloseEvent) => void;
     constructor(options: ModalOptions);
     get isOpen(): boolean;
@@ -155,7 +156,7 @@ export declare class Modal {
      *
      * @internal
      */
-    closeSelf(reason: CloseReason, options?: CloseOptions): boolean | Promise<boolean>;
+    closeSelf(reason: CloseReason, options?: CloseOptions, cancelled?: () => boolean): boolean | Promise<boolean>;
     /**
      * Open a kept local modal again, with the props, config, and callbacks of the new visit.
      *
@@ -193,7 +194,7 @@ export declare class Modal {
     /**
      * Load the props the server deferred, one request per group.
      */
-    loadDeferredProps(): void;
+    loadDeferredProps(closeOnError?: number[]): Promise<void>;
     updatePage(page: PageResponse): void;
     /**
      * Show the page a reload of the modal returned. Unlike a new page from
