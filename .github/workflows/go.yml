@@ -110,8 +110,18 @@ jobs:
                 include:
                     # go/go.mod requires go.laravel.com v0.1.0, the oldest release the module accepts.
                     - name: go.laravel.com v0.1.0
-                    - name: newest go.laravel.com
-                      upgrade: true
+                    # The module accepts every go.laravel.com release from 0.1 to 0.5. These entries select
+                    # the newest 0.1, 0.2, 0.3, 0.4, and 0.5 releases.
+                    - name: newest go.laravel.com 0.1
+                      laravel-go: v0.1
+                    - name: newest go.laravel.com 0.2
+                      laravel-go: v0.2
+                    - name: newest go.laravel.com 0.3
+                      laravel-go: v0.3
+                    - name: newest go.laravel.com 0.4
+                      laravel-go: v0.4
+                    - name: newest go.laravel.com 0.5
+                      laravel-go: v0.5
 
         steps:
             - name: Harden runner
@@ -130,12 +140,16 @@ jobs:
                   go-version-file: go/go.mod
                   cache-dependency-path: go/**/go.sum
 
-            - name: Select the newest go.laravel.com
-              if: matrix.upgrade
+            # A version prefix such as v0.2 selects the newest release that starts with it.
+            - name: Select the go.laravel.com version
+              if: matrix.laravel-go
+              env:
+                  LARAVEL_GO: ${{ matrix.laravel-go }}
               run: |
                   for module in go go/examples/docs go/examples/laravel; do
-                      (cd "$module" && go get go.laravel.com@latest && go mod tidy)
+                      (cd "$module" && go get "go.laravel.com@$LARAVEL_GO" && go mod tidy)
                   done
+                  echo "Testing $(go -C go list -m go.laravel.com)"
 
             - name: Test the module
               working-directory: go

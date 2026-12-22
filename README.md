@@ -50,12 +50,12 @@ Inertia Modal 4.x requires Inertia.js 3.11 or later with Vue, or 3.12 or later w
 On Laravel Rust, it requires:
 
 - Rust 1.99+
-- Laravel Rust 0.1, 0.2, 0.3, or 0.4, with its `inertia` feature
+- Laravel Rust 0.1 to 0.5, with its `inertia` feature
 
 On Laravel Go, it requires:
 
 - Go 1.27+
-- Laravel Go 0.1 or 0.2
+- Laravel Go 0.1 to 0.5
 
 The Vue and React packages require Tailwind CSS 4.3 or later, and the Inertia adapter of their framework:
 
