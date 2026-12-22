@@ -13,7 +13,7 @@ The module is in beta, so the command names its version:
 go get github.com/inertiaui/modal/go@v0.1.0-beta.3
 ```
 
-It requires Go 1.27 or later and works with Laravel Go 0.1 and 0.2. Add `modal.New()` to the `Packages` of your application's options, which adds the `modal.Middleware` to the `web` group, then return a modal from a handler:
+It requires Go 1.27 or later and works with every Laravel Go release from 0.1 to 0.5. Add `modal.New()` to the `Packages` of your application's options, which adds the `modal.Middleware` to the `web` group, then return a modal from a handler:
 
 ```go
 package users

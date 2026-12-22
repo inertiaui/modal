@@ -123,9 +123,9 @@ jobs:
                     # 1.99 is the rust-version of the crate and of laravel-rust.
                     - name: Rust 1.99
                       rust: '1.99'
-                    # The crate accepts every laravel-rust 0.1, 0.2, 0.3, and 0.4 release. The lockfiles
-                    # hold 0.4.0, which new applications get, and these entries select the oldest 0.1
-                    # release and the newest 0.1, 0.2, 0.3, and 0.4 releases.
+                    # The crate accepts every laravel-rust release from 0.1 to 0.5. The lockfiles hold
+                    # 0.5.0, which new applications get, and these entries select the oldest 0.1 release
+                    # and the newest 0.1, 0.2, 0.3, 0.4, and 0.5 releases.
                     - name: laravel-rust 0.1.0
                       rust: stable
                       laravel-rust: '0.1.0'
@@ -141,6 +141,9 @@ jobs:
                     - name: newest laravel-rust 0.4
                       rust: stable
                       laravel-rust: '0.4'
+                    - name: newest laravel-rust 0.5
+                      rust: stable
+                      laravel-rust: '0.5'
 
         steps:
             - name: Harden runner

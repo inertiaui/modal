@@ -54,7 +54,7 @@ cargo add inertiaui-modal@0.1.0-beta.5
 Inertia Modal for Laravel Rust is in beta, like Laravel Rust itself. Releases before 1.0 may include breaking changes.
 :::
 
-The crate works with every `laravel-rust` 0.1, 0.2, 0.3, and 0.4 release and needs its `inertia` feature, which new applications enable. Next, add the `ModalServiceProvider` to the `with_providers` call in your application's `src/app.rs`:
+The crate works with every `laravel-rust` release from 0.1 to 0.5 and needs its `inertia` feature, which new applications enable. Next, add the `ModalServiceProvider` to the `with_providers` call in your application's `src/app.rs`:
 
 ```rust
 use inertiaui_modal::ModalServiceProvider;
@@ -82,7 +82,7 @@ go get github.com/inertiaui/modal/go@v0.1.0-beta.3
 Inertia Modal for Laravel Go is in beta, like Laravel Go itself. Releases before 1.0 may include breaking changes.
 :::
 
-The module works with Laravel Go 0.1 and 0.2. Next, add the package to the `Packages` of the options in your application's `bootstrap/app.go`:
+The module works with every Laravel Go release from 0.1 to 0.5. Next, add the package to the `Packages` of the options in your application's `bootstrap/app.go`:
 
 ```go
 # package bootstrap
