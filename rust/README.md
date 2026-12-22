@@ -10,7 +10,7 @@ Open any route of a Laravel Rust app in a modal or slideover, with the same Vue 
 The crate is in beta, so the command names its version:
 
 ```sh
-cargo add inertiaui-modal@0.1.0-beta.5
+cargo add inertiaui-modal@0.1.0-beta.6
 ```
 
 It requires Rust 1.99 or later and works with every `laravel-rust` release from 0.1 to 0.5, with its `inertia` feature. Register the `ModalServiceProvider`, which adds the `HandleModalRequests` middleware to the `web` group, then return a modal from a handler:
