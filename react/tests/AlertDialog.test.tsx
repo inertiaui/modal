@@ -8,7 +8,7 @@ import HeadlessModal from '../src/HeadlessModal'
 import Modal from '../src/Modal'
 import ModalLink from '../src/ModalLink'
 import { matchScreen, open, renderApp } from './app'
-import { components, modalPage, requests, respondWith } from './setup'
+import { components, modalPage, requests, respondWith, router } from './setup'
 
 components.EditUser = () => (
     <Modal>
@@ -100,6 +100,22 @@ describe('confirm and alert', () => {
         }
 
         expect(dialogs()).toEqual([])
+    })
+
+    it('reloads nothing beneath once answered, also with reloadOnClose on in the config', async () => {
+        putConfig('reloadOnClose', true)
+        renderApp()
+
+        for (const text of ['Cancel', 'Confirm']) {
+            await act(async () => void confirm('Delete Ann?'))
+            await settle()
+            await click(button(text))
+            await settle()
+        }
+
+        expect(dialogs()).toEqual([])
+        expect(router.reload).not.toHaveBeenCalled()
+        expect(requests).toEqual([])
     })
 
     it('makes the action button red for the destructive variant, and gives an alert its button alone, with focus', async () => {

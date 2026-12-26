@@ -37,6 +37,7 @@ export default /* @__PURE__ */ markRaw(
                         closeExplicitly: false,
                         closeOnEscape: true,
                         closeOnClickOutside: true,
+                        reloadOnClose: false,
                         // Cancel is the safe choice of a confirm, and an alert has its action button alone
                         initialFocus: props.cancelText === undefined ? '.im-alert-dialog-action' : '.im-alert-dialog-cancel',
                         title: props.title,
