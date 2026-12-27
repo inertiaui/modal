@@ -2,13 +2,31 @@
 
 All notable changes to `inertiaui/modal` will be documented in this file.
 
-## [Unreleased](https://github.com/inertiaui/modal/compare/4.3.0...4.x)
+## [Unreleased](https://github.com/inertiaui/modal/compare/4.3.1...4.x)
 
 - Add `useModalStack().reloadAll()`, stack-wide `reloadOnClose`, and opt-in `closeOnError` statuses that close only the unavailable modal.
 - Add stack-wide reload and error-closing configuration methods for Laravel Rust and Laravel Go.
 - Wait for pending history writes before closing a navigate modal, including close-triggered reloads and modals opened during Back navigation.
 - Support Laravel Rust 0.5 and Laravel Go 0.5 in the Laravel Rust crate 0.1.0-beta.6 and the Laravel Go module v0.1.0-beta.4.
 - Support Laravel Rust 0.6 and 0.7, and Laravel Go 0.6 and 0.7, in the Laravel Rust crate 0.1.0-beta.7 and the Laravel Go module v0.1.0-beta.5.
+
+## [4.3.1](https://github.com/inertiaui/modal/compare/4.3.0...4.3.1) - 2026-12-27
+
+Closing a built-in `confirm` or `alert` dialog in Vue or React no longer reloads the page or modal beneath it, even with `reloadOnClose` enabled globally. Other modals still follow your `reloadOnClose` configuration (#347, #351).
+
+### What's Changed
+
+* Support Laravel Rust 0.5 and Laravel Go 0.5 by @pascalbaljet in https://github.com/inertiaui/modal/pull/348
+* Prepare the Laravel Rust crate 0.1.0-beta.6 and the Laravel Go module v0.1.0-beta.4 by @pascalbaljet in https://github.com/inertiaui/modal/pull/349
+* Support Laravel Rust 0.7 and Laravel Go 0.7 by @pascalbaljet in https://github.com/inertiaui/modal/pull/352
+* Prepare the Laravel Rust crate 0.1.0-beta.7 and the Laravel Go module v0.1.0-beta.5 by @pascalbaljet in https://github.com/inertiaui/modal/pull/353
+* Do not reload beneath confirm() and alert() with reloadOnClose on by @enezmeric in https://github.com/inertiaui/modal/pull/351
+
+### New Contributors
+
+* @enezmeric made their first contribution in https://github.com/inertiaui/modal/pull/351
+
+**Full Changelog**: https://github.com/inertiaui/modal/compare/4.3.0...4.3.1
 
 ## [4.3.0](https://github.com/inertiaui/modal/compare/4.2.1...4.3.0) - 2026-12-21
 
