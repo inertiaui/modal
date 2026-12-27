@@ -110,8 +110,8 @@ jobs:
                 include:
                     # go/go.mod requires go.laravel.com v0.1.0, the oldest release the module accepts.
                     - name: go.laravel.com v0.1.0
-                    # The module accepts every go.laravel.com release from 0.1 to 0.5. These entries select
-                    # the newest 0.1, 0.2, 0.3, 0.4, and 0.5 releases.
+                    # The module accepts every go.laravel.com release from 0.1 to 0.7. These entries select
+                    # the newest 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, and 0.7 releases.
                     - name: newest go.laravel.com 0.1
                       laravel-go: v0.1
                     - name: newest go.laravel.com 0.2
@@ -122,6 +122,10 @@ jobs:
                       laravel-go: v0.4
                     - name: newest go.laravel.com 0.5
                       laravel-go: v0.5
+                    - name: newest go.laravel.com 0.6
+                      laravel-go: v0.6
+                    - name: newest go.laravel.com 0.7
+                      laravel-go: v0.7
 
         steps:
             - name: Harden runner
