@@ -939,6 +939,7 @@ function AlertDialog({ title, description, actionText, cancelText, variant = "de
 		closeExplicitly: false,
 		closeOnEscape: true,
 		closeOnClickOutside: true,
+		reloadOnClose: false,
 		initialFocus: cancelText === void 0 ? ".im-alert-dialog-action" : ".im-alert-dialog-cancel",
 		title,
 		description,

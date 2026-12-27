@@ -1176,6 +1176,7 @@ var AlertDialog_default = /* @__PURE__ */ markRaw(defineComponent({
 			closeExplicitly: false,
 			closeOnEscape: true,
 			closeOnClickOutside: true,
+			reloadOnClose: false,
 			initialFocus: props.cancelText === void 0 ? ".im-alert-dialog-action" : ".im-alert-dialog-cancel",
 			title: props.title,
 			description: props.description

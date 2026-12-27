@@ -22,6 +22,7 @@ export default function AlertDialog({ title, description, actionText, cancelText
             closeExplicitly={false}
             closeOnEscape
             closeOnClickOutside
+            reloadOnClose={false}
             // Cancel is the safe choice of a confirm, and an alert has its action button alone
             initialFocus={cancelText === undefined ? '.im-alert-dialog-action' : '.im-alert-dialog-cancel'}
             title={title}
